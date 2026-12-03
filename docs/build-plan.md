@@ -707,8 +707,10 @@ Done when
 
 - **Goal:** whatever data collection the IRB approves, and nothing before it does.
 - **Model:** Opus 5.5 builds. Fable 5.2 designs the data separation and reviews.
-- **This block may be empty.** If the client wants no study, or the survey runs in REDCap, the app needs at most a link.
-- **Outline, if in-app:** consent screen and surveys behind flags that are off by default and can only be switched on with a recorded IRB approval; study answers stored under a random study ID with no link to sign-in details; validated questionnaires used word for word with permission recorded; an export for the researchers; a way for a participant to withdraw.
+- **Core, not optional (changed 3 Dec 2026, Devin).** The client's vision document (2 Dec 2026) calls research infrastructure the most essential part of the prototype: stable pseudonymous IDs, consent and permission tracking, time-stamped event logging, baseline and follow-up assessments, content version tracking, CSV export, and privacy and access controls. All of it is built, switched off, and turned on only with a recorded IRB approval.
+- **Designed early:** the event list and the content version number are designed alongside Blocks 11 to 13, so lessons, activities and the log emit events from the start (into nothing while the flag is off) and are not retrofitted.
+- **Outline:** consent screen (consent version, time, future-contact yes or no) and surveys behind flags that are off by default; study data under a random study ID, with the link to the account held only on the server and never exported; questionnaires either in an editable content file or in REDCap or Qualtrics with only the study ID passed (client's choice); validated questionnaires used word for word with permission recorded; one CSV per table joined by study ID; export only for named research staff; a way for a participant to withdraw; any recontact list kept apart from study data.
+- **Open:** in-app surveys or REDCap/Qualtrics; which measures; whether recontact is wanted; retention and what happens to a withdrawn caregiver's data. Every new stored field still goes into `docs/data-map.md` first.
 - **Stop and ask if:** anyone wants to collect anything "just to test" before the IRB rules. Use made-up data.
 
 ### Block 16: Hardening, client acceptance and handoff
