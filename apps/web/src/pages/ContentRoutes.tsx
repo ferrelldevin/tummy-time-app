@@ -1,7 +1,9 @@
-import { useParams } from "react-router";
+import { useParams, useSearchParams } from "react-router";
 import { lessonIndex } from "../content/lessons";
 import { planFor } from "../plan/pathways";
 import { usePlan } from "../plan/store";
+import { ActivityCheckIn } from "./ActivityCheckIn";
+import { GuidedLesson } from "./GuidedLesson";
 import { Lessons } from "./Lessons";
 import { LessonView } from "./LessonView";
 import { NotFound } from "./NotFound";
@@ -15,6 +17,7 @@ export function LessonsRoute() {
 
 export function LessonRoute() {
   const { id } = useParams();
+  const [search] = useSearchParams();
   const { profile } = usePlan();
   const all = lessonIndex.lessons;
   const lesson = all.find((l) => l.id === id);
@@ -23,7 +26,22 @@ export function LessonRoute() {
   const plan = profile ? planFor(profile, all) : [];
   const order = plan.some((l) => l.id === lesson.id) ? plan : all;
   const next = order[order.findIndex((l) => l.id === lesson.id) + 1];
-  return <LessonView key={lesson.id} lesson={lesson} next={next} />;
+  return (
+    <>
+      {lesson.screens ? (
+        <GuidedLesson
+          key={`${lesson.id}-${search.get("step") ?? ""}`}
+          lesson={lesson}
+          screens={lesson.screens}
+          next={next}
+          step={search.get("step")}
+        />
+      ) : (
+        <LessonView key={lesson.id} lesson={lesson} next={next} />
+      )}
+      <ActivityCheckIn key={`check-in-${lesson.id}`} lessons={all} currentLessonId={lesson.id} />
+    </>
+  );
 }
 
 export function YourPlanRoute() {

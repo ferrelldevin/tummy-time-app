@@ -1450,3 +1450,62 @@ h2 {
     transform: none;
   }
 }
+
+/* Guided lessons (ADR 0011): one screen at a time. */
+.guided-progress {
+  display: grid;
+  gap: var(--space-1);
+}
+.guided-progress__text {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  font-weight: 700;
+}
+.guided-progress__bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--color-teal-soft);
+  overflow: hidden;
+}
+.guided-progress__bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-primary);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .guided-progress__bar > span {
+    transition: width 0.25s ease-out;
+  }
+}
+.guided__screen > .illustration,
+.sort__picture {
+  border-radius: var(--radius-2);
+  aspect-ratio: 16 / 10;
+}
+.remember {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+.remember__panel {
+  border-radius: var(--radius-2);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-1);
+}
+.remember__panel .illustration {
+  border-radius: var(--radius-1);
+  margin-bottom: var(--space-3);
+  aspect-ratio: 16 / 10;
+}
+.remember__panel h3 {
+  margin: 0 0 var(--space-1);
+}
+.remember__panel p {
+  margin: 0;
+}
+.how h3 {
+  margin: 0;
+}

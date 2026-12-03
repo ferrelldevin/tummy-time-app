@@ -4,7 +4,8 @@ import type { AgeChoice, BornChoice } from "./corrected-age";
 /**
  * The "Getting started" answers and lesson progress. Kept ON THIS PHONE ONLY (localStorage), never
  * sent to the server, and holding no personal information: two age ranges, a few yes/no topics,
- * and which lessons are done. docs/data-map.md lists these as PROPOSED, waiting for Devin's OK.
+ * which lessons are done, and what happened to each lesson's "Try it" activity. docs/data-map.md
+ * lists every field; Devin approved them on 29 Nov and 3 Dec 2026.
  *
  * Nothing here is study data. The quick-check answers are not stored at all; only "done".
  */
@@ -22,13 +23,45 @@ export interface Profile {
   going: Going;
 }
 
+/** "How did it go?" after a lesson's "Try it" activity. Fixed choices, never free text. */
+export const howChoices = ["really-well", "okay", "a-little-hard", "had-to-stop"] as const;
+export type How = (typeof howChoices)[number];
+
+/**
+ * What happened to one lesson's "Try it" activity (docs/data-map.md, approved 3 Dec 2026).
+ * `checkInClosed`: the later check-in was closed with its X, so it is not shown again.
+ */
+export interface Activity {
+  status: "done" | "later";
+  how?: How;
+  checkInClosed?: boolean;
+}
+
 export interface PlanState {
   profile: Profile | null;
   done: string[];
+  /** Keyed by lesson ID. Only lessons with a "Try it" screen ever get an entry. */
+  activities: Record<string, Activity>;
 }
 
 const KEY = "tummy-plan";
-const EMPTY: PlanState = { profile: null, done: [] };
+const EMPTY: PlanState = { profile: null, done: [], activities: {} };
+
+/** Keeps only well-formed entries, so a hand-edited or old value cannot break a screen. */
+function readActivities(raw: unknown): Record<string, Activity> {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return {};
+  const out: Record<string, Activity> = {};
+  for (const [id, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof value !== "object" || value === null) continue;
+    const v = value as Record<string, unknown>;
+    if (v.status !== "done" && v.status !== "later") continue;
+    const entry: Activity = { status: v.status };
+    if (howChoices.includes(v.how as How)) entry.how = v.how as How;
+    if (v.checkInClosed === true) entry.checkInClosed = true;
+    out[id] = entry;
+  }
+  return out;
+}
 let state: PlanState = read();
 const listeners = new Set<() => void>();
 
@@ -40,6 +73,7 @@ function read(): PlanState {
     return {
       profile: parsed.profile ?? null,
       done: Array.isArray(parsed.done) ? parsed.done.filter((d) => typeof d === "string") : [],
+      activities: readActivities(parsed.activities),
     };
   } catch {
     return EMPTY;
@@ -82,6 +116,21 @@ export const planStore = {
   },
   markDone(lessonId: string) {
     if (!state.done.includes(lessonId)) write({ ...state, done: [...state.done, lessonId] });
+  },
+  /** The caregiver did the activity now ("done", with how it went if they said) or saved it. */
+  saveActivity(lessonId: string, status: Activity["status"], how?: How) {
+    const entry: Activity = { status };
+    if (how) entry.how = how;
+    write({ ...state, activities: { ...state.activities, [lessonId]: entry } });
+  },
+  /** The later check-in was closed without an answer: keep the activity, stop asking. */
+  closeCheckIn(lessonId: string) {
+    const current = state.activities[lessonId];
+    if (current?.status !== "later") return;
+    write({
+      ...state,
+      activities: { ...state.activities, [lessonId]: { ...current, checkInClosed: true } },
+    });
   },
   /** "Start over": forgets the answers and progress on this phone. */
   clear() {
