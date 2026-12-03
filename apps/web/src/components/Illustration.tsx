@@ -8,7 +8,18 @@ import type { ReactNode } from "react";
  * `tone` picks one of three skin tones, so the families shown are not all the same.
  * Colors come from the --color-ill-* tokens (design/tokens.css).
  */
-export type Scene = "welcome" | "mat" | "chest" | "calm" | "path" | "idea" | "lap";
+export type Scene =
+  | "welcome"
+  | "mat"
+  | "chest"
+  | "calm"
+  | "path"
+  | "idea"
+  | "lap"
+  | "crib"
+  | "mat-asleep"
+  | "chest-asleep"
+  | "guide";
 
 /** Builds SVG path data from a template with numbers in it. */
 function svg(parts: TemplateStringsArray, ...values: number[]): string {
@@ -24,7 +35,19 @@ function skin(tone: number, shift = 0): string {
   return skins[(tone + shift) % skins.length] ?? "var(--color-ill-skin-2)";
 }
 
-function Baby({ x, y, tone, lift = 0 }: { x: number; y: number; tone: number; lift?: number }) {
+function Baby({
+  x,
+  y,
+  tone,
+  lift = 0,
+  asleep = false,
+}: {
+  x: number;
+  y: number;
+  tone: number;
+  lift?: number;
+  asleep?: boolean;
+}) {
   // A baby lying on its tummy, facing right. (x, y) is the middle of the body.
   const s = skin(tone);
   return (
@@ -40,7 +63,17 @@ function Baby({ x, y, tone, lift = 0 }: { x: number; y: number; tone: number; li
         strokeLinecap="round"
         fill="none"
       />
-      <circle cx={x + 66} cy={y - 12 - lift} r={2.2} fill="var(--color-ill-hair)" />
+      {asleep ? (
+        <path
+          d={svg`M${x + 62} ${y - 12 - lift}q4 3 8 0`}
+          stroke="var(--color-ill-hair)"
+          strokeWidth={2}
+          strokeLinecap="round"
+          fill="none"
+        />
+      ) : (
+        <circle cx={x + 66} cy={y - 12 - lift} r={2.2} fill="var(--color-ill-hair)" />
+      )}
       <path
         d={svg`M${x + 63} ${y - 3 - lift}q4 3 8 0`}
         stroke="var(--color-ill-hair)"
@@ -105,6 +138,47 @@ function Face({
         fill="none"
       />
     </g>
+  );
+}
+
+function BabyOnBack({ x, y, tone }: { x: number; y: number; tone: number }) {
+  // A baby asleep on its back, head to the left, in a fitted sleep sack: no loose blanket,
+  // because safe sleep means nothing loose in the crib. (x, y) is the middle of the body.
+  const s = skin(tone);
+  return (
+    <g>
+      <circle cx={x - 52} cy={y - 4} r={19} fill={s} />
+      <path
+        d={svg`M${x - 64} ${y - 16}q10-10 24-4`}
+        stroke="var(--color-ill-hair)"
+        strokeWidth={4}
+        strokeLinecap="round"
+        fill="none"
+      />
+      <path
+        d={svg`M${x - 60} ${y - 6}q3 3 6 0M${x - 50} ${y - 6}q3 3 6 0`}
+        stroke="var(--color-ill-hair)"
+        strokeWidth={2}
+        strokeLinecap="round"
+        fill="none"
+      />
+      <ellipse cx={x} cy={y} rx={42} ry={17} fill="var(--color-ill-cloth)" />
+      <ellipse cx={x - 26} cy={y - 12} rx={9} ry={6} fill={s} />
+    </g>
+  );
+}
+
+function Sleep({ x, y }: { x: number; y: number }) {
+  // Two small "z" marks: asleep.
+  return (
+    <path
+      d={svg`M${x} ${y}h10l-10 10h10M${x + 16} ${y - 14}h7l-7 7h7`}
+      stroke="var(--color-ill-cloth)"
+      strokeWidth={2.5}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      fill="none"
+    />
   );
 }
 
@@ -259,6 +333,103 @@ const scenes: Record<Scene, { bg: string; draw: (tone: number) => ReactNode }> =
           points={[
             [110, 50],
             [210, 150],
+          ]}
+        />
+      </>
+    ),
+  },
+  crib: {
+    // Safe sleep: on the back, alone, in an empty crib. Bars at the front, a flat mattress.
+    bg: "var(--color-lilac-soft)",
+    draw: (tone) => (
+      <>
+        <circle cx={262} cy={46} r={18} fill="var(--color-surface)" />
+        <circle cx={271} cy={40} r={16} fill="var(--color-lilac-soft)" />
+        <rect x={52} y={142} width={216} height={16} rx={4} fill="var(--color-surface)" />
+        <BabyOnBack x={170} y={126} tone={tone} />
+        <Sleep x={96} y={92} />
+        <g fill="var(--color-ill-mat)">
+          <rect x={40} y={70} width={10} height={112} rx={5} />
+          <rect x={270} y={70} width={10} height={112} rx={5} />
+          <rect x={40} y={156} width={240} height={10} rx={5} />
+          <rect x={40} y={70} width={240} height={8} rx={4} />
+        </g>
+        <g fill="var(--color-ill-mat)" opacity={0.55}>
+          <rect x={74} y={78} width={5} height={78} rx={2.5} />
+          <rect x={110} y={78} width={5} height={78} rx={2.5} />
+          <rect x={206} y={78} width={5} height={78} rx={2.5} />
+          <rect x={242} y={78} width={5} height={78} rx={2.5} />
+        </g>
+      </>
+    ),
+  },
+  "mat-asleep": {
+    // Not tummy time and not safe sleep: the baby fell asleep on their tummy on the mat.
+    bg: "var(--color-teal-soft)",
+    draw: (tone) => (
+      <>
+        <rect x={24} y={150} width={272} height={22} rx={11} fill="var(--color-ill-mat)" />
+        <Baby x={140} y={138} tone={tone} asleep />
+        <Sleep x={210} y={104} />
+      </>
+    ),
+  },
+  "chest-asleep": {
+    // Not tummy time and not safe sleep: baby and caregiver both asleep, chest to chest.
+    bg: "var(--color-sage-soft)",
+    draw: (tone) => (
+      <>
+        <rect
+          x={20}
+          y={150}
+          width={280}
+          height={36}
+          rx={18}
+          fill="var(--color-ill-mat)"
+          opacity={0.7}
+        />
+        <path d="M40 160 230 110c14-4 26 8 22 22l-6 28H40Z" fill="var(--color-ill-cloth-2)" />
+        <Face cx={262} cy={92} r={26} tone={tone} look="left" closed />
+        <g transform="rotate(-14 150 118)">
+          <Baby x={140} y={118} tone={tone + 1} asleep />
+        </g>
+        <Sleep x={60} y={70} />
+      </>
+    ),
+  },
+  guide: {
+    // A friendly turtle guide. A stand-in until the client's own character art arrives.
+    bg: "var(--color-sun-soft)",
+    draw: () => (
+      <>
+        <ellipse cx={160} cy={176} rx={110} ry={14} fill="var(--color-ill-mat)" opacity={0.45} />
+        <ellipse cx={108} cy={168} rx={18} ry={11} fill="var(--color-sage-soft)" />
+        <ellipse cx={206} cy={168} rx={18} ry={11} fill="var(--color-sage-soft)" />
+        <path d="M76 160c0-52 38-86 84-86s84 34 84 86Z" fill="var(--color-ill-cloth-2)" />
+        <path
+          d="M108 160c0-28 22-52 52-52s52 24 52 52M160 74v34M118 96l20 20M202 96l-20 20"
+          stroke="var(--color-surface)"
+          strokeWidth={5}
+          strokeLinecap="round"
+          fill="none"
+          opacity={0.8}
+        />
+        <rect x={70} y={152} width={180} height={14} rx={7} fill="var(--color-ill-cloth)" />
+        <circle cx={262} cy={122} r={30} fill="var(--color-sage-soft)" />
+        <path d="M244 140c6 10 24 14 34 2" fill="var(--color-sage-soft)" />
+        <circle cx={270} cy={114} r={4} fill="var(--color-ill-hair)" />
+        <path
+          d="M262 132q8 6 16 0"
+          stroke="var(--color-ill-hair)"
+          strokeWidth={2.5}
+          strokeLinecap="round"
+          fill="none"
+        />
+        <Sparkles
+          points={[
+            [50, 50],
+            [92, 30],
+            [226, 40],
           ]}
         />
       </>

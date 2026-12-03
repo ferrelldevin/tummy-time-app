@@ -1,0 +1,256 @@
+import type { Lesson, LessonScreen } from "@tummy/shared";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { NEW_VISIT_AFTER_MS, onVisibility, planStore } from "../plan/store";
+import { en } from "../strings/en";
+import { axeViolations } from "../test/axe";
+import { ActivityCheckIn, pendingActivity, resetCheckInVisit } from "./ActivityCheckIn";
+import { GuidedLesson, startIndex } from "./GuidedLesson";
+
+const screens: LessonScreen[] = [
+  { type: "intro", text: "Sample intro.", picture: "guide" },
+  { type: "learn", heading: "Sample learn", text: "Learn text.", videoPlanned: "A clip." },
+  {
+    type: "sort",
+    question: "Which is it?",
+    groups: ["Play", "Sleep"],
+    items: [
+      { picture: "mat", alt: "Baby awake on a mat.", answer: "Play", explain: "Awake." },
+      { picture: "crib", alt: "Baby asleep in a crib.", answer: "Sleep", explain: "On the back." },
+    ],
+  },
+  { type: "remember", panels: [{ heading: "Play", text: "Awake and watched." }], note: "A note." },
+  { type: "try", heading: "Sample activity", text: "Try it.", careTeam: "How long." },
+  { type: "finish", text: "Sample finish." },
+];
+
+const lesson: Lesson = {
+  id: "sample",
+  title: "Sample guided lesson",
+  goal: "A goal.",
+  body: "",
+  steps: [],
+  checks: [],
+  pathways: ["core"],
+  order: 1,
+  minutes: 5,
+  status: "placeholder",
+  screens,
+};
+const other: Lesson = { ...lesson, id: "other", title: "Other lesson", screens: undefined };
+
+const wrap = (node: React.ReactNode) => render(<MemoryRouter>{node}</MemoryRouter>);
+const click = (name: string | RegExp) => {
+  fireEvent.click(screen.getByRole("button", { name }));
+};
+
+beforeEach(() => {
+  planStore.clear();
+  resetCheckInVisit();
+});
+afterEach(cleanup);
+
+describe("guided lesson player", () => {
+  it("shows one screen at a time with the step count and the draft label", () => {
+    wrap(<GuidedLesson lesson={lesson} screens={screens} />);
+    expect(screen.getByText("Step 1 of 6")).toBeDefined();
+    expect(screen.getByText(en.draftLabel)).toBeDefined();
+    expect(screen.getByText("Sample intro.")).toBeDefined();
+    expect(screen.queryByText("Learn text.")).toBeNull();
+    click(en.guided.start);
+    expect(screen.getByText("Step 2 of 6")).toBeDefined();
+    expect(screen.getByRole("heading", { name: "Sample learn" })).toBe(document.activeElement);
+  });
+
+  it("calls it practice when the next screen is a picture sort, and Back goes back", () => {
+    wrap(<GuidedLesson lesson={lesson} screens={screens} step="learn" />);
+    click(en.guided.practice);
+    expect(screen.getByRole("heading", { name: "Which is it?" })).toBeDefined();
+    click(en.guided.back);
+    expect(screen.getByRole("heading", { name: "Sample learn" })).toBeDefined();
+  });
+
+  it("sorts pictures with kind feedback, the right group, and no score", () => {
+    const { container } = wrap(<GuidedLesson lesson={lesson} screens={screens} step="sort" />);
+    const feedback = () => container.querySelector(".check__feedback")?.textContent;
+    expect(screen.getByText("Picture 1 of 2")).toBeDefined();
+    expect(screen.getByRole("img", { name: "Baby awake on a mat." })).toBeDefined();
+    expect(screen.queryByRole("button", { name: en.guided.sortNext })).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: "Sleep" }));
+    expect(feedback()).toBe("Answer: Play. Awake.");
+    click(en.guided.sortNext);
+    expect(screen.getByText("Picture 2 of 2")).toBeDefined();
+    fireEvent.click(screen.getByRole("radio", { name: "Sleep" }));
+    expect(feedback()).toBe("That's right. On the back.");
+    click(en.guided.sortDone);
+    expect(screen.getByRole("heading", { name: en.guided.rememberTitle })).toBeDefined();
+    expect(document.body.textContent).not.toMatch(/score|\d+ of 2 right/i);
+  });
+
+  it("does not save picture-sort answers", () => {
+    wrap(<GuidedLesson lesson={lesson} screens={screens} step="sort" />);
+    fireEvent.click(screen.getByRole("radio", { name: "Play" }));
+    expect(localStorage.getItem("tummy-plan")).toBeNull();
+  });
+
+  it("shows the care team gap on the activity", () => {
+    wrap(<GuidedLesson lesson={lesson} screens={screens} step="try" />);
+    expect(screen.getByText(`${en.lessons.careTeamNote}:`)).toBeDefined();
+    expect(screen.getByText("How long.", { exact: false })).toBeDefined();
+  });
+
+  it("I did it: asks how it went, saves it, and moves on", () => {
+    wrap(<GuidedLesson lesson={lesson} screens={screens} step="try" />);
+    click(en.guided.tryDid);
+    expect(screen.getByRole("heading", { name: en.guided.howTitle })).toBe(document.activeElement);
+    click(en.guided.how["a-little-hard"]);
+    expect(planStore.get().activities.sample).toEqual({ status: "done", how: "a-little-hard" });
+    expect(screen.getByText(en.guided.savedDone)).toBeDefined();
+  });
+
+  it("I did it, then skip the question: saves done with no answer", () => {
+    wrap(<GuidedLesson lesson={lesson} screens={screens} step="try" />);
+    click(en.guided.tryDid);
+    click(en.guided.howSkip);
+    expect(planStore.get().activities.sample).toEqual({ status: "done" });
+  });
+
+  it("Later: saves it for later and still lets the lesson finish", () => {
+    wrap(<GuidedLesson lesson={lesson} screens={screens} step="try" />);
+    click(en.guided.tryLater);
+    expect(planStore.get().activities.sample).toEqual({ status: "later" });
+    expect(screen.getByText(en.guided.savedLater)).toBeDefined();
+    click(en.guided.finish);
+    expect(planStore.get().done).toEqual(["sample"]);
+    expect(screen.getByText(en.lessons.markedDone)).toBe(document.activeElement);
+  });
+
+  it("ends with where to get help and a one-tap When to call", () => {
+    wrap(<GuidedLesson lesson={lesson} screens={screens} step="finish" next={other} />);
+    expect(screen.getByText(en.lessons.getHelp)).toBeDefined();
+    expect(screen.getByRole("link", { name: en.nav.whenToCall }).getAttribute("href")).toBe(
+      "/when-to-call",
+    );
+    expect(screen.getByRole("link", { name: `${en.lessons.next}: Other lesson` })).toBeDefined();
+  });
+
+  it("opens on a named step, and on the first screen for an unknown one", () => {
+    expect(startIndex(screens, "try")).toBe(4);
+    expect(startIndex(screens, "nope")).toBe(0);
+    expect(startIndex(screens, null)).toBe(0);
+  });
+
+  it.each(screens.map((s) => s.type))("has no axe violations on the %s screen", async (type) => {
+    const { container } = wrap(<GuidedLesson lesson={lesson} screens={screens} step={type} />);
+    if (type === "sort") fireEvent.click(screen.getByRole("radio", { name: "Sleep" }));
+    if (type === "try") click(en.guided.tryDid);
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it.each(screens.map((s) => s.type))("shows the draft label on the %s screen", (type) => {
+    wrap(<GuidedLesson lesson={lesson} screens={screens} step={type} />);
+    expect(screen.getByText(en.draftLabel)).toBeDefined();
+  });
+
+  it("the last screen does not say the lesson is done until Finish is tapped", () => {
+    wrap(<GuidedLesson lesson={lesson} screens={screens} step="finish" />);
+    expect(screen.getByRole("heading", { name: en.guided.finishTitle })).toBeDefined();
+    expect(screen.queryByText(en.lessons.markedDone)).toBeNull();
+    expect(planStore.get().done).toEqual([]);
+  });
+});
+
+describe("activity check-in", () => {
+  const all = [lesson, other];
+  /** Saved "later" on an earlier visit: save, then start a new visit. */
+  const savedEarlier = (id: string) => {
+    planStore.saveActivity(id, "later");
+    resetCheckInVisit();
+  };
+
+  it("waits for a later visit: never asks about something saved a minute ago", () => {
+    planStore.saveActivity("sample", "later");
+    wrap(<ActivityCheckIn lessons={all} currentLessonId="other" />);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    cleanup();
+    resetCheckInVisit();
+    wrap(<ActivityCheckIn lessons={all} currentLessonId="other" />);
+    expect(screen.getByRole("dialog", { name: en.guided.checkInTitle })).toBeDefined();
+  });
+
+  it("coming back after a long time away is a new visit; a short break is not", () => {
+    planStore.saveActivity("sample", "later");
+    onVisibility(true, 1_000);
+    onVisibility(false, 1_000 + NEW_VISIT_AFTER_MS - 1);
+    expect(pendingActivity(planStore.get().activities, all, "other")).toBeNull();
+    onVisibility(true, 5_000);
+    onVisibility(false, 5_000 + NEW_VISIT_AFTER_MS);
+    expect(pendingActivity(planStore.get().activities, all, "other")?.heading).toBe(
+      "Sample activity",
+    );
+  });
+
+  it("finds a saved activity from another lesson, never the one open", () => {
+    savedEarlier("sample");
+    const { activities } = planStore.get();
+    expect(pendingActivity(activities, all, "other")?.heading).toBe("Sample activity");
+    expect(pendingActivity(activities, all, "sample")).toBeNull();
+  });
+
+  it("ignores activities that are done or whose check-in was closed", () => {
+    planStore.saveActivity("sample", "done");
+    expect(pendingActivity(planStore.get().activities, all, "other")).toBeNull();
+    savedEarlier("sample");
+    planStore.closeCheckIn("sample");
+    expect(pendingActivity(planStore.get().activities, all, "other")).toBeNull();
+  });
+
+  it("asks once per visit, naming the activity", () => {
+    savedEarlier("sample");
+    wrap(<ActivityCheckIn lessons={all} currentLessonId="other" />);
+    expect(screen.getByRole("dialog", { name: en.guided.checkInTitle })).toBeDefined();
+    expect(screen.getByText(/"Sample activity"/)).toBeDefined();
+    cleanup();
+    wrap(<ActivityCheckIn lessons={all} currentLessonId="other" />);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("Yes: asks how it went and saves it as done", () => {
+    savedEarlier("sample");
+    wrap(<ActivityCheckIn lessons={all} currentLessonId="other" />);
+    click(en.guided.checkInYes);
+    expect(screen.getByRole("heading", { name: en.guided.howTitle })).toBe(document.activeElement);
+    click(en.guided.how["really-well"]);
+    expect(planStore.get().activities.sample).toEqual({ status: "done", how: "really-well" });
+  });
+
+  it("Not yet: keeps it saved, so a later visit can ask again", () => {
+    savedEarlier("sample");
+    wrap(<ActivityCheckIn lessons={all} currentLessonId="other" />);
+    click(en.guided.checkInNotYet);
+    expect(planStore.get().activities.sample).toEqual({ status: "later" });
+    expect(pendingActivity(planStore.get().activities, all, "other")).not.toBeNull();
+  });
+
+  it("Close and don't ask again: keeps it saved and stops asking", () => {
+    savedEarlier("sample");
+    wrap(<ActivityCheckIn lessons={all} currentLessonId="other" />);
+    click(en.guided.checkInClose);
+    expect(planStore.get().activities.sample).toEqual({ status: "later", checkInClosed: true });
+  });
+
+  it("Try it now links to that lesson's activity", () => {
+    savedEarlier("sample");
+    wrap(<ActivityCheckIn lessons={all} currentLessonId="other" />);
+    expect(screen.getByRole("link", { name: en.guided.checkInGo }).getAttribute("href")).toBe(
+      "/lessons/sample?step=try",
+    );
+  });
+
+  it("has no axe violations when open", async () => {
+    savedEarlier("sample");
+    const { container } = wrap(<ActivityCheckIn lessons={all} currentLessonId="other" />);
+    expect(await axeViolations(container)).toEqual([]);
+  });
+});

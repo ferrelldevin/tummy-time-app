@@ -13,7 +13,9 @@ export {
   lessonSchema,
   parseSafetyCardFile,
   safetyCardSchema,
+  screenSchema,
   type Lesson,
+  type LessonScreen,
   type ParseResult,
   type SafetyCard,
 } from "./content.js";

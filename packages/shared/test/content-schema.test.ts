@@ -283,3 +283,89 @@ describe("adding a lesson takes one file and no code change", () => {
     expect(index.lessons).toHaveLength(lessonFiles.length);
   });
 });
+
+describe("guided lesson screens (ADR 0011)", () => {
+  /** A valid guided lesson: every screen type once. Tests change one thing at a time. */
+  const screens = `screens:
+  - type: intro
+    text: Let's learn.
+    picture: guide
+  - type: learn
+    heading: Awake to play
+    text: Play time on the tummy.
+    videoPlanned: A short clip.
+  - type: sort
+    question: Which is it?
+    groups: [Tummy time, Safe sleep]
+    items:
+      - picture: mat
+        alt: A baby awake on a mat.
+        answer: Tummy time
+        explain: Awake and watched.
+      - picture: crib
+        alt: A baby asleep on their back.
+        answer: Safe sleep
+        explain: On the back to sleep.
+  - type: remember
+    panels:
+      - heading: Tummy to play
+        text: Awake and watched.
+  - type: try
+    heading: Your turn
+    text: Try it with your baby.
+    careTeam: how long to start with
+  - type: finish
+    text: Well done.
+`;
+  const withScreens = (s: string) => lessonFile(s);
+
+  it("accepts a lesson with every screen type", () => {
+    expect(errorsOf(withScreens(screens))).toEqual([]);
+  });
+
+  it("must start with intro and end with finish", () => {
+    const noIntro = screens.replace("type: intro", "type: finish");
+    expect(errorsOf(withScreens(noIntro)).join(" ")).toMatch(/first screen must be type "intro"/);
+    const noFinish = screens.replace("  - type: finish\n    text: Well done.\n", "");
+    expect(errorsOf(withScreens(noFinish)).join(" ")).toMatch(/last screen must be type "finish"/);
+  });
+
+  it("allows only one activity", () => {
+    const two = screens.replace(
+      "  - type: finish",
+      "  - type: try\n    heading: Again\n    text: Once more.\n  - type: finish",
+    );
+    expect(errorsOf(withScreens(two)).join(" ")).toMatch(/only one "try" screen/);
+  });
+
+  it("rejects a sort answer that is not one of the groups", () => {
+    const bad = screens.replace("answer: Safe sleep", "answer: Bedtime");
+    expect(errorsOf(withScreens(bad)).join(" ")).toMatch(/must be one of the groups/);
+  });
+
+  it("needs alt text on every sort picture", () => {
+    const bad = screens.replace("    alt: A baby awake on a mat.\n", "");
+    expect(errorsOf(withScreens(bad)).length).toBeGreaterThan(0);
+  });
+
+  it("needs captions and a transcript when a learn screen has a video", () => {
+    const bad = screens.replace("videoPlanned: A short clip.", "videoUrl: /media/clip.mp4");
+    const errors = errorsOf(withScreens(bad)).join(" ");
+    expect(errors).toMatch(/every video needs captions/);
+    expect(errors).toMatch(/every video needs a transcript/);
+  });
+
+  it("refuses an unknown screen type and a picture that does not exist", () => {
+    expect(
+      errorsOf(withScreens(screens.replace("type: remember", "type: quiz"))).join(" "),
+    ).toMatch(/type must be one of/);
+    expect(errorsOf(withScreens(screens.replace("picture: guide", "picture: photo")))).not.toEqual(
+      [],
+    );
+  });
+
+  it("leaves scrolling lessons alone: screens is optional", () => {
+    const result = parseLessonFile("sample.md", lessonFile(""));
+    expect(result.ok && result.value.screens).toBeUndefined();
+  });
+});

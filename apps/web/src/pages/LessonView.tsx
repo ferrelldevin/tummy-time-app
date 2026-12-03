@@ -3,6 +3,7 @@ import type { Lesson } from "@tummy/shared";
 import { Alert } from "../components/Alert";
 import { Icon } from "../components/Icon";
 import { Illustration } from "../components/Illustration";
+import { LessonVideo, media } from "../components/LessonVideo";
 import { Link } from "../components/Link";
 import { Markdown } from "../components/Markdown";
 import { Page } from "../components/Page";
@@ -14,11 +15,6 @@ import { en } from "../strings/en";
 
 /** A step the care team still has to write starts with this. It is shown as a marked gap. */
 const CARE_TEAM_GAP = "CARE TEAM:";
-
-/** Lesson files keep media paths from the site root. The demo build serves from a folder. */
-function media(path: string): string {
-  return `${import.meta.env.BASE_URL.replace(/\/$/, "")}${path}`;
-}
 
 /**
  * One lesson: a drawing, the goal, the video (or its empty slot until the client records it),
@@ -55,44 +51,15 @@ export function LessonView({ lesson, next }: { lesson: Lesson; next?: Lesson | u
         <p className="lead">{lesson.goal}</p>
       </section>
 
-      {lesson.videoUrl && lesson.captionsUrl ? (
-        <section className="stack" aria-labelledby="lesson-video">
-          <h2 id="lesson-video">{en.lessons.video}</h2>
-          <video className="lesson-video" controls preload="metadata" src={media(lesson.videoUrl)}>
-            <track
-              kind="captions"
-              src={media(lesson.captionsUrl)}
-              srcLang="en"
-              label="English"
-              default
-            />
-          </video>
-          {lesson.transcript ? (
-            <details>
-              <summary>{en.lessons.transcript}</summary>
-              <p>{lesson.transcript}</p>
-            </details>
-          ) : null}
-        </section>
-      ) : lesson.videoPlanned ? (
-        <section className="video-slot" aria-labelledby="lesson-video">
-          <div className="video-slot__poster" aria-hidden="true">
-            <Illustration scene={lesson.illustration ?? "idea"} tone={lesson.order + 1} />
-            <span className="video-slot__play">
-              <Icon name="play" size={28} />
-            </span>
-          </div>
-          <div className="video-slot__text">
-            <h2 id="lesson-video">{en.lessons.videoSoon}</h2>
-            <p>
-              <strong>{en.lessons.videoPlannedLabel}</strong> {lesson.videoPlanned}
-            </p>
-            <p className="fine-print">
-              {en.lessons.videoSoonBody} {en.lessons.captionsSoon}
-            </p>
-          </div>
-        </section>
-      ) : null}
+      <LessonVideo
+        videoUrl={lesson.videoUrl}
+        captionsUrl={lesson.captionsUrl}
+        transcript={lesson.transcript}
+        videoPlanned={lesson.videoPlanned}
+        scene={lesson.illustration ?? "idea"}
+        tone={lesson.order + 1}
+        headingId="lesson-video"
+      />
 
       <div className="lesson-body">
         <Markdown source={lesson.body} />
