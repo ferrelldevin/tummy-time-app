@@ -72,14 +72,14 @@ A security record of account events.
 | IndexedDB | This account's tummy logs (the same fields as the server, plus a "could not be saved" mark), the outbox of unsent changes (which entry, save or delete, and its order in line), the last `rev` seen | Work offline, sync | Sign-out here or everywhere, account deletion, the server saying this phone is no longer signed in, and before a new sign-in or sign-up |
 | Cache storage | The app's own built files only: page, scripts (lessons and When to call are compiled into them), styles, manifest, icons. Never an answer from the API; a build check and a browser test enforce that | Open without signal | Replaced as a whole when the app updates. Kept on sign-out, because it holds no account data |
 
-### Proposed, waiting for Devin's OK (built in the client demo, not yet approved)
+### Phone-only plan data (approved by Devin: Getting started and lessons done on 29 Nov 2026, lesson activities on 3 Dec 2026)
 
 | Where | What | Why | Cleared when |
 |---|---|---|---|
-| localStorage `tummy-plan` | "Getting started" answers as ranges only: baby's age range (for example "2 to 4 months"), how many weeks of pregnancy at birth as a range (for example "28 to 33 weeks", or "not sure"), up to three topic flags (spit-up, tubes or wires, head turns), "how is it going" (one of four choices); and the IDs of lessons marked done | Pick and order the lessons, show the corrected-age range | "Start over on this phone" on About, signing out (here or everywhere), deleting the account, or clearing the browser. Kept when a session ends on its own, because nobody chose that |
+| localStorage `tummy-plan` | "Getting started" answers as ranges only: baby's age range (for example "2 to 4 months"), how many weeks of pregnancy at birth as a range (for example "28 to 33 weeks", or "not sure"), up to three topic flags (spit-up, tubes or wires, head turns), "how is it going" (one of four choices); the IDs of lessons marked done; and, for each lesson with a "Try it" activity, what happened to it: "done" or "saved for later", the "How did it go?" answer if one was given (one of four fixed choices: really well, okay, a little hard, we had to stop), and whether the later check-in was closed without an answer | Pick and order the lessons, show the corrected-age range, remind the caregiver once about an activity they saved for later |  "Start over on this phone" on About, signing out (here or everywhere), deleting the account, or clearing the browser. Kept when a session ends on its own, because nobody chose that |
 | localStorage `tummy-demo-server` | Demo build only (`docs/demo.md`): the pretend server's accounts, PINs in plain text, sessions and logs, all made up | Lets the demo run with no server | "Reset the demo" on About, or clearing the browser. Never in the real build |
 
-Nothing in these rows is sent to the server. Quick-check answers are not stored at all. No birth date, no due date, no name.
+Nothing in these rows is sent to the server. Quick-check and picture-sort answers are not stored at all. No birth date, no due date, no name, no free text, and no time stamps on activities. The activity answers are kept only so the app can follow up with this caregiver; they are not study data, and using them for research waits for the IRB.
 
 ## In logs
 
@@ -109,6 +109,6 @@ Retention periods are proposals. The client and Dr. Gupta confirm them in Block 
 ## Not yet decided (each needs a row here before any code)
 
 - Email address, if the client chooses email sign-in. It would be stored apart from any study data.
-- Intake answers and lesson progress: proposed above, phone only. Moving them to the server (to follow the family across phones) needs new rows here.
-- Quick-check answers: not stored. Storing them would be study-like data and waits for the IRB.
+- Intake answers, lesson progress and lesson activities: phone only (above). Moving them to the server (to follow the family across phones) needs new rows here.
+- Quick-check and picture-sort answers: not stored. Storing them would be study-like data and waits for the IRB.
 - Study consent and survey answers. Blocked until the IRB rules.
