@@ -30,7 +30,7 @@ This chapter explains how a lesson became a short sequence of screens: learn, so
 
 **Store the least.** Sort answers are a practice, not data: nothing is saved. The activity result is saved only because the client wants a follow-up, and only as fixed choices on the phone. The field went into `docs/data-map.md` first, in its own pull request, with Devin's approval. That is the repo rule for any new stored field.
 
-**Follow up without nagging.** The check-in waits for a later visit (the lesson says "We'll ask you about it next time"), shows at most once per visit, never on the lesson that saved the activity, and has a real "stop asking" choice. Both "this visit" memories (what was shown, what was just saved) are plain values in the module, not storage: reopening the app starts a new visit, and nothing new is written for it.
+**Follow up without nagging.** The check-in waits for a later visit (the lesson says "We'll ask you about it next time"), shows at most once per visit, never on the lesson that saved the activity, and has a real "stop asking" choice. Both "this visit" memories (what was shown, what was just saved) are plain values in the module, not storage: opening the app, or coming back to it after 30 minutes or more out of sight, starts a new visit (phones often keep a page in memory, so a reload alone is rare), and nothing new is written for it.
 
 **Escape is not a decision.** The dialog's close button means "don't ask again". Escape might be an accident, so it only closes. To tell them apart, `Dialog` got an `onCloseButton` callback that runs only for the button.
 

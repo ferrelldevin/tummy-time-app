@@ -47,17 +47,48 @@ export interface PlanState {
 const KEY = "tummy-plan";
 
 /**
- * Activities saved during this visit (in memory, never stored). The check-in waits for a later
- * visit, so it never asks about something the caregiver chose "later" for a minute ago.
+ * "This visit", kept in memory only, never stored: what was saved during it, and whether the
+ * check-in has been shown. The check-in waits for a later visit, so it never asks about something
+ * the caregiver chose "later" for a minute ago, and it asks at most once a visit.
+ *
+ * A visit starts when the app is opened, or when it comes back after being out of sight for
+ * NEW_VISIT_AFTER_MS. Phones often keep a page in memory and bring it back without a reload, so a
+ * reload alone would almost never start a new visit.
  */
+export const NEW_VISIT_AFTER_MS = 30 * 60 * 1000;
 const savedThisVisit = new Set<string>();
+let checkInShown = false;
+let hiddenAt: number | null = null;
+
 export function wasSavedThisVisit(lessonId: string): boolean {
   return savedThisVisit.has(lessonId);
 }
-/** Tests only: start a new visit. */
+export function checkInShownThisVisit(): boolean {
+  return checkInShown;
+}
+export function markCheckInShown(): void {
+  checkInShown = true;
+}
+/** Starts a new visit. Also used by tests. */
 export function resetVisit(): void {
   savedThisVisit.clear();
+  checkInShown = false;
 }
+/** The app was hidden or shown. Coming back after a long time away starts a new visit. */
+export function onVisibility(hidden: boolean, now: number = Date.now()): void {
+  if (hidden) {
+    hiddenAt = now;
+    return;
+  }
+  if (hiddenAt !== null && now - hiddenAt >= NEW_VISIT_AFTER_MS) resetVisit();
+  hiddenAt = null;
+}
+if (typeof document !== "undefined") {
+  document.addEventListener("visibilitychange", () => {
+    onVisibility(document.visibilityState === "hidden");
+  });
+}
+
 const EMPTY: PlanState = { profile: null, done: [], activities: {} };
 
 /** Keeps only well-formed entries, so a hand-edited or old value cannot break a screen. */

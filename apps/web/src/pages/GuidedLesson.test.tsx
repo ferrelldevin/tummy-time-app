@@ -2,7 +2,7 @@ import type { Lesson, LessonScreen } from "@tummy/shared";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { planStore } from "../plan/store";
+import { NEW_VISIT_AFTER_MS, onVisibility, planStore } from "../plan/store";
 import { en } from "../strings/en";
 import { axeViolations } from "../test/axe";
 import { ActivityCheckIn, pendingActivity, resetCheckInVisit } from "./ActivityCheckIn";
@@ -177,6 +177,18 @@ describe("activity check-in", () => {
     resetCheckInVisit();
     wrap(<ActivityCheckIn lessons={all} currentLessonId="other" />);
     expect(screen.getByRole("dialog", { name: en.guided.checkInTitle })).toBeDefined();
+  });
+
+  it("coming back after a long time away is a new visit; a short break is not", () => {
+    planStore.saveActivity("sample", "later");
+    onVisibility(true, 1_000);
+    onVisibility(false, 1_000 + NEW_VISIT_AFTER_MS - 1);
+    expect(pendingActivity(planStore.get().activities, all, "other")).toBeNull();
+    onVisibility(true, 5_000);
+    onVisibility(false, 5_000 + NEW_VISIT_AFTER_MS);
+    expect(pendingActivity(planStore.get().activities, all, "other")?.heading).toBe(
+      "Sample activity",
+    );
   });
 
   it("finds a saved activity from another lesson, never the one open", () => {
