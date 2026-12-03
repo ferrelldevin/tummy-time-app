@@ -79,6 +79,7 @@ Fonts
 
 Images
 - Drawings of caregivers and babies (`apps/web/src/components/Illustration.tsx`): flat SVG scenes drawn in code for this repo, in three skin tones. PLACEHOLDER art, not medical diagrams: they do not show correct positions and must not be used to teach one. No third-party art, no AI image generator.
+- Picture-sort drawings and the turtle guide (Dec 2026: `crib`, `mat-asleep`, `chest-asleep`, `guide`, in the same file): drawn in code for this repo. The sort in the guided lesson does ask caregivers to tell sleep from tummy time by these drawings, so the exception above applies only while that lesson is a marked draft: each sort picture goes into the clinical review (threat model 16a) and is replaced by the client's photos. The turtle is a generic stand-in, not the client's character.
 - Line icons (`apps/web/src/components/Icon.tsx`) and the brand mark (`BrandMark.tsx`): drawn for this repo as SVG paths. No icon library.
 - Video: none. Lessons show a marked "video goes here" slot (`videoPlanned` in the lesson file) until the client supplies or approves real video.
 - App icons (`apps/web/public/icons/`): a PLACEHOLDER, drawn for this repo as a plain SVG in the design token colors, and rendered to PNG by `scripts/render-icons.mjs` with Playwright's Chromium. No third-party art, no fonts. Not the client's logo; replace it when the client supplies one.

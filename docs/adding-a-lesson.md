@@ -60,6 +60,29 @@ Rules for files and links:
 - Do not type HTML tags in the lesson text. Use Markdown only: `**bold**`, `*soft*`, `- list items`, `## heading`.
 - Lessons show in the list in order of their id.
 
+## A guided lesson (one screen at a time)
+
+A lesson can also be a short sequence of screens instead of one page (ADR 0011). Add a `screens` list. The app then shows one screen at a time with "Step 2 of 6" at the top. A full working example is `content/lessons/what-counts-as-tummy-time.md`.
+
+| Screen `type` | Settings | What the caregiver does |
+|---|---|---|
+| `intro` | `text`, `picture` (optional) | Reads a welcome, taps "Let's go!" |
+| `learn` | `heading`, `text`, a video (`videoUrl` + `captionsUrl` + `transcript`) or `videoPlanned` | Reads and watches, taps "Let's practice!" (or "Next") |
+| `sort` | `question`, `groups` (2 or 3 names), `items` (2 to 6, each with `picture`, `alt`, `answer`, `explain`) | Puts each picture in a group, one at a time. Gets kind feedback and the right group. Nothing is saved |
+| `remember` | `panels` (1 or 2, each with `heading`, `text`, `picture`), `note` (optional) | Reads the key idea, taps "Got it!" |
+| `try` | `heading`, `text`, `picture` (optional), `careTeam` (optional) | Taps "I did it!" (then "How did it go?") or "I'll do that later". Saved on the phone only |
+| `finish` | `text`, `picture` (optional) | Taps "Finish": the lesson is marked done |
+
+Rules the check enforces:
+
+- The first screen is `intro` and the last is `finish`. At most one `try`. Between 3 and 12 screens.
+- Every sort `answer` is one of that sort's `groups`, spelled the same.
+- Every sort picture has `alt` text: describe it for someone who cannot see it.
+- `picture` is one of the app's drawings: `welcome`, `mat`, `chest`, `calm`, `path`, `idea`, `lap`, `crib`, `mat-asleep`, `chest-asleep`, `guide`.
+- Button words are not in the file. They come from the app, so every lesson matches.
+- `careTeam` is what the care team still has to say (for example how long). It shows as "Ask your care team:".
+- A picture sort teaches by its pictures. Each one is checked by the clinician before sign-off.
+
 ## Running the check
 
 Runs in: a terminal, in the repo folder
@@ -86,6 +109,9 @@ The message starts with the setting that has the problem.
 | `id: ... must match` | The id and the file name differ |
 | `file: must start with a line of ---` | The settings block is missing or not closed |
 | `file: ... not valid YAML` | A setting is written wrong. Check the spaces and the colons |
+| `screens.0: the first screen must be type "intro"` | A guided lesson must start with `intro` (and end with `finish`) |
+| `screens.2.items.1.answer: must be one of the groups` | A sort answer does not match a group name exactly |
+| `screens.1: type must be one of...` | A screen type is misspelled |
 | Unrecognized key | A setting name is misspelled |
 
 ## Approving a lesson
