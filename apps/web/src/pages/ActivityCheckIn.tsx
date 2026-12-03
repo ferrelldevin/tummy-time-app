@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Lesson } from "@tummy/shared";
 import { Button } from "../components/Button";
 import { Dialog } from "../components/Dialog";
 import { Link } from "../components/Link";
 import { fill } from "../plan/format";
-import { planStore, usePlan, type How } from "../plan/store";
+import { planStore, resetVisit, usePlan, wasSavedThisVisit, type How } from "../plan/store";
 import { en } from "../strings/en";
 import { HowItWent } from "./GuidedLesson";
 
@@ -17,9 +17,13 @@ let shownThisVisit = false;
 /** Tests only: start a new visit. */
 export function resetCheckInVisit(): void {
   shownThisVisit = false;
+  resetVisit();
 }
 
-/** The activity to ask about, if any: saved for later, not closed, from another lesson. */
+/**
+ * The activity to ask about, if any: saved for later on an earlier visit, not closed, from another
+ * lesson. One saved during this visit waits, as the lesson promised ("We'll ask you next time").
+ */
 export function pendingActivity(
   activities: ReturnType<typeof planStore.get>["activities"],
   lessons: Lesson[],
@@ -29,6 +33,7 @@ export function pendingActivity(
     if (lesson.id === currentLessonId) continue;
     const activity = activities[lesson.id];
     if (activity?.status !== "later" || activity.checkInClosed) continue;
+    if (wasSavedThisVisit(lesson.id)) continue;
     const tryScreen = lesson.screens?.find((s) => s.type === "try");
     if (tryScreen) return { lesson, heading: tryScreen.heading };
   }
@@ -58,6 +63,11 @@ export function ActivityCheckIn({
   }, [pending]);
   const [open, setOpen] = useState(pending !== null);
   const [asking, setAsking] = useState(false);
+  // "Yes" disappears when pressed: move focus to the question that replaces it, inside the dialog.
+  const howHeading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (asking) howHeading.current?.focus();
+  }, [asking]);
   if (!pending) return null;
 
   const close = () => {
@@ -80,6 +90,7 @@ export function ActivityCheckIn({
     >
       {asking ? (
         <HowItWent
+          headingRef={howHeading}
           onPick={answer}
           onSkip={() => {
             answer();

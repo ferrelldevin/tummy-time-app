@@ -69,7 +69,7 @@ A lesson can also be a short sequence of screens instead of one page (ADR 0011).
 | `intro` | `text`, `picture` (optional) | Reads a welcome, taps "Let's go!" |
 | `learn` | `heading`, `text`, a video (`videoUrl` + `captionsUrl` + `transcript`) or `videoPlanned` | Reads and watches, taps "Let's practice!" (or "Next") |
 | `sort` | `question`, `groups` (2 or 3 names), `items` (2 to 6, each with `picture`, `alt`, `answer`, `explain`) | Puts each picture in a group, one at a time. Gets kind feedback and the right group. Nothing is saved |
-| `remember` | `panels` (1 or 2, each with `heading`, `text`, `picture`), `note` (optional) | Reads the key idea, taps "Got it!" |
+| `remember` | `panels` (1 or 2, each with `heading`, `text`, and an optional `picture`), `note` (optional) | Reads the key idea, taps "Got it!" |
 | `try` | `heading`, `text`, `picture` (optional), `careTeam` (optional) | Taps "I did it!" (then "How did it go?") or "I'll do that later". Saved on the phone only |
 | `finish` | `text`, `picture` (optional) | Taps "Finish": the lesson is marked done |
 

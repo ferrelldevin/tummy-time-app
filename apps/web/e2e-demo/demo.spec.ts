@@ -74,7 +74,7 @@ test("the whole demo click path works, passes axe on every screen, with no error
     // A wrong pick first on the first picture, to see the kind feedback with the right group.
     if (n === 1) {
       await page.getByLabel("Safe sleep").check();
-      await expect(page.getByText("This one is Tummy time.")).toBeVisible();
+      await expect(page.getByText("Answer: Tummy time.")).toBeVisible();
       await noViolations(page);
     }
     await page.getByLabel(pick).check();
@@ -97,7 +97,13 @@ test("the whole demo click path works, passes axe on every screen, with no error
     page.getByRole("heading", { level: 1, name: "When your baby fusses" }),
   ).toBeVisible();
 
-  // The saved activity gets one gentle check-in on the next lesson.
+  // Saved a minute ago: no check-in yet, as the lesson promised ("next time").
+  await expect(page.getByRole("dialog")).toBeHidden();
+
+  // A new visit (the page opened again): one gentle check-in, on a lesson other than that one.
+  await page.reload();
+  await nav(page).getByRole("link", { name: "Lessons" }).click();
+  await page.getByRole("link", { name: /^Why tummy time matters/ }).click();
   const checkIn = page.getByRole("dialog", { name: "Let's check in!" });
   await expect(checkIn).toBeVisible();
   await expect(checkIn.getByText(/"Tummy to tummy"/)).toBeVisible();
@@ -106,8 +112,6 @@ test("the whole demo click path works, passes axe on every screen, with no error
   await expect(checkIn).toBeHidden();
 
   // A scrolling lesson: quick check, mark as done.
-  await nav(page).getByRole("link", { name: "Lessons" }).click();
-  await page.getByRole("link", { name: /^Why tummy time matters/ }).click();
   await expect(
     page.getByRole("heading", { level: 1, name: "Why tummy time matters" }),
   ).toBeVisible();

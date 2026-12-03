@@ -30,7 +30,7 @@ This chapter explains how a lesson became a short sequence of screens: learn, so
 
 **Store the least.** Sort answers are a practice, not data: nothing is saved. The activity result is saved only because the client wants a follow-up, and only as fixed choices on the phone. The field went into `docs/data-map.md` first, in its own pull request, with Devin's approval. That is the repo rule for any new stored field.
 
-**Follow up without nagging.** The check-in shows at most once per visit, never on the lesson that saved the activity, and has a real "stop asking" choice. The "once per visit" memory is a plain variable in the module, not storage: a new visit may ask again, and nothing new is written for it.
+**Follow up without nagging.** The check-in waits for a later visit (the lesson says "We'll ask you about it next time"), shows at most once per visit, never on the lesson that saved the activity, and has a real "stop asking" choice. Both "this visit" memories (what was shown, what was just saved) are plain values in the module, not storage: reopening the app starts a new visit, and nothing new is written for it.
 
 **Escape is not a decision.** The dialog's close button means "don't ask again". Escape might be an accident, so it only closes. To tell them apart, `Dialog` got an `onCloseButton` callback that runs only for the button.
 
@@ -79,6 +79,8 @@ pnpm test:e2e:demo                        # browser, two phone sizes
 - **A person on a real phone.** VoiceOver and TalkBack have not been run on these screens. The focus moves (to each new screen's heading, to "Picture 2 of 5", to "How did it go?") are tested in jsdom and in Chromium only.
 - **The pictures teach.** A picture sort asks caregivers to judge safety from a drawing. Looking at the first build in a browser showed the "safe sleep" crib drawing with a loose blanket, which safe-sleep guidance says not to use. It was redrawn with a fitted sleep sack before this was committed. Every sort picture still needs the clinician's check (threat model 16a).
 - **The words.** Written by the team to the client's pattern, at the style guide's reading level, marked placeholder. The client's own lesson text replaces them after her review.
+- **Found by the independent review, and fixed before merge:** the check-in fired in the same visit as "Later"; focus was lost when answering "Yes" in the check-in; the finish screen said "Lesson done" before Finish was tapped; "firm, flat surface" and a warning about the grown-up getting sleepy were missing from the screens; the draft label was tested on the first screen only. The new safe-sleep lines were added to the style guide as team proposals.
+- **Step count not announced.** Focus moves to each screen's heading; "Step 2 of 6" sits above it and a screen reader reaches it only by reading back. To check with VoiceOver and TalkBack.
 - **"Safety first" ordering.** The client asked for the safety lesson to be required before later lessons. Not built here: it belongs with pathways (Block 11).
 
 Written with AI assistance. Waiting for review by Devin Ferrell.

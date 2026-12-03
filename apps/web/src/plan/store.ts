@@ -45,6 +45,19 @@ export interface PlanState {
 }
 
 const KEY = "tummy-plan";
+
+/**
+ * Activities saved during this visit (in memory, never stored). The check-in waits for a later
+ * visit, so it never asks about something the caregiver chose "later" for a minute ago.
+ */
+const savedThisVisit = new Set<string>();
+export function wasSavedThisVisit(lessonId: string): boolean {
+  return savedThisVisit.has(lessonId);
+}
+/** Tests only: start a new visit. */
+export function resetVisit(): void {
+  savedThisVisit.clear();
+}
 const EMPTY: PlanState = { profile: null, done: [], activities: {} };
 
 /** Keeps only well-formed entries, so a hand-edited or old value cannot break a screen. */
@@ -121,6 +134,7 @@ export const planStore = {
   saveActivity(lessonId: string, status: Activity["status"], how?: How) {
     const entry: Activity = { status };
     if (how) entry.how = how;
+    savedThisVisit.add(lessonId);
     write({ ...state, activities: { ...state.activities, [lessonId]: entry } });
   },
   /** The later check-in was closed without an answer: keep the activity, stop asking. */
