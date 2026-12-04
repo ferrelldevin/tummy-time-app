@@ -1,5 +1,6 @@
 ---
 id: what-counts-as-tummy-time
+version: 1
 title: What Is Tummy Time?
 goal: Tell tummy time apart from sleep, and try a little with your baby.
 status: placeholder

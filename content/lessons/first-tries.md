@@ -1,5 +1,6 @@
 ---
 id: first-tries
+version: 1
 title: Short and often
 goal: Start with short tries and build up a little at a time.
 status: placeholder

@@ -1,5 +1,6 @@
 ---
 id: corrected-age
+version: 1
 title: Your baby's corrected age
 goal: Understand corrected age and why it matters for a baby born early.
 status: placeholder

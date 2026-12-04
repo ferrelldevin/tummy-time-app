@@ -23,6 +23,7 @@ A study guide for the project, written for a CS student. One chapter per build b
 | 8 | [Deploy, runbook and the daily cleanup](08-deploy-and-runbook.md) | Written. The server files were run in Docker during the review, with a test certificate; nothing has been run on a real server yet |
 | Demo | [Client demo: the app with a pretend server](09-client-demo.md) | Written. Draft pull request; checked in a browser at two phone sizes, not yet on a real phone |
 | Demo | [Guided lessons: one screen at a time](10-guided-lessons.md) | Written. Draft pull request; checked in a browser at two phone sizes, day and night, 200% text; not yet on a real phone |
+| 10 | [Research events: a spine that records nothing until it may](11-research-events.md) | Written. Pull request; unit, API and browser tests; switched off, nothing recorded |
 
 ## Open the project on your own computer
 

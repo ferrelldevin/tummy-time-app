@@ -1,12 +1,14 @@
-import type { Lesson, LessonScreen } from "@tummy/shared";
+import type { Lesson, LessonScreen, StudyEventWire } from "@tummy/shared";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NEW_VISIT_AFTER_MS, onVisibility, planStore } from "../plan/store";
 import { en } from "../strings/en";
 import { axeViolations } from "../test/axe";
 import { ActivityCheckIn, pendingActivity, resetCheckInVisit } from "./ActivityCheckIn";
 import { GuidedLesson, startIndex } from "./GuidedLesson";
+import { STUDY_DB_NAME } from "../study/outbox";
+import { setRecorderDepsForTest } from "../study/recorder";
 
 const screens: LessonScreen[] = [
   { type: "intro", text: "Sample intro.", picture: "guide" },
@@ -35,6 +37,7 @@ const lesson: Lesson = {
   pathways: ["core"],
   order: 1,
   minutes: 5,
+  version: 1,
   status: "placeholder",
   screens,
 };
@@ -252,5 +255,98 @@ describe("activity check-in", () => {
     savedEarlier("sample");
     const { container } = wrap(<ActivityCheckIn lessons={all} currentLessonId="other" />);
     expect(await axeViolations(container)).toEqual([]);
+  });
+});
+
+describe("research events on the lesson screens (Block 10)", () => {
+  /** Walks the whole sample lesson: intro, learn, sort both pictures, remember, try, finish. */
+  function walkLesson() {
+    wrap(<GuidedLesson lesson={lesson} screens={screens} />);
+    click(en.guided.start);
+    click(en.guided.practice);
+    fireEvent.click(screen.getByRole("radio", { name: "Play" }));
+    click(en.guided.sortNext);
+    fireEvent.click(screen.getByRole("radio", { name: "Sleep" }));
+    click(en.guided.sortDone);
+    click(en.guided.gotIt);
+    click(en.guided.tryDid);
+    click(en.guided.how.okay);
+    click(en.guided.finish);
+  }
+
+  afterEach(() => {
+    setRecorderDepsForTest(null);
+    vi.restoreAllMocks();
+  });
+
+  it("while the study is off, the whole lesson stores and sends nothing for research", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    const openSpy = vi.spyOn(indexedDB, "open");
+    walkLesson();
+    await new Promise((r) => setTimeout(r, 0));
+    const urls = fetchSpy.mock.calls.map(([input]) =>
+      typeof input === "string" ? input : input instanceof URL ? input.href : input.url,
+    );
+    expect(urls.filter((url) => url.includes("/api/study"))).toEqual([]);
+    expect(openSpy.mock.calls.filter(([name]) => name === STUDY_DB_NAME)).toEqual([]);
+    expect((await indexedDB.databases()).map((d) => d.name)).not.toContain(STUDY_DB_NAME);
+  });
+
+  it("while the study is off, the check-in stores and sends nothing for research", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    const openSpy = vi.spyOn(indexedDB, "open");
+    const all = [lesson, other];
+    planStore.saveActivity("sample", "later");
+    resetCheckInVisit();
+    wrap(<ActivityCheckIn lessons={all} currentLessonId="other" />);
+    click(en.guided.checkInYes);
+    click(en.guided.how.okay);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(openSpy.mock.calls.filter(([name]) => name === STUDY_DB_NAME)).toEqual([]);
+  });
+
+  it("while on, with consent, the lesson records the events in order (made-up data)", async () => {
+    const events: StudyEventWire[] = [];
+    setRecorderDepsForTest({
+      isDemo: false,
+      participantId: () => "1c7f4a3b-6d2e-4f80-9bac-1d2e3f4a5b6c",
+      studyEnabled: () => Promise.resolve(true),
+      outbox: {
+        add: (e) => {
+          events.push(e);
+          return Promise.resolve();
+        },
+        peek: () => Promise.resolve([]),
+        remove: () => Promise.resolve(),
+        wipe: () => Promise.resolve(),
+      },
+    });
+    walkLesson();
+    for (let i = 0; i < 20; i += 1) await new Promise((r) => setTimeout(r, 0));
+    const summary = events.map((e) =>
+      e.type === "screen_view"
+        ? `screen ${String(e.screen)}`
+        : e.type === "check_answer"
+          ? `${e.itemId}=${e.choice}`
+          : e.type,
+    );
+    expect(summary).toEqual([
+      "lesson_start",
+      "screen 1",
+      "screen 2",
+      "screen 3",
+      "picture-1=choice-1",
+      "picture-2=choice-2",
+      "screen 4",
+      // The try screen's own effect runs before the player's, as React runs child effects first.
+      "activity_offered",
+      "screen 5",
+      "activity_choice",
+      "activity_how",
+      "screen 6",
+      "lesson_finish",
+    ]);
+    expect(events.every((e) => !("lessonId" in e) || e.lessonId === "sample")).toBe(true);
   });
 });

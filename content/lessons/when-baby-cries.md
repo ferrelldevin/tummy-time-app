@@ -1,5 +1,6 @@
 ---
 id: when-baby-cries
+version: 1
 title: When your baby fusses
 goal: Know what to try when your baby cries during tummy time.
 status: placeholder

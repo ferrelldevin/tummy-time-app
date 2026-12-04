@@ -33,6 +33,12 @@ async function start() {
   // "install" offer, which only the Add to your home screen page uses. The demo has no worker.
   if (!__DEMO__) startUpdates();
   listenForInstall();
+  // Research visit events (Block 10). The demo records nothing, so it does not start them.
+  if (!__DEMO__) {
+    void import("./study/visits").then(({ startStudyVisits }) => {
+      startStudyVisits();
+    });
+  }
 }
 
 void start();

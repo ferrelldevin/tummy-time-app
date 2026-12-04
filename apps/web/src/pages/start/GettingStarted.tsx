@@ -8,6 +8,8 @@ import type { AgeChoice, BornChoice } from "../../plan/corrected-age";
 import { goingChoices, planStore, topicChoices, usePlan } from "../../plan/store";
 import type { Going, Topic } from "../../plan/store";
 import { en } from "../../strings/en";
+import { tagsFor } from "../../plan/pathways";
+import { recordEvent } from "../../study/recorder";
 
 const t = en.start;
 const TOTAL = 4;
@@ -59,6 +61,11 @@ export function GettingStarted() {
     }
     if (age && born && topics && going) {
       planStore.saveProfile({ age, born, topics, going });
+      // Research event (Block 10): the pathway tags only. Nothing unless the study is on.
+      recordEvent({
+        type: "pathway_chosen",
+        pathways: [...tagsFor({ age, born, topics, going })].sort(),
+      });
       void navigate("/your-plan");
     }
   }

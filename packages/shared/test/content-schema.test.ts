@@ -14,7 +14,7 @@ const lessonFiles = readdirSync(lessonsDir).filter((f) => f !== ".gitkeep");
 
 /** A valid lesson file to start from. Tests change one thing at a time. */
 function lessonFile(settings: string, body = "Some text."): string {
-  return `---\nid: sample\ntitle: Sample\ngoal: A sample goal.\nstatus: placeholder\n${settings}---\n\n${body}\n`;
+  return `---\nid: sample\nversion: 1\ntitle: Sample\ngoal: A sample goal.\nstatus: placeholder\n${settings}---\n\n${body}\n`;
 }
 const errorsOf = (source: string) => {
   const result = parseLessonFile("sample.md", source);
@@ -24,7 +24,8 @@ const errorsOf = (source: string) => {
 describe("content/ folder", () => {
   it("holds only the files we know how to check", () => {
     const top = readdirSync(contentDir).sort();
-    expect(top).toEqual(["README.md", "lessons", "safety-card.json"]);
+    // lesson-versions.json is checked by apps/web/src/content/content.test.ts (Block 10).
+    expect(top).toEqual(["README.md", "lesson-versions.json", "lessons", "safety-card.json"]);
     for (const file of lessonFiles) {
       expect(file, "lesson files end in .md").toMatch(/\.md$/);
     }

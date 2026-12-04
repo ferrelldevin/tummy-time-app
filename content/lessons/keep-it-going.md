@@ -1,5 +1,6 @@
 ---
 id: keep-it-going
+version: 1
 title: Make it playtime
 goal: Find simple ways to keep tummy time fun.
 status: placeholder

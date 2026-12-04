@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import react from "@vitejs/plugin-react";
 import { loadEnv } from "vite";
@@ -26,9 +27,19 @@ export default defineConfig(({ mode, isPreview }) => {
     throw new Error('SITE_BANNER must be empty or "test".');
   }
   const proxy = { "/api": { target: apiTarget, changeOrigin: false } };
+  // The app's version, sent with a research "visit_start" event (Block 10). From package.json.
+  const appVersion = (
+    JSON.parse(readFileSync(resolve(import.meta.dirname, "package.json"), "utf8")) as {
+      version: string;
+    }
+  ).version;
 
   return {
-    define: { __SITE_BANNER__: JSON.stringify(siteBanner), __DEMO__: JSON.stringify(demo) },
+    define: {
+      __SITE_BANNER__: JSON.stringify(siteBanner),
+      __DEMO__: JSON.stringify(demo),
+      __APP_VERSION__: JSON.stringify(appVersion),
+    },
     base: demo ? "./" : "/",
     ...(demo ? { build: { outDir: "dist-demo" } } : {}),
     plugins: [

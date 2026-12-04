@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { Lesson, LessonScreen } from "@tummy/shared";
 import { Alert } from "../components/Alert";
 import { Button } from "../components/Button";
@@ -10,6 +10,7 @@ import { Page } from "../components/Page";
 import { fill } from "../plan/format";
 import { howChoices, planStore, usePlan, type How } from "../plan/store";
 import { en } from "../strings/en";
+import { lessonEvents } from "../study/events";
 
 type Screen<T extends LessonScreen["type"]> = Extract<LessonScreen, { type: T }>;
 
@@ -41,6 +42,14 @@ export function GuidedLesson({
   const heading = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
   const screen = screens[index];
+  // Research events (Block 10): record nothing unless the study is on and the caregiver consented.
+  const events = useMemo(() => lessonEvents(lesson), [lesson]);
+  useEffect(() => {
+    events.start();
+  }, [events]);
+  useEffect(() => {
+    events.screen(index + 1);
+  }, [events, index]);
 
   // A new screen inside the lesson: move focus to its heading, so a screen reader announces it
   // and a keyboard user starts at the top. Not on the first screen, where the Page h1 has focus.
@@ -88,6 +97,7 @@ export function GuidedLesson({
             tone={tone}
             practiceNext={screens[index + 1]?.type === "sort"}
             onNext={forward}
+            onMedia={events.media}
           />
         ) : null}
 
@@ -98,6 +108,9 @@ export function GuidedLesson({
             headingRef={heading}
             tone={tone}
             onNext={forward}
+            onAnswer={(item, group) => {
+              events.answer(`picture-${String(item + 1)}`, screen.groups.indexOf(group));
+            }}
           />
         ) : null}
 
@@ -126,6 +139,7 @@ export function GuidedLesson({
           <TryScreen
             screen={screen}
             lessonId={lesson.id}
+            events={events}
             headingRef={heading}
             tone={tone}
             onNext={forward}
@@ -139,6 +153,7 @@ export function GuidedLesson({
             next={next}
             headingRef={heading}
             tone={tone}
+            onFinish={events.finish}
           />
         ) : null}
       </div>
@@ -177,12 +192,14 @@ function LearnScreen({
   tone,
   practiceNext,
   onNext,
+  onMedia,
 }: {
   screen: Screen<"learn">;
   headingRef: HeadingRef;
   tone: number;
   practiceNext: boolean;
   onNext: () => void;
+  onMedia: (action: "play" | "transcript") => void;
 }) {
   const videoId = useId();
   return (
@@ -199,6 +216,7 @@ function LearnScreen({
         scene="mat"
         tone={tone}
         headingId={videoId}
+        onMedia={onMedia}
       />
       <Button block large onClick={onNext}>
         {practiceNext ? en.guided.practice : en.guided.next}
@@ -216,11 +234,14 @@ function SortScreen({
   headingRef,
   tone,
   onNext,
+  onAnswer,
 }: {
   screen: Screen<"sort">;
   headingRef: HeadingRef;
   tone: number;
   onNext: () => void;
+  /** A picture was sorted: which picture (from 0) and the group picked. */
+  onAnswer: (item: number, group: string) => void;
 }) {
   const [item, setItem] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
@@ -264,6 +285,7 @@ function SortScreen({
                   checked={chosen}
                   onChange={() => {
                     setPicked(group);
+                    onAnswer(item, group);
                   }}
                 />
                 <span className="check__mark" aria-hidden="true">
@@ -316,17 +338,22 @@ function SortScreen({
 function TryScreen({
   screen,
   lessonId,
+  events,
   headingRef,
   tone,
   onNext,
 }: {
   screen: Screen<"try">;
   lessonId: string;
+  events: ReturnType<typeof lessonEvents>;
   headingRef: HeadingRef;
   tone: number;
   onNext: () => void;
 }) {
   const [asking, setAsking] = useState(false);
+  useEffect(() => {
+    events.offered();
+  }, [events]);
   const howHeading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (asking) howHeading.current?.focus();
@@ -334,6 +361,7 @@ function TryScreen({
 
   const done = (how?: How) => {
     planStore.saveActivity(lessonId, "done", how);
+    if (how) events.how(how);
     onNext();
   };
 
@@ -364,6 +392,7 @@ function TryScreen({
             block
             large
             onClick={() => {
+              events.choice("did-it");
               setAsking(true);
             }}
           >
@@ -375,6 +404,7 @@ function TryScreen({
             variant="secondary"
             onClick={() => {
               planStore.saveActivity(lessonId, "later");
+              events.choice("later");
               onNext();
             }}
           >
@@ -427,12 +457,14 @@ function FinishScreen({
   next,
   headingRef,
   tone,
+  onFinish,
 }: {
   screen: Screen<"finish">;
   lesson: Lesson;
   next?: Lesson | undefined;
   headingRef: HeadingRef;
   tone: number;
+  onFinish: () => void;
 }) {
   const { done, activities } = usePlan();
   const isDone = done.includes(lesson.id);
@@ -476,6 +508,7 @@ function FinishScreen({
             large
             onClick={() => {
               planStore.markDone(lesson.id);
+              onFinish();
               setJustDone(true);
             }}
           >

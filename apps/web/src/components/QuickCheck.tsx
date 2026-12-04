@@ -7,9 +7,19 @@ type Check = Lesson["checks"][number];
 
 /**
  * A quick check: one question, tap an answer, see why. Not a test: no score, and the answer is
- * not saved or sent anywhere. A wrong answer can be changed.
+ * not saved on the phone. A wrong answer can be changed. Only while a research study is on and
+ * the caregiver has consented is the choice recorded, by its place (Block 10, ADR 0012).
  */
-export function QuickCheck({ check, number }: { check: Check; number: number }) {
+export function QuickCheck({
+  check,
+  number,
+  onAnswer,
+}: {
+  check: Check;
+  number: number;
+  /** A choice was picked (counted from 0). Records a research event (Block 10). */
+  onAnswer?: (choice: number) => void;
+}) {
   const [picked, setPicked] = useState<number | null>(null);
   const id = useId();
   const right = picked !== null && check.choices[picked]?.right === true;
@@ -38,6 +48,7 @@ export function QuickCheck({ check, number }: { check: Check; number: number }) 
                 checked={chosen}
                 onChange={() => {
                   setPicked(i);
+                  onAnswer?.(i);
                 }}
               />
               <span className="check__mark" aria-hidden="true">

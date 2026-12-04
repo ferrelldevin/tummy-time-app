@@ -1,6 +1,7 @@
 import { logEntrySchema, logsPageSchema, type LogEntry, type PutLogBody } from "@tummy/shared";
 import { apiCall, type ApiFailure, type ApiResult } from "../api";
 import { openLogStore, type LocalEntry, type LogStore, type OutboxChange } from "./store";
+import { recordEvent } from "../study/recorder";
 
 /**
  * SYNC (ADR 0005, ADR 0009). The server is the source of truth; this phone keeps a copy.
@@ -353,6 +354,8 @@ export function createLogSync(deps: SyncDeps): LogSync {
         notSaved: false,
       };
       await change(entry, { op: "put", body });
+      // Research event (Block 10): how long, never when. Nothing unless the study is on.
+      recordEvent({ type: "log_session", durationSeconds: body.durationSeconds });
       return entry;
     },
 

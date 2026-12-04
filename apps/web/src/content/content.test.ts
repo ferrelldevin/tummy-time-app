@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { parseSafetyCardFile } from "@tummy/shared";
@@ -60,5 +61,41 @@ describe("the app finds content by itself", () => {
 
   it("loads the safety card", () => {
     expect(safetyCard.ok).toBe(true);
+  });
+});
+
+// Content versions (Block 10, ADR 0012): research events say which version of a lesson a
+// caregiver saw, so a lesson whose words change must get a new version.
+describe("content versions", () => {
+  const lock = JSON.parse(readFileSync(`${contentDir}lesson-versions.json`, "utf8")) as Record<
+    string,
+    { version: number; sha256: string }
+  >;
+  const fingerprint = (source: string) =>
+    createHash("sha256")
+      .update(source.replace(/\r\n/g, "\n").replace(/^version:.*\n/m, ""))
+      .digest("hex");
+
+  it("records every lesson file, and no file that is gone", () => {
+    expect(Object.keys(lock).sort()).toEqual([...lessonFiles].sort());
+  });
+
+  it.each(lessonFiles)("%s has the version and fingerprint recorded for it", (file) => {
+    const source = readFileSync(`${contentDir}lessons/${file}`, "utf8");
+    const version = Number(/^version:\s*(\d+)\s*$/m.exec(source)?.[1]);
+    const recorded = lock[file];
+    expect(
+      recorded,
+      `${file} is not in lesson-versions.json: run pnpm content:versions`,
+    ).toBeDefined();
+    if (!recorded) return;
+    if (fingerprint(source) !== recorded.sha256) {
+      throw new Error(
+        version === recorded.version
+          ? `${file} changed but its version is still ${String(version)}. Raise "version:" by one, then run pnpm content:versions.`
+          : `${file} has a new version. Run pnpm content:versions to record it.`,
+      );
+    }
+    expect(version).toBe(recorded.version);
   });
 });

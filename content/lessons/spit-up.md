@@ -1,5 +1,6 @@
 ---
 id: spit-up
+version: 1
 title: If your baby spits up a lot
 goal: Plan tummy time around feedings.
 status: placeholder

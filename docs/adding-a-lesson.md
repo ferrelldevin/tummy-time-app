@@ -11,17 +11,19 @@ This page is for a student who has never seen this repo. A lesson is one file. W
 ## Steps
 
 1. Pick an id: lowercase letters, numbers and single dashes, like `crying-basics`.
-2. Copy `content/lessons/first-lesson.md` to `content/lessons/<id>.md`. The file name must match the id.
-3. Change the settings between the two `---` lines.
+2. Copy an existing lesson, such as `content/lessons/why-tummy-time.md`, to `content/lessons/<id>.md`. The file name must match the id.
+3. Change the settings between the two `---` lines. A new lesson starts at `version: 1`.
 4. Write the lesson text under the second `---` line, in Markdown.
-5. Run the check (below). Fix anything it reports.
-6. Open a pull request. A second person reviews it.
+5. Run `pnpm content:versions` to record the lesson's version (see "Changing a lesson" below).
+6. Run the check (below). Fix anything it reports.
+7. Open a pull request. A second person reviews it.
 
 ## A full example
 
 ```
 ---
 id: crying-basics
+version: 1
 title: Crying basics
 goal: Placeholder goal. The real goal will come from the care team.
 status: placeholder
@@ -122,6 +124,16 @@ Only a clinician can approve content. When the clinician has signed off:
 2. Add `approvedBy: ` with the clinician's name and `approvedOn: ` with the date of the sign-off, written `YYYY-MM-DD`.
 
 The build fails if `approved` has no name or no date. If the text of an approved lesson changes, set it back to `placeholder` until it is signed off again.
+
+## Changing a lesson
+
+Every lesson has a `version:` number. Research events say which version a caregiver saw (Block 10, ADR 0012), so a change to a lesson's words, pictures or screens needs a new number:
+
+1. Make the change.
+2. Raise `version:` by one.
+3. Run `pnpm content:versions`. It records the new version and a fingerprint of the file in `content/lesson-versions.json`.
+
+If you forget step 2, the check fails with "changed but its version is still N", and `pnpm content:versions` refuses to record it. A version never goes down.
 
 ## The "When to call" card
 

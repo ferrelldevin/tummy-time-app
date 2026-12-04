@@ -274,6 +274,12 @@ export const lessonSchema = z
     captionsUrl: sameOriginPath.optional(),
     transcript: z.string().trim().optional(),
     checks: z.array(checkSchema).max(3, "can have at most 3 quick checks").default([]),
+    /**
+     * The content version (Block 10, ADR 0012). Raise it by one whenever the lesson's words,
+     * pictures or screens change, so research events say which version a caregiver saw.
+     * content/lesson-versions.json records each version's fingerprint; a test checks it.
+     */
+    version: z.number().int().min(1).max(9999),
     /** Where the lesson sits in a plan: lower comes first. */
     order: z.number().int().min(0).max(999).default(500),
     /** About how long the lesson takes to read, in whole minutes. */

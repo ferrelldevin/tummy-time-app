@@ -97,6 +97,10 @@ export async function wipeLocalData(): Promise<void> {
     }
   }
   await deleteDatabase(LOCAL_DB_NAME);
+  // Research events waiting to be sent go too (Block 10). Imported when needed so this module
+  // does not depend on the study code at load time.
+  const { wipeStudyData } = await import("../study/recorder");
+  await wipeStudyData();
 }
 
 /** What sync is doing right now, for the update rule (src/update/). Null when it is not running. */

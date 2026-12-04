@@ -1,7 +1,15 @@
-import { and, asc, count, eq, gt, isNull, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, eq, gt, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import type { Queryable } from "./client.js";
-import { accounts, auditEvents, sessions, tummyLogs, type AuditEventType } from "./schema.js";
+import {
+  accounts,
+  auditEvents,
+  sessions,
+  studyEvents,
+  studyParticipants,
+  tummyLogs,
+  type AuditEventType,
+} from "./schema.js";
 
 /**
  * THE ONE DOOR to rows that belong to an account (threat model #8).
@@ -45,6 +53,12 @@ export interface TummyLogChanges {
   deletedAt?: Date | null;
 }
 export type Session = typeof sessions.$inferSelect;
+export type StudyParticipant = typeof studyParticipants.$inferSelect;
+export type StudyEventRow = typeof studyEvents.$inferSelect;
+/** A new participant: everything but the ID (made by the database) and the account (this one). */
+export type NewStudyParticipant = Omit<typeof studyParticipants.$inferInsert, "id" | "accountId">;
+/** A new event row, before the server adds its own time. */
+export type NewStudyEvent = Omit<typeof studyEvents.$inferInsert, "serverTime">;
 export type AuditEvent = typeof auditEvents.$inferSelect;
 
 /** The next number from the one rev counter (ADR 0005). Only ever taken under the account lock. */
@@ -307,17 +321,111 @@ export function forAccount(db: Queryable, accountId: AccountId) {
     },
 
     /**
-     * Deletes this account for good, in one transaction: its tummy logs, its sessions and the
-     * account itself. Its audit events stay, unlinked (account_id becomes null), with an
+     * Deletes this account for good, in one transaction: its tummy logs, its study rows, its
+     * sessions and the account itself. Its audit events stay, unlinked (account_id becomes null), with an
      * account_deleted event among them, for the audit retention period (docs/data-map.md).
      */
     async deleteAccount(): Promise<void> {
       await db.transaction(async (tx) => {
         await tx.insert(auditEvents).values({ type: "account_deleted", accountId });
         await tx.delete(tummyLogs).where(eq(tummyLogs.accountId, accountId));
+        // Its study participants, and with them their events (the foreign key cascades).
+        // Keeping study data after an account is deleted is an IRB decision for Block 15.
+        await tx.delete(studyParticipants).where(eq(studyParticipants.accountId, accountId));
         await tx.delete(sessions).where(eq(sessions.accountId, accountId));
         await tx.delete(accounts).where(eq(accounts.id, accountId));
       });
+    },
+
+    /**
+     * Research data (Block 10, ADR 0012). Only src/study calls these, and only while the study is
+     * switched on. A participant belongs to this account; events reach the table only for this
+     * account's participants who have not withdrawn.
+     */
+    study: {
+      async addParticipant(values: NewStudyParticipant): Promise<StudyParticipant> {
+        const [row] = await db
+          .insert(studyParticipants)
+          .values({ ...values, accountId })
+          .returning();
+        if (!row) throw new Error("insert returned no row");
+        return row;
+      },
+
+      /**
+       * This account's participants who have not withdrawn, out of the IDs given, each with
+       * when they consented: nothing from before consent may be stored.
+       */
+      async activeParticipants(ids: string[]): Promise<Map<string, Date>> {
+        if (ids.length === 0) return new Map();
+        const rows = await db
+          .select({ id: studyParticipants.id, consentedAt: studyParticipants.consentedAt })
+          .from(studyParticipants)
+          .where(
+            and(
+              eq(studyParticipants.accountId, accountId),
+              inArray(studyParticipants.id, ids),
+              isNull(studyParticipants.withdrawnAt),
+            ),
+          );
+        return new Map(rows.map((r) => [r.id, r.consentedAt]));
+      },
+
+      /**
+       * Stores events whose participant is one of this account's, active, and that happened
+       * after that participant consented. An event ID already stored for this account is
+       * skipped, so a resent batch adds nothing. An ID stored for ANOTHER account counts as
+       * refused, so the answer says nothing about other accounts' rows.
+       */
+      async insertEvents(
+        rows: NewStudyEvent[],
+        serverTime: Date,
+      ): Promise<{ stored: number; alreadyStored: number }> {
+        if (rows.length === 0) return { stored: 0, alreadyStored: 0 };
+        const allowed = await this.activeParticipants([
+          ...new Set(rows.map((r) => r.participantId)),
+        ]);
+        const own = rows.filter((r) => {
+          const consentedAt = allowed.get(r.participantId);
+          return consentedAt !== undefined && r.phoneTime >= consentedAt;
+        });
+        if (own.length === 0) return { stored: 0, alreadyStored: 0 };
+        const inserted = await db
+          .insert(studyEvents)
+          .values(own.map((r) => ({ ...r, serverTime })))
+          .onConflictDoNothing({ target: studyEvents.id })
+          .returning({ id: studyEvents.id });
+        const insertedIds = new Set(inserted.map((r) => r.id));
+        const skipped = own.filter((r) => !insertedIds.has(r.id)).map((r) => r.id);
+        if (skipped.length === 0) return { stored: inserted.length, alreadyStored: 0 };
+        const mine = await db
+          .select({ id: studyEvents.id })
+          .from(studyEvents)
+          .innerJoin(studyParticipants, eq(studyEvents.participantId, studyParticipants.id))
+          .where(and(eq(studyParticipants.accountId, accountId), inArray(studyEvents.id, skipped)));
+        return { stored: inserted.length, alreadyStored: mine.length };
+      },
+
+      /** This account's events, oldest first (tests and, in Block 15, the export). */
+      listEvents(): Promise<StudyEventRow[]> {
+        return db
+          .select({
+            id: studyEvents.id,
+            participantId: studyEvents.participantId,
+            type: studyEvents.type,
+            lessonId: studyEvents.lessonId,
+            screen: studyEvents.screen,
+            itemId: studyEvents.itemId,
+            contentVersion: studyEvents.contentVersion,
+            value: studyEvents.value,
+            phoneTime: studyEvents.phoneTime,
+            serverTime: studyEvents.serverTime,
+          })
+          .from(studyEvents)
+          .innerJoin(studyParticipants, eq(studyEvents.participantId, studyParticipants.id))
+          .where(eq(studyParticipants.accountId, accountId))
+          .orderBy(asc(studyEvents.phoneTime), asc(studyEvents.id));
+      },
     },
 
     audit: {

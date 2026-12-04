@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { axeViolations } from "./axe";
 import { doubleTextSize, sidewaysOverflow } from "./layout";
 
@@ -128,4 +128,68 @@ test("an unknown lesson shows page not found", async ({ page }) => {
   await page.goto("/lessons/no-such-lesson");
   await expect(page.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);
+});
+
+// Research events (Block 10): with the study off, which is the default and the only setting
+// before the IRB approves, the screens that record events send nothing to /api/study and make
+// no study outbox on the phone. (Saving a tummy time is checked in log.spec.ts.)
+async function expectNoStudyData(page: Page, studyRequests: string[]): Promise<void> {
+  await page.waitForTimeout(500);
+  expect(studyRequests).toEqual([]);
+  const databases = await page.evaluate(async () =>
+    (await indexedDB.databases()).map((d) => d.name),
+  );
+  expect(databases).not.toContain("tummy-study");
+}
+
+function watchStudyRequests(page: Page): string[] {
+  const studyRequests: string[] = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname.startsWith("/api/study")) studyRequests.push(request.url());
+  });
+  return studyRequests;
+}
+
+test("a whole guided lesson sends no research data while the study is off", async ({ page }) => {
+  const studyRequests = watchStudyRequests(page);
+  await page.goto("/lessons/what-counts-as-tummy-time");
+  await page.getByRole("button", { name: "Let's go!" }).click();
+  await page.getByRole("button", { name: "Let's practice!" }).click();
+  for (;;) {
+    await page.getByRole("radio").first().check();
+    const more = page.getByRole("button", { name: "Next picture" });
+    if ((await more.count()) === 0) break;
+    await more.click();
+  }
+  await page.getByRole("button", { name: "Keep going" }).click();
+  await page.getByRole("button", { name: "Got it!" }).click();
+  await page.getByRole("button", { name: "I'll do that later" }).click();
+  await page.getByRole("button", { name: "Finish" }).click();
+  await expectNoStudyData(page, studyRequests);
+});
+
+test("a scrolling lesson's quick check and Mark as done send no research data while off", async ({
+  page,
+}) => {
+  const studyRequests = watchStudyRequests(page);
+  await page.goto("/lessons/why-tummy-time");
+  await page.getByRole("radio").first().check();
+  await page.getByRole("button", { name: "Mark as done" }).click();
+  await expectNoStudyData(page, studyRequests);
+});
+
+test("Getting started sends no research data while the study is off", async ({ page }) => {
+  const studyRequests = watchStudyRequests(page);
+  await page.goto("/getting-started");
+  for (;;) {
+    await page.locator("input[type=radio], input[type=checkbox]").first().check();
+    const finish = page.getByRole("button", { name: "See my plan" });
+    if ((await finish.count()) > 0) {
+      await finish.click();
+      break;
+    }
+    await page.getByRole("button", { name: "Next" }).click();
+  }
+  await expect(page).toHaveURL(/your-plan/);
+  await expectNoStudyData(page, studyRequests);
 });
