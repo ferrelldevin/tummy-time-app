@@ -66,7 +66,7 @@ A security record of account events.
 
 ### study_participants
 
-Research data (Block 10, ADR 0012; shapes approved by Devin on 4 Dec 2026). **Switched off:** nothing is written here unless the study is on, which needs `STUDY_ENABLED=true` and a recorded IRB approval (`STUDY_IRB_APPROVAL`). One row per caregiver who consented, inside a family account; the caregiver picks who they are at consent (Block 15). Fixed choices and ranges only, with database checks. Event names and values: the Data dictionary tab of the trace Sheet, https://claude.ai/artifact/7KfYQWRfBJ4SypdwgumRD6.
+Research data (Block 10, ADR 0012; shapes approved by Devin on 4 Dec 2026; the phone outbox row, what `value` holds, and the "Low" marks on times approved by Devin in PR #17, also on 4 Dec 2026). **Switched off:** nothing is written here unless the study is on, which needs `STUDY_ENABLED=true` and a recorded IRB approval (`STUDY_IRB_APPROVAL`). One row per caregiver who consented, inside a family account; the caregiver picks who they are at consent (Block 15). Fixed choices and ranges only, with database checks. Event names and values: the Data dictionary tab of the trace Sheet, https://claude.ai/artifact/7KfYQWRfBJ4SypdwgumRD6.
 
 | Field | What it is | Why we need it | Personal? |
 |---|---|---|---|
