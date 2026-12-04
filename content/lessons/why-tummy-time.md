@@ -1,5 +1,6 @@
 ---
 id: why-tummy-time
+version: 1
 title: Why tummy time matters
 goal: Know what tummy time is and how it helps your baby grow.
 status: placeholder

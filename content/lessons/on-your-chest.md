@@ -1,5 +1,6 @@
 ---
 id: on-your-chest
+version: 1
 title: Tummy time on your chest
 goal: Try an easy way to start, with your baby lying on you.
 status: placeholder

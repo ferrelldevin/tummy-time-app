@@ -15,6 +15,12 @@ import {
 } from "../plan/store";
 import { en } from "../strings/en";
 import { HowItWent } from "./GuidedLesson";
+import { recordEvent } from "../study/recorder";
+
+/** Records a research event for the check-in (Block 10). Nothing unless the study is on. */
+function checkIn(lessonId: string, result: "shown" | "yes" | "not-yet" | "closed" | "try-now") {
+  recordEvent({ type: "checkin_result", lessonId, result });
+}
 
 /** Tests only: start a new visit. */
 export function resetCheckInVisit(): void {
@@ -60,7 +66,9 @@ export function ActivityCheckIn({
     checkInShownThisVisit() ? null : pendingActivity(activities, lessons, currentLessonId),
   );
   useEffect(() => {
-    if (pending) markCheckInShown();
+    if (!pending) return;
+    markCheckInShown();
+    checkIn(pending.lesson.id, "shown");
   }, [pending]);
   const [open, setOpen] = useState(pending !== null);
   const [asking, setAsking] = useState(false);
@@ -76,6 +84,14 @@ export function ActivityCheckIn({
   };
   const answer = (how?: How) => {
     planStore.saveActivity(pending.lesson.id, "done", how);
+    if (how) {
+      recordEvent({
+        type: "activity_how",
+        lessonId: pending.lesson.id,
+        contentVersion: pending.lesson.version,
+        how,
+      });
+    }
     close();
   };
 
@@ -87,6 +103,7 @@ export function ActivityCheckIn({
       closeLabel={en.guided.checkInClose}
       onCloseButton={() => {
         planStore.closeCheckIn(pending.lesson.id);
+        checkIn(pending.lesson.id, "closed");
       }}
     >
       {asking ? (
@@ -103,19 +120,30 @@ export function ActivityCheckIn({
           <Button
             block
             onClick={() => {
+              checkIn(pending.lesson.id, "yes");
               setAsking(true);
             }}
           >
             {en.guided.checkInYes}
           </Button>
-          <Button block variant="secondary" onClick={close}>
+          <Button
+            block
+            variant="secondary"
+            onClick={() => {
+              checkIn(pending.lesson.id, "not-yet");
+              close();
+            }}
+          >
             {en.guided.checkInNotYet}
           </Button>
           <Link
             to={`/lessons/${pending.lesson.id}?step=try`}
             appearance="secondary"
             block
-            onClick={close}
+            onClick={() => {
+              checkIn(pending.lesson.id, "try-now");
+              close();
+            }}
           >
             {en.guided.checkInGo}
           </Link>

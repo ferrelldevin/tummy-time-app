@@ -64,6 +64,43 @@ A security record of account events.
 | account_id | Which account, if known | Same | No |
 | created_at | When | Same | No |
 
+### study_participants
+
+Research data (Block 10, ADR 0012; shapes approved by Devin on 4 Dec 2026; the phone outbox row, what `value` holds, and the "Low" marks on times approved by Devin in PR #17, also on 4 Dec 2026). **Switched off:** nothing is written here unless the study is on, which needs `STUDY_ENABLED=true` and a recorded IRB approval (`STUDY_IRB_APPROVAL`). One row per caregiver who consented, inside a family account; the caregiver picks who they are at consent (Block 15). Fixed choices and ranges only, with database checks. Event names and values: the Data dictionary tab of the trace Sheet, https://claude.ai/artifact/7KfYQWRfBJ4SypdwgumRD6.
+
+| Field | What it is | Why we need it | Personal? |
+|---|---|---|---|
+| id | Random ID made by the server, one per caregiver | Links one caregiver's events and surveys (her area 7) | No |
+| account_id | Which family account | Ownership; every query filters by it | No |
+| consent_version | Which consent form was agreed to | Consent tracking | No |
+| consented_at | When consent was given | Consent tracking | Low: a time, tied to no name |
+| withdrawn_at | When consent was withdrawn, if it was | Stop storing; Block 15 decides what happens to what was stored | No |
+| relationship | One of: mother, father, other-parent, grandparent, other-family, other-caregiver | Tell caregivers apart; describe who took part | Low |
+| first_child | One of: yes, no, prefer-not | Describe who took part | Low |
+| children_count | One of: 1, 2, 3-plus | Same | Low |
+| infant_age_band | One of: 0-1m, 1-2m, 2-4m, 4-6m, 6m-plus | Same | Low: a range, not a birth date |
+| born_early_band | One of: on-time, 34-36, 28-33, before-28, not-sure (weeks of pregnancy at birth) | Same | Low: a range |
+| language | One of: en, es | Same | No |
+
+### study_events
+
+Switched off with the table above. Each event's fields go into these columns; the mapping is `toRow` in `apps/api/src/study/routes.ts`.
+
+| Field | What it is | Why we need it | Personal? |
+|---|---|---|---|
+| id | Random ID made on the phone | A resent event is stored once | No |
+| participant_id | Which caregiver | Link events | No |
+| type | One of the built event names in `packages/shared/src/events.ts`; the database refuses any other | Her area 4 usage questions | No |
+| lesson_id | Which lesson, as the content file names it | Same | No |
+| screen | Which screen of a guided lesson (1 to 12) | Same | No |
+| item_id | Which quick check or picture | Same | No |
+| content_version | Which version of the lesson | CONSORT-EHEALTH and her area 7 | No |
+| value | One of: a fixed choice (for example `okay`, `choice-2`), a whole number (seconds), the app's version (`0.0.0`), or pathway tags joined by commas (`core,tubes`). The database refuses spaces and capitals, so no sentence or name fits | The answer or result | No |
+| phone_time | When it happened, by the phone's clock | Order events recorded offline | Low: a time, tied to no name |
+| server_time | When it arrived | Check the phone's clock | No |
+
+Not in any study table: names, free-text notes, exact dates of birth or due dates, device IDs, network addresses. A separate contact list for future contact, if the IRB allows one, is never joined to these tables.
+
 ## On the phone
 
 | Where | What | Why | Cleared when |
@@ -78,37 +115,10 @@ A security record of account events.
 |---|---|---|---|
 | localStorage `tummy-plan` | "Getting started" answers as ranges only: baby's age range (for example "2 to 4 months"), how many weeks of pregnancy at birth as a range (for example "28 to 33 weeks", or "not sure"), up to three topic flags (spit-up, tubes or wires, head turns), "how is it going" (one of four choices); the IDs of lessons marked done; and, for each lesson with a "Try it" activity, what happened to it: "done" or "saved for later", the "How did it go?" answer if one was given (one of four fixed choices: really well, okay, a little hard, we had to stop), and whether the later check-in was closed without an answer | Pick and order the lessons, show the corrected-age range, remind the caregiver once about an activity they saved for later |  "Start over on this phone" on About, signing out (here or everywhere), deleting the account, or clearing the browser. Kept when a session ends on its own, because nobody chose that |
 | localStorage `tummy-plan` | An optional display name for the caregiver and one for the baby, as typed (up to 40 characters each). Not built yet | Lets the app greet the family by name | The same as the rest of `tummy-plan`. Never sent to the server, never in an event, never in a log; a test fails the build if a name appears in any request |
+| IndexedDB `tummy-study` | Only while the study is on and this caregiver has consented: research events waiting to be sent (the fields in `study_events` above, minus `server_time`) | Keep events recorded offline until they can be sent | Each event once the server has answered for it; the whole store on sign-out, account deletion, or when the server says the study is off. Never created while the study is off: browser tests walk the guided and scrolling lessons, Getting started and saving a tummy time, and a unit test the check-in, and find no outbox and no request to `/api/study` |
 | localStorage `tummy-demo-server` | Demo build only (`docs/demo.md`): the pretend server's accounts, PINs in plain text, sessions and logs, all made up | Lets the demo run with no server | "Reset the demo" on About, or clearing the browser. Never in the real build |
 
-Nothing in these rows is sent to the server. Quick-check and picture-sort answers are not stored at all here. No birth date, no due date, no free text other than the optional display name, and no time stamps on activities. The activity answers are kept only so the app can follow up with this caregiver; they are not study data, and using them for research waits for the IRB.
-
-## Research events: approved, not built (approved by Devin on 4 Dec 2026)
-
-Built in Block 10 and later, **switched off**. Nothing below is written anywhere until the IRB approves the study and that approval is recorded in the app's settings; a test fails the build if any of it is written while the switch is off. When a table is built, its rows move up into "On the server" and the data map test then checks them. The full list, with values and when each is recorded, is the requirements trace and data dictionary Sheet (Data dictionary tab): https://claude.ai/artifact/7KfYQWRfBJ4SypdwgumRD6
-
-### Proposed table: study_participants
-
-| Field | What it is | Why we need it | Personal? |
-|---|---|---|---|
-| id | Random ID per caregiver, inside a family account | Links visits and surveys for one caregiver (her area 7) | No |
-| account_id | Which family account | Ownership | No |
-| consent_version | Which consent form was agreed to | Consent tracking | No |
-| consented_at, withdrawn_at | When consent was given or withdrawn | Consent tracking | No |
-| relationship, first_child, children_count, infant_age_band, born_early_band, language | Sign-up answers as fixed choices and ranges only (values in the Sheet) | Describe who took part | Low: ranges only, tied to no name |
-
-### Proposed table: study_events
-
-| Field | What it is | Why we need it | Personal? |
-|---|---|---|---|
-| id | Random ID made on the phone | Resend safely from the offline outbox | No |
-| participant_id | Which caregiver | Link events | No |
-| type | One of the event names in the Sheet (visit_start, screen_view, lesson_start, lesson_finish, check_answer, activity_choice, activity_how, checkin_result, badge_earned, media_action, assessment_answer, and the rest listed there) | Her area 4 usage questions | No |
-| lesson_id, screen, item_id | Where in the content | Same | No |
-| content_version | Which version of the lesson | CONSORT-EHEALTH and her area 7 | No |
-| value | A fixed choice from the Sheet, a number, or empty. Never free text | The answer or result | No |
-| phone_time, server_time | When it happened, and when it arrived | Order events recorded offline | No |
-
-Not in any study table: names, free-text notes, exact dates of birth or due dates, device IDs, network addresses. A separate contact list for future contact, if the IRB allows one, is never joined to these tables.
+Nothing in the `tummy-plan` rows is sent to the server. Only the `tummy-study` row is ever sent, and only while the study is on and the caregiver has consented. Quick-check and picture-sort answers are not stored in `tummy-plan`. No birth date, no due date, no free text other than the optional display name, and no time stamps on activities. The activity answers are kept only so the app can follow up with this caregiver; they are not study data, and using them for research waits for the IRB.
 
 ## In logs
 
@@ -140,4 +150,4 @@ Retention periods are proposals. The client and Dr. Gupta confirm them in Block 
 - Email address, if the client chooses email sign-in. It would be stored apart from any study data.
 - Intake answers, lesson progress and lesson activities: phone only (above). Moving them to the server (to follow the family across phones) needs new rows here.
 - Quick-check and picture-sort answers: not stored. Storing them would be study-like data and waits for the IRB.
-- Study consent, events and survey answers: shapes approved above, switched off until the IRB rules. Survey instruments and free-text notes still need their own rows.
+- Study consent screen and survey answers (Block 15): survey instruments and any free-text notes still need their own rows. The tables above are switched off until the IRB rules.

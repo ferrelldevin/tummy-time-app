@@ -772,3 +772,31 @@ Names are blank on purpose. Fill them in, in a private copy, once they are known
 | A caregiver's question about an account | _(blank: who answers families)_ | _(blank)_ |
 | Anything that changes what is stored or how sign-in works | Devin | _(blank)_ |
 | Where the private contact list is kept | _(blank)_ | |
+
+## 25. Turning the research study on (Block 10)
+
+Status: **never done. Off everywhere, and it must stay off until the IRB approves the study.**
+
+The study switch decides whether the app may record research events (ADR 0012, `docs/data-map.md`, `study_participants` and `study_events`). It is off unless both settings are given. Even when it is on, nothing is recorded for a caregiver until they consent in the app (Block 15).
+
+Before turning it on, all of these are true and written down:
+
+1. The IRB has approved the study. Keep the approval letter with the lab's records, not in this repo.
+2. Devin has approved turning it on, in writing (an issue or PR comment is enough), naming the approval reference.
+3. Block 15 (consent, withdrawal, export) is built and merged.
+
+Then, on the server:
+
+1. Add these two lines to the `api` service's `environment:` in `infra/docker-compose.prod.yml`, in a pull request that Devin approves:
+   ```
+   STUDY_ENABLED: ${STUDY_ENABLED:-}
+   STUDY_IRB_APPROVAL: ${STUDY_IRB_APPROVAL:-}
+   ```
+2. In `infra/.env` on the server, set `STUDY_ENABLED=true` and `STUDY_IRB_APPROVAL=<the approval reference>`.
+3. Deploy (section 14).
+4. Check: `curl -s https://<site>/api/study/status` answers `{"enabled":true}`.
+
+If only one setting is given, the API starts with the study off and prints a warning that says so.
+
+**Turning it off:** set `STUDY_ENABLED=false` (or remove it) and deploy. Phones that still hold unsent events are answered "off" and delete them without sending. Events already stored stay until the retention rules from Block 15 and the IRB say otherwise.
+

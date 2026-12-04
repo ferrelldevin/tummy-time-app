@@ -22,6 +22,9 @@ export const GUARDED_TABLES: Record<string, string> = {
   sessions: "sessions",
   auditEvents: "audit_events",
   accounts: "accounts",
+  // Block 10: research data. Only the one door may touch them.
+  studyParticipants: "study_participants",
+  studyEvents: "study_events",
 };
 
 /** File (relative to src/) -> tables it may use directly, and why. Changing this is reviewed. */
@@ -31,7 +34,14 @@ export const ALLOWLIST = new Map<string, { tables: string[]; why: string }>(
     "db/account-scope.ts": {
       // accounts: only by the signed-in account's own ID, to lock its row before a log write
       // (ADR 0009) and to delete the account for good (deleteAccount).
-      tables: ["tummyLogs", "sessions", "auditEvents", "accounts"],
+      tables: [
+        "tummyLogs",
+        "sessions",
+        "auditEvents",
+        "accounts",
+        "studyParticipants",
+        "studyEvents",
+      ],
       why: "the one door: adds the account filter to every query",
     },
     // Block 8: the daily cleanup. Not scoped to one account by nature. Kept tiny on purpose: one
@@ -58,9 +68,9 @@ export const ALLOWLIST = new Map<string, { tables: string[]; why: string }>(
 
 /** A guarded table named right after an SQL keyword. Quotes and "public." are removed first. */
 const SQL_AFTER_KEYWORD =
-  /\b(?:from|join|into|update|table|truncate|on)\s+(tummy_logs|sessions|audit_events|accounts)\b/i;
+  /\b(?:from|join|into|update|table|truncate|on)\s+(tummy_logs|sessions|audit_events|accounts|study_participants|study_events)\b/i;
 /** Two table names that can only mean a table, wherever they appear. */
-const SQL_ONLY_TABLE = /\b(tummy_logs|audit_events)\b/i;
+const SQL_ONLY_TABLE = /\b(tummy_logs|audit_events|study_participants|study_events)\b/i;
 
 function sqlTableName(text: string): string | undefined {
   const plain = text.replaceAll('"', "").replace(/\bpublic\s*\./gi, "");
@@ -216,5 +226,21 @@ describe("every query on account rows goes through src/db/account-scope.ts", () 
         violations([{ path: "db/seed.ts", text: 'import { tummyLogs } from "./schema.js";' }]),
       ).toHaveLength(1);
     });
+  });
+});
+
+describe("the guard knows every table", () => {
+  it("every table in src/db/schema.ts is guarded, so a new table cannot slip past", () => {
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- this repo's own schema file, a path fixed in this file; no outside input reaches it.
+    const schema = readFileSync(join(srcDir, "db", "schema.ts"), "utf8");
+    const defined = [...schema.matchAll(/export const (\w+) = pgTable\(\s*"(\w+)"/g)].map(
+      ([, variable, table]) => [variable, table],
+    );
+    expect(defined.length).toBeGreaterThanOrEqual(6);
+    for (const [variable, table] of defined) {
+      expect(GUARDED_TABLES[variable ?? ""], `${String(variable)} is not in GUARDED_TABLES`).toBe(
+        table,
+      );
+    }
   });
 });

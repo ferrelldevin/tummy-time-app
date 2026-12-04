@@ -673,10 +673,38 @@ Done when
 
 ### Block 10: Research event spine
 
-- **Goal:** one event and content-version system that every later screen uses, built switched off.
-- **Model:** Opus 5.5 builds. Fable 5.2 designs the data separation and reviews.
-- **Outline:** the event names, values and timing come from the Data dictionary tab of the trace Sheet; the shapes are in `docs/data-map.md`, "Research events: approved, not built". A research-question-to-event matrix is agreed with the client so each of her questions has an event behind it. Events queue in an offline outbox on the phone with phone time and server time, and resend without duplicates. Every event carries the lesson's content version. A caregiver ID sits inside the family account, so two caregivers on one code are told apart. A switch, off by default, guards every write; a test fails the build if anything is written while it is off. The ASVS checklist for the chapters that apply is filled here.
-- **Stop and ask if:** any event needs free text, a name or an exact date.
+- **Goal:** one event and content-version system that every screen calls, built and tested, and switched off so it records nothing until a recorded IRB approval.
+- **Model:** Opus 5.5 builds. Fable 5.2 designs the data separation and reviews. Devin approves the merge.
+- **Inputs:** ADR 0012. `docs/data-map.md`, "Research events: approved, not built". The Data dictionary tab of the trace Sheet (https://claude.ai/artifact/7KfYQWRfBJ4SypdwgumRD6). The log outbox from Block 6 (`apps/web/src/log/engine.ts`) as the pattern for retries.
+- **Client part (waits on Block 9):** the event list is our draft until she confirms the trace. The code takes the list from one file, so her changes are a file edit, not a rebuild.
+
+Steps
+
+1. Shared: `packages/shared/src/events.ts` holds every event name and its fields as Zod schemas, from the Data dictionary tab. Values are fixed choices, numbers, IDs or a content version. A test fails if any event field is free text.
+2. Content version: every lesson file gets a `version` number in its front matter. The content test fails if a lesson's text changes and its version does not.
+3. The switch: the server reads `STUDY_ENABLED` and `STUDY_IRB_APPROVAL` (the approval's reference). Both must be set, or the study is off. `GET /api/study/status` returns `{ enabled }` and nothing else. The demo build is always off.
+4. Phone: `recordEvent(event)` in `apps/web/src/study/`. When the switch is off it returns at once and writes nothing anywhere: no storage, no request. When on, it validates the event, adds a random ID, the phone time and the content version, and puts it in an outbox in IndexedDB that sends in batches with growing waits, like the log.
+5. Server: `POST /api/study/events` takes a batch. Off: 404, nothing written. On: validate each event, ignore an ID already stored, add the server time, write to `study_events`. Every query filters by the signed-in account.
+6. Database: create `study_participants` and `study_events` from the data map. Move their rows from "approved, not built" up into "On the server", so the data map test checks them.
+7. Wire the screens that exist: visits, lesson start and finish, each guided screen, quick-check and picture-sort answers, try it, how it went, the check-in, the log, pathways. Each call is one line; nothing else on the screen changes.
+8. ASVS 5.0.0 checklist for the chapters this touches (access control, data protection, logging), filled in `docs/security-review-stage-b.md`.
+9. Threat model: new rows for events sent while off, events tied to the wrong account, and a lost or replayed batch.
+10. Walkthrough chapter `docs/walkthrough/11-research-events.md`.
+
+Done when
+
+- With the switch off: a test walks every wired screen and finds nothing in storage, no request to `/api/study`, and no row in either table.
+- With the switch on, on made-up data: each event in the dictionary is written once, offline events arrive after reconnecting, a resent batch adds no duplicates, and another account's events are refused.
+- Every event name in the code is in the dictionary, and every dictionary event either fires or is marked "later block".
+- Fable's review of the data separation is recorded in the PR.
+
+Stop and ask if
+
+- An event needs free text, a name, an exact date, a device ID or a network address.
+- Anyone wants the switch on for testing with real people. Use made-up data.
+- Telling caregivers apart needs a new stored field (see the open decision below).
+
+Decided (Devin, 4 Dec 2026): caregivers pick themselves on the phone. At consent (Block 15) each caregiver taps who they are from the relationship list; that makes one `study_participants` row per caregiver in the family account, and events carry its ID. Two caregivers on one phone pick each time they open the app. Until consent exists the switch cannot be on, so Block 10 builds the table and the field, not the picker.
 
 ### Block 11: Sign-up, pathways and final sign-in
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Lesson } from "@tummy/shared";
 import { Alert } from "../components/Alert";
 import { Icon } from "../components/Icon";
@@ -12,6 +12,7 @@ import { Button } from "../components/Button";
 import { fill } from "../plan/format";
 import { planStore, usePlan } from "../plan/store";
 import { en } from "../strings/en";
+import { lessonEvents } from "../study/events";
 
 /** A step the care team still has to write starts with this. It is shown as a marked gap. */
 const CARE_TEAM_GAP = "CARE TEAM:";
@@ -26,6 +27,11 @@ export function LessonView({ lesson, next }: { lesson: Lesson; next?: Lesson | u
   const isDone = done.includes(lesson.id);
   const [justDone, setJustDone] = useState(false);
   const doneNote = useRef<HTMLParagraphElement>(null);
+  // Research events (Block 10): record nothing unless the study is on and the caregiver consented.
+  const events = useMemo(() => lessonEvents(lesson), [lesson]);
+  useEffect(() => {
+    events.start();
+  }, [events]);
   // The "Mark as done" button goes away when pressed, so focus moves to the sentence that
   // replaces it instead of falling to the top of the page.
   useEffect(() => {
@@ -59,6 +65,7 @@ export function LessonView({ lesson, next }: { lesson: Lesson; next?: Lesson | u
         scene={lesson.illustration ?? "idea"}
         tone={lesson.order + 1}
         headingId="lesson-video"
+        onMedia={events.media}
       />
 
       <div className="lesson-body">
@@ -102,7 +109,14 @@ export function LessonView({ lesson, next }: { lesson: Lesson; next?: Lesson | u
             <p className="fine-print">{en.lessons.checkIntro}</p>
           </div>
           {lesson.checks.map((check, i) => (
-            <QuickCheck key={`${lesson.id}-${String(i)}`} check={check} number={i + 1} />
+            <QuickCheck
+              key={`${lesson.id}-${String(i)}`}
+              check={check}
+              number={i + 1}
+              onAnswer={(choice) => {
+                events.answer(`check-${String(i + 1)}`, choice);
+              }}
+            />
           ))}
         </section>
       ) : null}
@@ -130,6 +144,7 @@ export function LessonView({ lesson, next }: { lesson: Lesson; next?: Lesson | u
             large
             onClick={() => {
               planStore.markDone(lesson.id);
+              events.finish();
               setJustDone(true);
             }}
           >

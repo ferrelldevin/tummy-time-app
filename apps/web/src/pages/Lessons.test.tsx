@@ -19,6 +19,7 @@ const base: Lesson = {
   checks: [],
   order: 1,
   minutes: 2,
+  version: 1,
   status: "placeholder",
 };
 const approved: Lesson = {

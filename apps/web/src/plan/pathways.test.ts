@@ -14,6 +14,7 @@ function lesson(id: string, pathways: string[], order: number): Lesson {
     pathways,
     order,
     minutes: 2,
+    version: 1,
     status: "placeholder",
   };
 }

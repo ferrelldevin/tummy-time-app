@@ -18,6 +18,8 @@ export interface LessonVideoProps {
   tone: number;
   /** id for the heading, so the section is labelled by it. */
   headingId: string;
+  /** The video was played or the transcript opened. Records a research event (Block 10). */
+  onMedia?: (action: "play" | "transcript") => void;
 }
 
 /**
@@ -33,16 +35,27 @@ export function LessonVideo({
   scene,
   tone,
   headingId,
+  onMedia,
 }: LessonVideoProps) {
   if (videoUrl && captionsUrl) {
     return (
       <section className="stack" aria-labelledby={headingId}>
         <h2 id={headingId}>{en.lessons.video}</h2>
-        <video className="lesson-video" controls preload="metadata" src={media(videoUrl)}>
+        <video
+          className="lesson-video"
+          controls
+          preload="metadata"
+          src={media(videoUrl)}
+          onPlay={() => onMedia?.("play")}
+        >
           <track kind="captions" src={media(captionsUrl)} srcLang="en" label="English" default />
         </video>
         {transcript ? (
-          <details>
+          <details
+            onToggle={(e) => {
+              if (e.currentTarget.open) onMedia?.("transcript");
+            }}
+          >
             <summary>{en.lessons.transcript}</summary>
             <p>{transcript}</p>
           </details>

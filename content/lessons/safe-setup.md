@@ -1,5 +1,6 @@
 ---
 id: safe-setup
+version: 1
 title: Set up a safe spot
 goal: Get a safe place ready before you start.
 status: placeholder

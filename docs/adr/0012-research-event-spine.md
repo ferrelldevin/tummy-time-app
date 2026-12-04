@@ -1,6 +1,6 @@
 # 0012: One research event spine, built early and switched off
 
-Status: Proposed (4 Dec 2026). Data map shapes approved by Devin on 4 Dec 2026; the code is Block 10.
+Status: Proposed (4 Dec 2026). Data map shapes approved by Devin on 4 Dec 2026. Built in Block 10 (walkthrough chapter 11); batches are 25 events, to stay under the API's 16 KB body limit.
 
 ## Context
 - The client's vision document (2 Dec 2026) calls research infrastructure "the most essential" part of the prototype ("We think"): pseudonymous caregiver IDs, consent tracking, time-stamped events, editable assessments, content versions, CSV export, privacy controls.
