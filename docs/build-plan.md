@@ -340,25 +340,32 @@ After Block 1 the work splits into a screens lane (2, then 5) and a data lane (3
 
 Blocks 2 and 3 can run side by side. So can 5 and 4.
 
-**Stage B: the client's app**
+**Stage B: the client's app (re-baselined 4 Dec 2026, approved by Devin)**
 
-| # | Block | Needs first | Waits on a person | Builder | Reviewer | Size |
-| --- | --- | --- | --- | --- | --- | --- |
-| 9 | Discovery and requirements | Nothing. Runs alongside Stage A | Client: first meetings | Devin, with Fable | Client | M |
-| 10 | Final sign-in and account recovery | 4, 9 | Client: method. ODU IT: email, if chosen | Opus | Fable | M |
-| 11 | Intake and pathways | 5, 9 | Client: pathways and intake questions | Sonnet | Opus | M |
-| 12 | Lesson library, media and quick checks | 11 | Client: scripts, images, videos. ODU IT: video hosting | Sonnet | Opus | L |
-| 13 | Full log and "Baby crying?" coach | 6, 9 | Client: what the coach should say | Sonnet (screens), Opus (data) | Opus, Fable | L |
-| 14 | Safety card and clinical sign-off | 5, 9 | Client's clinician | Sonnet | Fable, clinician | S |
-| 15 | Study module | 9 | IRB ruling. Client and Dr. Gupta: measures. REDCap answer | Opus | Fable | M, or none |
-| 16 | Hardening, client acceptance and handoff | All that are in scope | Client: acceptance. Dr. Gupta: ownership | Fable (audit), Sonnet (fixes) | Devin, client | L |
+Re-planned against the client's vision document (2 Dec 2026) and her form answers. Plan v2: https://claude.ai/artifact/FK4T3tsEMvZjgF9eeCEgiN. Requirements trace and data dictionary: https://claude.ai/artifact/7KfYQWRfBJ4SypdwgumRD6. Two blocks are new (10 and 16); old 10 and 11 merge into 11; old 16 becomes 17.
+
+| # | Block | Was | Needs first | Waits on a person | Builder | Reviewer | Size |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 9 | Discovery and requirements | 9 | Nothing. Runs alongside Stage A | Client: confirms the trace | Devin, with Fable | Client | S |
+| 10 | Research event spine | New | 3, 9 | Devin: data map (approved 4 Dec 2026) | Opus | Fable | M |
+| 11 | Sign-up, pathways and final sign-in | Old 10 + old 11 | 4, 5, 10 | Client: intake list, sign-in method | Opus (sign-in), Sonnet (screens) | Fable, Opus | M |
+| 12 | Lessons and media | 12 | 11 | Client: text, photos, video, audio. ODU IT: video hosting | Sonnet | Opus | L |
+| 13 | Activities, log and "Baby crying?" coach | 13 | 6, 10 | Client: activity questions, what the coach says | Sonnet (screens), Opus (data) | Opus, Fable | M |
+| 14 | Safety card and clinical sign-off | 14 | 5, 9 | Client's clinician | Sonnet | Fable, clinician | S |
+| 15 | Study module | 15 | 10 | IRB ruling. Client: measures, in-app or REDCap | Opus | Fable | L |
+| 16 | Testing with people | New (was one step of old 16) | 12, 13 | Client and Devin: recruits | People; Sonnet fixes | Devin | M |
+| 17 | Hardening, client acceptance and handoff | Old 16 | All that are in scope | Client: acceptance. Dr. Gupta: ownership | Fable (audit), Sonnet (fixes) | Devin, client | L |
+
+Blocks 11 to 13 can run side by side once Block 10 exists.
+
+**Standards gates for Stage B (approved by Devin, 4 Dec 2026):** WCAG 2.2 AA (the 2.2 criteria that apply here are 2.5.8, 3.3.8, 2.4.11, 3.3.7, and 2.5.7 if anything drags), which covers the ADA Title II floor of WCAG 2.1 AA; OWASP ASVS 5.0.0 Level 1, Level 2 for anything holding study data, cited with the version (for example v5.0.0-6.2.1); event design checked against CONSORT-EHEALTH and mERA; development record mapped to GUIDED. Sources and what each one asks are in plan v2, section "Standards, checked at their sources".
 
 **Two stage gates**
 
 - **After Block 8:** the skeleton is reviewed whole. Security review against ASVS, a full accessibility pass, the two-phone test, and a new-student test where Muhammad (or the helper) sets it up from the README alone.
-- **After Block 16:** the same, plus the client's acceptance.
+- **After Block 17:** the same, plus the client's acceptance.
 
-The plan is re-read by Fable after Block 9, because the client's answers will change Blocks 10 to 15. Changing those cards then is expected, not a failure.
+The plan is re-read by Fable after Block 9, because the client's answers will change Blocks 10 to 16. Done once on 4 Dec 2026 (plan v2). Changing those cards then is expected, not a failure.
 
 ## Block cards
 
@@ -646,7 +653,7 @@ Stop and ask if
 ### Block 9: Discovery and requirements
 
 - **Goal:** replace leads with the client's own answers, written down and confirmed by her.
-- **Who:** Devin runs the meetings. Fable 5.2 turns notes into requirements and revises Blocks 10 to 15.
+- **Who:** Devin runs the meetings. Fable 5.2 turns notes into requirements and revises Blocks 10 to 16.
 - **Runs alongside Stage A.** It does not wait for the skeleton, and the skeleton does not wait for it.
 
 Steps
@@ -664,36 +671,39 @@ Done when
 - The client has read the requirements and said yes in writing.
 - No Stage B card still rests on a lead.
 
-### Block 10: Final sign-in and account recovery
+### Block 10: Research event spine
 
-- **Goal:** the sign-in the client chose, with a way back in for a caregiver who is locked out.
-- **Model:** Opus 5.5 builds. Fable 5.2 designs recovery and reviews.
-- **Depends on the answer:**
-  - Family code + PIN stays: add recovery (for example a one-time recovery phrase shown at sign-up, or reset by the clinic). Add a "show my code" screen for a signed-in phone.
+- **Goal:** one event and content-version system that every later screen uses, built switched off.
+- **Model:** Opus 5.5 builds. Fable 5.2 designs the data separation and reviews.
+- **Outline:** the event names, values and timing come from the Data dictionary tab of the trace Sheet; the shapes are in `docs/data-map.md`, "Research events: approved, not built". A research-question-to-event matrix is agreed with the client so each of her questions has an event behind it. Events queue in an offline outbox on the phone with phone time and server time, and resend without duplicates. Every event carries the lesson's content version. A caregiver ID sits inside the family account, so two caregivers on one code are told apart. A switch, off by default, guards every write; a test fails the build if anything is written while it is off. The ASVS checklist for the chapters that apply is filled here.
+- **Stop and ask if:** any event needs free text, a name or an exact date.
+
+### Block 11: Sign-up, pathways and final sign-in
+
+- **Goal:** the client's sign-up questions as ranges, the safety lesson first, and the sign-in she chose with a way back in.
+- **Model:** Opus 5.5 builds sign-in. Sonnet 5.5 builds screens. Fable 5.2 reviews recovery.
+- **Sign-up:** questions and pathway rules live in a content file. Ranges, never birth or due dates. Partly finished answers are saved. The optional display name stays on the phone (data map, approved 4 Dec 2026), with a test that it never appears in a request. The safety lesson unlocks related lessons.
+- **Sign-in, depends on the answer:**
+  - Family code + PIN stays: add recovery (for example a one-time recovery phrase shown at sign-up, or reset by the clinic). Add a "show my code" screen. The short PIN is a recorded ASVS deviation (ADR 0003, Stage A security review); re-check it against ASVS 5.0.0 chapter V6. The PIN field accepts paste and password managers (WCAG 3.3.8).
   - Email one-time code: add the `email-otp` provider behind the same seam and the ODU mail service behind `sendMessage`. The email address goes in the data map, stored apart from any study data. Codes expire in 10 minutes and are single use.
   - Both: a caregiver may attach an email to a family code account as their recovery method.
 - **Always:** the Block 4 tests are extended to the new method, the threat model is updated, and Fable repeats the ASVS review.
 - **Stop and ask if:** anyone proposes ODU's own account sign-in (MIDAS) for caregivers. The glossary notes they will not have accounts.
 
-### Block 11: Intake and pathways
-
-- **Goal:** a short set of questions picks which lessons a caregiver sees.
-- **Model:** Sonnet 5.5 builds. Opus 5.5 reviews.
-- **Outline:** intake questions and the rules that map answers to pathway tags live in a content file, not in code. The questions ask for ranges, not birth dates. Corrected-age math, if used, is one small function with its own tests. A caregiver can change answers later, and can skip intake and browse everything.
-- **Open:** which pathways exist, what routes into each, whether intake answers are stored on the server.
-
-### Block 12: Lesson library, media and quick checks
+### Block 12: Lessons and media
 
 - **Goal:** the client's real lessons, with video, in the app.
 - **Model:** Sonnet 5.5 builds. Opus 5.5 reviews. Haiku 5.5 scores reading level.
 - **Outline:** lesson list by pathway with progress; video player with captions, transcript, no autoplay and working keyboard controls; quick checks of one or two friendly questions with feedback and no score; images with alt text supplied by the client or drafted for her approval. Each lesson passes the content test and is `placeholder` until Block 14 signs it off.
-- **Open:** where video is hosted, how many lessons, whether quick-check answers are stored.
+- **Also:** the guided screen format (ADR 0011) is the standard; optional read-aloud audio per screen, never autoplay; badges or discoveries; construct tags on each lesson file; a lesson template, reading-level check and sign-off record for the client's team.
+- **Open:** where video is hosted, which 5 lessons make the prototype, who records audio.
 
-### Block 13: Full log and "Baby crying?" coach
+### Block 13: Activities, log and "Baby crying?" coach
 
 - **Goal:** the two things a caregiver does mid-session, done well.
 - **Model:** Sonnet 5.5 builds screens. Opus 5.5 builds data changes. Fable 5.2 reviews anything that adds stored fields.
 - **Outline:** log history with a gentle weekly view and no blame; edit and delete; optional sharing between caregivers of one baby, which is already true for anyone using the same family code. The coach is a short, calm, step-by-step screen reachable from home and from a running timer: what to try, when to stop, when to call. Every word of it is clinical content and is placeholder until signed off.
+- **Also:** try it, report back and check-in (built in Lesson 1a) extended to every lesson, with the extra activity questions shown by rule, not every time.
 - **Open:** what the coach says (the client and her clinician), whether reminders are wanted, whether any goal or target is shown.
 
 ### Block 14: Safety card and clinical sign-off
@@ -708,12 +718,19 @@ Done when
 - **Goal:** whatever data collection the IRB approves, and nothing before it does.
 - **Model:** Opus 5.5 builds. Fable 5.2 designs the data separation and reviews.
 - **Core, not optional (changed 3 Dec 2026, Devin).** The client's vision document (2 Dec 2026) calls research infrastructure the most essential part of the prototype: stable pseudonymous IDs, consent and permission tracking, time-stamped event logging, baseline and follow-up assessments, content version tracking, CSV export, and privacy and access controls. All of it is built, switched off, and turned on only with a recorded IRB approval.
-- **Designed early:** the event list and the content version number are designed alongside Blocks 11 to 13, so lessons, activities and the log emit events from the start (into nothing while the flag is off) and are not retrofitted.
+- **Designed early:** the event list and the content version number are built in Block 10, before Blocks 11 to 13, so lessons, activities and the log emit events from the start (into nothing while the flag is off) and are not retrofitted.
 - **Outline:** consent screen (consent version, time, future-contact yes or no) and surveys behind flags that are off by default; study data under a random study ID, with the link to the account held only on the server and never exported; questionnaires either in an editable content file or in REDCap or Qualtrics with only the study ID passed (client's choice); validated questionnaires used word for word with permission recorded; one CSV per table joined by study ID; export only for named research staff; a way for a participant to withdraw; any recontact list kept apart from study data.
 - **Open:** in-app surveys or REDCap/Qualtrics; which measures; whether recontact is wanted; retention and what happens to a withdrawn caregiver's data. Every new stored field still goes into `docs/data-map.md` first.
 - **Stop and ask if:** anyone wants to collect anything "just to test" before the IRB rules. Use made-up data.
 
-### Block 16: Hardening, client acceptance and handoff
+### Block 16: Testing with people
+
+- **Goal:** caregivers and NICU nurses use the prototype before it is called done.
+- **Model:** people test. Sonnet 5.5 fixes. Devin reviews.
+- **Outline:** about 5 caregivers or NICU nurses on their own phones with sample data; VoiceOver and TalkBack; an older phone on a slow connection. Measure task completion (find the first lesson, finish it, report an activity, log a session). Ask about the feeling too: anything that brings guilt, worry or pressure. Every finding is fixed or logged.
+- **Stop and ask if:** a session would collect anything for a study before the IRB rules.
+
+### Block 17: Hardening, client acceptance and handoff
 
 - **Goal:** the client accepts the app, and the next student can own it.
 - **Model:** Fable 5.2 runs the audit. Sonnet 5.5 fixes. People do the testing.
@@ -722,10 +739,10 @@ Steps
 
 1. Full security review against ASVS and the threat model. Run a web scanner (OWASP ZAP) against staging. Fix every high and medium finding.
 2. Full accessibility audit of every screen by hand, WCAG 2.2 AA, on real phones with VoiceOver and TalkBack. Write the accessibility statement.
-3. Field test with the nurse and the respiratory therapist Devin offered, on their own phones, with sample data. Watch where they hesitate.
+3. Re-check the Block 16 findings are closed.
 4. Performance check on an older phone and a slow connection.
 5. Write the plain-language privacy notice from the data map, for the client's approval.
-6. Client acceptance: she walks the requirements from Block 9 on her own phone and signs off, or lists what is left.
+6. Client acceptance: she walks the requirements trace on her own phone and signs off, or lists what is left. Map the decisions log and walkthrough to GUIDED for her first paper.
 7. Handoff: runbook, next-student guide, list of every account and secret and who holds it, the dependency update routine, and a recorded answer on who owns code, content and data.
 8. Tag the release. Update CREDITS.
 
