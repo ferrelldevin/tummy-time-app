@@ -63,7 +63,7 @@ Severity is harm if it happened: High, Medium, Low. "Block" is where the control
 | 4 | Stolen session token | Spoofing | High | HttpOnly cookie (scripts cannot read it), HTTPS only, `__Host-` name so no other site can set it, hash stored server-side, ends after 30 days unused or 90 days in total, new token at every sign-in, "sign out everywhere". Built and tested in Block 4. Rows of ended sessions are removed when next presented, and the daily cleanup (`pnpm db:cleanup`, run by `infra/cleanup-scheduled.sh`) removes the rest. It was run by hand in the Block 8 review; the timer that would run it every day is not installed anywhere yet | 4, 8 |
 | 5 | Another site makes the phone send requests (CSRF) | Tampering | Medium | SameSite cookie, exact origin check against a configured address (never the Host header), required custom header. Refused before the body is read. Fails closed when no origin is configured. Built and tested in Block 4 | 4 |
 | 6 | Someone picks up an unlocked phone | Spoofing | Medium | Accepted for now: a caregiver holding a baby should not re-enter a PIN. Sign out everywhere exists. Revisit for shared clinic devices | 10 |
-| 7 | Caregiver loses the code | Denial of service (to themselves) | Medium | Clear warning at sign-up. Recovery designed in Block 10 | 10 |
+| 7 | Caregiver loses the code | Denial of service (to themselves) | Medium | Clear warning at sign-up. Recovery designed in Block 11 | 11 |
 
 ### Data access
 
