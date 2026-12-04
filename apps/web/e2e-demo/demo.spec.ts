@@ -54,9 +54,7 @@ test("the whole demo click path works, passes axe on every screen, with no error
 
   // The guided lesson (ADR 0011): one screen at a time, axe on every screen with real colors.
   await page.getByRole("link", { name: "Start the first lesson" }).click();
-  await expect(
-    page.getByRole("heading", { level: 1, name: "What counts as tummy time?" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "What Is Tummy Time?" })).toBeVisible();
   await expect(page.getByText("Step 1 of 6")).toBeVisible();
   await noViolations(page);
   await page.getByRole("button", { name: "Let's go!" }).click();
@@ -310,7 +308,7 @@ test("every guided lesson screen fits at 200% text and passes axe at night", asy
     await noViolations(page);
   };
   await nav(page).getByRole("link", { name: "Lessons" }).click();
-  await page.getByRole("link", { name: /^What counts as tummy time\?/ }).click();
+  await page.getByRole("link", { name: /^What Is Tummy Time\?/ }).click();
   await fits("intro");
   await page.getByRole("button", { name: "Let's go!" }).click();
   await fits("learn");
