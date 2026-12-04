@@ -64,7 +64,7 @@ pnpm build:demo
 DEMO=1 pnpm --filter @tummy/web exec vite preview --port 4175
 ```
 
-Open `http://127.0.0.1:4175`, go to Lessons, and open "What counts as tummy time?". Tap "I'll do that later" on the activity, finish, then open any other lesson: the check-in appears once.
+Open `http://127.0.0.1:4175`, go to Lessons, and open "What Is Tummy Time?". Tap "I'll do that later" on the activity, finish, then open any other lesson: the check-in appears once.
 
 The tests:
 
