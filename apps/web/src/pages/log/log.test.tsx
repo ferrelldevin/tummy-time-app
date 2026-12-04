@@ -26,6 +26,7 @@ afterEach(async () => {
   timer.stop(Date.now());
   await wipeLocalData();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 async function databaseNames(): Promise<string[]> {
@@ -167,6 +168,10 @@ describe("the log", () => {
   });
 
   it("groups entries by day, newest first, lengths in words", async () => {
+    // Entries 10 and 30 minutes old must fall on today. Run at midday, so a run
+    // just after midnight (CI uses UTC) cannot split them across two days.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 2, 15, 12, 0));
     stubApi({ signedIn: true });
     logWritesFail();
     await addEntry(2 * 24 * 60, 600);
