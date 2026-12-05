@@ -25,7 +25,7 @@ test("the whole demo click path works, passes axe on every screen, with no error
   const errors = watchErrors(page);
   await page.goto("/");
   await expect(page.getByText("Test site. Sample data.")).toBeVisible();
-  await expect(page.getByRole("heading", { level: 1, name: "Tummy Time" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "TeleTummy" })).toBeVisible();
   await noViolations(page);
 
   // Getting started: 4 questions, then the plan.
@@ -187,7 +187,7 @@ test("nothing scrolls sideways at 200% text size on the main screens", async ({ 
     ["Lessons", "Lessons"],
     ["Log", "Welcome"],
     ["When to call", "When to call"],
-    ["Home", "Tummy Time"],
+    ["Home", "TeleTummy"],
   ] as const) {
     await nav(page).getByRole("link", { name }).click();
     await expect(h1).toHaveText(heading);

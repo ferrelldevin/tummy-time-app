@@ -214,7 +214,7 @@ test("the log screens: axe, 320 px with no sideways scroll, 44 px targets, When 
   for (const [path, title] of screens) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
-    await expect(page).toHaveTitle(`${title} | Tummy Time`);
+    await expect(page).toHaveTitle(`${title} | TeleTummy`);
     expect(await axeViolations(page), path).toEqual([]);
     await noSidewaysScroll(page);
     await targetsAtLeast44(page, path);

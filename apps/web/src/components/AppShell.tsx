@@ -1,3 +1,4 @@
+import { AppName } from "./AppName";
 import { useEffect, useRef } from "react";
 import { Link as RouterLink, Outlet, useLocation } from "react-router";
 import { useSession } from "../session";
@@ -44,7 +45,9 @@ export function AppShell() {
           <header className="app-header">
             <RouterLink to="/" className="brand">
               <BrandMark />
-              <span className="brand__name">{en.appName}</span>
+              <span className="brand__name">
+                <AppName />
+              </span>
             </RouterLink>
             {status === "signedIn" ? (
               <Link to="/account" className="app-header__link">

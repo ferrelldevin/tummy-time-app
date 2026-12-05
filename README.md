@@ -1,4 +1,4 @@
-# Tummy Time
+# TeleTummy
 
 A learning app for caregivers of babies born early: why tummy time matters, how to do it safely, and how to keep going when the baby cries.
 
@@ -48,7 +48,7 @@ pnpm db:seed
 pnpm dev
 ```
 
-Open http://localhost:5173. You should see "Tummy Time" and "Server is reachable". The API listens on port 3001. If the API says its settings are not right, `.env` is missing or incomplete; if it says the database cannot be reached, start the database.
+Open http://localhost:5173. You should see "TeleTummy" and "Server is reachable". The API listens on port 3001. If the API says its settings are not right, `.env` is missing or incomplete; if it says the database cannot be reached, start the database.
 
 ### Run the tests
 
