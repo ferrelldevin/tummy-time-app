@@ -77,7 +77,7 @@ Runs in: your terminal, in the `tummy-time` folder
 pnpm dev
 ```
 
-Open <http://localhost:5173>. You should see "Tummy Time" and "Server is reachable". If the API says its settings are not right, `.env` is missing something; the message names it. If it says it cannot reach the database, start the database. Section 9 of the runbook lists the messages.
+Open <http://localhost:5173>. You should see "TeleTummy" and "Server is reachable". If the API says its settings are not right, `.env` is missing something; the message names it. If it says it cannot reach the database, start the database. Section 9 of the runbook lists the messages.
 
 Stop it with `Ctrl+C`.
 
@@ -110,7 +110,7 @@ git checkout -b my-first-change
 
 ```ts
 home: {
-  title: "Tummy Time",
+  title: "TeleTummy",
   intro: "Pick what you need right now.",
 ```
 

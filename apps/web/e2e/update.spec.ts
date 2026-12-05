@@ -111,7 +111,7 @@ test("by itself: never under a running timer, even at safe moments; at the next 
   // Safe moments, all held back by the running timer. The notice is at the top of each screen.
   for (const [nav, title] of [
     ["When to call", "When to call"],
-    ["Home", "Tummy Time"],
+    ["Home", "TeleTummy"],
     ["Log", "Log"],
     ["Lessons", "Lessons"],
   ] as const) {

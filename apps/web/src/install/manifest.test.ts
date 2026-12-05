@@ -47,8 +47,8 @@ describe("web app manifest", () => {
 
   it("opens at the start, on its own, within this site", () => {
     expect(manifest).toMatchObject({
-      name: "Tummy Time",
-      short_name: "Tummy Time",
+      name: "TeleTummy",
+      short_name: "TeleTummy",
       start_url: "/",
       scope: "/",
       display: "standalone",
@@ -74,7 +74,7 @@ describe("web app manifest", () => {
 
   it("index.html has the iPhone home screen icon (180 px) and title", () => {
     expect(html).toContain('<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />');
-    expect(html).toContain('<meta name="apple-mobile-web-app-title" content="Tummy Time" />');
+    expect(html).toContain('<meta name="apple-mobile-web-app-title" content="TeleTummy" />');
     expect(pngSize(join(webDir, "public/icons/apple-touch-icon.png"))).toEqual({
       width: 180,
       height: 180,

@@ -214,7 +214,7 @@ test("the log screens: axe, 320 px with no sideways scroll, 44 px targets, When 
   for (const [path, title] of screens) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
-    await expect(page).toHaveTitle(`${title} | Tummy Time`);
+    await expect(page).toHaveTitle(`${title} | TeleTummy`);
     expect(await axeViolations(page), path).toEqual([]);
     await noSidewaysScroll(page);
     await targetsAtLeast44(page, path);
@@ -275,4 +275,20 @@ test("the timer respects reduced motion and the start control is much bigger tha
   } finally {
     await context.close();
   }
+});
+
+// Research events (Block 10): saving a tummy time while the study is off sends nothing to
+// /api/study and makes no study outbox on the phone.
+test("saving a tummy time sends no research data while the study is off", async ({ page }) => {
+  const studyRequests: string[] = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname.startsWith("/api/study")) studyRequests.push(request.url());
+  });
+  await signUp(page, "730518");
+  await addTime(page, 30, 5);
+  await expect(page.getByText("5 minutes").first()).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(studyRequests).toEqual([]);
+  const names = await page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name));
+  expect(names).not.toContain("tummy-study");
 });

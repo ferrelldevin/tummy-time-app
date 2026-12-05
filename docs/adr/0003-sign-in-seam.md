@@ -1,6 +1,6 @@
 # 0003: Sign-in behind a seam, family code + PIN as the default
 
-Status: Proposed (Nov 10, 2026). The client picks the final method (Block 10).
+Status: Proposed (Nov 10, 2026). The client picks the final method (Block 11; was Block 10 before the 4 Dec 2026 re-plan).
 
 ## Context
 - Sign-in is required, and the method is undecided until the first client meeting. Email is one candidate.
@@ -32,7 +32,7 @@ Status: Proposed (Nov 10, 2026). The client picks the final method (Block 10).
 
 ## Consequences
 - No personal information is stored to sign in.
-- A caregiver who loses the code cannot recover the account yet. The sign-up screen says so plainly. Block 10 adds recovery.
+- A caregiver who loses the code cannot recover the account yet. The sign-up screen says so plainly. Block 11 adds recovery.
 - A 6-digit PIN is weak alone. Its safety comes from the long random code plus lockout and rate limits, so those are tested as carefully as the happy path.
 
 ## Reopen if

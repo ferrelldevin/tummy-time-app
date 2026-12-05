@@ -30,12 +30,12 @@ test("after one visit with signal, the app, a lesson and When to call open with 
   await context.setOffline(true);
 
   await page.reload();
-  await expect(page.getByRole("heading", { level: 1, name: "Tummy Time" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "TeleTummy" })).toBeVisible();
   await expect(page.getByText("You are offline.")).toBeVisible();
 
   await tapNav(page, "Lessons");
   await expect(page.getByRole("heading", { level: 1, name: "Lessons" })).toBeVisible();
-  await page.locator("ul.lesson-list a").first().click();
+  await page.locator(".lesson-rows a").first().click();
   await expect(page.getByRole("heading", { level: 1 })).not.toHaveText("Lessons");
   await expect(page.getByText("Draft. Not yet reviewed by a clinician.").first()).toBeVisible();
 
@@ -43,7 +43,7 @@ test("after one visit with signal, the app, a lesson and When to call open with 
   await expect(page.getByTestId("emergency-line")).toHaveText(EMERGENCY_LINE);
 
   // An address typed or opened from a bookmark, straight to a screen, with no signal.
-  await page.goto("/lessons/first-lesson");
+  await page.goto("/lessons/why-tummy-time");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await page.goto("/when-to-call");
   await expect(page.getByTestId("emergency-line")).toHaveText(EMERGENCY_LINE);
@@ -217,7 +217,7 @@ test("after sign-out, nothing from the account is left, and lessons and When to 
   }
 
   await context.setOffline(true);
-  await page.goto("/lessons/first-lesson");
+  await page.goto("/lessons/why-tummy-time");
   await expect(page.getByText("Draft. Not yet reviewed by a clinician.").first()).toBeVisible();
   await page.goto("/when-to-call");
   await expect(page.getByTestId("emergency-line")).toHaveText(EMERGENCY_LINE);
@@ -230,11 +230,11 @@ test("Add to your home screen: from Home, axe, 320 px with no sideways scroll, 4
 }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto("/");
-  await page.getByRole("link", { name: "Add Tummy Time to your home screen" }).click();
+  await page.getByRole("link", { name: "Add TeleTummy to your home screen" }).click();
   await expect(
     page.getByRole("heading", { level: 1, name: "Add to your home screen" }),
   ).toBeVisible();
-  await expect(page).toHaveTitle("Add to your home screen | Tummy Time");
+  await expect(page).toHaveTitle("Add to your home screen | TeleTummy");
   await expect(page.getByRole("heading", { level: 2, name: "On an iPhone" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 2, name: "On an Android phone" })).toBeVisible();
   await expect(page.locator("ol.steps li")).toHaveCount(8);
