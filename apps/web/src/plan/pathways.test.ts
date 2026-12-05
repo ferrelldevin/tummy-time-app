@@ -1,7 +1,8 @@
-import type { Lesson } from "@tummy/shared";
+import { studyPathwayTags, type Lesson } from "@tummy/shared";
 import { describe, expect, it } from "vitest";
+import { ageChoices, bornChoices } from "./corrected-age";
 import { planFor, tagsFor } from "./pathways";
-import type { Profile } from "./store";
+import { goingChoices, topicChoices, type Profile } from "./store";
 
 function lesson(id: string, pathways: string[], order: number): Lesson {
   return {
@@ -56,5 +57,17 @@ describe("plan", () => {
     const ids = planFor({ ...base, going: "crying" }, lessons).map((l) => l.id);
     expect(ids.slice(0, 2)).toEqual(["why", "cries"]);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
+describe("pathway tags and research events (Block 10)", () => {
+  it("every tag Getting started can produce is one the server accepts", () => {
+    const seen = new Set<string>();
+    for (const age of ageChoices)
+      for (const born of bornChoices)
+        for (const going of goingChoices)
+          for (const topics of [[], ...topicChoices.map((t) => [t]), [...topicChoices]])
+            for (const tag of tagsFor({ age, born, going, topics: topics })) seen.add(tag);
+    for (const tag of seen) expect(studyPathwayTags).toContain(tag);
   });
 });

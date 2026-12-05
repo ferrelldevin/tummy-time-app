@@ -21,7 +21,7 @@
     "build:demo": "pnpm build:shared && node scripts/build-demo.mjs",
     "check:size": "node scripts/check-bundle-size.mjs && node scripts/check-no-styleguide.mjs && node scripts/check-precache.mjs",
     "icons": "node scripts/render-icons.mjs",
-    "content:versions": "node scripts/content-versions.mjs",
+    "content:versions": "pnpm build:shared && node scripts/content-versions.mjs && prettier --write packages/shared/src/content-index.generated.ts content/lesson-versions.json && pnpm build:shared",
     "db:migrate": "pnpm --filter @tummy/api db:migrate",
     "db:seed": "pnpm --filter @tummy/api db:seed",
     "db:reset": "pnpm --filter @tummy/api db:reset",

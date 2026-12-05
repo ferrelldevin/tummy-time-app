@@ -2,6 +2,8 @@ import type { FastifyInstance } from "fastify";
 import {
   STUDY_MAX_AGE_MS,
   STUDY_MAX_FUTURE_MS,
+  isKnownStudyEvent,
+  studyContentIndex,
   studyEventsEnvelopeSchema,
   studyEventWireSchema,
   studyEventsResultSchema,
@@ -124,6 +126,9 @@ export function registerStudyRoutes(app: FastifyInstance, deps: StudyRouteDeps):
         for (const raw of body.events) {
           const parsed = studyEventWireSchema.safeParse(raw);
           if (!parsed.success) continue;
+          // Every lesson, screen, check, picture, choice and tag must be one the lesson files
+          // have (open item A): a slug field can then carry no word a caregiver typed.
+          if (!isKnownStudyEvent(parsed.data, studyContentIndex)) continue;
           const t = new Date(parsed.data.phoneTime).getTime();
           if (t > now.getTime() + STUDY_MAX_FUTURE_MS || t < now.getTime() - STUDY_MAX_AGE_MS) {
             continue;

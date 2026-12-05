@@ -25,3 +25,4 @@ Status: Proposed (4 Dec 2026). Data map shapes approved by Devin on 4 Dec 2026. 
 - The data map test checks the tables once they are built; until then they sit in the "approved, not built" section.
 - The IRB application can describe exactly what is recorded, from one list.
 - Retention, withdrawal and account deletion for study data stay open for Block 15 and the IRB.
+- Picture-sort answers name the picture by position (`picture-3`), not by screen. A lesson with two sort screens is checked loosely (the larger of the two limits) and its answers cannot be told apart by screen. No lesson has two today; if one does, add the screen to `check_answer` first.

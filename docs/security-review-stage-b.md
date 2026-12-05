@@ -8,12 +8,12 @@ The person who wrote a block's code does not sign off its section. The Block 17 
 
 Scope: `packages/shared/src/events.ts`, `apps/api/src/study/`, the study methods in `apps/api/src/db/account-scope.ts`, the `study_participants` and `study_events` tables, and `apps/web/src/study/`.
 
-**Bottom line.** Every Level 1 requirement in the chapters below is met for this block. Two Level 2 items are open (A, B); both matter only once the study is switched on, which needs the IRB and Block 15 first.
+**Bottom line.** Every Level 1 requirement in the chapters below is met for this block. Item A is closed (4 Dec 2026). One Level 2 item is open (B); it matters only once the study is switched on, which needs the IRB and Block 15 first.
 
 | Requirement | Level | Status | How it is met, or what is missing |
 |---|---|---|---|
 | v5.0.0-2.1.1 input rules documented | 1 | Met | Each event's fields and allowed values: `events.ts` and the Data dictionary tab of the trace Sheet; storage columns: `docs/data-map.md` |
-| v5.0.0-2.2.1 allow-list validation | 1 | Met, with open item A | Strict schemas: fixed choices, numbers, UUIDs, slugs; unknown fields and event names refused. Each event is checked on its own, so one the server does not know is refused and counted without costing the rest. Database checks repeat the rules, including a 64-character limit on IDs |
+| v5.0.0-2.2.1 allow-list validation | 1 | Met | Strict schemas: fixed choices, numbers, UUIDs, slugs; unknown fields and event names refused. Each event is checked on its own, so one the server does not know is refused and counted without costing the rest. The lesson and version must come from the lesson files, the screen, check, picture and choice positions must be ones that version has, and pathway tags must be in `studyPathwayTags` (item A, closed). Database checks repeat the rules, including a 64-character limit on IDs |
 | v5.0.0-2.2.2 validation at a trusted layer | 1 | Met | The API validates every event again; the phone's checks are for the caregiver's phone only |
 | v5.0.0-2.3.2 business limits | 2 | Met | 25 events a batch; times between 90 days old and 5 minutes ahead; one row per event ID |
 | v5.0.0-2.4.1 anti-automation | 2 | Met | The API's default rate limit covers the study routes; batches are capped |
@@ -30,7 +30,7 @@ Scope: `packages/shared/src/events.ts`, `apps/api/src/study/`, the study methods
 
 ### Open items
 
-- **A. IDs checked for shape, not against the lessons (medium).** `lessonId`, `itemId`, `choice` and pathway tags must be lowercase words joined by dashes, so a sentence or a name with a space cannot be stored, but a one-word lowercase name would fit. Fix: the API checks each ID against the lesson index built from `content/lessons`, which the API image does not hold today. Planned for Block 12, before the study can be switched on.
+- **A. IDs checked for shape, not against the lessons (medium). Closed 4 Dec 2026.** The API now checks each event against `studyContentIndex` (`packages/shared/src/content-index.generated.ts`, generated from `content/lessons` by `pnpm content:versions`): the lesson and version must come from the lesson files; screens, checks, pictures and choices are position tokens (`check-2`, `choice-3`) that the named version must have; pathway tags must be in `studyPathwayTags`. Every version a lesson has had stays in the index, so events a phone still holds for an older version are checked against that version. The app version is three numbers only. So no field can carry a word a caregiver typed. A web test fails if the index and the lessons disagree, and another if Getting started could produce a tag the server does not accept. Tested with a one-word name in each slug field.
 - **B. Refused events are not audit-logged (low until the study is on).** Add an `audit_events` type for a refused study event, which is a data map change for Devin. Planned with Block 15.
 
 Not covered here: retention, withdrawal and export of study data, which wait for the IRB plan (Block 15).
