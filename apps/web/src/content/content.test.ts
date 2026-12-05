@@ -103,18 +103,26 @@ describe("content versions", () => {
 // The index the API checks research events against (Block 10, open item A) must match the
 // lessons exactly, or a real answer would be refused or a made-up one let through.
 describe("content index for research events", () => {
-  it("matches the lesson files: run pnpm content:versions after changing a lesson", () => {
-    const expected: Record<string, unknown> = {};
-    for (const lesson of lessonIndex.lessons) {
+  it.each(lessonIndex.lessons.map((l) => [l.id, l] as const))(
+    "%s: its current version is in the index as it is now (run pnpm content:versions)",
+    (_id, lesson) => {
       const sorts = (lesson.screens ?? []).filter((s) => s.type === "sort");
-      expected[lesson.id] = {
-        version: lesson.version,
+      const entry = studyContentIndex.lessons[lesson.id];
+      expect(entry?.version).toBe(lesson.version);
+      expect(entry?.versions[String(lesson.version)]).toEqual({
         screens: lesson.screens?.length ?? 0,
         checks: lesson.checks.map((c) => c.choices.length),
         pictures: Math.max(0, ...sorts.map((s) => s.items.length)),
         groups: Math.max(0, ...sorts.map((s) => s.groups.length)),
-      };
+      });
+    },
+  );
+
+  it("keeps every earlier version, so events a phone still holds are not refused", () => {
+    for (const [id, entry] of Object.entries(studyContentIndex.lessons)) {
+      for (let v = 1; v <= entry.version; v += 1) {
+        expect(entry.versions[String(v)], `${id} version ${String(v)}`).toBeDefined();
+      }
     }
-    expect(studyContentIndex.lessons).toEqual(expected);
   });
 });

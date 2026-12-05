@@ -134,8 +134,18 @@ describe("lesson content version", () => {
 describe("events checked against the lessons (open item A)", () => {
   const index: StudyContentIndex = {
     lessons: {
-      "why-tummy-time": { version: 2, screens: 0, checks: [3, 2], pictures: 0, groups: 0 },
-      "what-counts": { version: 1, screens: 6, checks: [], pictures: 5, groups: 3 },
+      "why-tummy-time": {
+        version: 2,
+        versions: {
+          // Version 1 had three checks; version 2 has two.
+          "1": { screens: 0, checks: [3, 2, 2], pictures: 0, groups: 0 },
+          "2": { screens: 0, checks: [3, 2], pictures: 0, groups: 0 },
+        },
+      },
+      "what-counts": {
+        version: 1,
+        versions: { "1": { screens: 6, checks: [], pictures: 5, groups: 3 } },
+      },
     },
   };
   const ok = (e: StudyEventBody) => isKnownStudyEvent(e, index);
@@ -153,6 +163,20 @@ describe("events checked against the lessons (open item A)", () => {
     expect(answer("picture-5", "choice-3", "what-counts")).toBe(true);
     expect(ok({ type: "pathway_chosen", pathways: ["core", "born-early"] })).toBe(true);
     expect(ok({ type: "visit_end" })).toBe(true);
+    // An answer from an older version a phone still holds is checked against that version.
+    expect(answer("check-3", "choice-2")).toBe(true);
+  });
+
+  it("refuses a version the lesson never had", () => {
+    expect(ok({ type: "lesson_start", lessonId: "why-tummy-time", contentVersion: 3 })).toBe(false);
+  });
+
+  it("app versions are three numbers and nothing else", () => {
+    const v = (appVersion: string) =>
+      studyEventSchemas.visit_start.safeParse({ type: "visit_start", appVersion }).success;
+    expect(v("0.1.0")).toBe(true);
+    expect(v("0.1.0+deadbeef")).toBe(false);
+    expect(v("0.1.0+bebe123")).toBe(false);
   });
 
   it("refuses anything the lesson files do not have, so no slug can carry a typed word", () => {
@@ -163,7 +187,15 @@ describe("events checked against the lessons (open item A)", () => {
     );
     const answer = (itemId: string, choice: string, lessonId = "why-tummy-time") =>
       ok({ type: "check_answer", lessonId, contentVersion: 1, itemId, choice });
-    expect(answer("check-3", "choice-1")).toBe(false);
+    expect(
+      ok({
+        type: "check_answer",
+        lessonId: "why-tummy-time",
+        contentVersion: 2,
+        itemId: "check-3",
+        choice: "choice-1",
+      }),
+    ).toBe(false);
     expect(answer("check-2", "choice-3")).toBe(false);
     expect(answer("check-1", "emma")).toBe(false);
     expect(answer("emma", "choice-1")).toBe(false);

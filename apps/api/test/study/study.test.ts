@@ -341,6 +341,20 @@ describe("study routes while the study is on (made-up data only)", () => {
     expect(res.json()).toEqual({ stored: 0, alreadyStored: 0, refused: STUDY_BATCH_SIZE });
   });
 
+  it("stores a full batch of real events with the longest names the lessons use", async () => {
+    const events = Array.from({ length: STUDY_BATCH_SIZE }, () =>
+      event(t, pa, {
+        type: "check_answer",
+        lessonId: "what-counts-as-tummy-time",
+        itemId: "picture-5",
+        choice: "choice-3",
+      }),
+    );
+    const res = await post(t, a.token, events);
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.json()).toEqual({ stored: STUDY_BATCH_SIZE, alreadyStored: 0, refused: 0 });
+  });
+
   it("refuses a one-word name in a slug field: only words the lesson files use pass", async () => {
     const res = await post(t, a.token, [
       event(t, pa, { lessonId: "emma" }),

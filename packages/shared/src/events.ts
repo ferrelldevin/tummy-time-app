@@ -31,11 +31,14 @@ const contentVersion = z.number().int().min(1).max(9999);
 /** A screen's place in a guided lesson, counted from 1. */
 const screen = z.number().int().min(1).max(12);
 
-/** The app's version, as the build stamps it (for example "0.1.0" or "0.1.0+abc1234"). */
+/**
+ * The app's version from package.json, for example "0.1.0": three numbers and nothing else,
+ * so this field cannot carry letters at all.
+ */
 const appVersion = z
   .string()
-  .max(40)
-  .regex(/^\d+\.\d+\.\d+(\+[0-9a-f]{7,40})?$/);
+  .max(20)
+  .regex(/^\d{1,4}\.\d{1,4}\.\d{1,4}$/);
 
 export const activityHowChoices = ["really-well", "okay", "a-little-hard", "had-to-stop"] as const;
 export const checkInResults = ["shown", "yes", "not-yet", "closed", "try-now"] as const;
@@ -251,19 +254,36 @@ export const studyPathwayTags = [
  * Generated from content/lessons by `pnpm content:versions` into content-index.generated.ts;
  * a web test fails if it is out of date.
  */
+/** One version of a lesson, as the server needs it to check an event. */
+export interface StudyLessonShape {
+  /** How many screens a guided lesson has (0 for a scrolling lesson). */
+  screens: number;
+  /** For each quick check, how many choices it has. */
+  checks: number[];
+  /**
+   * The most pictures and the most groups in any picture-sort screen of the lesson. A lesson
+   * with two sort screens is checked loosely (each limit is the larger of the two); `picture-N`
+   * does not say which screen it came from. Recorded in ADR 0012.
+   */
+  pictures: number;
+  groups: number;
+}
+
+/**
+ * What the server knows about the lessons, so it can check that an event names a real lesson,
+ * version, screen, quick check, picture and choice (item A, docs/security-review-stage-b.md).
+ * Generated from content/lessons by `pnpm content:versions` into content-index.generated.ts.
+ * Every version a lesson has ever had stays in the index, and so does a removed lesson: a phone
+ * can hold an event for an older version for up to 90 days.
+ */
 export interface StudyContentIndex {
   lessons: Record<
     string,
     {
-      /** The newest content version. Older ones stay valid: a phone may run an older build. */
+      /** The newest content version. */
       version: number;
-      /** How many screens a guided lesson has (0 for a scrolling lesson). */
-      screens: number;
-      /** For each quick check, how many choices it has. */
-      checks: number[];
-      /** The most pictures and the most groups in any picture-sort screen of the lesson. */
-      pictures: number;
-      groups: number;
+      /** Each version that has existed, by its number. */
+      versions: Record<string, StudyLessonShape>;
     }
   >;
 }
@@ -274,9 +294,9 @@ const numbered = (value: string, prefix: string): number | null => {
 };
 
 /**
- * True when every content reference in the event is real: a known lesson, a version that has
- * existed, a screen, check, picture and choice that the lesson has, and known pathway tags.
- * So a slug field can carry only words the lesson files themselves use, never a typed name.
+ * True when every content reference in the event is real: a known lesson and a version it has
+ * had; a screen, quick check, picture and choice position that version has; and pathway tags
+ * from studyPathwayTags. So no field can carry a word a caregiver typed.
  */
 export function isKnownStudyEvent(event: StudyEventBody, index: StudyContentIndex): boolean {
   if (event.type === "pathway_chosen") {
@@ -286,19 +306,30 @@ export function isKnownStudyEvent(event: StudyEventBody, index: StudyContentInde
   if (event.type === "visit_end" && event.lessonId === undefined) return event.screen === undefined;
   const lesson = index.lessons[event.lessonId ?? ""];
   if (!lesson) return false;
-  if ("contentVersion" in event && event.contentVersion > lesson.version) return false;
-  if ("screen" in event && event.screen !== undefined && event.screen > lesson.screens)
+  // Events without a version (the check-in, the end of a visit) are checked against every
+  // version the lesson has had.
+  const shapes =
+    "contentVersion" in event
+      ? [lesson.versions[String(event.contentVersion)]]
+      : Object.values(lesson.versions);
+  if (shapes.length === 0 || shapes[0] === undefined) return false;
+  return shapes.some((shape) => shape !== undefined && fits(event, shape));
+}
+
+function fits(event: StudyEventBody, shape: StudyLessonShape): boolean {
+  if ("screen" in event && event.screen !== undefined && event.screen > shape.screens) {
     return false;
+  }
   if (event.type === "check_answer") {
     const choice = numbered(event.choice, "choice");
     if (choice === null) return false;
     const check = numbered(event.itemId, "check");
     if (check !== null) {
-      const choices = lesson.checks[check - 1];
+      const choices = shape.checks[check - 1];
       return choices !== undefined && choice <= choices;
     }
     const picture = numbered(event.itemId, "picture");
-    return picture !== null && picture <= lesson.pictures && choice <= lesson.groups;
+    return picture !== null && picture <= shape.pictures && choice <= shape.groups;
   }
   return true;
 }

@@ -86,6 +86,7 @@ export {
   isKnownStudyEvent,
   studyPathwayTags,
   type StudyContentIndex,
+  type StudyLessonShape,
   studyEventsResultSchema,
   studyStatusSchema,
   type StudyEventBody,

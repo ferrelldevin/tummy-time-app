@@ -22,20 +22,31 @@ export function fingerprint(source) {
 
 const indexPath = resolve(dir, "../../packages/shared/src/content-index.generated.ts");
 
-/** The facts the API needs about each lesson to check a research event. */
-export function contentIndex(lessons) {
-  const out = {};
-  for (const lesson of [...lessons].sort((a, b) => a.id.localeCompare(b.id))) {
-    const sorts = (lesson.screens ?? []).filter((s) => s.type === "sort");
-    out[lesson.id] = {
-      version: lesson.version,
-      screens: lesson.screens?.length ?? 0,
-      checks: lesson.checks.map((c) => c.choices.length),
-      pictures: Math.max(0, ...sorts.map((s) => s.items.length)),
-      groups: Math.max(0, ...sorts.map((s) => s.groups.length)),
-    };
+/** One version of a lesson, as the API needs it to check a research event. */
+export function lessonShape(lesson) {
+  const sorts = (lesson.screens ?? []).filter((s) => s.type === "sort");
+  return {
+    screens: lesson.screens?.length ?? 0,
+    checks: lesson.checks.map((c) => c.choices.length),
+    pictures: Math.max(0, ...sorts.map((s) => s.items.length)),
+    groups: Math.max(0, ...sorts.map((s) => s.groups.length)),
+  };
+}
+
+/**
+ * The index: every lesson's current version added to what was there before. Older versions
+ * and removed lessons stay, because a phone can still be holding events for them.
+ */
+export function contentIndex(lessons, previous = { lessons: {} }) {
+  const out = structuredClone(previous.lessons);
+  for (const lesson of lessons) {
+    const entry = out[lesson.id] ?? { version: lesson.version, versions: {} };
+    entry.versions[String(lesson.version)] = lessonShape(lesson);
+    entry.version = Math.max(entry.version, lesson.version);
+    out[lesson.id] = entry;
   }
-  return { lessons: out };
+  const sorted = Object.fromEntries(Object.entries(out).sort(([a], [b]) => a.localeCompare(b)));
+  return { lessons: sorted };
 }
 
 export function renderIndex(index) {
@@ -84,11 +95,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     console.error(`Not recorded:\n  - ${problems.join("\n  - ")}`);
     process.exit(1);
   }
-  writeFileSync(lockPath, `${JSON.stringify(next, null, 2)}\n`);
-  console.log(`Recorded ${Object.keys(next).length} lessons in content/lesson-versions.json`);
-
-  // The content index, from the lessons as the app reads them (the built shared package).
+  // Build and check the index first, so the two files are written together or not at all.
   const { buildLessonIndex } = await import("../packages/shared/dist/lesson-files.js");
+  const { studyContentIndex: previous } =
+    await import("../packages/shared/dist/content-index.generated.js");
   const files = Object.fromEntries(
     readdirSync(dir)
       .filter((f) => f.endsWith(".md"))
@@ -96,10 +106,12 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   );
   const built = buildLessonIndex(files);
   if (built.problems.length > 0) {
-    console.error("Not written: some lessons do not pass the schema. Run pnpm test to see why.");
+    console.error("Not recorded: some lessons do not pass the schema. Run pnpm test to see why.");
     process.exit(1);
   }
-  const index = contentIndex(built.lessons);
+  const index = contentIndex(built.lessons, previous);
+  writeFileSync(lockPath, `${JSON.stringify(next, null, 2)}\n`);
+  console.log(`Recorded ${Object.keys(next).length} lessons in content/lesson-versions.json`);
   writeFileSync(indexPath, renderIndex(index));
   console.log(
     `Wrote ${Object.keys(index.lessons).length} lessons to ${indexPath.split("/").slice(-4).join("/")}`,
