@@ -1,6 +1,8 @@
 <!-- Copy of the living plan at https://claude.ai/artifact/BRn6V7icQQA4nmUGcEkZdz, exported Nov 10, 2026. If the two differ, the living plan wins; re-export it here. -->
 
-# Tummy Time: Scoped Build Plan
+# TeleTummy: Scoped Build Plan
+
+> The app was called "Tummy Time" while we scoped it. The client named it TeleTummy (vision document, 2 Dec 2026), so the shown name changed on 5 Dec 2026. Code folders and package names (`tummy-time-app`, `@tummy/*`) keep the old working name on purpose.
 
 Nov 10, 2026 · Devin Ferrell · Internal, not for the client
 
@@ -38,12 +40,12 @@ This is Devin's ask restated so it carries the whole project. It is the brief th
 
 ```text
 ROLE
-Act as the technical lead on Tummy Time, working for me (Devin, project lead).
+Act as the technical lead on TeleTummy, working for me (Devin, project lead).
 Think like a senior engineer who has shipped health-adjacent web apps:
 opinionated, careful, and open about what you don't know.
 
 PROJECT
-Tummy Time is a client's learning app for caregivers of premature babies:
+TeleTummy is a client's learning app for caregivers of premature babies:
 why tummy time matters, how to do it safely, and how to keep going when the
 baby cries. It is a mobile-first PWA with sign-in and a database on ODU
 campus servers, with data synced across a caregiver's phones. No app stores.
@@ -410,7 +412,7 @@ Stop and ask if
 Steps
 
 1. Create the workspace with pnpm: `apps/web`, `apps/api`, `packages/shared`, `content`, `infra`. Pin the Node version in `.nvmrc` and `package.json`.
-2. `apps/web`: Vite, React, TypeScript strict. One page that says "Tummy Time" and calls the health check.
+2. `apps/web`: Vite, React, TypeScript strict. One page that says "TeleTummy" and calls the health check.
 3. `apps/api`: Fastify, TypeScript strict. One route, `GET /api/health`, returning `{ "ok": true }`.
 4. `packages/shared`: one Zod schema used by both, to prove the sharing works.
 5. Add ESLint (with `jsx-a11y` and security rules), Prettier, and a pre-commit hook that runs lint and gitleaks.

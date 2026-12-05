@@ -2,7 +2,7 @@
   "name": "tummy-time",
   "private": true,
   "version": "0.0.0",
-  "description": "Tummy Time: a learning app for caregivers of babies born early.",
+  "description": "TeleTummy: a learning app for caregivers of babies born early.",
   "type": "module",
   "packageManager": "pnpm@10.28.0",
   "engines": {

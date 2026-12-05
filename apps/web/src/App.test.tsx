@@ -25,9 +25,9 @@ afterEach(() => {
 });
 
 describe("Home", () => {
-  it("renders the Tummy Time heading and the two main actions", async () => {
+  it("renders the TeleTummy heading and the two main actions", async () => {
     renderAt("/");
-    expect(screen.getByRole("heading", { level: 1, name: "Tummy Time" })).toBeDefined();
+    expect(screen.getByRole("heading", { level: 1, name: "TeleTummy" })).toBeDefined();
     expect(screen.getByRole("link", { name: en.home.startTummyTime }).getAttribute("href")).toBe(
       "/start-tummy-time",
     );

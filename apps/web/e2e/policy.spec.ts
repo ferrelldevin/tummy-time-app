@@ -86,7 +86,7 @@ test("no screen breaks the policy, signed out or signed in", async ({ page }) =>
   const seen = await watchPolicy(page);
 
   const signedOut: [string, string][] = [
-    ["/", "Tummy Time"],
+    ["/", "TeleTummy"],
     ["/when-to-call", "When to call"],
     ["/baby-crying", "Baby crying? Try this"],
     ["/lessons", "Lessons"],

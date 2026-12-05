@@ -5,7 +5,7 @@ export const locale = "en-US";
 
 /** All text shown on screen lives here, so it can be reviewed and translated in one place. */
 export const en = {
-  appName: "Tummy Time",
+  appName: "TeleTummy",
   server: {
     checking: "Checking the server...",
     reachable: "Server is reachable",
@@ -27,7 +27,7 @@ export const en = {
   // Shown on every placeholder screen until a clinician signs off on the real content.
   draftLabel: "Draft. Not yet reviewed by a clinician.",
   home: {
-    title: "Tummy Time",
+    title: "TeleTummy",
     // Greetings by time of day. Shown above the title.
     morning: "Good morning",
     afternoon: "Good afternoon",
@@ -37,7 +37,7 @@ export const en = {
     startTummyTime: "Start tummy time",
     babyCrying: "Baby crying? Try this",
     babyCryingHint: "Quick, calm ideas, one step at a time.",
-    addToHomeScreen: "Add Tummy Time to your home screen",
+    addToHomeScreen: "Add TeleTummy to your home screen",
     todayTitle: "Today",
     // {time} is a length such as "5 minutes".
     todayMinutes: "{time} of tummy time today",
@@ -392,7 +392,7 @@ export const en = {
       checkLater: "We will check with the server when you are back online.",
       needsConnection:
         "You need a connection to sign out or delete your account. You are still signed in on this phone.",
-      addToHomeScreen: "Add Tummy Time to your home screen",
+      addToHomeScreen: "Add TeleTummy to your home screen",
       signOut: "Sign out on this phone",
       signOutEverywhere: "Sign out on all phones",
       everywhereHint: "Use this if a phone is lost or someone should no longer see your log.",
@@ -440,26 +440,26 @@ export const en = {
   },
   install: {
     title: "Add to your home screen",
-    intro: "You can put Tummy Time on your home screen, like an app. Then it opens with one tap.",
+    intro: "You can put TeleTummy on your home screen, like an app. Then it opens with one tap.",
     offline:
       "Open the app once with a signal. After that, lessons and When to call open with no signal too.",
     // A person must check these steps on a real iPhone and a real Android phone whenever the
     // phones change their menus. They name the buttons, not where they are, on purpose.
     iphoneTitle: "On an iPhone",
     iphoneSteps: [
-      "Open Tummy Time in Safari.",
+      "Open TeleTummy in Safari.",
       "Tap the Share button. It looks like a square with an arrow pointing up.",
       "Tap Add to Home Screen. You may need to scroll down to find it.",
       "Tap Add.",
     ],
     androidTitle: "On an Android phone",
     androidSteps: [
-      "Open Tummy Time in Chrome.",
+      "Open TeleTummy in Chrome.",
       "Tap the menu button. It looks like three dots.",
       "Tap Add to Home screen or Install app.",
       "Tap Install or Add to finish.",
     ],
-    done: "Look for Tummy Time on your home screen. Tap it to open the app.",
+    done: "Look for TeleTummy on your home screen. Tap it to open the app.",
     // Only where the browser offers to install (Chrome on Android, for example).
     canInstall: "This phone can add the app for you.",
     installButton: "Install the app",

@@ -1,4 +1,4 @@
-# Walkthrough: how Tummy Time was built
+# Walkthrough: how TeleTummy was built
 
 A study guide for the project, written for a CS student. One chapter per build block. Each chapter answers the same five questions:
 

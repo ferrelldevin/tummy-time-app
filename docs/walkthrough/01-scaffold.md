@@ -6,7 +6,7 @@ Written Nov 10, 2026. Read time: about 20 minutes. Best read with the repo open 
 
 An app that does almost nothing, wrapped in every check the finished app will need.
 
-- A web page that shows "Tummy Time" and one line saying whether it can reach the server.
+- A web page that shows "TeleTummy" and one line saying whether it can reach the server.
 - A server (the API) with one address, `/api/health`, that answers `{"ok": true}`.
 - A shared package holding the rule for what that answer must look like. Both sides use it.
 - Automatic checks: lint, types, tests, a phone-sized browser test with an accessibility scan, a size limit, dependency and secret scans.
@@ -132,7 +132,7 @@ pnpm dev
 
 `git checkout block-1-scaffold` is only needed until this block is merged into `main`.
 
-1. Open http://localhost:5173 in your browser. You should see "Tummy Time" and "Server is reachable".
+1. Open http://localhost:5173 in your browser. You should see "TeleTummy" and "Server is reachable".
 2. Open http://localhost:3001/api/health. You should see `{"ok":true}`. That is the API answering directly.
 3. In the terminal, press `Ctrl+C` to stop. Open `.env`, put a `#` in front of `API_PORT=3001`, and run `pnpm dev` again. Read the message. Remove the `#`.
 4. Run the checks one at a time and read what each prints.

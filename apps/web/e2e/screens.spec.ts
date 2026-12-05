@@ -26,7 +26,7 @@ for (const { path, title, draft } of screens) {
   test(`${path} (${title}) has its heading and no accessibility violations`, async ({ page }) => {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
-    await expect(page).toHaveTitle(`${title} | Tummy Time`);
+    await expect(page).toHaveTitle(`${title} | TeleTummy`);
     if (draft) {
       await expect(page.getByText("Draft. Not yet reviewed by a clinician.")).toBeVisible();
     }

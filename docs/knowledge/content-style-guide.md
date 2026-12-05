@@ -1,4 +1,4 @@
-# Tummy Time: content style guide
+# TeleTummy: content style guide
 Updated: Nov 9, 2026. For everything a caregiver reads or hears in the app. Team proposal until the client approves it.
 
 ## Reading level

@@ -30,7 +30,7 @@ test("after one visit with signal, the app, a lesson and When to call open with 
   await context.setOffline(true);
 
   await page.reload();
-  await expect(page.getByRole("heading", { level: 1, name: "Tummy Time" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "TeleTummy" })).toBeVisible();
   await expect(page.getByText("You are offline.")).toBeVisible();
 
   await tapNav(page, "Lessons");
@@ -230,11 +230,11 @@ test("Add to your home screen: from Home, axe, 320 px with no sideways scroll, 4
 }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto("/");
-  await page.getByRole("link", { name: "Add Tummy Time to your home screen" }).click();
+  await page.getByRole("link", { name: "Add TeleTummy to your home screen" }).click();
   await expect(
     page.getByRole("heading", { level: 1, name: "Add to your home screen" }),
   ).toBeVisible();
-  await expect(page).toHaveTitle("Add to your home screen | Tummy Time");
+  await expect(page).toHaveTitle("Add to your home screen | TeleTummy");
   await expect(page.getByRole("heading", { level: 2, name: "On an iPhone" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 2, name: "On an Android phone" })).toBeVisible();
   await expect(page.locator("ol.steps li")).toHaveCount(8);
