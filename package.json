@@ -16,9 +16,12 @@
     "typecheck": "pnpm build:shared && pnpm -r --workspace-concurrency=1 typecheck",
     "test": "pnpm build:shared && pnpm -r --workspace-concurrency=1 test",
     "test:e2e": "pnpm build:shared && pnpm --filter @tummy/web test:e2e",
+    "test:e2e:demo": "pnpm build:shared && pnpm --filter @tummy/web test:e2e:demo",
     "build": "pnpm -r build",
+    "build:demo": "pnpm build:shared && node scripts/build-demo.mjs",
     "check:size": "node scripts/check-bundle-size.mjs && node scripts/check-no-styleguide.mjs && node scripts/check-precache.mjs",
     "icons": "node scripts/render-icons.mjs",
+    "content:versions": "pnpm build:shared && node scripts/content-versions.mjs && prettier --write packages/shared/src/content-index.generated.ts content/lesson-versions.json && pnpm build:shared",
     "db:migrate": "pnpm --filter @tummy/api db:migrate",
     "db:seed": "pnpm --filter @tummy/api db:seed",
     "db:reset": "pnpm --filter @tummy/api db:reset",
@@ -51,10 +54,12 @@
   },
   "pnpm": {
     "overrides": {
-      "@typescript-eslint/typescript-estree>minimatch": "11.0.1",
+      "@typescript-eslint/typescript-estree>minimatch": "11.0.10",
       "@esbuild-kit/core-utils>esbuild": "0.25.12",
-      "workbox-build>glob": "14.0.2",
-      "glob@14.0.2>minimatch": "11.0.1"
+      "workbox-build>glob": "14.0.7",
+      "glob@14.0.7>minimatch": "11.0.10",
+      "cross-spawn@<7.1.0": "7.1.2",
+      "terser@<5.51.3": "5.51.4"
     }
   }
 }

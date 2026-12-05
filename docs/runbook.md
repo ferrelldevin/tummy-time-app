@@ -603,7 +603,7 @@ Then put the same value in `infra/.env`.
 
 ### `CODE_LOOKUP_SECRET`: do NOT rotate it
 
-This one is different. The database stores only a keyed hash of each family code, made with this secret. The code itself is not stored and cannot be worked out. So **if the secret changes, every family code made before stops finding its account, and there is no way to recompute them.** Rotating it locks every family out for good. It is not rotated without a migration plan, and today there is none, because there is no account recovery yet (Block 10).
+This one is different. The database stores only a keyed hash of each family code, made with this secret. The code itself is not stored and cannot be worked out. So **if the secret changes, every family code made before stops finding its account, and there is no way to recompute them.** Rotating it locks every family out for good. It is not rotated without a migration plan, and today there is none, because there is no account recovery yet (Block 11).
 
 - **Keeping it safe.** It must be backed up **separately from the database backups**, by whoever holds the server's other secrets: a database backup without it cannot sign anyone in; a copy of it without the database is useless. Where that safe place is, who can read it, and whether it is encrypted, is **an open decision for Devin and Dr. Gupta**. Until that is decided, do not put real family data on a server.
 - **If it leaks.** Do not rotate it on your own. Tell Devin at once. What the secret alone gives an attacker is the ability to check guesses of family codes against a copy of the database, and only if they also have a copy of the database; they still need the PIN, which is stored as an Argon2id hash and locks an account after five wrong tries. To limit damage while Devin decides: if there is any sign the database was copied as well, end every signed-in phone by deleting the sessions (section 18 shows how to run SQL as the migrator; the statement is `DELETE FROM sessions`). Replacing the secret means every family registers again, and loses their log unless a recovery design exists first. That decision is for Devin and Dr. Gupta, with a security review. Write down when and how it leaked.
@@ -617,7 +617,7 @@ Caddy renews its own certificate by itself on the default path. If ODU issues th
 
 Status: **practiced in the review container, not on a real server.** One account was locked and unlocked by hand as written: a locked account answered "locked" even to the right PIN, and signed in again once unlocked. Use it when a caregiver is locked out and cannot wait, or an account must be shut off.
 
-**It is done by account ID only.** An account ID is a random UUID. Nobody, including us, can look an account up by its family code: the lookup key is a keyed hash made with `CODE_LOOKUP_SECRET`, and we deliberately provide no tool that takes a code and the secret together. The ID is not shown to the caregiver anywhere in the app today. That is a gap: right now the only routes to an ID are the audit events (a `sign_up` or `lockout` row has the account's ID and a time), which is a guess from a time, not a lookup. Decide how a caregiver and the lab identify an account (for example a "show my code" screen with a support code, planned for Block 10) before real support requests arrive. **Never ask a caregiver for their family code or PIN to find their account**; staff must not have them.
+**It is done by account ID only.** An account ID is a random UUID. Nobody, including us, can look an account up by its family code: the lookup key is a keyed hash made with `CODE_LOOKUP_SECRET`, and we deliberately provide no tool that takes a code and the secret together. The ID is not shown to the caregiver anywhere in the app today. That is a gap: right now the only routes to an ID are the audit events (a `sign_up` or `lockout` row has the account's ID and a time), which is a guess from a time, not a lookup. Decide how a caregiver and the lab identify an account (for example a "show my code" screen with a support code, planned for Block 11) before real support requests arrive. **Never ask a caregiver for their family code or PIN to find their account**; staff must not have them.
 
 Rows to know in `accounts`: `failed_attempts` (wrong PINs in a row) and `locked_until` (when a lockout ends; empty means not locked). Five wrong PINs lock an account for a while by themselves.
 
@@ -772,3 +772,31 @@ Names are blank on purpose. Fill them in, in a private copy, once they are known
 | A caregiver's question about an account | _(blank: who answers families)_ | _(blank)_ |
 | Anything that changes what is stored or how sign-in works | Devin | _(blank)_ |
 | Where the private contact list is kept | _(blank)_ | |
+
+## 25. Turning the research study on (Block 10)
+
+Status: **never done. Off everywhere, and it must stay off until the IRB approves the study.**
+
+The study switch decides whether the app may record research events (ADR 0012, `docs/data-map.md`, `study_participants` and `study_events`). It is off unless both settings are given. Even when it is on, nothing is recorded for a caregiver until they consent in the app (Block 15).
+
+Before turning it on, all of these are true and written down:
+
+1. The IRB has approved the study. Keep the approval letter with the lab's records, not in this repo.
+2. Devin has approved turning it on, in writing (an issue or PR comment is enough), naming the approval reference.
+3. Block 15 (consent, withdrawal, export) is built and merged.
+
+Then, on the server:
+
+1. Add these two lines to the `api` service's `environment:` in `infra/docker-compose.prod.yml`, in a pull request that Devin approves:
+   ```
+   STUDY_ENABLED: ${STUDY_ENABLED:-}
+   STUDY_IRB_APPROVAL: ${STUDY_IRB_APPROVAL:-}
+   ```
+2. In `infra/.env` on the server, set `STUDY_ENABLED=true` and `STUDY_IRB_APPROVAL=<the approval reference>`.
+3. Deploy (section 14).
+4. Check: `curl -s https://<site>/api/study/status` answers `{"enabled":true}`.
+
+If only one setting is given, the API starts with the study off and prints a warning that says so.
+
+**Turning it off:** set `STUDY_ENABLED=false` (or remove it) and deploy. Phones that still hold unsent events are answered "off" and delete them without sending. Events already stored stay until the retention rules from Block 15 and the IRB say otherwise.
+

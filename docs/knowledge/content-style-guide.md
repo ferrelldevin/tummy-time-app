@@ -21,6 +21,7 @@ Updated: Nov 9, 2026. For everything a caregiver reads or hears in the app. Team
 
 ## Safety wording
 - Lead every tummy time lesson with the basics: baby awake, always watched, on a firm, flat surface.
+- Safe sleep (team proposal, placeholder until the clinician signs off): "Your baby sleeps on their back, in their own sleep space, with nothing loose in it." When the baby falls asleep during tummy time: "Lay your baby on their back in their sleep space." When the grown-up feels sleepy with the baby on their chest: "If you start to feel sleepy, lay your baby on their back in their sleep space."
 - Use corrected age for milestones, and say what that means the first time.
 - Warning signs and "when to call" wording come from the client's clinicians. Anything the team drafts is a placeholder until signed off.
 - Emergencies get one plain line: "Trouble breathing or turning blue: call 911."
