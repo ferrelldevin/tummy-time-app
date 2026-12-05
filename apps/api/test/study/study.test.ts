@@ -157,12 +157,17 @@ describe("study routes while the study is on (made-up data only)", () => {
         type: "check_answer",
         lessonId: "why-tummy-time",
         contentVersion: 1,
-        itemId: "picture-2",
-        choice: "safe-sleep",
+        itemId: "check-1",
+        choice: "choice-2",
       }),
-      wire({ type: "screen_view", lessonId: "why-tummy-time", contentVersion: 1, screen: 3 }),
+      wire({
+        type: "screen_view",
+        lessonId: "what-counts-as-tummy-time",
+        contentVersion: 1,
+        screen: 3,
+      }),
       wire({ type: "log_session", durationSeconds: 120 }),
-      wire({ type: "pathway_chosen", pathways: ["core", "tubes"] }),
+      wire({ type: "pathway_chosen", pathways: ["core", "equipment"] }),
     ];
     const res = await post(t, a.token, events);
     expect(res.statusCode, res.body).toBe(200);
@@ -180,9 +185,9 @@ describe("study routes while the study is on (made-up data only)", () => {
         type: "check_answer",
         lesson_id: "why-tummy-time",
         screen: null,
-        item_id: "picture-2",
+        item_id: "check-1",
         content_version: 1,
-        value: "safe-sleep",
+        value: "choice-2",
       },
       {
         type: "log_session",
@@ -198,11 +203,11 @@ describe("study routes while the study is on (made-up data only)", () => {
         screen: null,
         item_id: null,
         content_version: null,
-        value: "core,tubes",
+        value: "core,equipment",
       },
       {
         type: "screen_view",
-        lesson_id: "why-tummy-time",
+        lesson_id: "what-counts-as-tummy-time",
         screen: 3,
         item_id: null,
         content_version: 1,
@@ -320,6 +325,8 @@ describe("study routes while the study is on (made-up data only)", () => {
   });
 
   it("takes a full batch of the largest events under the body limit", async () => {
+    // The longest fields the schema allows. Not real lessons, so all are refused, but the
+    // batch must still arrive (200), not be cut off by the 16 KB body limit (413).
     const events = Array.from({ length: STUDY_BATCH_SIZE }, () =>
       event(t, pa, {
         type: "check_answer",
@@ -331,7 +338,24 @@ describe("study routes while the study is on (made-up data only)", () => {
     );
     const res = await post(t, a.token, events);
     expect(res.statusCode, res.body).toBe(200);
-    expect(res.json()).toMatchObject({ stored: STUDY_BATCH_SIZE });
+    expect(res.json()).toEqual({ stored: 0, alreadyStored: 0, refused: STUDY_BATCH_SIZE });
+  });
+
+  it("refuses a one-word name in a slug field: only words the lesson files use pass", async () => {
+    const res = await post(t, a.token, [
+      event(t, pa, { lessonId: "emma" }),
+      event(t, pa, { type: "check_answer", itemId: "check-1", choice: "emma" }),
+      event(t, pa, { type: "check_answer", itemId: "emma", choice: "choice-1" }),
+      event(t, pa, { contentVersion: 99 }),
+      event(t, pa, {
+        type: "pathway_chosen",
+        pathways: ["core", "emma"],
+        lessonId: undefined,
+        contentVersion: undefined,
+      }),
+      event(t, pa),
+    ]);
+    expect(res.json()).toEqual({ stored: 1, alreadyStored: 0, refused: 5 });
   });
 
   it("the database refuses an ID longer than 64 characters", async () => {

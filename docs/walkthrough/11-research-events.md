@@ -27,7 +27,7 @@ This chapter explains Block 10: the one way the app records research events, how
 2. The server switch needs `STUDY_ENABLED=true` **and** an IRB approval reference. The production compose file does not pass either, so turning it on is a reviewed change, not a typo in a settings file.
 3. While off, `POST /api/study/events` writes nothing. A signed-in phone with a well-formed batch gets 404, as if the route did not exist; a request with no session or a broken envelope is refused earlier, with 401 or 400.
 
-**No free text, by construction.** Every field is a fixed choice, a number, a UUID or a "slug" (lowercase words joined by dashes). A name with a space, a sentence or a date cannot pass the shared schema, the API (strict schemas also refuse unknown fields) or the database's own check. One gap is left on purpose and written down: a one-word lowercase name would fit a slug. The fix is to check IDs against the lesson files on the server (open item A in the security review).
+**No free text, by construction.** Every field is a fixed choice, a number, a UUID or a "slug" (lowercase words joined by dashes). A name with a space, a sentence or a date cannot pass the shared schema, the API (strict schemas also refuse unknown fields) or the database's own check. A one-word lowercase name would still fit a slug's shape, so the server also checks every lesson, check, picture, choice and tag against an index generated from the lesson files (`studyContentIndex`). Only words the lessons themselves use can pass.
 
 **Content versions, so results can be read.** If a lesson's words change halfway through a study, answers before and after are not comparable. Each event carries the lesson's `version`, and a fingerprint lock makes forgetting to raise it a failing test, not a silent mistake. The script refuses to record a change without a new version, so it cannot be used to "fix" the test.
 
@@ -85,7 +85,6 @@ Run in: a terminal at the repo root (Git Bash or PowerShell on Windows). To see 
 ## 6. What is still not proven
 
 - The event list is ours until the client confirms it, and her team still has to agree which research question each event answers.
-- IDs are checked for shape, not against the lesson files (open item A).
 - Refused events are not audit-logged (open item B).
 - Nothing here has run with the study on outside tests, and it must not until the IRB approves.
 - Retention, withdrawal and export of study data wait for Block 15 and the IRB.

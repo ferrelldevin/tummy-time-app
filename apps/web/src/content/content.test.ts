@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
-import { parseSafetyCardFile } from "@tummy/shared";
+import { parseSafetyCardFile, studyContentIndex } from "@tummy/shared";
 import { parseLessonFile } from "@tummy/shared/lesson-files";
 import { describe, expect, it } from "vitest";
 import { gradeLevel } from "../strings/readability";
@@ -97,5 +97,24 @@ describe("content versions", () => {
       );
     }
     expect(version).toBe(recorded.version);
+  });
+});
+
+// The index the API checks research events against (Block 10, open item A) must match the
+// lessons exactly, or a real answer would be refused or a made-up one let through.
+describe("content index for research events", () => {
+  it("matches the lesson files: run pnpm content:versions after changing a lesson", () => {
+    const expected: Record<string, unknown> = {};
+    for (const lesson of lessonIndex.lessons) {
+      const sorts = (lesson.screens ?? []).filter((s) => s.type === "sort");
+      expected[lesson.id] = {
+        version: lesson.version,
+        screens: lesson.screens?.length ?? 0,
+        checks: lesson.checks.map((c) => c.choices.length),
+        pictures: Math.max(0, ...sorts.map((s) => s.items.length)),
+        groups: Math.max(0, ...sorts.map((s) => s.groups.length)),
+      };
+    }
+    expect(studyContentIndex.lessons).toEqual(expected);
   });
 });

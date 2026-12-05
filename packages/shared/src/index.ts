@@ -83,6 +83,9 @@ export {
   studyEventWireSchema,
   studyEventsBatchSchema,
   studyEventsEnvelopeSchema,
+  isKnownStudyEvent,
+  studyPathwayTags,
+  type StudyContentIndex,
   studyEventsResultSchema,
   studyStatusSchema,
   type StudyEventBody,
@@ -92,3 +95,4 @@ export {
   type StudyEventsResult,
   type StudyStatus,
 } from "./events.js";
+export { studyContentIndex } from "./content-index.generated.js";

@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { parseLessonFile } from "../src/lesson-files.js";
 import {
+  isKnownStudyEvent,
   laterStudyEvents,
   studyEventSchemas,
   studyEventWireSchema,
   studyEventsBatchSchema,
+  type StudyContentIndex,
   type StudyEventBody,
   type StudyEventType,
 } from "../src/index.js";
@@ -126,5 +128,51 @@ describe("lesson content version", () => {
     expect(parseLessonFile("sample.md", file("version: 0\n")).ok).toBe(false);
     expect(parseLessonFile("sample.md", file("version: 1.5\n")).ok).toBe(false);
     expect(parseLessonFile("sample.md", file("version: 2\n")).ok).toBe(true);
+  });
+});
+
+describe("events checked against the lessons (open item A)", () => {
+  const index: StudyContentIndex = {
+    lessons: {
+      "why-tummy-time": { version: 2, screens: 0, checks: [3, 2], pictures: 0, groups: 0 },
+      "what-counts": { version: 1, screens: 6, checks: [], pictures: 5, groups: 3 },
+    },
+  };
+  const ok = (e: StudyEventBody) => isKnownStudyEvent(e, index);
+
+  it("accepts real lessons, versions, screens, checks, pictures and choices", () => {
+    expect(ok({ type: "lesson_start", lessonId: "why-tummy-time", contentVersion: 1 })).toBe(true);
+    expect(ok({ type: "lesson_start", lessonId: "why-tummy-time", contentVersion: 2 })).toBe(true);
+    expect(ok({ type: "screen_view", lessonId: "what-counts", contentVersion: 1, screen: 6 })).toBe(
+      true,
+    );
+    const answer = (itemId: string, choice: string, lessonId = "why-tummy-time") =>
+      ok({ type: "check_answer", lessonId, contentVersion: 1, itemId, choice });
+    expect(answer("check-1", "choice-3")).toBe(true);
+    expect(answer("check-2", "choice-2")).toBe(true);
+    expect(answer("picture-5", "choice-3", "what-counts")).toBe(true);
+    expect(ok({ type: "pathway_chosen", pathways: ["core", "born-early"] })).toBe(true);
+    expect(ok({ type: "visit_end" })).toBe(true);
+  });
+
+  it("refuses anything the lesson files do not have, so no slug can carry a typed word", () => {
+    expect(ok({ type: "lesson_start", lessonId: "emma", contentVersion: 1 })).toBe(false);
+    expect(ok({ type: "lesson_start", lessonId: "why-tummy-time", contentVersion: 3 })).toBe(false);
+    expect(ok({ type: "screen_view", lessonId: "what-counts", contentVersion: 1, screen: 7 })).toBe(
+      false,
+    );
+    const answer = (itemId: string, choice: string, lessonId = "why-tummy-time") =>
+      ok({ type: "check_answer", lessonId, contentVersion: 1, itemId, choice });
+    expect(answer("check-3", "choice-1")).toBe(false);
+    expect(answer("check-2", "choice-3")).toBe(false);
+    expect(answer("check-1", "emma")).toBe(false);
+    expect(answer("emma", "choice-1")).toBe(false);
+    expect(answer("picture-1", "choice-1")).toBe(false);
+    expect(answer("picture-6", "choice-1", "what-counts")).toBe(false);
+    expect(answer("picture-1", "choice-4", "what-counts")).toBe(false);
+    expect(answer("check-01", "choice-1")).toBe(false);
+    expect(ok({ type: "pathway_chosen", pathways: ["core", "emma"] })).toBe(false);
+    expect(ok({ type: "checkin_result", lessonId: "emma", result: "yes" })).toBe(false);
+    expect(ok({ type: "visit_end", screen: 2 })).toBe(false);
   });
 });

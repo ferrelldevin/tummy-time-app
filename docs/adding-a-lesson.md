@@ -131,7 +131,7 @@ Every lesson has a `version:` number. Research events say which version a caregi
 
 1. Make the change.
 2. Raise `version:` by one.
-3. Run `pnpm content:versions`. It records the new version and a fingerprint of the file in `content/lesson-versions.json`.
+3. Run `pnpm content:versions`. It records the new version and a fingerprint of the file in `content/lesson-versions.json`, and rewrites `packages/shared/src/content-index.generated.ts`, the list of lessons, checks and choices the server accepts research events for. Commit both.
 
 If you forget step 2, the check fails with "changed but its version is still N", and `pnpm content:versions` refuses to record it. A version never goes down.
 

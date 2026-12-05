@@ -229,3 +229,76 @@ export type StudyEventsResult = z.infer<typeof studyEventsResultSchema>;
 /** GET /api/study/status. Says only whether the study is on: nothing about who approved it. */
 export const studyStatusSchema = z.strictObject({ enabled: z.boolean() });
 export type StudyStatus = z.infer<typeof studyStatusSchema>;
+
+/**
+ * The pathway tags "Getting started" can produce (apps/web/src/plan/pathways.ts, tagsFor).
+ * A pathway_chosen event may name only these. A web test checks tagsFor stays inside the list.
+ */
+export const studyPathwayTags = [
+  "core",
+  "born-early",
+  "starting",
+  "crying",
+  "going-well",
+  "spit-up",
+  "equipment",
+  "head-turn",
+] as const;
+
+/**
+ * What the server knows about the lessons, so it can check that an event names a real lesson,
+ * screen, quick check, picture and choice (open item A, docs/security-review-stage-b.md).
+ * Generated from content/lessons by `pnpm content:versions` into content-index.generated.ts;
+ * a web test fails if it is out of date.
+ */
+export interface StudyContentIndex {
+  lessons: Record<
+    string,
+    {
+      /** The newest content version. Older ones stay valid: a phone may run an older build. */
+      version: number;
+      /** How many screens a guided lesson has (0 for a scrolling lesson). */
+      screens: number;
+      /** For each quick check, how many choices it has. */
+      checks: number[];
+      /** The most pictures and the most groups in any picture-sort screen of the lesson. */
+      pictures: number;
+      groups: number;
+    }
+  >;
+}
+
+const numbered = (value: string, prefix: string): number | null => {
+  const m = new RegExp(`^${prefix}-([1-9][0-9]?)$`).exec(value);
+  return m ? Number(m[1]) : null;
+};
+
+/**
+ * True when every content reference in the event is real: a known lesson, a version that has
+ * existed, a screen, check, picture and choice that the lesson has, and known pathway tags.
+ * So a slug field can carry only words the lesson files themselves use, never a typed name.
+ */
+export function isKnownStudyEvent(event: StudyEventBody, index: StudyContentIndex): boolean {
+  if (event.type === "pathway_chosen") {
+    return event.pathways.every((p) => (studyPathwayTags as readonly string[]).includes(p));
+  }
+  if (event.type === "visit_start" || event.type === "log_session") return true;
+  if (event.type === "visit_end" && event.lessonId === undefined) return event.screen === undefined;
+  const lesson = index.lessons[event.lessonId ?? ""];
+  if (!lesson) return false;
+  if ("contentVersion" in event && event.contentVersion > lesson.version) return false;
+  if ("screen" in event && event.screen !== undefined && event.screen > lesson.screens)
+    return false;
+  if (event.type === "check_answer") {
+    const choice = numbered(event.choice, "choice");
+    if (choice === null) return false;
+    const check = numbered(event.itemId, "check");
+    if (check !== null) {
+      const choices = lesson.checks[check - 1];
+      return choices !== undefined && choice <= choices;
+    }
+    const picture = numbered(event.itemId, "picture");
+    return picture !== null && picture <= lesson.pictures && choice <= lesson.groups;
+  }
+  return true;
+}
