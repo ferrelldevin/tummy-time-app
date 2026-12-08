@@ -9,6 +9,11 @@ export interface DialogProps {
   title: string;
   children: ReactNode;
   closeLabel?: string;
+  /**
+   * Called when the close button itself is pressed, before onClose. Escape does not call it, so a
+   * screen can tell "close and don't ask again" apart from an Escape that only puts it off.
+   */
+  onCloseButton?: () => void;
 }
 
 /**
@@ -21,6 +26,7 @@ export function Dialog({
   title,
   children,
   closeLabel = en.dialog.close,
+  onCloseButton,
 }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLElement | null>(null);
@@ -52,7 +58,13 @@ export function Dialog({
       <h2 id={titleId}>{title}</h2>
       {children}
       <div className="dialog__actions">
-        <Button variant="secondary" onClick={() => ref.current?.close()}>
+        <Button
+          variant="secondary"
+          onClick={() => {
+            onCloseButton?.();
+            ref.current?.close();
+          }}
+        >
           {closeLabel}
         </Button>
       </div>

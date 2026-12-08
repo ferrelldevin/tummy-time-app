@@ -19,7 +19,7 @@ async function noSidewaysScroll(page: Page): Promise<void> {
 
 async function checkScreen(page: Page, title: string): Promise<void> {
   await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
-  await expect(page).toHaveTitle(`${title} | Tummy Time`);
+  await expect(page).toHaveTitle(`${title} | TeleTummy`);
   expect(await axeViolations(page)).toEqual([]);
   await noSidewaysScroll(page);
 }
@@ -129,7 +129,7 @@ test("keyboard only: create an account, see the code once, sign out, sign in aga
   await page.goto("/log");
   await checkScreen(page, "Welcome");
   for (const [path, title] of [
-    ["/", "Tummy Time"],
+    ["/", "TeleTummy"],
     ["/lessons", "Lessons"],
     ["/when-to-call", "When to call"],
   ] as const) {
