@@ -1,0 +1,140 @@
+# Adding a lesson
+
+This page is for a student who has never seen this repo. A lesson is one file. When you add the file, the lesson appears in the app. You do not change any code.
+
+## Before you start
+
+- Wording for caregivers comes only from the client's material and `docs/knowledge/content-style-guide.md`. Do not write medical advice yourself. If the client's material does not cover something, leave a plain gap such as "Placeholder step. The real step will come from the care team."
+- Every new lesson starts as `placeholder`. The app then shows "Draft. Not yet reviewed by a clinician." on it.
+- Use made-up sample data only. No real names or emails.
+
+## Steps
+
+1. Pick an id: lowercase letters, numbers and single dashes, like `crying-basics`.
+2. Copy an existing lesson, such as `content/lessons/why-tummy-time.md`, to `content/lessons/<id>.md`. The file name must match the id.
+3. Change the settings between the two `---` lines. A new lesson starts at `version: 1`.
+4. Write the lesson text under the second `---` line, in Markdown.
+5. Run `pnpm content:versions` to record the lesson's version (see "Changing a lesson" below).
+6. Run the check (below). Fix anything it reports.
+7. Open a pull request. A second person reviews it.
+
+## A full example
+
+```
+---
+id: crying-basics
+version: 1
+title: Crying basics
+goal: Placeholder goal. The real goal will come from the care team.
+status: placeholder
+pathways:
+  - crying
+steps:
+  - text: Placeholder step. The real step will come from the care team.
+    image: /media/crying-step-1.jpg
+    alt: A drawing of a caregiver holding a baby
+videoUrl: /media/crying-basics.mp4
+captionsUrl: /media/crying-basics.vtt
+transcript: Placeholder transcript. The real words will come from the care team.
+---
+
+Placeholder text. The real lesson will come from the care team.
+
+Fussing is normal at first.
+```
+
+What each setting means:
+
+| Setting | Needed | Notes |
+|---|---|---|
+| `id` | yes | Same as the file name without `.md` |
+| `title`, `goal` | yes | Plain words, 6th to 8th grade |
+| `status` | yes | `placeholder` or `approved` |
+| `approvedBy`, `approvedOn` | only if `approved` | See below |
+| `steps` | no | Each has `text`. An `image` needs `alt` text |
+| `videoUrl` | no | A video needs `captionsUrl` and `transcript` too |
+| `pathways` | no | Lowercase tags |
+| `checks` | no | Leave empty. Questions come in a later block |
+
+Rules for files and links:
+
+- `image`, `videoUrl` and `captionsUrl` are paths on our own server and start with one `/`. Web addresses for other sites are refused.
+- Do not type HTML tags in the lesson text. Use Markdown only: `**bold**`, `*soft*`, `- list items`, `## heading`.
+- Lessons show in the list in order of their id.
+
+## A guided lesson (one screen at a time)
+
+A lesson can also be a short sequence of screens instead of one page (ADR 0011). Add a `screens` list. The app then shows one screen at a time with "Step 2 of 6" at the top. A full working example is `content/lessons/what-counts-as-tummy-time.md`.
+
+| Screen `type` | Settings | What the caregiver does |
+|---|---|---|
+| `intro` | `text`, `picture` (optional) | Reads a welcome, taps "Let's go!" |
+| `learn` | `heading`, `text`, a video (`videoUrl` + `captionsUrl` + `transcript`) or `videoPlanned` | Reads and watches, taps "Let's practice!" (or "Next") |
+| `sort` | `question`, `groups` (2 or 3 names), `items` (2 to 6, each with `picture`, `alt`, `answer`, `explain`) | Puts each picture in a group, one at a time. Gets kind feedback and the right group. Nothing is saved |
+| `remember` | `panels` (1 or 2, each with `heading`, `text`, and an optional `picture`), `note` (optional) | Reads the key idea, taps "Got it!" |
+| `try` | `heading`, `text`, `picture` (optional), `careTeam` (optional) | Taps "I did it!" (then "How did it go?") or "I'll do that later". Saved on the phone only |
+| `finish` | `text`, `picture` (optional) | Taps "Finish": the lesson is marked done |
+
+Rules the check enforces:
+
+- The first screen is `intro` and the last is `finish`. At most one `try`. Between 3 and 12 screens.
+- Every sort `answer` is one of that sort's `groups`, spelled the same.
+- Every sort picture has `alt` text: describe it for someone who cannot see it.
+- `picture` is one of the app's drawings: `welcome`, `mat`, `chest`, `calm`, `path`, `idea`, `lap`, `crib`, `mat-asleep`, `chest-asleep`, `guide`.
+- Button words are not in the file. They come from the app, so every lesson matches.
+- `careTeam` is what the care team still has to say (for example how long). It shows as "Ask your care team:".
+- A picture sort teaches by its pictures. Each one is checked by the clinician before sign-off.
+
+## Running the check
+
+Runs in: a terminal, in the repo folder
+
+```bash
+pnpm install
+pnpm test
+```
+
+The same test runs in CI on every pull request. To see just the content check: `pnpm --filter @tummy/shared test`.
+
+## What the messages mean
+
+The message starts with the setting that has the problem.
+
+| Message starts with | What it means |
+|---|---|
+| `approvedBy: is required...` | Status is `approved` but no clinician name is written |
+| `approvedOn: ...` | Status is `approved` but the date is missing, or not written like `YYYY-MM-DD` |
+| `steps.0.alt: is required...` | The first step has an image with no description. Counting starts at 0 |
+| `captionsUrl:` or `transcript: is required...` | There is a video without captions or without a transcript |
+| `videoUrl:` or `steps.0.image: must be a path on our own server...` | The link goes to another site, or does not start with `/` |
+| `body: raw HTML is not allowed` | Remove tags such as `<b>` from the text |
+| `id: ... must match` | The id and the file name differ |
+| `file: must start with a line of ---` | The settings block is missing or not closed |
+| `file: ... not valid YAML` | A setting is written wrong. Check the spaces and the colons |
+| `screens.0: the first screen must be type "intro"` | A guided lesson must start with `intro` (and end with `finish`) |
+| `screens.2.items.1.answer: must be one of the groups` | A sort answer does not match a group name exactly |
+| `screens.1: type must be one of...` | A screen type is misspelled |
+| Unrecognized key | A setting name is misspelled |
+
+## Approving a lesson
+
+Only a clinician can approve content. When the clinician has signed off:
+
+1. Change `status` to `approved`.
+2. Add `approvedBy: ` with the clinician's name and `approvedOn: ` with the date of the sign-off, written `YYYY-MM-DD`.
+
+The build fails if `approved` has no name or no date. If the text of an approved lesson changes, set it back to `placeholder` until it is signed off again.
+
+## Changing a lesson
+
+Every lesson has a `version:` number. Research events say which version a caregiver saw (Block 10, ADR 0012), so a change to a lesson's words, pictures or screens needs a new number:
+
+1. Make the change.
+2. Raise `version:` by one.
+3. Run `pnpm content:versions`. It records the new version and a fingerprint of the file in `content/lesson-versions.json`, and rewrites `packages/shared/src/content-index.generated.ts`, the list of lessons, checks and choices the server accepts research events for. Commit both.
+
+If you forget step 2, the check fails with "changed but its version is still N", and `pnpm content:versions` refuses to record it. A version never goes down.
+
+## The "When to call" card
+
+It lives in `content/safety-card.json`. The emergency line there must stay exactly as it is. The app shows its own fixed copy of that line, and the check fails if the file's copy is changed. The `callToday` items follow the same `status`, `approvedBy` and `approvedOn` rules.
