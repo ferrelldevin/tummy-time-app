@@ -1,11 +1,11 @@
 {
   "born-early-positioning.md": {
     "version": 1,
-    "sha256": "5e0e3803d9d6c50966412761616fdce36c85106f6fcc38aa5372e17753f09d76"
+    "sha256": "a196508b6cfa467720f387b407bf9abc3c1d373223f08817e9e780752aaf4b45"
   },
   "comfort-and-movement.md": {
     "version": 1,
-    "sha256": "c0f8d92498556208ef9a1f610c2ba8de4798e2eacd6fd764587464cb70da6925"
+    "sha256": "6e7165b148c298bdc49a346ed124d4fa4a696a53a495ae9b19e6431acf3c2726"
   },
   "corrected-age.md": {
     "version": 3,
@@ -13,11 +13,11 @@
   },
   "cues-ready-to-play.md": {
     "version": 1,
-    "sha256": "528b49c9d34e6445ef707e02bdae9fc097c409025893a1ebf03df9fe8b67051c"
+    "sha256": "7a918f756a9add434e54dc8382922e53aaddb40dd95af3f4542cebcf6a26341e"
   },
   "cues-to-pause-or-stop.md": {
     "version": 1,
-    "sha256": "7687b80b771d0ce5f7edef68069e782b2244842d1e0f9e7f2f5e99357492b2f3"
+    "sha256": "0d758d2df6bb601d98d2de8459d868fa75e78cb5acb2473e92faab74a9d75750"
   },
   "different-starting-points.md": {
     "version": 1,
@@ -25,7 +25,7 @@
   },
   "feeling-confident.md": {
     "version": 1,
-    "sha256": "ef75e7a55810b16b7c074380fa258a4c886e0b782281588b2844785cedd7e62b"
+    "sha256": "79f1aacbccbd3eebf62fad89078ce47c22edb037dfd8786d505806e9120666ee"
   },
   "first-tries.md": {
     "version": 2,
@@ -49,7 +49,7 @@
   },
   "physically-difficult.md": {
     "version": 1,
-    "sha256": "88113d1149f8c8cf63f59b2524fe6ea2d8e158d8232581c0d55ea1d482363574"
+    "sha256": "18ed6720aaf050c088a19919d4d89c8abe2890bffe367b6fac776b936b8da0ce"
   },
   "positions-to-try.md": {
     "version": 2,
@@ -61,7 +61,7 @@
   },
   "small-wins.md": {
     "version": 1,
-    "sha256": "a7398d478d55748d1fb64d67d92c9794979df89c2be79a91c35e8710c644d84e"
+    "sha256": "c0df6f268fea705bdbb97670e2aa6952d9689f86be1a90b5db408d8aca4af743"
   },
   "spit-up.md": {
     "version": 1,
@@ -77,7 +77,7 @@
   },
   "what-progress-looks-like.md": {
     "version": 1,
-    "sha256": "598aa9f3b5dff92149d08db8018b2d4cc0cbbdaf05bcbd7ec6fe1543758a0a7a"
+    "sha256": "1fb0f7e0362f92b19ad6f2e58cb79250363f6f5da934e1fa8aba65b46178329f"
   },
   "when-and-how-long.md": {
     "version": 2,
