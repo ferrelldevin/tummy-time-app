@@ -38,7 +38,7 @@ screens:
     careTeam: How many minutes to start with, and how many times a day.
   - type: finish
     picture: guide
-    text: Nice work. Short tries, many times a day. Every minute counts.
+    text: Nice work. Short tries add up. Every minute counts.
 ---
 
 Baby awake, always watched, on a firm, flat surface.

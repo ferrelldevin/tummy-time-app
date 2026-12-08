@@ -27,7 +27,7 @@ export function Lessons({ lessons }: { lessons: readonly Lesson[] }) {
   }
   const plan = profile ? planFor(profile, lessons) : [];
   const others = lessons.filter((l) => !plan.includes(l));
-  const steps = progress(plan, done);
+  const steps = progress(plan, done, lessons);
 
   return (
     <Page title={en.lessons.title}>

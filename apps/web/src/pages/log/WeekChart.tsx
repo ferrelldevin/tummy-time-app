@@ -34,11 +34,13 @@ export function WeekChart({ days }: { days: DayTotal[] }) {
               className={today ? "week-chart__day week-chart__day--today" : "week-chart__day"}
             >
               <span className="visually-hidden">
-                {fill(en.week.bar, {
-                  day: weekdayLong.format(d.date),
-                  time: d.seconds > 0 ? lengthText(d.seconds) : en.week.noTime,
-                  sessions: sessionsText(d.sessions),
-                })}
+                {d.sessions > 0
+                  ? fill(en.week.bar, {
+                      day: weekdayLong.format(d.date),
+                      time: lengthText(d.seconds),
+                      sessions: sessionsText(d.sessions),
+                    })
+                  : fill(en.week.barNone, { day: weekdayLong.format(d.date) })}
               </span>
               <span className="week-chart__value" aria-hidden="true">
                 {d.seconds > 0 ? String(Math.round(d.seconds / 60)) : ""}

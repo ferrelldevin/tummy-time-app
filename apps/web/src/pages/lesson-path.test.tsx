@@ -99,7 +99,7 @@ describe("the demo lesson path", () => {
     );
   });
 
-  it("a locked lesson opened by its address says what opens it, and links there", async () => {
+  it("a locked lesson opened by its address says what opens it, and links to the lesson to do now", async () => {
     const { container } = renderAt("/lessons/fit-it-into-your-day");
     await screen.findByRole("heading", { level: 1, name: "Fitting it into the day" });
     expect(
@@ -107,16 +107,47 @@ describe("the demo lesson path", () => {
         "It opens after you finish Positions to try or When your baby fusses. Each lesson builds on the one before.",
       ),
     ).toBeDefined();
-    expect(screen.getByRole("link", { name: "Go to Positions to try" }).getAttribute("href")).toBe(
-      "/lessons/positions-to-try",
-    );
+    expect(
+      screen.getByRole("link", { name: "Start with What Is Tummy Time?" }).getAttribute("href"),
+    ).toBe("/lessons/what-counts-as-tummy-time");
     expect(await axeViolations(container)).toEqual([]);
   });
 
-  it("an open lesson's Next is the lesson it opens", async () => {
+  it("Next points only at open lessons: none before the gate is done, then the lesson it opens", async () => {
+    act(() => {
+      planStore.saveProfile({ ...crying, topics: [] });
+    });
     renderAt("/lessons/what-counts-as-tummy-time?step=finish");
+    const finish = await screen.findByRole("button", { name: en.guided.finish });
+    expect(screen.queryByRole("link", { name: new RegExp(`^${en.lessons.next}`) })).toBeNull();
+    act(() => {
+      finish.click();
+    });
     expect(
       await screen.findByRole("link", { name: `${en.lessons.next}: When and how long` }),
     ).toBeDefined();
+  });
+
+  it("after one side of the choice, Next is the lesson it opens, not the other side", async () => {
+    act(() => {
+      planStore.markDone("what-counts-as-tummy-time");
+      planStore.markDone("when-and-how-long");
+      planStore.markDone("positions-to-try");
+    });
+    renderAt("/lessons/positions-to-try?step=finish");
+    expect(
+      await screen.findByRole("link", { name: `${en.lessons.next}: Fitting it into the day` }),
+    ).toBeDefined();
+  });
+
+  it("a lesson already done stays open, even if the path now puts it later", async () => {
+    act(() => {
+      planStore.markDone("when-baby-cries");
+    });
+    renderAt("/lessons/when-baby-cries");
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "When your baby fusses" }),
+    ).toBeDefined();
+    expect(screen.queryByText(en.lessons.lockedTitle)).toBeNull();
   });
 });

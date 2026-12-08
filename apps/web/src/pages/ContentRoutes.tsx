@@ -25,21 +25,26 @@ export function LessonRoute() {
   const lesson = all.find((l) => l.id === id);
   if (!lesson) return <NotFound />;
   // A locked lesson opened by its address (a bookmark, a shared link) says what opens it.
-  if (!isOpen(lesson, done)) return <LockedLesson lesson={lesson} lessons={all} />;
+  // A lesson already done stays open, even if the path changed after it was done.
+  const tags = profile ? tagsFor(profile) : new Set<string>();
+  if (!done.includes(lesson.id) && !isOpen(lesson, done)) {
+    const plan = profile ? planFor(profile, all) : all;
+    return <LockedLesson lesson={lesson} lessons={all} start={nextLesson(plan, done, tags, all)} />;
+  }
   // "Next" follows the caregiver's plan when the lesson is in it, else the list order. It is the
-  // next lesson that will be open once this one is done (ADR 0013): first among those after this
-  // one, else any earlier one still to do.
+  // next open lesson still to do (ADR 0013), first among those after this one, else any earlier
+  // one. It uses the real done list, so it never points at a lesson this one has not opened yet;
+  // once "Finish" marks this lesson done, the plan store updates and Next moves on with it.
   const plan = profile ? planFor(profile, all) : [];
   const order = plan.some((l) => l.id === lesson.id) ? plan : all;
   const at = order.findIndex((l) => l.id === lesson.id);
-  const doneAfter = [...done, lesson.id];
-  const tags = profile ? tagsFor(profile) : new Set<string>();
   const next =
-    nextLesson(order.slice(at + 1), doneAfter, tags) ??
+    nextLesson(order.slice(at + 1), done, tags, all) ??
     nextLesson(
       order.filter((l) => l.id !== lesson.id),
-      doneAfter,
+      done,
       tags,
+      all,
     );
   return (
     <>

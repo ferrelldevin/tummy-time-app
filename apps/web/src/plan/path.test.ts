@@ -71,6 +71,12 @@ describe("lesson order", () => {
     expect(nextLesson(path, ["gate", "second", "positions", "last"])).toBeUndefined();
   });
 
+  it("given every lesson as the pool, sees a step as done when its other side is outside the list", () => {
+    const partial = [gate, second, positions, last];
+    expect(nextLesson(partial, ["gate", "second", "crying"], new Set(), path)?.id).toBe("last");
+    expect(progress(partial, ["gate", "second", "crying"], path)).toEqual({ done: 3, total: 4 });
+  });
+
   it("never suggests a locked lesson, even when it is first in the list", () => {
     expect(nextLesson([second, gate], [])?.id).toBe("gate");
   });

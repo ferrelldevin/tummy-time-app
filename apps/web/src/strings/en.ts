@@ -224,7 +224,8 @@ export const en = {
     lockedTitle: "This lesson is not open yet",
     // {lessons} is one or more lesson titles joined by "or".
     lockedBody: "It opens after you finish {lessons}. Each lesson builds on the one before.",
-    lockedGo: "Go to {title}",
+    // The lesson to do now, so the path can go on. {title} is a lesson title.
+    lockedGo: "Start with {title}",
     minutes: "{n} min read",
     videoSoon: "Video coming soon",
     videoSoonBody: "The care team will record this video.",
@@ -514,7 +515,8 @@ export const en = {
     total: "{time} this week, {sessions}",
     // Screen reader text for one bar. {day} is a weekday, {time} a length, {sessions} a count.
     bar: "{day}: {time}, {sessions}",
-    noTime: "no tummy time",
+    // Screen reader text for a day with nothing logged. {day} is a weekday.
+    barNone: "{day}: no tummy time",
   },
   about: {
     title: "About this app",

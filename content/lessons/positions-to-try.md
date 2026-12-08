@@ -2,7 +2,7 @@
 id: positions-to-try
 version: 1
 title: Positions to try
-goal: Try tummy time on the floor, on your chest and across your lap.
+goal: Try tummy time on the floor and on your chest, and ask about your lap.
 status: placeholder
 order: 7
 minutes: 4
@@ -18,7 +18,7 @@ screens:
     text: There is more than one way to do tummy time. Let's look at a few.
   - type: learn
     heading: On the floor
-    text: Lay your baby on their tummy on a mat on the floor. Get down at your baby's eye level. Your face gives your baby a reason to look up.
+    text: Lay your baby on their tummy on a firm, flat surface, like a mat on the floor. Get down at your baby's eye level. Your face gives your baby a reason to look up.
     videoPlanned: About 20 seconds. A caregiver lies on the floor, face to face with a baby on a play mat.
   - type: learn
     heading: On your chest
@@ -26,7 +26,7 @@ screens:
     videoPlanned: About 20 seconds. A wide-awake caregiver leans back with the baby on their chest. The care team chooses the safe position to film.
   - type: learn
     heading: Across your lap
-    text: Sit down and lay your baby tummy down across your lap. Keep one hand on your baby's back. Talk or sing so your baby lifts their head.
+    text: Some families do tummy time with the baby lying across their lap. Ask your baby's care team if this fits your baby, and how to hold your baby.
     videoPlanned: About 20 seconds. A seated caregiver with a baby lying tummy down across their lap.
   - type: sort
     question: Is it tummy time?
@@ -49,14 +49,14 @@ screens:
   - type: remember
     panels:
       - heading: Many ways
-        text: Floor, chest or lap. Pick what works for you and your baby.
+        text: Floor or chest, and lap if the care team says so. Pick what works for you and your baby.
         picture: lap
     note: Whatever the spot, your baby is awake and you are watching.
   - type: try
     heading: Try a new spot
     picture: lap
-    text: Pick one position you have not tried yet. Try it when your baby is awake and alert, and stay right there.
-    careTeam: Which positions fit your baby, and whether to use a rolled towel or pillow.
+    text: Pick a position you have not tried yet, the floor or your chest. Try it when your baby is awake and alert, and stay right there.
+    careTeam: Which positions fit your baby, and how to hold your baby safely in each one.
   - type: finish
     picture: guide
     text: Now you have more ways to try. Mix them up and see what your baby likes.

@@ -17,8 +17,8 @@ export function NextLessonCard({ lessons }: { lessons: readonly Lesson[] }) {
   const { profile, done } = usePlan();
   if (!profile) return null;
   const plan = planFor(profile, lessons);
-  const steps = progress(plan, done);
-  const next = nextLesson(plan, done, tagsFor(profile));
+  const steps = progress(plan, done, lessons);
+  const next = nextLesson(plan, done, tagsFor(profile), lessons);
   return (
     <section className="next-card" aria-labelledby="next-title">
       <div className="section-head">

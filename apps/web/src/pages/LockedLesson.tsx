@@ -6,20 +6,28 @@ import { fill } from "../plan/format";
 import { en } from "../strings/en";
 
 /**
- * A lesson that is not open yet (ADR 0013), reached by its address. Says which lesson opens it
- * and links there, instead of a dead end.
+ * A lesson that is not open yet (ADR 0013), reached by its address. Says which lesson opens it,
+ * and links to the lesson to do now (the next open one), so it is never a chain of dead ends.
  */
-export function LockedLesson({ lesson, lessons }: { lesson: Lesson; lessons: readonly Lesson[] }) {
+export function LockedLesson({
+  lesson,
+  lessons,
+  start,
+}: {
+  lesson: Lesson;
+  lessons: readonly Lesson[];
+  /** The next open lesson to do, if any. */
+  start?: Lesson | undefined;
+}) {
   const after = lesson.opensAfter
     .map((id) => lessons.find((l) => l.id === id))
     .filter((l): l is Lesson => l !== undefined);
-  const first = after[0];
   return (
     <Page title={lesson.title} eyebrow={en.lessons.lockedTitle}>
       <p>{fill(en.lessons.lockedBody, { lessons: afterText(after) })}</p>
-      {first ? (
-        <Link to={`/lessons/${first.id}`} appearance="primary" block>
-          {fill(en.lessons.lockedGo, { title: first.title })}
+      {start ? (
+        <Link to={`/lessons/${start.id}`} appearance="primary" block>
+          {fill(en.lessons.lockedGo, { title: start.title })}
         </Link>
       ) : null}
       <Link to="/lessons">{en.lessons.backToList}</Link>

@@ -53,6 +53,8 @@ export function lessonState(
 export function progress(
   list: readonly Lesson[],
   done: readonly string[],
+  /** Where to look for the other side of a choice: every lesson, so the lists agree. */
+  pool: readonly Lesson[] = list,
 ): { done: number; total: number } {
   const seen = new Set<string>();
   let total = 0;
@@ -62,7 +64,7 @@ export function progress(
     if (seen.has(step)) continue;
     seen.add(step);
     total += 1;
-    if (stepDone(lesson, list, done)) finished += 1;
+    if (stepDone(lesson, pool, done)) finished += 1;
   }
   return { done: finished, total };
 }
@@ -76,10 +78,15 @@ export function nextLesson(
   list: readonly Lesson[],
   done: readonly string[],
   tags: ReadonlySet<string> = new Set(),
+  /**
+   * Where to look for the other side of a choice. Pass every lesson when `list` is only part of
+   * them, so a step whose other side is done (or outside `list`) is still seen as done.
+   */
+  pool: readonly Lesson[] = list,
 ): Lesson | undefined {
   const score = (l: Lesson) => l.pathways.filter((p) => p !== "core" && tags.has(p)).length;
   for (const lesson of list) {
-    if (stepDone(lesson, list, done) || !isOpen(lesson, done)) continue;
+    if (stepDone(lesson, pool, done) || !isOpen(lesson, done)) continue;
     const choices = [lesson, ...siblings(lesson, list)].filter((l) => isOpen(l, done));
     return choices.reduce((best, l) => (score(l) > score(best) ? l : best));
   }

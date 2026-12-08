@@ -98,6 +98,22 @@ function checkLessonOrder(lessons: Lesson[], problems: LessonIndex["problems"]):
       bad.set(lesson.id, `opensAfter: no lesson is called ${missing.join(", ")}`);
     }
   }
+  // A branch is a choice between lessons: it needs two or more, and its name must not be a
+  // lesson ID, because progress counts a step by its branch name, else by its lesson ID.
+  const branches = new Map<string, string[]>();
+  for (const lesson of lessons) {
+    if (lesson.branch !== undefined) {
+      branches.set(lesson.branch, [...(branches.get(lesson.branch) ?? []), lesson.id]);
+    }
+  }
+  for (const [name, members] of branches) {
+    const error = ids.has(name)
+      ? `branch: "${name}" is also a lesson ID. Pick a different branch name`
+      : members.length < 2
+        ? `branch: "${name}" has only this lesson. A branch is a choice of two or more lessons`
+        : null;
+    if (error) for (const id of members) if (!bad.has(id)) bad.set(id, error);
+  }
   // Open everything that can be opened, round by round, from the lessons that are always open.
   const reachable = new Set<string>();
   let grew = true;

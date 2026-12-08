@@ -409,6 +409,18 @@ describe("lesson order: opensAfter and branch (ADR 0013)", () => {
     ]);
   });
 
+  it("reports a branch with one lesson, or named like a lesson", () => {
+    const alone = index({ gate: file("gate"), a: file("a", "branch: pick\n") });
+    expect(alone.problems.map((p) => p.file)).toEqual(["a.md"]);
+    const clash = index({
+      gate: file("gate"),
+      a: file("a", "branch: gate\n"),
+      b: file("b", "branch: gate\n"),
+    });
+    expect(clash.lessons.map((l) => l.id)).toEqual(["gate"]);
+    expect(clash.problems[0]?.errors[0]).toMatch(/also a lesson ID/);
+  });
+
   it("reports and leaves out lessons that wait on each other and could never open", () => {
     const result = index({
       gate: file("gate"),
