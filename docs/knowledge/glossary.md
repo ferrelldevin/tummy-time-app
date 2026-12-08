@@ -1,4 +1,4 @@
-# Tummy Time: glossary
+# TeleTummy: glossary
 Updated: Nov 9, 2026.
 
 ## Baby care
