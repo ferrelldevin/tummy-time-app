@@ -3,27 +3,31 @@ import { Link as RouterLink } from "react-router";
 import { Icon } from "../../components/Icon";
 import { Illustration } from "../../components/Illustration";
 import { fill } from "../../plan/format";
-import { planFor } from "../../plan/pathways";
+import { nextLesson, progress } from "../../plan/path";
+import { planFor, tagsFor } from "../../plan/pathways";
 import { usePlan } from "../../plan/store";
 import { en } from "../../strings/en";
 import { Progress } from "../Lessons";
 
-/** Home: the next lesson in the plan, with progress. Shown only once there is a plan. */
+/**
+ * Home: the next open lesson in the plan, with progress (a choice counts once). Shown only once
+ * there is a plan.
+ */
 export function NextLessonCard({ lessons }: { lessons: readonly Lesson[] }) {
   const { profile, done } = usePlan();
   if (!profile) return null;
   const plan = planFor(profile, lessons);
-  const doneCount = plan.filter((l) => done.includes(l.id)).length;
-  const next = plan.find((l) => !done.includes(l.id));
+  const steps = progress(plan, done);
+  const next = nextLesson(plan, done, tagsFor(profile));
   return (
     <section className="next-card" aria-labelledby="next-title">
       <div className="section-head">
         <h2 id="next-title">{en.home.nextTitle}</h2>
         <p className="section-head__meta">
-          {fill(en.home.progress, { done: doneCount, total: plan.length })}
+          {fill(en.home.progress, { done: steps.done, total: steps.total })}
         </p>
       </div>
-      <Progress value={doneCount} max={plan.length} />
+      <Progress value={steps.done} max={steps.total} />
       {next ? (
         <RouterLink to={`/lessons/${next.id}`} className="next-card__lesson">
           <Illustration scene={next.illustration ?? "idea"} tone={next.order} />

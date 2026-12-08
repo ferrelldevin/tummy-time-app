@@ -5,9 +5,15 @@ import type { StudyContentIndex } from "./events.js";
 export const studyContentIndex: StudyContentIndex = {
   lessons: {
     "corrected-age": {
-      version: 1,
+      version: 2,
       versions: {
         "1": {
+          screens: 0,
+          checks: [3],
+          pictures: 0,
+          groups: 0,
+        },
+        "2": {
           screens: 0,
           checks: [3],
           pictures: 0,
@@ -16,11 +22,28 @@ export const studyContentIndex: StudyContentIndex = {
       },
     },
     "first-tries": {
-      version: 1,
+      version: 2,
       versions: {
         "1": {
           screens: 0,
           checks: [3],
+          pictures: 0,
+          groups: 0,
+        },
+        "2": {
+          screens: 0,
+          checks: [3],
+          pictures: 0,
+          groups: 0,
+        },
+      },
+    },
+    "fit-it-into-your-day": {
+      version: 1,
+      versions: {
+        "1": {
+          screens: 7,
+          checks: [],
           pictures: 0,
           groups: 0,
         },
@@ -38,9 +61,15 @@ export const studyContentIndex: StudyContentIndex = {
       },
     },
     "keep-it-going": {
-      version: 1,
+      version: 2,
       versions: {
         "1": {
+          screens: 0,
+          checks: [2],
+          pictures: 0,
+          groups: 0,
+        },
+        "2": {
           screens: 0,
           checks: [2],
           pictures: 0,
@@ -49,7 +78,7 @@ export const studyContentIndex: StudyContentIndex = {
       },
     },
     "on-your-chest": {
-      version: 1,
+      version: 2,
       versions: {
         "1": {
           screens: 0,
@@ -57,12 +86,35 @@ export const studyContentIndex: StudyContentIndex = {
           pictures: 0,
           groups: 0,
         },
+        "2": {
+          screens: 0,
+          checks: [2],
+          pictures: 0,
+          groups: 0,
+        },
       },
     },
-    "safe-setup": {
+    "positions-to-try": {
       version: 1,
       versions: {
         "1": {
+          screens: 8,
+          checks: [],
+          pictures: 3,
+          groups: 2,
+        },
+      },
+    },
+    "safe-setup": {
+      version: 2,
+      versions: {
+        "1": {
+          screens: 0,
+          checks: [3, 3],
+          pictures: 0,
+          groups: 0,
+        },
+        "2": {
           screens: 0,
           checks: [3, 3],
           pictures: 0,
@@ -93,7 +145,7 @@ export const studyContentIndex: StudyContentIndex = {
       },
     },
     "what-counts-as-tummy-time": {
-      version: 1,
+      version: 2,
       versions: {
         "1": {
           screens: 6,
@@ -101,10 +153,27 @@ export const studyContentIndex: StudyContentIndex = {
           pictures: 5,
           groups: 3,
         },
+        "2": {
+          screens: 6,
+          checks: [],
+          pictures: 3,
+          groups: 3,
+        },
+      },
+    },
+    "when-and-how-long": {
+      version: 1,
+      versions: {
+        "1": {
+          screens: 6,
+          checks: [],
+          pictures: 0,
+          groups: 0,
+        },
       },
     },
     "when-baby-cries": {
-      version: 1,
+      version: 2,
       versions: {
         "1": {
           screens: 0,
@@ -112,12 +181,24 @@ export const studyContentIndex: StudyContentIndex = {
           pictures: 0,
           groups: 0,
         },
+        "2": {
+          screens: 7,
+          checks: [],
+          pictures: 0,
+          groups: 0,
+        },
       },
     },
     "why-tummy-time": {
-      version: 1,
+      version: 2,
       versions: {
         "1": {
+          screens: 0,
+          checks: [3],
+          pictures: 0,
+          groups: 0,
+        },
+        "2": {
           screens: 0,
           checks: [3],
           pictures: 0,

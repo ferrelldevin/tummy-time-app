@@ -213,6 +213,18 @@ export const en = {
     setUpButton: "Get started",
     draftTag: "Draft",
     doneTag: "Done",
+    // Lesson order (ADR 0013). {lessons} is one or more lesson titles joined by "or".
+    opensAfter: "Opens after {lessons}",
+    or: " or ",
+    lockedLabel: "Locked.",
+    // Two lessons in the path where the caregiver chooses one.
+    pickOneTag: "Pick one",
+    // The other side of a choice, once one side is done. Still open to read.
+    extraTag: "Extra",
+    lockedTitle: "This lesson is not open yet",
+    // {lessons} is one or more lesson titles joined by "or".
+    lockedBody: "It opens after you finish {lessons}. Each lesson builds on the one before.",
+    lockedGo: "Go to {title}",
     minutes: "{n} min read",
     videoSoon: "Video coming soon",
     videoSoonBody: "The care team will record this video.",

@@ -1,6 +1,6 @@
 ---
 id: safe-setup
-version: 1
+version: 2
 title: Set up a safe spot
 goal: Get a safe place ready before you start.
 status: placeholder
@@ -8,8 +8,7 @@ order: 20
 minutes: 2
 illustration: mat
 videoPlanned: A caregiver laying a blanket on the floor and placing the baby on it, step by step.
-pathways:
-  - core
+pathways: []
 steps:
   - text: Pick a firm, flat place, like a blanket on the floor.
   - text: Clear away pillows, soft toys and loose things.

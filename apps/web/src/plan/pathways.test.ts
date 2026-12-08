@@ -13,6 +13,7 @@ function lesson(id: string, pathways: string[], order: number): Lesson {
     steps: [],
     checks: [],
     pathways,
+    opensAfter: [],
     order,
     minutes: 2,
     version: 1,

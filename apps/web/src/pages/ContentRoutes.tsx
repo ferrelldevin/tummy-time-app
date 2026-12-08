@@ -1,11 +1,13 @@
 import { useParams, useSearchParams } from "react-router";
 import { lessonIndex } from "../content/lessons";
-import { planFor } from "../plan/pathways";
+import { isOpen, nextLesson } from "../plan/path";
+import { planFor, tagsFor } from "../plan/pathways";
 import { usePlan } from "../plan/store";
 import { ActivityCheckIn } from "./ActivityCheckIn";
 import { GuidedLesson } from "./GuidedLesson";
 import { Lessons } from "./Lessons";
 import { LessonView } from "./LessonView";
+import { LockedLesson } from "./LockedLesson";
 import { NotFound } from "./NotFound";
 import { NextLessonCard } from "./home/NextLessonCard";
 import { YourPlan } from "./start/YourPlan";
@@ -18,14 +20,27 @@ export function LessonsRoute() {
 export function LessonRoute() {
   const { id } = useParams();
   const [search] = useSearchParams();
-  const { profile } = usePlan();
+  const { profile, done } = usePlan();
   const all = lessonIndex.lessons;
   const lesson = all.find((l) => l.id === id);
   if (!lesson) return <NotFound />;
-  // "Next" follows the caregiver's plan when the lesson is in it, else the list order.
+  // A locked lesson opened by its address (a bookmark, a shared link) says what opens it.
+  if (!isOpen(lesson, done)) return <LockedLesson lesson={lesson} lessons={all} />;
+  // "Next" follows the caregiver's plan when the lesson is in it, else the list order. It is the
+  // next lesson that will be open once this one is done (ADR 0013): first among those after this
+  // one, else any earlier one still to do.
   const plan = profile ? planFor(profile, all) : [];
   const order = plan.some((l) => l.id === lesson.id) ? plan : all;
-  const next = order[order.findIndex((l) => l.id === lesson.id) + 1];
+  const at = order.findIndex((l) => l.id === lesson.id);
+  const doneAfter = [...done, lesson.id];
+  const tags = profile ? tagsFor(profile) : new Set<string>();
+  const next =
+    nextLesson(order.slice(at + 1), doneAfter, tags) ??
+    nextLesson(
+      order.filter((l) => l.id !== lesson.id),
+      doneAfter,
+      tags,
+    );
   return (
     <>
       {lesson.screens ? (

@@ -6,7 +6,8 @@ import { LessonRow } from "../../components/LessonRow";
 import { Link } from "../../components/Link";
 import { Page } from "../../components/Page";
 import { correctedAgeText } from "../../plan/format";
-import { planFor } from "../../plan/pathways";
+import { lessonState, nextLesson } from "../../plan/path";
+import { planFor, tagsFor } from "../../plan/pathways";
 import { usePlan } from "../../plan/store";
 import { en } from "../../strings/en";
 
@@ -16,7 +17,7 @@ export function YourPlan({ lessons }: { lessons: readonly Lesson[] }) {
   if (!profile) return <Navigate to="/getting-started" replace />;
   const plan = planFor(profile, lessons);
   const age = correctedAgeText(profile);
-  const next = plan.find((l) => !done.includes(l.id)) ?? plan[0];
+  const next = nextLesson(plan, done, tagsFor(profile)) ?? plan[0];
 
   return (
     <Page title={en.plan.title}>
@@ -34,7 +35,7 @@ export function YourPlan({ lessons }: { lessons: readonly Lesson[] }) {
         <ol className="lesson-rows">
           {plan.map((lesson, i) => (
             <li key={lesson.id}>
-              <LessonRow lesson={lesson} done={done.includes(lesson.id)} index={i + 1} />
+              <LessonRow lesson={lesson} state={lessonState(lesson, lessons, done)} index={i + 1} />
             </li>
           ))}
         </ol>

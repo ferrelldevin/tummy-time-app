@@ -370,3 +370,52 @@ describe("guided lesson screens (ADR 0011)", () => {
     expect(result.ok && result.value.screens).toBeUndefined();
   });
 });
+
+describe("lesson order: opensAfter and branch (ADR 0013)", () => {
+  const file = (id: string, settings = "") =>
+    lessonFile(settings).replace("id: sample", `id: ${id}`);
+  const index = (files: Record<string, string>) =>
+    buildLessonIndex(
+      Object.fromEntries(Object.entries(files).map(([id, src]) => [`/lessons/${id}.md`, src])),
+    );
+
+  it("is optional: a lesson with neither is always open and in no branch", () => {
+    const result = parseLessonFile("sample.md", lessonFile(""));
+    expect(result.ok && result.value.opensAfter).toEqual([]);
+    expect(result.ok && result.value.branch).toBeUndefined();
+  });
+
+  it("refuses a lesson that waits for itself", () => {
+    expect(errorsOf(lessonFile("opensAfter: [sample]\n")).join(" ")).toMatch(/itself/);
+  });
+
+  it("accepts a path with a gate and a branch", () => {
+    const result = index({
+      gate: file("gate"),
+      second: file("second", "opensAfter: [gate]\n"),
+      left: file("left", "opensAfter: [second]\nbranch: pick\n"),
+      right: file("right", "opensAfter: [second]\nbranch: pick\n"),
+      last: file("last", "opensAfter: [left, right]\n"),
+    });
+    expect(result.problems).toEqual([]);
+    expect(result.lessons).toHaveLength(5);
+  });
+
+  it("reports and leaves out a lesson that waits for a lesson that does not exist", () => {
+    const result = index({ gate: file("gate"), next: file("next", "opensAfter: [gaet]\n") });
+    expect(result.lessons.map((l) => l.id)).toEqual(["gate"]);
+    expect(result.problems).toEqual([
+      { file: "next.md", errors: ["opensAfter: no lesson is called gaet"] },
+    ]);
+  });
+
+  it("reports and leaves out lessons that wait on each other and could never open", () => {
+    const result = index({
+      gate: file("gate"),
+      a: file("a", "opensAfter: [b]\n"),
+      b: file("b", "opensAfter: [a]\n"),
+    });
+    expect(result.lessons.map((l) => l.id)).toEqual(["gate"]);
+    expect(result.problems.map((p) => p.file).sort()).toEqual(["a.md", "b.md"]);
+  });
+});

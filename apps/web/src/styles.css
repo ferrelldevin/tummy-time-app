@@ -908,6 +908,22 @@ h2 {
 .lesson-row--done .lesson-row__title {
   color: var(--color-text-muted);
 }
+/* Lesson order (ADR 0013). Structure only: the look is part of the design pass. */
+.lesson-row--locked {
+  background: transparent;
+  border: var(--border-width) dashed var(--color-border);
+}
+.lesson-row--locked .lesson-row__art {
+  opacity: 0.6;
+}
+.lesson-row__check.lesson-row__lock {
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+.tag--pick {
+  background: var(--color-lilac-soft);
+  color: var(--color-text);
+}
 
 /* Getting started */
 .stepper {

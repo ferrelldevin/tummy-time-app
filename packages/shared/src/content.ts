@@ -290,6 +290,17 @@ export const lessonSchema = z
     pathways: z
       .array(z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "use lowercase tags with dashes"))
       .default([]),
+    /**
+     * Lesson order (ADR 0013). The lesson stays locked until the caregiver finishes ANY ONE of
+     * these lessons. Leave out for a lesson that is always open. The index checks that each ID
+     * names a real lesson and that every lesson can be reached.
+     */
+    opensAfter: z.array(lessonId).max(4, "can name at most 4 lessons").default([]),
+    /**
+     * A choice in the path (ADR 0013). Lessons with the same branch name are alternatives: the
+     * caregiver picks one, and finishing any one of them counts that step as done.
+     */
+    branch: lessonId.optional(),
     /** A guided lesson's screens (ADR 0011). Leave out for a scrolling lesson. */
     screens: z
       .array(screenSchema)
@@ -301,6 +312,13 @@ export const lessonSchema = z
   .superRefine((lesson, ctx) => {
     requireApproval(lesson, ctx);
     if (lesson.screens) checkScreens(lesson.screens, ctx);
+    if (lesson.opensAfter.includes(lesson.id)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["opensAfter"],
+        message: "cannot name the lesson itself: it would never open",
+      });
+    }
     if (lesson.videoUrl) {
       if (!lesson.captionsUrl) {
         ctx.addIssue({

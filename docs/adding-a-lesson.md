@@ -54,13 +54,15 @@ What each setting means:
 | `steps` | no | Each has `text`. An `image` needs `alt` text |
 | `videoUrl` | no | A video needs `captionsUrl` and `transcript` too |
 | `pathways` | no | Lowercase tags |
+| `opensAfter` | no | Lesson IDs. The lesson stays locked until any one of them is done (ADR 0013) |
+| `branch` | no | A name shared by lessons that are a choice: finishing one counts the step as done |
 | `checks` | no | Leave empty. Questions come in a later block |
 
 Rules for files and links:
 
 - `image`, `videoUrl` and `captionsUrl` are paths on our own server and start with one `/`. Web addresses for other sites are refused.
 - Do not type HTML tags in the lesson text. Use Markdown only: `**bold**`, `*soft*`, `- list items`, `## heading`.
-- Lessons show in the list in order of their id.
+- Lessons show in the list in order of their `order` number (lower first), then their id.
 
 ## A guided lesson (one screen at a time)
 
@@ -84,6 +86,20 @@ Rules the check enforces:
 - Button words are not in the file. They come from the app, so every lesson matches.
 - `careTeam` is what the care team still has to say (for example how long). It shows as "Ask your care team:".
 - A picture sort teaches by its pictures. Each one is checked by the clinician before sign-off.
+
+## Lesson order (a gate and a choice)
+
+The demo path uses two optional settings (ADR 0013). Example: `content/lessons/positions-to-try.md` and `content/lessons/when-baby-cries.md` both say
+
+```yaml
+opensAfter:
+  - when-and-how-long
+branch: after-short-tries
+```
+
+so both open once "When and how long" is done, and the caregiver picks one. `content/lessons/fit-it-into-your-day.md` lists both in its `opensAfter`, so either one opens it.
+
+The check refuses an `opensAfter` that names a lesson that does not exist, a lesson that waits for itself, and lessons that wait on each other so neither could ever open. Lessons with no `opensAfter` are always open.
 
 ## Running the check
 

@@ -23,6 +23,7 @@ const paths = {
   plus: "M12 5v14M5 12h14",
   refresh: "M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15m0 5v-5h5",
   close: "M6.5 6.5l11 11m0-11-11 11",
+  lock: "M8 11V8a4 4 0 0 1 8 0v3M6 11h12v9H6z",
 } as const;
 
 export type IconName = keyof typeof paths;

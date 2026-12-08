@@ -17,6 +17,7 @@ const base: Lesson = {
   steps: [{ text: "Sample step one." }, { text: "Sample step two." }],
   pathways: [],
   checks: [],
+  opensAfter: [],
   order: 1,
   minutes: 2,
   version: 1,

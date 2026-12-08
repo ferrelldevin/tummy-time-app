@@ -1,27 +1,35 @@
 {
   "corrected-age.md": {
-    "version": 1,
-    "sha256": "dd60aa7817a4eb2081a70fb01d7cb4d1b91bb9e8cbe8ca7c97af876bc139c6a1"
+    "version": 2,
+    "sha256": "787e863b64558e820b12c16627520c823c4a5b0bef918b3e5ec0c72d29d2e891"
   },
   "first-tries.md": {
+    "version": 2,
+    "sha256": "08e10864baaff4f0354619ad8a082088f0f6964fb6ff1e30533db0578a36929a"
+  },
+  "fit-it-into-your-day.md": {
     "version": 1,
-    "sha256": "90bea0bba25537a3fb761a58359a8353828ccd74c737ae7f3116babc1cd2e736"
+    "sha256": "13bedd9862ab24e0d03bc58364f14f2e9d0ff10e90f263622101da81ded6e727"
   },
   "head-turns.md": {
     "version": 1,
     "sha256": "79c717291c53c658ebe30d6845714b4b2080128cdee7f79a20cd59a41b819016"
   },
   "keep-it-going.md": {
-    "version": 1,
-    "sha256": "996b16d3d16020670026b9c2b4afd86f55e819b71c503276d328d38dcdca23d9"
+    "version": 2,
+    "sha256": "4f60ee4daa7d0d1d23ba7970833417b10693a68ada61e46d7a1f188e37973e94"
   },
   "on-your-chest.md": {
+    "version": 2,
+    "sha256": "902efe232572a3e3ec0b37d2c89223dff66b50ba47aec9fb81b80080079b1083"
+  },
+  "positions-to-try.md": {
     "version": 1,
-    "sha256": "f98a73ec9b208416d021f8e8575c82cea7a8975b3af2e9b76d77580d179e9657"
+    "sha256": "db366064d929e7da9719429c42b0d1846f9e235b96e549757d90b77696467a08"
   },
   "safe-setup.md": {
-    "version": 1,
-    "sha256": "573fbafe542d6c3f88981db2f0d1f8f7b1860cb540877dd11dece1d384f5af98"
+    "version": 2,
+    "sha256": "975c56218caa83231d9640f1d2740a55b014f1b4aabb2af27d632ecb3b24965c"
   },
   "spit-up.md": {
     "version": 1,
@@ -32,15 +40,19 @@
     "sha256": "3f5ce3a36bdf5f38e2c97c6a2cf6dc16faa4168b102c8c8d2a66c095e06c50b6"
   },
   "what-counts-as-tummy-time.md": {
+    "version": 2,
+    "sha256": "f3d568e0ab99f8d252c8a6433eb20ee6d18f44cbe06b8b0daabe273462eb0d41"
+  },
+  "when-and-how-long.md": {
     "version": 1,
-    "sha256": "6102d7435753f8cda5733368bf37d37ec7fc171d0663f6318821180fc3acdfcd"
+    "sha256": "0f88cca0461408ac9f1e8f48496f1d38ed4b407d753592201cc9dd7d11100bba"
   },
   "when-baby-cries.md": {
-    "version": 1,
-    "sha256": "ddc053687d9eab0a3af5da2028442a382d8fae0316626597a9df5a5a95c8a5fc"
+    "version": 2,
+    "sha256": "61bc6257f8da4436889890b7b2bcd640aafb93f212f67d884908a4aba3e97092"
   },
   "why-tummy-time.md": {
-    "version": 1,
-    "sha256": "6ee8ea2ef98ea2c39e2d0742a8775905b968bbc06227d3bd587aa68ff2ba2aad"
+    "version": 2,
+    "sha256": "dd9e309db3e08ec22bb6fabef9309d54ca5da821aebd9dcb63b942fdc327bf36"
   }
 }

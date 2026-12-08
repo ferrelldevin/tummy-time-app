@@ -1,6 +1,6 @@
 ---
 id: corrected-age
-version: 1
+version: 2
 title: Your baby's corrected age
 goal: Understand corrected age and why it matters for a baby born early.
 status: placeholder
@@ -9,6 +9,8 @@ minutes: 2
 illustration: path
 pathways:
   - born-early
+opensAfter:
+  - what-counts-as-tummy-time
 steps:
   - text: Corrected age is your baby's age minus how many weeks early they were born.
   - text: "Example: a baby who is 12 weeks old and was born 8 weeks early has a corrected age of 4 weeks."

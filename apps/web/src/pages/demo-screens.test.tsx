@@ -58,9 +58,15 @@ describe("Getting started", () => {
       topics: ["equipment"],
       going: "crying",
     });
-    // The crying lesson is moved up; the equipment lesson is in; corrected age is shown.
+    // The path starts with the safety lesson, the only one open; the crying lesson is in the
+    // plan but locked until the lessons before it are done (ADR 0013); the equipment lesson is
+    // in; corrected age is shown.
     const titles = screen.getAllByRole("listitem").map((li) => li.textContent);
-    expect(titles[1]).toContain("When your baby fusses");
+    expect(titles[0]).toContain("What Is Tummy Time?");
+    expect(titles.find((t) => t.includes("When your baby fusses"))).toContain("Opens after");
+    expect(screen.getByRole("link", { name: en.plan.startFirst }).getAttribute("href")).toBe(
+      "/lessons/what-counts-as-tummy-time",
+    );
     expect(titles.some((t) => t.includes("oxygen"))).toBe(true);
     expect(screen.getByText("About 0 to 2 months")).toBeDefined();
   });
