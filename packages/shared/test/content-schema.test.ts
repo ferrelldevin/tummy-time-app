@@ -14,7 +14,7 @@ const lessonFiles = readdirSync(lessonsDir).filter((f) => f !== ".gitkeep");
 
 /** A valid lesson file to start from. Tests change one thing at a time. */
 function lessonFile(settings: string, body = "Some text."): string {
-  return `---\nid: sample\ntitle: Sample\ngoal: A sample goal.\nstatus: placeholder\n${settings}---\n\n${body}\n`;
+  return `---\nid: sample\nversion: 1\ntitle: Sample\ngoal: A sample goal.\nstatus: placeholder\n${settings}---\n\n${body}\n`;
 }
 const errorsOf = (source: string) => {
   const result = parseLessonFile("sample.md", source);
@@ -24,7 +24,8 @@ const errorsOf = (source: string) => {
 describe("content/ folder", () => {
   it("holds only the files we know how to check", () => {
     const top = readdirSync(contentDir).sort();
-    expect(top).toEqual(["README.md", "lessons", "safety-card.json"]);
+    // lesson-versions.json is checked by apps/web/src/content/content.test.ts (Block 10).
+    expect(top).toEqual(["README.md", "lesson-versions.json", "lessons", "safety-card.json"]);
     for (const file of lessonFiles) {
       expect(file, "lesson files end in .md").toMatch(/\.md$/);
     }
@@ -44,10 +45,14 @@ describe("content/ folder", () => {
     expect(result.ok ? [] : result.errors).toEqual([]);
   });
 
-  it("the placeholder lesson and safety card are both still placeholders", () => {
-    const lesson = parseLessonFile("first-lesson.md", read(`${lessonsDir}first-lesson.md`));
+  it("every lesson and the safety card are still placeholders (no clinician sign-off yet)", () => {
+    const files = readdirSync(lessonsDir).filter((f) => f.endsWith(".md"));
+    expect(files.length).toBeGreaterThan(0);
+    for (const file of files) {
+      const lesson = parseLessonFile(file, read(`${lessonsDir}${file}`));
+      expect(lesson.ok && lesson.value.status, file).toBe("placeholder");
+    }
     const card = parseSafetyCardFile(read(`${contentDir}safety-card.json`));
-    expect(lesson.ok && lesson.value.status).toBe("placeholder");
     expect(card.ok && card.value.status).toBe("placeholder");
   });
 });
@@ -182,9 +187,30 @@ describe("other rules", () => {
     expect(errorsOf("---\nid: [unclosed\n---\ntext")[0]).toMatch(/not valid YAML/);
   });
 
-  it("keeps checks empty for now", () => {
-    expect(errorsOf(lessonFile("checks:\n  - question: Q\n")).length).toBe(1);
+  it("accepts a quick check with exactly one right choice", () => {
+    const good =
+      "checks:\n  - question: Q\n    explain: Because.\n    choices:\n" +
+      "      - text: A\n        right: true\n      - text: B\n";
+    expect(errorsOf(lessonFile(good))).toEqual([]);
     expect(errorsOf(lessonFile("checks: []\n"))).toEqual([]);
+  });
+
+  it("refuses a quick check with no right choice, two right choices, or no explanation", () => {
+    const none =
+      "checks:\n  - question: Q\n    explain: E\n    choices:\n      - text: A\n      - text: B\n";
+    const two =
+      "checks:\n  - question: Q\n    explain: E\n    choices:\n" +
+      "      - text: A\n        right: true\n      - text: B\n        right: true\n";
+    const noExplain =
+      "checks:\n  - question: Q\n    choices:\n      - text: A\n        right: true\n      - text: B\n";
+    expect(errorsOf(lessonFile(none)).join()).toMatch(/exactly one choice/);
+    expect(errorsOf(lessonFile(two)).join()).toMatch(/exactly one choice/);
+    expect(errorsOf(lessonFile(noExplain)).join()).toMatch(/explain/);
+  });
+
+  it("refuses an illustration the app cannot draw", () => {
+    expect(errorsOf(lessonFile("illustration: unicorn\n")).length).toBe(1);
+    expect(errorsOf(lessonFile("illustration: mat\n"))).toEqual([]);
   });
 });
 
@@ -256,5 +282,91 @@ describe("adding a lesson takes one file and no code change", () => {
     const index = buildLessonIndex(files);
     expect(index.problems).toEqual([]);
     expect(index.lessons).toHaveLength(lessonFiles.length);
+  });
+});
+
+describe("guided lesson screens (ADR 0011)", () => {
+  /** A valid guided lesson: every screen type once. Tests change one thing at a time. */
+  const screens = `screens:
+  - type: intro
+    text: Let's learn.
+    picture: guide
+  - type: learn
+    heading: Awake to play
+    text: Play time on the tummy.
+    videoPlanned: A short clip.
+  - type: sort
+    question: Which is it?
+    groups: [Tummy time, Safe sleep]
+    items:
+      - picture: mat
+        alt: A baby awake on a mat.
+        answer: Tummy time
+        explain: Awake and watched.
+      - picture: crib
+        alt: A baby asleep on their back.
+        answer: Safe sleep
+        explain: On the back to sleep.
+  - type: remember
+    panels:
+      - heading: Tummy to play
+        text: Awake and watched.
+  - type: try
+    heading: Your turn
+    text: Try it with your baby.
+    careTeam: how long to start with
+  - type: finish
+    text: Well done.
+`;
+  const withScreens = (s: string) => lessonFile(s);
+
+  it("accepts a lesson with every screen type", () => {
+    expect(errorsOf(withScreens(screens))).toEqual([]);
+  });
+
+  it("must start with intro and end with finish", () => {
+    const noIntro = screens.replace("type: intro", "type: finish");
+    expect(errorsOf(withScreens(noIntro)).join(" ")).toMatch(/first screen must be type "intro"/);
+    const noFinish = screens.replace("  - type: finish\n    text: Well done.\n", "");
+    expect(errorsOf(withScreens(noFinish)).join(" ")).toMatch(/last screen must be type "finish"/);
+  });
+
+  it("allows only one activity", () => {
+    const two = screens.replace(
+      "  - type: finish",
+      "  - type: try\n    heading: Again\n    text: Once more.\n  - type: finish",
+    );
+    expect(errorsOf(withScreens(two)).join(" ")).toMatch(/only one "try" screen/);
+  });
+
+  it("rejects a sort answer that is not one of the groups", () => {
+    const bad = screens.replace("answer: Safe sleep", "answer: Bedtime");
+    expect(errorsOf(withScreens(bad)).join(" ")).toMatch(/must be one of the groups/);
+  });
+
+  it("needs alt text on every sort picture", () => {
+    const bad = screens.replace("    alt: A baby awake on a mat.\n", "");
+    expect(errorsOf(withScreens(bad)).length).toBeGreaterThan(0);
+  });
+
+  it("needs captions and a transcript when a learn screen has a video", () => {
+    const bad = screens.replace("videoPlanned: A short clip.", "videoUrl: /media/clip.mp4");
+    const errors = errorsOf(withScreens(bad)).join(" ");
+    expect(errors).toMatch(/every video needs captions/);
+    expect(errors).toMatch(/every video needs a transcript/);
+  });
+
+  it("refuses an unknown screen type and a picture that does not exist", () => {
+    expect(
+      errorsOf(withScreens(screens.replace("type: remember", "type: quiz"))).join(" "),
+    ).toMatch(/type must be one of/);
+    expect(errorsOf(withScreens(screens.replace("picture: guide", "picture: photo")))).not.toEqual(
+      [],
+    );
+  });
+
+  it("leaves scrolling lessons alone: screens is optional", () => {
+    const result = parseLessonFile("sample.md", lessonFile(""));
+    expect(result.ok && result.value.screens).toBeUndefined();
   });
 });
