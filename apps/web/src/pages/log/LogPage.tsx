@@ -7,6 +7,7 @@ import { EmptyState, ErrorState, LoadingState } from "../../components/StateView
 import type { LocalEntry } from "../../log/store";
 import {
   dayHeading,
+  dayTotalText,
   entryText,
   fill,
   lengthText,
@@ -46,7 +47,8 @@ function byDay(entries: LocalEntry[], now: Date): DayGroup[] {
 const deleteButtonId = (id: string) => `delete-${id}`;
 
 /**
- * The log: every tummy time on this phone, by day, newest first. Delete has an Undo that stays
+ * The log: every tummy time on this phone, by day, newest first, each day with its number of
+ * sessions and its total minutes (the session log the client asked for on 8 Dec 2026). Delete has an Undo that stays
  * until the next delete or undo, or until the person leaves the screen (WCAG 2.2.1: no time
  * limit). Focus goes to Undo after a delete, and back to the entry after Undo.
  */
@@ -116,6 +118,12 @@ export function LogPage() {
     body = byDay(state.entries, new Date()).map((group) => (
       <section key={group.key} aria-labelledby={`day-${group.key}`} className="log-day">
         <h2 id={`day-${group.key}`}>{group.heading}</h2>
+        <p className="log-day__total">
+          {dayTotalText(
+            group.entries.length,
+            group.entries.reduce((sum, e) => sum + e.durationSeconds, 0),
+          )}
+        </p>
         <ul className="log-list">
           {group.entries.map((entry) => {
             const start = new Date(entry.startedAt);

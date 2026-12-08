@@ -39,8 +39,8 @@ export const en = {
     babyCryingHint: "Quick, calm ideas, one step at a time.",
     addToHomeScreen: "Add TeleTummy to your home screen",
     todayTitle: "Today",
-    // {time} is a length such as "5 minutes".
-    todayMinutes: "{time} of tummy time today",
+    // {sessions} is a count such as "2 sessions", {time} a length such as "5 minutes".
+    todayMinutes: "{sessions} of tummy time today, {time} in all",
     todayNone: "No tummy time logged yet today.",
     todaySignedOut: "Sign in to keep a log of tummy time.",
     todaySignInLink: "Sign in or make an account",
@@ -305,6 +305,11 @@ export const en = {
     minutesMany: "{n} minutes",
     secondOne: "1 second",
     secondsMany: "{n} seconds",
+    // A count of tummy times. {n} is a number of 2 or more.
+    sessionOne: "1 session",
+    sessionsMany: "{n} sessions",
+    // Under each day in the log. {sessions} is a count such as "3 sessions", {time} a length.
+    dayTotal: "{sessions}, {time} in all",
   },
   addTime: {
     title: "Add a time",
@@ -493,10 +498,10 @@ export const en = {
   },
   week: {
     title: "This week",
-    // {time} is a length such as "25 minutes".
-    total: "{time} this week",
-    // Screen reader text for one bar. {day} is a weekday, {time} a length.
-    bar: "{day}: {time}",
+    // {time} is a length such as "25 minutes", {sessions} a count such as "9 sessions".
+    total: "{time} this week, {sessions}",
+    // Screen reader text for one bar. {day} is a weekday, {time} a length, {sessions} a count.
+    bar: "{day}: {time}, {sessions}",
     noTime: "no tummy time",
   },
   about: {

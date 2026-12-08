@@ -189,8 +189,30 @@ describe("the log", () => {
     expect(
       todayList.map((li) => li.querySelector(".log-entry__text span:last-child")?.textContent),
     ).toEqual(["5 minutes", "1 minute 30 seconds"]);
+    // Each day says how many sessions it had and how long they came to.
+    expect(
+      within(today.closest("section") ?? document.body).getByText(
+        "2 sessions, 6 minutes 30 seconds in all",
+      ),
+    ).toBeDefined();
     // Waiting to be sent: the plain words say it is safe here.
     expect(await screen.findByText(en.log.sync.unreachable)).toBeDefined();
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("Home shows today's sessions and minutes, and the week counts sessions", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 2, 15, 12, 0));
+    stubApi({ signedIn: true });
+    logWritesFail();
+    await addEntry(2 * 24 * 60, 600);
+    await addEntry(30, 90);
+    await addEntry(10, 300);
+    const { container } = renderAt("/");
+    expect(
+      await screen.findByText("2 sessions of tummy time today, 6 minutes 30 seconds in all"),
+    ).toBeDefined();
+    expect(screen.getByText("16 minutes 30 seconds this week, 3 sessions")).toBeDefined();
     expect(await axeViolations(container)).toEqual([]);
   });
 
