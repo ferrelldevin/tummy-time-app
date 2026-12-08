@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
+import { stubApi } from "./test/api-stub";
 import { axeViolations } from "./test/axe";
 import { en } from "./strings/en";
 
@@ -14,10 +15,8 @@ function renderAt(path: string) {
 }
 
 beforeEach(() => {
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(() => Promise.resolve(Response.json({ ok: true }))),
-  );
+  // Signed in, so the Log screens show. Signed-out behavior is in pages/account/*.test.tsx.
+  stubApi({ signedIn: true });
 });
 
 afterEach(() => {
@@ -26,15 +25,17 @@ afterEach(() => {
 });
 
 describe("Home", () => {
-  it("renders the Tummy Time heading and the two main actions", async () => {
+  it("renders the TeleTummy heading and the two main actions", async () => {
     renderAt("/");
-    expect(screen.getByRole("heading", { level: 1, name: "Tummy Time" })).toBeDefined();
+    expect(screen.getByRole("heading", { level: 1, name: "TeleTummy" })).toBeDefined();
     expect(screen.getByRole("link", { name: en.home.startTummyTime }).getAttribute("href")).toBe(
       "/start-tummy-time",
     );
-    expect(screen.getByRole("link", { name: en.home.babyCrying }).getAttribute("href")).toBe(
-      "/baby-crying",
-    );
+    expect(
+      screen
+        .getByRole("link", { name: new RegExp(`^${en.home.babyCrying.replace("?", "\\?")}`) })
+        .getAttribute("href"),
+    ).toBe("/baby-crying");
     await screen.findByText(en.server.reachable);
   });
 
@@ -65,7 +66,7 @@ describe("When to call is one tap away from every screen", () => {
     "/start-tummy-time",
     "/baby-crying",
     "/lessons",
-    "/lessons/first-lesson",
+    "/lessons/why-tummy-time",
     "/lessons/no-such-lesson",
     "/log",
     "/when-to-call",
@@ -94,22 +95,20 @@ describe("When to call is one tap away from every screen", () => {
 });
 
 // "/when-to-call", "/lessons" and "/lessons/:id" are real screens now (Block 5). They are tested
-// in pages/WhenToCall.test.tsx and pages/Lessons.test.tsx, and below.
+// in pages/WhenToCall.test.tsx and pages/Lessons.test.tsx, and below. "/start-tummy-time" and
+// "/log" are real screens too (Block 6), tested in pages/log/log.test.tsx.
 describe("placeholder screens", () => {
-  const screens = [
-    ["/start-tummy-time", en.startTummyTime.title],
-    ["/baby-crying", en.babyCrying.title],
-    ["/log", en.log.title],
-  ] as const;
+  const screens = [["/baby-crying", en.babyCrying.title]] as const;
 
-  it.each(screens)("%s shows its title and the draft label", (path, title) => {
+  it.each(screens)("%s shows its title and the draft label", async (path, title) => {
     renderAt(path);
-    expect(screen.getByRole("heading", { level: 1, name: title })).toBeDefined();
+    expect(await screen.findByRole("heading", { level: 1, name: title })).toBeDefined();
     expect(screen.getByText(en.draftLabel, { exact: false })).toBeDefined();
   });
 
-  it.each(screens)("%s has no axe violations", async (path) => {
+  it.each(screens)("%s has no axe violations", async (path, title) => {
     const { container } = renderAt(path);
+    await screen.findByRole("heading", { level: 1, name: title });
     expect(await axeViolations(container)).toEqual([]);
   });
 
@@ -124,10 +123,10 @@ describe("content screens", () => {
   it("/lessons lists the lesson files and opens one", async () => {
     renderAt("/lessons");
     expect(await screen.findByRole("heading", { level: 1, name: en.lessons.title })).toBeDefined();
-    fireEvent.click(screen.getByRole("link", { name: "First lesson (placeholder)" }));
+    fireEvent.click(screen.getByRole("link", { name: /^Why tummy time matters/ }));
     const heading = await screen.findByRole("heading", {
       level: 1,
-      name: "First lesson (placeholder)",
+      name: "Why tummy time matters",
     });
     expect(document.activeElement).toBe(heading);
     expect(screen.getByText(en.draftLabel, { exact: false })).toBeDefined();
@@ -144,7 +143,7 @@ describe("content screens", () => {
     expect(screen.getByText(en.draftLabel, { exact: false })).toBeDefined();
   });
 
-  it.each(["/lessons", "/lessons/first-lesson", "/lessons/no-such-lesson", "/when-to-call"])(
+  it.each(["/lessons", "/lessons/why-tummy-time", "/lessons/no-such-lesson", "/when-to-call"])(
     "%s has no axe violations",
     async (path) => {
       const { container } = renderAt(path);
