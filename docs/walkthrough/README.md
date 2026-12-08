@@ -25,6 +25,7 @@ A study guide for the project, written for a CS student. One chapter per build b
 | Demo | [Guided lessons: one screen at a time](10-guided-lessons.md) | Written. Draft pull request; checked in a browser at two phone sizes, day and night, 200% text; not yet on a real phone |
 | 10 | [Research events: a spine that records nothing until it may](11-research-events.md) | Written. Pull request; unit, API and browser tests; switched off, nothing recorded |
 | Plan step 3 and 4 | [Session log and the demo lesson path](12-session-log-and-lesson-path.md) | Written. Draft pull request; unit tests and demo browser tests at two phone sizes; not yet on a real phone |
+| Client lesson map | [The lesson path from the client's lesson map](13-client-lesson-map.md) | Written. Pull request into the chapter 12 branch; unit tests and demo browser tests; not yet on a real phone |
 
 ## Open the project on your own computer
 

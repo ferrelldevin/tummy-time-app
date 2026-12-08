@@ -6,14 +6,18 @@ import { en } from "../strings/en";
 import { Icon } from "./Icon";
 import { Illustration } from "./Illustration";
 
-/** Lesson titles for "Opens after ...": "What Is Tummy Time?" or "A or B". */
+/** Lesson titles for "Opens after ...": "What Is Tummy Time?", "A and B" or "A, B and C". */
 export function afterText(after: readonly Lesson[]): string {
-  return after.map((l) => l.title).join(en.lessons.or);
+  const titles = after.map((l) => l.title);
+  const last = titles.pop();
+  if (last === undefined) return "";
+  return titles.length === 0 ? last : `${titles.join(", ")}${en.lessons.and}${last}`;
 }
 
 /**
- * One lesson in a list: a small drawing, the title, time to read, and its state. A locked lesson
- * is not a link: it says which lesson opens it (ADR 0013).
+ * One lesson in a list: a small drawing, the client's lesson number (or its place in the plan),
+ * the title, time to read, and its state. A locked lesson is not a link: it says which lessons
+ * open it, or "Coming soon" when it is not written yet (ADR 0013).
  */
 export function LessonRow({
   lesson,
@@ -33,19 +37,19 @@ export function LessonRow({
         <span className="lesson-row__check">
           <Icon name="check" size={18} />
         </span>
-      ) : state.kind === "locked" ? (
+      ) : state.kind === "locked" || state.kind === "planned" ? (
         <span className="lesson-row__check lesson-row__lock">
           <Icon name="lock" size={18} />
         </span>
-      ) : index !== undefined ? (
+      ) : (lesson.code ?? index) !== undefined ? (
         <span className="lesson-row__num" aria-hidden="true">
-          {index}
+          {lesson.code ?? index}
         </span>
       ) : null}
     </span>
   );
 
-  if (state.kind === "locked") {
+  if (state.kind === "locked" || state.kind === "planned") {
     return (
       <div className="lesson-row lesson-row--locked">
         {art}
@@ -53,7 +57,9 @@ export function LessonRow({
           <span className="visually-hidden">{en.lessons.lockedLabel} </span>
           <span className="lesson-row__title">{lesson.title}</span>
           <span className="lesson-row__meta">
-            {fill(en.lessons.opensAfter, { lessons: afterText(state.after) })}
+            {state.kind === "planned"
+              ? en.lessons.comingSoon
+              : fill(en.lessons.opensAfter, { lessons: afterText(state.after) })}
           </span>
         </span>
       </div>
@@ -75,10 +81,6 @@ export function LessonRow({
           ) : lesson.status === "placeholder" ? (
             <span className="tag tag--draft">{en.lessons.draftTag}</span>
           ) : null}
-          {state.kind === "open" && state.pickOne ? (
-            <span className="tag tag--pick">{en.lessons.pickOneTag}</span>
-          ) : null}
-          {state.kind === "extra" ? <span className="tag">{en.lessons.extraTag}</span> : null}
         </span>
       </span>
       <Icon name="arrowRight" />

@@ -1,17 +1,19 @@
 ---
 id: positions-to-try
-version: 1
-title: Positions to try
+version: 2
+title: Different Ways to Do Tummy Time
 goal: Try tummy time on the floor and on your chest, and ask about your lap.
 status: placeholder
-order: 7
+order: 16
+code: 3b
 minutes: 4
 illustration: chest
 pathways:
   - core
 opensAfter:
-  - when-and-how-long
-branch: after-short-tries
+  - cues-ready-to-play
+  - cues-to-pause-or-stop
+  - safe-setup
 screens:
   - type: intro
     picture: guide

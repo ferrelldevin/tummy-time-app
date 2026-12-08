@@ -2,15 +2,16 @@ import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../App";
-import { planStore } from "../plan/store";
+import { planStore, type Profile } from "../plan/store";
 import { en } from "../strings/en";
 import { stubApi } from "../test/api-stub";
 import { axeViolations } from "../test/axe";
 
 /**
- * The demo lesson path (ADR 0013), with the real lesson files: What Is Tummy Time? first, then
- * When and how long, then a choice of Positions to try or When your baby fusses, then Fitting it
- * into the day.
+ * The lesson path from the client's lesson map (ADR 0013), with the real lesson files. A lesson
+ * opens when ALL the lessons it waits for are done. Lessons in her map that are not written yet
+ * say "Coming soon". The demo slice: 1a and 1b open at the start, 1c and 3a open after 1a, 2c
+ * opens after both 1a and 1c, and 4b opens after 2c.
  */
 
 function renderAt(path: string) {
@@ -32,7 +33,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const crying = { age: "2-4m", born: "on-time", topics: [], going: "crying" } as const;
+const crying: Profile = { age: "2-4m", born: "on-time", topics: [], going: "crying" };
 
 /** The plan list on Lessons, each row's text in order. */
 async function planRows() {
@@ -43,68 +44,76 @@ async function planRows() {
     .map((li) => li.textContent);
 }
 
-describe("the demo lesson path", () => {
-  it("opens with only the safety lesson; the rest say what opens them, and are not links", async () => {
+describe("the lesson path from the client's map", () => {
+  it("opens with the lessons that wait for nothing; the rest say what opens them, and are not links", async () => {
     act(() => {
-      planStore.saveProfile({ ...crying, topics: [] });
+      planStore.saveProfile(crying);
     });
     const { container } = renderAt("/lessons");
     const rows = await planRows();
     expect(rows.slice(0, 5)).toEqual([
       expect.stringContaining("What Is Tummy Time?"),
+      expect.stringContaining("Why Tummy Time Matters"),
       expect.stringContaining("Opens after What Is Tummy Time?"),
-      expect.stringContaining("Opens after When and how long"),
-      expect.stringContaining("Opens after When and how long"),
-      expect.stringContaining("Opens after Positions to try or When your baby fusses"),
+      expect.stringContaining("Opens after What Is Tummy Time? and When Should Tummy Time Begin?"),
+      expect.stringContaining(en.lessons.comingSoon),
     ]);
-    expect(screen.queryByRole("link", { name: /When and how long/ })).toBeNull();
-    expect(screen.getByText("0 of 4 lessons done")).toBeDefined();
+    expect(rows[0]).toContain("1a");
+    expect(screen.queryByRole("link", { name: /When Should Tummy Time Begin/ })).toBeNull();
+    // Written lessons only: planned ones are not counted yet.
+    expect(screen.getByText("0 of 8 lessons done")).toBeDefined();
     expect(await axeViolations(container)).toEqual([]);
   });
 
-  it("finishing lessons opens the next ones, and the choice counts once", async () => {
+  it("a lesson that waits for two opens only when both are done", async () => {
     act(() => {
-      planStore.saveProfile({ ...crying, topics: [] });
+      planStore.saveProfile(crying);
       planStore.markDone("what-counts-as-tummy-time");
-      planStore.markDone("when-and-how-long");
     });
     renderAt("/lessons");
     const rows = await planRows();
-    expect(rows[2]).toContain(en.lessons.pickOneTag);
-    expect(rows[3]).toContain(en.lessons.pickOneTag);
-    expect(screen.getByText("2 of 4 lessons done")).toBeDefined();
+    // 1c is open now; 2c still waits, and names only the lesson left to do.
+    expect(rows[2]).not.toContain("Opens after");
+    expect(rows[3]).toContain("Opens after When Should Tummy Time Begin?");
+    expect(rows[3]).not.toContain("What Is Tummy Time? and");
     cleanup();
 
     act(() => {
-      planStore.markDone("when-baby-cries");
+      planStore.markDone("when-to-begin");
     });
     renderAt("/lessons");
     const after = await planRows();
-    // The other side of the choice stays open as an extra; the last lesson is open.
-    expect(after[2]).toContain(en.lessons.extraTag);
-    expect(after[4]).not.toContain("Opens after");
-    expect(screen.getByText("3 of 4 lessons done")).toBeDefined();
+    expect(after[3]).not.toContain("Opens after");
+    expect(screen.getByText("2 of 8 lessons done")).toBeDefined();
   });
 
-  it("at the choice, Home suggests the crying lesson to a family whose baby cries", async () => {
+  it("the crying lesson waits for lessons not written yet, and Home suggests an open one", async () => {
     act(() => {
-      planStore.saveProfile({ ...crying, topics: [] });
+      planStore.saveProfile(crying);
       planStore.markDone("what-counts-as-tummy-time");
-      planStore.markDone("when-and-how-long");
     });
     renderAt("/");
     const card = await screen.findByRole("heading", { level: 2, name: en.home.nextTitle });
     expect((card.closest("section") ?? document.body).textContent).toContain(
-      "When your baby fusses",
+      "Why Tummy Time Matters",
+    );
+    cleanup();
+    renderAt("/lessons");
+    const rows = await planRows();
+    expect(rows.find((r) => r.includes("When Your Baby Cries"))).toContain(
+      "Opens after Recognizing Cues to Pause or Stop and Comfort and Movement on the Tummy",
     );
   });
 
-  it("a locked lesson opened by its address says what opens it, and links to the lesson to do now", async () => {
-    const { container } = renderAt("/lessons/fit-it-into-your-day");
-    await screen.findByRole("heading", { level: 1, name: "Fitting it into the day" });
+  it("a locked lesson opened by its address names every lesson it waits for, and links to the lesson to do now", async () => {
+    const { container } = renderAt("/lessons/when-and-how-long");
+    await screen.findByRole("heading", {
+      level: 1,
+      name: "Choosing a Good Time for Tummy Time",
+    });
     expect(
       screen.getByText(
-        "It opens after you finish Positions to try or When your baby fusses. Each lesson builds on the one before.",
+        "It opens after you finish What Is Tummy Time? and When Should Tummy Time Begin?. Each lesson builds on the ones before.",
       ),
     ).toBeDefined();
     expect(
@@ -113,30 +122,33 @@ describe("the demo lesson path", () => {
     expect(await axeViolations(container)).toEqual([]);
   });
 
-  it("Next points only at open lessons: none before the gate is done, then the lesson it opens", async () => {
+  it("a planned lesson opened by its address says it is coming soon", async () => {
     act(() => {
-      planStore.saveProfile({ ...crying, topics: [] });
+      planStore.saveProfile(crying);
+    });
+    renderAt("/lessons/cues-ready-to-play");
+    await screen.findByRole("heading", {
+      level: 1,
+      name: "Recognizing Cues That Your Infant Is Ready to Play",
+    });
+    expect(screen.getByText(en.lessons.plannedBody)).toBeDefined();
+    expect(screen.getByRole("link", { name: "Start with What Is Tummy Time?" })).toBeDefined();
+  });
+
+  it("Next points only at open lessons: after the gate, the next open one in the plan", async () => {
+    act(() => {
+      planStore.saveProfile(crying);
     });
     renderAt("/lessons/what-counts-as-tummy-time?step=finish");
     const finish = await screen.findByRole("button", { name: en.guided.finish });
-    expect(screen.queryByRole("link", { name: new RegExp(`^${en.lessons.next}`) })).toBeNull();
+    expect(
+      screen.queryByRole("link", { name: `${en.lessons.next}: When Should Tummy Time Begin?` }),
+    ).toBeNull();
     act(() => {
       finish.click();
     });
     expect(
-      await screen.findByRole("link", { name: `${en.lessons.next}: When and how long` }),
-    ).toBeDefined();
-  });
-
-  it("after one side of the choice, Next is the lesson it opens, not the other side", async () => {
-    act(() => {
-      planStore.markDone("what-counts-as-tummy-time");
-      planStore.markDone("when-and-how-long");
-      planStore.markDone("positions-to-try");
-    });
-    renderAt("/lessons/positions-to-try?step=finish");
-    expect(
-      await screen.findByRole("link", { name: `${en.lessons.next}: Fitting it into the day` }),
+      await screen.findByRole("link", { name: `${en.lessons.next}: Why Tummy Time Matters` }),
     ).toBeDefined();
   });
 
@@ -146,7 +158,10 @@ describe("the demo lesson path", () => {
     });
     renderAt("/lessons/when-baby-cries");
     expect(
-      await screen.findByRole("heading", { level: 1, name: "When your baby fusses" }),
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "When Your Baby Cries or Resists Tummy Time",
+      }),
     ).toBeDefined();
     expect(screen.queryByText(en.lessons.lockedTitle)).toBeNull();
   });

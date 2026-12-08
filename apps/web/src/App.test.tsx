@@ -123,10 +123,10 @@ describe("content screens", () => {
   it("/lessons lists the lesson files and opens one", async () => {
     renderAt("/lessons");
     expect(await screen.findByRole("heading", { level: 1, name: en.lessons.title })).toBeDefined();
-    fireEvent.click(screen.getByRole("link", { name: /^Why tummy time matters/ }));
+    fireEvent.click(screen.getByRole("link", { name: /^Why Tummy Time Matters/ }));
     const heading = await screen.findByRole("heading", {
       level: 1,
-      name: "Why tummy time matters",
+      name: "Why Tummy Time Matters",
     });
     expect(document.activeElement).toBe(heading);
     expect(screen.getByText(en.draftLabel, { exact: false })).toBeDefined();

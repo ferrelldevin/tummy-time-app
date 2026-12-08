@@ -4,21 +4,21 @@ import { Icon } from "../../components/Icon";
 import { Illustration } from "../../components/Illustration";
 import { fill } from "../../plan/format";
 import { nextLesson, progress } from "../../plan/path";
-import { planFor, tagsFor } from "../../plan/pathways";
+import { planFor } from "../../plan/pathways";
 import { usePlan } from "../../plan/store";
 import { en } from "../../strings/en";
 import { Progress } from "../Lessons";
 
 /**
- * Home: the next open lesson in the plan, with progress (a choice counts once). Shown only once
+ * Home: the next open lesson in the plan, with progress (planned lessons are not counted yet). Shown only once
  * there is a plan.
  */
 export function NextLessonCard({ lessons }: { lessons: readonly Lesson[] }) {
   const { profile, done } = usePlan();
   if (!profile) return null;
   const plan = planFor(profile, lessons);
-  const steps = progress(plan, done, lessons);
-  const next = nextLesson(plan, done, tagsFor(profile), lessons);
+  const steps = progress(plan, done);
+  const next = nextLesson(plan, done);
   return (
     <section className="next-card" aria-labelledby="next-title">
       <div className="section-head">

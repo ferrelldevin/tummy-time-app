@@ -1,17 +1,17 @@
 ---
 id: fit-it-into-your-day
-version: 1
-title: Fitting it into the day
+version: 2
+title: Finding Time for Tummy Time in Daily Life
 goal: Make tummy time part of things you already do each day.
 status: placeholder
-order: 9
+order: 23
+code: 4b
 minutes: 3
 illustration: lap
 pathways:
   - core
 opensAfter:
-  - positions-to-try
-  - when-baby-cries
+  - when-and-how-long
 screens:
   - type: intro
     picture: lap

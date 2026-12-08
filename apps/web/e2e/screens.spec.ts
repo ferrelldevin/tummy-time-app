@@ -11,7 +11,7 @@ const screens = [
   { path: "/baby-crying", title: "Baby crying? Try this", draft: true },
   { path: "/when-to-call", title: "When to call", draft: true },
   { path: "/lessons", title: "Lessons", draft: true },
-  { path: "/lessons/why-tummy-time", title: "Why tummy time matters", draft: true },
+  { path: "/lessons/why-tummy-time", title: "Why Tummy Time Matters", draft: true },
   // The Log needs sign-in (Block 4). Signed out, it shows the Welcome screen. The signed-in Log
   // is checked in account.spec.ts.
   { path: "/log", title: "Welcome", draft: false },

@@ -920,10 +920,6 @@ h2 {
   background: var(--color-surface);
   color: var(--color-text);
 }
-.tag--pick {
-  background: var(--color-lilac-soft);
-  color: var(--color-text);
-}
 
 /* Getting started */
 .stepper {

@@ -14,7 +14,7 @@ import { en } from "../strings/en";
 /**
  * The lessons. With answers from "Getting started", the caregiver's plan comes first, with
  * progress, then every other lesson. Every draft says so. Locked lessons say what opens them, and
- * a choice in the path says "Pick one" (ADR 0013).
+ * lessons not written yet say "Coming soon" (ADR 0013).
  */
 export function Lessons({ lessons }: { lessons: readonly Lesson[] }) {
   const { profile, done } = usePlan();
@@ -27,7 +27,7 @@ export function Lessons({ lessons }: { lessons: readonly Lesson[] }) {
   }
   const plan = profile ? planFor(profile, lessons) : [];
   const others = lessons.filter((l) => !plan.includes(l));
-  const steps = progress(plan, done, lessons);
+  const steps = progress(plan, done);
 
   return (
     <Page title={en.lessons.title}>

@@ -38,6 +38,7 @@ const lesson: Lesson = {
   order: 1,
   minutes: 5,
   opensAfter: [],
+  planned: false,
   version: 1,
   status: "placeholder",
   screens,

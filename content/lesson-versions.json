@@ -1,15 +1,39 @@
 {
+  "born-early-positioning.md": {
+    "version": 1,
+    "sha256": "5e0e3803d9d6c50966412761616fdce36c85106f6fcc38aa5372e17753f09d76"
+  },
+  "comfort-and-movement.md": {
+    "version": 1,
+    "sha256": "c0f8d92498556208ef9a1f610c2ba8de4798e2eacd6fd764587464cb70da6925"
+  },
   "corrected-age.md": {
-    "version": 2,
-    "sha256": "787e863b64558e820b12c16627520c823c4a5b0bef918b3e5ec0c72d29d2e891"
+    "version": 3,
+    "sha256": "6ddd1bae2e76f6bbf5aa1a5e08aa4479f9221d04b89035a0344aac0023fb7208"
+  },
+  "cues-ready-to-play.md": {
+    "version": 1,
+    "sha256": "528b49c9d34e6445ef707e02bdae9fc097c409025893a1ebf03df9fe8b67051c"
+  },
+  "cues-to-pause-or-stop.md": {
+    "version": 1,
+    "sha256": "7687b80b771d0ce5f7edef68069e782b2244842d1e0f9e7f2f5e99357492b2f3"
+  },
+  "different-starting-points.md": {
+    "version": 1,
+    "sha256": "bf83fcf7f0a6cfb58ada08543179ff5f95796a8350bde19f91e8cb2c219bdf3f"
+  },
+  "feeling-confident.md": {
+    "version": 1,
+    "sha256": "ef75e7a55810b16b7c074380fa258a4c886e0b782281588b2844785cedd7e62b"
   },
   "first-tries.md": {
     "version": 2,
     "sha256": "08e10864baaff4f0354619ad8a082088f0f6964fb6ff1e30533db0578a36929a"
   },
   "fit-it-into-your-day.md": {
-    "version": 1,
-    "sha256": "13bedd9862ab24e0d03bc58364f14f2e9d0ff10e90f263622101da81ded6e727"
+    "version": 2,
+    "sha256": "0a4a72c65cf9214d34fc912fedd37800bb28a79ae3b93503cd16fef20920c033"
   },
   "head-turns.md": {
     "version": 1,
@@ -23,36 +47,52 @@
     "version": 2,
     "sha256": "902efe232572a3e3ec0b37d2c89223dff66b50ba47aec9fb81b80080079b1083"
   },
-  "positions-to-try.md": {
+  "physically-difficult.md": {
     "version": 1,
-    "sha256": "0f70921a40541ec48ea663e4a32e152a3398de18e2c0cef1f68035a024b35922"
+    "sha256": "88113d1149f8c8cf63f59b2524fe6ea2d8e158d8232581c0d55ea1d482363574"
+  },
+  "positions-to-try.md": {
+    "version": 2,
+    "sha256": "253857b118cdacbac845b2d96c1ccaf49888b8c90c43292ee503c2c293b91097"
   },
   "safe-setup.md": {
-    "version": 2,
-    "sha256": "975c56218caa83231d9640f1d2740a55b014f1b4aabb2af27d632ecb3b24965c"
+    "version": 3,
+    "sha256": "50b716719ace87f2cba49de84cfaca68adbfcdfa66316856216d0b534d5d6605"
+  },
+  "small-wins.md": {
+    "version": 1,
+    "sha256": "a7398d478d55748d1fb64d67d92c9794979df89c2be79a91c35e8710c644d84e"
   },
   "spit-up.md": {
     "version": 1,
     "sha256": "0c850c01f45a69a9176dcec204a621001ca72f18148c164929c93b0138cdeb8f"
   },
   "tubes-and-oxygen.md": {
-    "version": 1,
-    "sha256": "3f5ce3a36bdf5f38e2c97c6a2cf6dc16faa4168b102c8c8d2a66c095e06c50b6"
+    "version": 2,
+    "sha256": "e4f4fbd83fec30471d495d966686db6ea55685a225160f467b14a0f205938bb0"
   },
   "what-counts-as-tummy-time.md": {
-    "version": 2,
-    "sha256": "f3d568e0ab99f8d252c8a6433eb20ee6d18f44cbe06b8b0daabe273462eb0d41"
+    "version": 3,
+    "sha256": "d3e8d813968eff4a27e23867a6ecd7469777b04eed75600d749f70b2c4c83e99"
+  },
+  "what-progress-looks-like.md": {
+    "version": 1,
+    "sha256": "598aa9f3b5dff92149d08db8018b2d4cc0cbbdaf05bcbd7ec6fe1543758a0a7a"
   },
   "when-and-how-long.md": {
-    "version": 1,
-    "sha256": "c08d7522ee7eae0340e73db5757965944bc7e515219d056a0884799ac1e9926a"
+    "version": 2,
+    "sha256": "f828b37e57ef0b7c247e95154c375d030590c18b9c287be771630ed287c33d7c"
   },
   "when-baby-cries.md": {
-    "version": 2,
-    "sha256": "61bc6257f8da4436889890b7b2bcd640aafb93f212f67d884908a4aba3e97092"
+    "version": 3,
+    "sha256": "dd9d3ac291df82b8f9968a9d596166983784a59c2c3db25788c9b4bc7db695c5"
+  },
+  "when-to-begin.md": {
+    "version": 1,
+    "sha256": "aed56780e9ac36620720e2267b0d48c3a5e484520752db9dc9a4001998dc870b"
   },
   "why-tummy-time.md": {
-    "version": 2,
-    "sha256": "dd9e309db3e08ec22bb6fabef9309d54ca5da821aebd9dcb63b942fdc327bf36"
+    "version": 3,
+    "sha256": "1f5fe97a93775a913180f20f7e5e0595f0c99ae7034437e477f63fe52ae7b95a"
   }
 }

@@ -16,68 +16,60 @@ function lesson(id: string, more: Partial<Lesson> = {}): Lesson {
     version: 1,
     status: "placeholder",
     opensAfter: [],
+    planned: false,
     ...more,
   };
 }
 
-// The demo path's shape: a gate, a second lesson, a choice of two, then one that follows either.
+// The shape of the client's lesson map: two lessons open at the start, one that waits for the
+// gate, one that waits for BOTH of two lessons, and one planned lesson that is not written yet.
 const gate = lesson("gate");
-const second = lesson("second", { opensAfter: ["gate"] });
-const positions = lesson("positions", { opensAfter: ["second"], branch: "pick" });
-const crying = lesson("crying", {
-  opensAfter: ["second"],
-  branch: "pick",
-  pathways: ["core", "crying"],
-});
-const last = lesson("last", { opensAfter: ["positions", "crying"] });
-const path = [gate, second, positions, crying, last];
+const why = lesson("why");
+const begin = lesson("begin", { opensAfter: ["gate"] });
+const goodTime = lesson("good-time", { opensAfter: ["gate", "begin"] });
+const cues = lesson("cues", { opensAfter: ["good-time"], planned: true });
+const positions = lesson("positions", { opensAfter: ["cues", "good-time"] });
+const path = [gate, why, begin, goodTime, cues, positions];
 
 describe("lesson order", () => {
-  it("only the gate is open at the start; the rest say what they wait for", () => {
-    expect(path.filter((l) => isOpen(l, [])).map((l) => l.id)).toEqual(["gate"]);
-    expect(lessonState(second, path, [])).toEqual({ kind: "locked", after: [gate] });
-    expect(lessonState(last, path, [])).toEqual({ kind: "locked", after: [positions, crying] });
+  it("only lessons that wait for nothing are open at the start", () => {
+    expect(path.filter((l) => isOpen(l, [])).map((l) => l.id)).toEqual(["gate", "why"]);
+    expect(lessonState(begin, path, [])).toEqual({ kind: "locked", after: [gate] });
   });
 
-  it("finishing a lesson opens the ones that wait for it; a branch says pick one", () => {
-    expect(lessonState(second, path, ["gate"])).toEqual({ kind: "open", pickOne: false });
-    expect(lessonState(positions, path, ["gate", "second"])).toEqual({
-      kind: "open",
-      pickOne: true,
-    });
+  it("a lesson that waits for two stays locked until BOTH are done", () => {
+    expect(lessonState(goodTime, path, [])).toEqual({ kind: "locked", after: [gate, begin] });
+    // One done: still locked, and it names only the one left to do.
+    expect(lessonState(goodTime, path, ["gate"])).toEqual({ kind: "locked", after: [begin] });
+    expect(lessonState(goodTime, path, ["gate", "begin"])).toEqual({ kind: "open" });
   });
 
-  it("either side of the branch opens the last lesson, and the other side becomes an extra", () => {
-    const done = ["gate", "second", "crying"];
-    expect(isOpen(last, done)).toBe(true);
-    expect(lessonState(positions, path, done)).toEqual({ kind: "extra" });
-    expect(lessonState(crying, path, done)).toEqual({ kind: "done" });
+  it("a planned lesson never opens, and the lessons after it stay locked", () => {
+    const all = ["gate", "why", "begin", "good-time"];
+    expect(isOpen(cues, all)).toBe(false);
+    expect(lessonState(cues, path, all)).toEqual({ kind: "planned" });
+    expect(lessonState(positions, path, all)).toEqual({ kind: "locked", after: [cues] });
   });
 
-  it("counts a branch as one step", () => {
-    expect(progress(path, [])).toEqual({ done: 0, total: 4 });
-    expect(progress(path, ["gate", "second", "positions"])).toEqual({ done: 3, total: 4 });
-    expect(progress(path, ["gate", "second", "positions", "crying", "last"])).toEqual({
-      done: 4,
-      total: 4,
-    });
+  it("a lesson already done shows as done, whatever it waits for", () => {
+    expect(lessonState(positions, path, ["positions"])).toEqual({ kind: "done" });
   });
 
-  it("suggests the next open lesson, and at the branch the one that fits the family", () => {
+  it("counts written lessons only", () => {
+    expect(progress(path, [])).toEqual({ done: 0, total: 5 });
+    expect(progress(path, ["gate", "why"])).toEqual({ done: 2, total: 5 });
+  });
+
+  it("suggests the first open lesson not done yet, in list order", () => {
     expect(nextLesson(path, [])?.id).toBe("gate");
-    expect(nextLesson(path, ["gate", "second"])?.id).toBe("positions");
-    expect(nextLesson(path, ["gate", "second"], new Set(["core", "crying"]))?.id).toBe("crying");
-    expect(nextLesson(path, ["gate", "second", "positions"])?.id).toBe("last");
-    expect(nextLesson(path, ["gate", "second", "positions", "last"])).toBeUndefined();
-  });
-
-  it("given every lesson as the pool, sees a step as done when its other side is outside the list", () => {
-    const partial = [gate, second, positions, last];
-    expect(nextLesson(partial, ["gate", "second", "crying"], new Set(), path)?.id).toBe("last");
-    expect(progress(partial, ["gate", "second", "crying"], path)).toEqual({ done: 3, total: 4 });
+    expect(nextLesson(path, ["gate"])?.id).toBe("why");
+    expect(nextLesson(path, ["gate", "why"])?.id).toBe("begin");
+    expect(nextLesson(path, ["gate", "why", "begin"])?.id).toBe("good-time");
+    // Only a planned lesson and one waiting on it are left.
+    expect(nextLesson(path, ["gate", "why", "begin", "good-time"])).toBeUndefined();
   });
 
   it("never suggests a locked lesson, even when it is first in the list", () => {
-    expect(nextLesson([second, gate], [])?.id).toBe("gate");
+    expect(nextLesson([begin, gate], [])?.id).toBe("gate");
   });
 });

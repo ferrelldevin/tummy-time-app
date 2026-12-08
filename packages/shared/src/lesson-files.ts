@@ -86,8 +86,9 @@ export function buildLessonIndex(files: Record<string, string>): LessonIndex {
 
 /**
  * The rules that need every file at once (ADR 0013): each `opensAfter` names a lesson that
- * exists, and every lesson can be opened by finishing lessons that are already open. A lesson
- * that breaks either rule could never open, so it is reported and left out, like a bad file.
+ * exists, no two lessons share a client number (`code`), and every lesson can be opened by
+ * finishing lessons that open first. A lesson that breaks a rule is reported and left out, like a
+ * bad file. Planned lessons count as finishable here: they will open once they are written.
  */
 function checkLessonOrder(lessons: Lesson[], problems: LessonIndex["problems"]): LessonIndex {
   const ids = new Set(lessons.map((l) => l.id));
@@ -98,21 +99,17 @@ function checkLessonOrder(lessons: Lesson[], problems: LessonIndex["problems"]):
       bad.set(lesson.id, `opensAfter: no lesson is called ${missing.join(", ")}`);
     }
   }
-  // A branch is a choice between lessons: it needs two or more, and its name must not be a
-  // lesson ID, because progress counts a step by its branch name, else by its lesson ID.
-  const branches = new Map<string, string[]>();
+  const codes = new Map<string, string[]>();
   for (const lesson of lessons) {
-    if (lesson.branch !== undefined) {
-      branches.set(lesson.branch, [...(branches.get(lesson.branch) ?? []), lesson.id]);
+    if (lesson.code !== undefined) {
+      codes.set(lesson.code, [...(codes.get(lesson.code) ?? []), lesson.id]);
     }
   }
-  for (const [name, members] of branches) {
-    const error = ids.has(name)
-      ? `branch: "${name}" is also a lesson ID. Pick a different branch name`
-      : members.length < 2
-        ? `branch: "${name}" has only this lesson. A branch is a choice of two or more lessons`
-        : null;
-    if (error) for (const id of members) if (!bad.has(id)) bad.set(id, error);
+  for (const [code, members] of codes) {
+    if (members.length < 2) continue;
+    for (const id of members) {
+      if (!bad.has(id)) bad.set(id, `code: ${code} is used by ${members.join(" and ")}`);
+    }
   }
   // Open everything that can be opened, round by round, from the lessons that are always open.
   const reachable = new Set<string>();
@@ -121,7 +118,7 @@ function checkLessonOrder(lessons: Lesson[], problems: LessonIndex["problems"]):
     grew = false;
     for (const lesson of lessons) {
       if (reachable.has(lesson.id) || bad.has(lesson.id)) continue;
-      if (lesson.opensAfter.length === 0 || lesson.opensAfter.some((id) => reachable.has(id))) {
+      if (lesson.opensAfter.every((id) => reachable.has(id))) {
         reachable.add(lesson.id);
         grew = true;
       }
@@ -131,7 +128,7 @@ function checkLessonOrder(lessons: Lesson[], problems: LessonIndex["problems"]):
     if (!reachable.has(lesson.id) && !bad.has(lesson.id)) {
       bad.set(
         lesson.id,
-        "opensAfter: this lesson can never open, because the lessons it waits for wait on each other",
+        "opensAfter: this lesson can never open, because a lesson it waits for can never open",
       );
     }
   }

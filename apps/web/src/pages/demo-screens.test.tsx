@@ -58,16 +58,18 @@ describe("Getting started", () => {
       topics: ["equipment"],
       going: "crying",
     });
-    // The path starts with the safety lesson, the only one open; the crying lesson is in the
-    // plan but locked until the lessons before it are done (ADR 0013); the equipment lesson is
-    // in; corrected age is shown.
+    // The path starts with the safety lesson; the crying lesson is in the plan but locked until
+    // the lessons before it are done (ADR 0013); the medical needs lesson is in; corrected age is
+    // shown.
     const titles = screen.getAllByRole("listitem").map((li) => li.textContent);
     expect(titles[0]).toContain("What Is Tummy Time?");
-    expect(titles.find((t) => t.includes("When your baby fusses"))).toContain("Opens after");
+    expect(titles.find((t) => t.includes("When Your Baby Cries or Resists Tummy Time"))).toContain(
+      "Opens after",
+    );
     expect(screen.getByRole("link", { name: en.plan.startFirst }).getAttribute("href")).toBe(
       "/lessons/what-counts-as-tummy-time",
     );
-    expect(titles.some((t) => t.includes("oxygen"))).toBe(true);
+    expect(titles.some((t) => t.includes("Medical or Motor Considerations"))).toBe(true);
     expect(screen.getByText("About 0 to 2 months")).toBeDefined();
   });
 
@@ -98,8 +100,8 @@ describe("a lesson", () => {
   });
 
   it("has no axe violations", async () => {
-    const { container } = renderAt("/lessons/safe-setup");
-    await screen.findByRole("heading", { level: 1, name: "Set up a safe spot" });
+    const { container } = renderAt("/lessons/why-tummy-time");
+    await screen.findByRole("heading", { level: 1, name: "Why Tummy Time Matters" });
     expect(await axeViolations(container)).toEqual([]);
   });
 });
