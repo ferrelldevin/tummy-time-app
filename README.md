@@ -1,10 +1,10 @@
-# Tummy Time
+# TeleTummy
 
 A learning app for caregivers of babies born early: why tummy time matters, how to do it safely, and how to keep going when the baby cries.
 
 Built by Dr. Ajay Gupta's Hands-On Lab at Old Dominion University for the client who owns the app. It is a prototype foundation that ODU students keep building and maintaining.
 
-**Status:** Block 0 of 17. There is no app code yet. This repo holds the rules, decisions and records the code will be built on.
+**Status:** Block 1 of 17. The app is an empty scaffold with its quality checks switched on: one page that asks the server if it is up. There are no features yet.
 
 ## Start here
 
@@ -27,7 +27,57 @@ Built by Dr. Ajay Gupta's Hands-On Lab at Old Dominion University for the client
 
 ## Running it
 
-Nothing to run yet. Block 1 adds the app scaffold and this section becomes five commands.
+### You need
+
+- [Node.js](https://nodejs.org/) 22.23.4 (the version in `.nvmrc`; `nvm use` picks it).
+- [pnpm](https://pnpm.io/) 10. Run `corepack enable` once and Node fetches the right version for you.
+- Optional: [Docker](https://www.docker.com/) to run the whole stack in containers, and [gitleaks](https://github.com/gitleaks/gitleaks#installing) so the pre-commit hook can scan for secrets (the hook says so if it is missing; CI always scans).
+
+### Run it
+
+The API needs a PostgreSQL database. [docs/runbook.md](docs/runbook.md) shows how to get one on your machine, with or without Docker, and how to create its two users. Then:
+
+```sh
+git clone https://github.com/ferrelldevin/tummy-time.git && cd tummy-time
+corepack enable
+pnpm install --frozen-lockfile
+cp .env.example .env    # then fill in the two DB_ passwords (see the runbook)
+# create the database users: docs/runbook.md, section 2
+pnpm db:migrate
+pnpm db:seed
+pnpm dev
+```
+
+Open http://localhost:5173. You should see "TeleTummy" and "Server is reachable". The API listens on port 3001. If the API says its settings are not right, `.env` is missing or incomplete; if it says the database cannot be reached, start the database.
+
+### Run the tests
+
+| What | Command |
+|---|---|
+| Lint (ESLint with accessibility and security rules, and Prettier) | `pnpm lint` |
+| Types (TypeScript strict) | `pnpm typecheck` |
+| Unit and API tests (Vitest; the API tests need the database) | `pnpm test` |
+| Database: migrate, add sample data, start again from empty | `pnpm db:migrate`, `pnpm db:seed`, `NODE_ENV=development pnpm db:reset` |
+| Phone-sized end-to-end test with the axe accessibility scan (Playwright) | `pnpm test:e2e` |
+| Production build | `pnpm build` |
+| First-load size budget, no style guide in the build, and the service worker's caching rules (run after `pnpm build`) | `pnpm check:size` |
+| Draw the app icons again from `apps/web/public/icons/icon.svg` (then commit the PNGs) | `pnpm icons` |
+
+The service worker (offline use and "Update available") exists only in the production build, never in `pnpm dev`. To try it, run `pnpm build`, then `pnpm --filter @tummy/web exec vite preview` with the API running, and open http://127.0.0.1:4173.
+
+The first time you run the end-to-end test on your own machine, install the browser with `pnpm --filter @tummy/web exec playwright install chromium`. If your machine already has a Chromium somewhere else, set `PW_CHROMIUM_PATH` to its executable instead.
+
+### Run it in containers (optional)
+
+Fill in the two `POSTGRES_` lines, the two `DB_` passwords and `CODE_LOOKUP_SECRET` in `.env` with values you make up (the file says how to make each), then `pnpm docker:up`. The database container creates its users on its first start, a one-off container runs the migrations, then the API and the web server start. The app is at http://127.0.0.1:8080. Use that exact address, not `localhost`: the API only accepts sign-in from the one address it was told is the app's (`APP_ORIGIN`), and for the containers that is `http://127.0.0.1:8080`. To use another port, set `DOCKER_WEB_PORT` in `.env`.
+
+### Where things are
+
+- `apps/web` is the phone app (React). `apps/api` is the server (Fastify). `packages/shared` is code both use. `content/` holds lessons. `infra/` holds the container files, the database user setup (`infra/db/`) and the backup and restore scripts.
+- How to run the database, back it up and restore it: [docs/runbook.md](docs/runbook.md).
+- Plans, decisions, the data map and the threat model are in `docs/` (see the table at the top of this page). Decisions are in `docs/adr/`.
+- A step-by-step account of how each block was built is in `docs/walkthrough/`.
+- A demo that runs with no server, on made-up sample data, is built with `pnpm build:demo` (`docs/demo.md`).
 
 ## Credit
 

@@ -1,4 +1,4 @@
-# Tummy Time: definition of done
+# TeleTummy: definition of done
 Updated: Nov 9, 2026. Built on the lab work standard. A piece of work is done only when every line in its section is true.
 
 ## Every feature
