@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { axeViolations } from "./axe";
-import { sidewaysOverflow } from "./layout";
+import { doubleTextSize, sidewaysOverflow } from "./layout";
 
 /**
  * The tummy time log and sync in a real browser, through the real family-code-pin provider,
@@ -214,7 +214,7 @@ test("the log screens: axe, 320 px with no sideways scroll, 44 px targets, When 
   for (const [path, title] of screens) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
-    await expect(page).toHaveTitle(`${title} | Tummy Time`);
+    await expect(page).toHaveTitle(`${title} | TeleTummy`);
     expect(await axeViolations(page), path).toEqual([]);
     await noSidewaysScroll(page);
     await targetsAtLeast44(page, path);
@@ -253,7 +253,7 @@ test("the timer and the log hold at 200% text with no sideways scroll", async ({
   await addTime(page, 10, 9);
   for (const path of ["/start-tummy-time", "/log"]) {
     await page.goto(path);
-    await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+    await doubleTextSize(page);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await noSidewaysScroll(page);
   }
@@ -275,4 +275,20 @@ test("the timer respects reduced motion and the start control is much bigger tha
   } finally {
     await context.close();
   }
+});
+
+// Research events (Block 10): saving a tummy time while the study is off sends nothing to
+// /api/study and makes no study outbox on the phone.
+test("saving a tummy time sends no research data while the study is off", async ({ page }) => {
+  const studyRequests: string[] = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname.startsWith("/api/study")) studyRequests.push(request.url());
+  });
+  await signUp(page, "730518");
+  await addTime(page, 30, 5);
+  await expect(page.getByText("5 minutes").first()).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(studyRequests).toEqual([]);
+  const names = await page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name));
+  expect(names).not.toContain("tummy-study");
 });

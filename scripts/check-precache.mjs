@@ -28,7 +28,7 @@ function* files(dir) {
 }
 
 // 1. Every built file a screen can ask for is in the list, and every listed file exists.
-const cacheable = /\.(js|css|html|webmanifest|png|svg)$/;
+const cacheable = /\.(js|css|html|webmanifest|png|svg|woff2)$/;
 const workerFiles = /^(sw\.js|workbox-[\w-]+\.js)$/;
 const built = new Set();
 for (const path of files(distDir)) {
@@ -52,7 +52,9 @@ const routes = sw.match(/registerRoute\(/g)?.length ?? 0;
 if (routes !== 1) {
   problems.push(`sw.js registers ${String(routes)} routes; only the page fallback is allowed.`);
 }
-if (!sw.includes("registerRoute(new e.NavigationRoute(")) {
+// The minifier names workbox's namespace with one letter, and the letter changes when the app's
+// chunks change (it was "e", then "s"), so the check matches any name, not one letter.
+if (!/registerRoute\(new [A-Za-z_$][\w$]*\.NavigationRoute\(/.test(sw)) {
   problems.push("The one route in sw.js is not the page fallback (NavigationRoute).");
 }
 if (!sw.includes("denylist:[/^\\/api\\//]")) {
@@ -70,7 +72,10 @@ for (const strategy of [
 
 // 3. A new version waits for the page. skipWaiting appears once, inside the message handler.
 const skips = sw.match(/skipWaiting\(\)/g)?.length ?? 0;
-if (skips !== 1 || !/"SKIP_WAITING"===e\.data\.type&&self\.skipWaiting\(\)/.test(sw)) {
+if (
+  skips !== 1 ||
+  !/"SKIP_WAITING"===[A-Za-z_$][\w$]*\.data\.type&&self\.skipWaiting\(\)/.test(sw)
+) {
   problems.push("sw.js may take over by itself: skipWaiting() outside the SKIP_WAITING message.");
 }
 

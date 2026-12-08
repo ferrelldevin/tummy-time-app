@@ -1,5 +1,14 @@
 import { sql } from "drizzle-orm";
 import {
+  bornEarlyBands,
+  childrenCountChoices,
+  firstChildChoices,
+  infantAgeBands,
+  languageChoices,
+  relationshipChoices,
+  studyEventSchemas,
+} from "@tummy/shared";
+import {
   bigint,
   check,
   index,
@@ -124,5 +133,90 @@ export const auditEvents = pgTable(
   (t) => [
     index("audit_events_account_id_idx").on(t.accountId),
     index("audit_events_created_at_idx").on(t.createdAt),
+  ],
+);
+
+/** A check that a text column holds one of a fixed list (or is null). */
+const oneOf = (values: readonly string[]) =>
+  sql.raw(`(${values.map((v) => `'${v.replace(/'/g, "''")}'`).join(", ")})`);
+
+/**
+ * Research tables (Block 10, ADR 0012, docs/data-map.md). Nothing is written to them unless the
+ * study is switched on, which needs a recorded IRB approval (src/study/config.ts).
+ *
+ * One row per caregiver who consented, inside a family account. The caregiver picks who they
+ * are (relationship) at consent (Block 15). Fixed choices and ranges only.
+ */
+export const studyParticipants = pgTable(
+  "study_participants",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    accountId: uuid("account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    consentVersion: integer("consent_version").notNull(),
+    consentedAt: timestamptz("consented_at").notNull(),
+    withdrawnAt: timestamptz("withdrawn_at"),
+    relationship: text("relationship").notNull(),
+    firstChild: text("first_child"),
+    childrenCount: text("children_count"),
+    infantAgeBand: text("infant_age_band"),
+    bornEarlyBand: text("born_early_band"),
+    language: text("language"),
+  },
+  (t) => [
+    index("study_participants_account_id_idx").on(t.accountId),
+    check(
+      "study_participants_relationship",
+      sql`${t.relationship} IN ${oneOf(relationshipChoices)}`,
+    ),
+    check("study_participants_first_child", sql`${t.firstChild} IN ${oneOf(firstChildChoices)}`),
+    check(
+      "study_participants_children_count",
+      sql`${t.childrenCount} IN ${oneOf(childrenCountChoices)}`,
+    ),
+    check("study_participants_infant_age", sql`${t.infantAgeBand} IN ${oneOf(infantAgeBands)}`),
+    check("study_participants_born_early", sql`${t.bornEarlyBand} IN ${oneOf(bornEarlyBands)}`),
+    check("study_participants_language", sql`${t.language} IN ${oneOf(languageChoices)}`),
+    check("study_participants_consent_version", sql`${t.consentVersion} >= 1`),
+  ],
+);
+
+/** The event names src/study may store: the built list in @tummy/shared, and nothing else. */
+export const studyEventTypes = Object.keys(studyEventSchemas);
+
+/** Lowercase words joined by dashes, as content files name lessons and items. */
+const SLUG = sql.raw(`'^[a-z0-9]+(-[a-z0-9]+)*$'`);
+
+export const studyEvents = pgTable(
+  "study_events",
+  {
+    // Made on the phone (a random UUID), so a resent event is recognised and stored once.
+    id: uuid("id").primaryKey(),
+    participantId: uuid("participant_id")
+      .notNull()
+      .references(() => studyParticipants.id, { onDelete: "cascade" }),
+    type: text("type").notNull(),
+    lessonId: text("lesson_id"),
+    screen: integer("screen"),
+    itemId: text("item_id"),
+    contentVersion: integer("content_version"),
+    value: text("value"),
+    phoneTime: timestamptz("phone_time").notNull(),
+    serverTime: timestamptz("server_time").notNull().defaultNow(),
+  },
+  (t) => [
+    index("study_events_participant_id_idx").on(t.participantId),
+    check("study_events_type", sql`${t.type} IN ${oneOf(studyEventTypes)}`),
+    check(
+      "study_events_lesson_id",
+      sql`${t.lessonId} ~ ${SLUG} AND char_length(${t.lessonId}) <= 64`,
+    ),
+    check("study_events_item_id", sql`${t.itemId} ~ ${SLUG} AND char_length(${t.itemId}) <= 64`),
+    check("study_events_screen", sql`${t.screen} BETWEEN 1 AND 12`),
+    check("study_events_content_version", sql`${t.contentVersion} BETWEEN 1 AND 9999`),
+    // The database backstop against free text: no spaces, no capitals, short. Fixed choices,
+    // numbers, version strings and comma-joined tags fit; a sentence or a name with a space does not.
+    check("study_events_value", sql`${t.value} ~ '^[a-z0-9.+,-]{1,200}$'`),
   ],
 );

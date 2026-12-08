@@ -1,11 +1,14 @@
+import { AppName } from "./AppName";
 import { useEffect, useRef } from "react";
-import { Outlet, useLocation } from "react-router";
+import { Link as RouterLink, Outlet, useLocation } from "react-router";
 import { useSession } from "../session";
 import { en } from "../strings/en";
 import { Link } from "./Link";
 import { useOnline } from "../useOnline";
 import { BottomBar } from "./BottomBar";
+import { BrandMark } from "./BrandMark";
 import { NavigatedContext } from "./Page";
+import { SiteBanner } from "./SiteBanner";
 import { SkipLink } from "./SkipLink";
 import { OfflineNotice } from "./StateViews";
 import { UpdateNotice } from "../update/UpdateNotice";
@@ -35,11 +38,17 @@ export function AppShell() {
     <NavigatedContext.Provider value={navigated}>
       <div className="app-shell">
         <SkipLink targetId="main" />
+        <SiteBanner />
         {/* The one scrolling area. The bottom bar sits below it, never on top of it, so no
             control can end up partly hidden under the bar (WCAG 2.4.11, 2.5.8). */}
         <div className="app-scroll">
           <header className="app-header">
-            <span>{en.appName}</span>
+            <RouterLink to="/" className="brand">
+              <BrandMark />
+              <span className="brand__name">
+                <AppName />
+              </span>
+            </RouterLink>
             {status === "signedIn" ? (
               <Link to="/account" className="app-header__link">
                 {en.account.headerAccount}
