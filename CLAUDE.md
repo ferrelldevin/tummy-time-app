@@ -3,7 +3,7 @@
 Read this file, then the block card you were given in `docs/build-plan.md`. Those two, plus the standards gates in the plan, are everything you need. Nothing else should steer you.
 
 ## The project
-- Tummy Time: the client's learning app for caregivers of babies born early (safe tummy time, coaching through crying, when to call the care team). Built by Dr. Gupta's Hands-On Lab at ODU.
+- TeleTummy (working name "Tummy Time"; the client named it TeleTummy): the client's learning app for caregivers of babies born early (safe tummy time, coaching through crying, when to call the care team). Built by Dr. Gupta's Hands-On Lab at ODU.
 - Users: parents and family at home first, tired, on a phone. Plain words, 6th to 8th grade reading level. Professionals second.
 - Mobile-first PWA with sign-in, a database and sync across phones. Proposed stack is in `docs/adr/0001-stack.md`.
 

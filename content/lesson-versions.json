@@ -1,0 +1,46 @@
+{
+  "corrected-age.md": {
+    "version": 1,
+    "sha256": "dd60aa7817a4eb2081a70fb01d7cb4d1b91bb9e8cbe8ca7c97af876bc139c6a1"
+  },
+  "first-tries.md": {
+    "version": 1,
+    "sha256": "90bea0bba25537a3fb761a58359a8353828ccd74c737ae7f3116babc1cd2e736"
+  },
+  "head-turns.md": {
+    "version": 1,
+    "sha256": "79c717291c53c658ebe30d6845714b4b2080128cdee7f79a20cd59a41b819016"
+  },
+  "keep-it-going.md": {
+    "version": 1,
+    "sha256": "996b16d3d16020670026b9c2b4afd86f55e819b71c503276d328d38dcdca23d9"
+  },
+  "on-your-chest.md": {
+    "version": 1,
+    "sha256": "f98a73ec9b208416d021f8e8575c82cea7a8975b3af2e9b76d77580d179e9657"
+  },
+  "safe-setup.md": {
+    "version": 1,
+    "sha256": "573fbafe542d6c3f88981db2f0d1f8f7b1860cb540877dd11dece1d384f5af98"
+  },
+  "spit-up.md": {
+    "version": 1,
+    "sha256": "0c850c01f45a69a9176dcec204a621001ca72f18148c164929c93b0138cdeb8f"
+  },
+  "tubes-and-oxygen.md": {
+    "version": 1,
+    "sha256": "3f5ce3a36bdf5f38e2c97c6a2cf6dc16faa4168b102c8c8d2a66c095e06c50b6"
+  },
+  "what-counts-as-tummy-time.md": {
+    "version": 1,
+    "sha256": "6102d7435753f8cda5733368bf37d37ec7fc171d0663f6318821180fc3acdfcd"
+  },
+  "when-baby-cries.md": {
+    "version": 1,
+    "sha256": "ddc053687d9eab0a3af5da2028442a382d8fae0316626597a9df5a5a95c8a5fc"
+  },
+  "why-tummy-time.md": {
+    "version": 1,
+    "sha256": "6ee8ea2ef98ea2c39e2d0742a8775905b968bbc06227d3bd587aa68ff2ba2aad"
+  }
+}

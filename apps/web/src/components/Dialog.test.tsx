@@ -8,7 +8,7 @@ import { Dialog } from "./Dialog";
 
 afterEach(cleanup);
 
-function Harness({ onClose }: { onClose?: () => void }) {
+function Harness({ onClose, onCloseButton }: { onClose?: () => void; onCloseButton?: () => void }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -26,6 +26,7 @@ function Harness({ onClose }: { onClose?: () => void }) {
           onClose?.();
         }}
         title="Example dialog"
+        {...(onCloseButton ? { onCloseButton } : {})}
       >
         <p>Body</p>
       </Dialog>
@@ -61,6 +62,19 @@ describe("Dialog", () => {
     dialog.removeAttribute("open");
     fireEvent(dialog, new Event("close"));
     expect(document.activeElement).toBe(opener);
+  });
+
+  it("tells the close button apart from Escape", () => {
+    const onCloseButton = vi.fn();
+    render(<Harness onCloseButton={onCloseButton} />);
+    fireEvent.click(screen.getByRole("button", { name: "Open" }));
+    const dialog = screen.getByRole("dialog", { name: "Example dialog" });
+    dialog.removeAttribute("open");
+    fireEvent(dialog, new Event("close"));
+    expect(onCloseButton).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Open" }));
+    fireEvent.click(screen.getByRole("button", { name: en.dialog.close }));
+    expect(onCloseButton).toHaveBeenCalledOnce();
   });
 
   it("has no axe violations when open", async () => {
