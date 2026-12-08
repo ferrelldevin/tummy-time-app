@@ -1,4 +1,4 @@
-# Tummy Time
+# TeleTummy
 
 A learning app for caregivers of babies born early: why tummy time matters, how to do it safely, and how to keep going when the baby cries.
 
@@ -48,7 +48,7 @@ pnpm db:seed
 pnpm dev
 ```
 
-Open http://localhost:5173. You should see "Tummy Time" and "Server is reachable". The API listens on port 3001. If the API says its settings are not right, `.env` is missing or incomplete; if it says the database cannot be reached, start the database.
+Open http://localhost:5173. You should see "TeleTummy" and "Server is reachable". The API listens on port 3001. If the API says its settings are not right, `.env` is missing or incomplete; if it says the database cannot be reached, start the database.
 
 ### Run the tests
 
@@ -60,13 +60,16 @@ Open http://localhost:5173. You should see "Tummy Time" and "Server is reachable
 | Database: migrate, add sample data, start again from empty | `pnpm db:migrate`, `pnpm db:seed`, `NODE_ENV=development pnpm db:reset` |
 | Phone-sized end-to-end test with the axe accessibility scan (Playwright) | `pnpm test:e2e` |
 | Production build | `pnpm build` |
-| First-load size budget (run after `pnpm build`) | `pnpm check:size` |
+| First-load size budget, no style guide in the build, and the service worker's caching rules (run after `pnpm build`) | `pnpm check:size` |
+| Draw the app icons again from `apps/web/public/icons/icon.svg` (then commit the PNGs) | `pnpm icons` |
+
+The service worker (offline use and "Update available") exists only in the production build, never in `pnpm dev`. To try it, run `pnpm build`, then `pnpm --filter @tummy/web exec vite preview` with the API running, and open http://127.0.0.1:4173.
 
 The first time you run the end-to-end test on your own machine, install the browser with `pnpm --filter @tummy/web exec playwright install chromium`. If your machine already has a Chromium somewhere else, set `PW_CHROMIUM_PATH` to its executable instead.
 
 ### Run it in containers (optional)
 
-Fill in the two `POSTGRES_` lines and the two `DB_` passwords in `.env` with values you make up, then `pnpm docker:up`. The database container creates its users on its first start, a one-off container runs the migrations, then the API and the web server start. The app is at http://localhost:8080.
+Fill in the two `POSTGRES_` lines, the two `DB_` passwords and `CODE_LOOKUP_SECRET` in `.env` with values you make up (the file says how to make each), then `pnpm docker:up`. The database container creates its users on its first start, a one-off container runs the migrations, then the API and the web server start. The app is at http://127.0.0.1:8080. Use that exact address, not `localhost`: the API only accepts sign-in from the one address it was told is the app's (`APP_ORIGIN`), and for the containers that is `http://127.0.0.1:8080`. To use another port, set `DOCKER_WEB_PORT` in `.env`.
 
 ### Where things are
 
@@ -74,6 +77,7 @@ Fill in the two `POSTGRES_` lines and the two `DB_` passwords in `.env` with val
 - How to run the database, back it up and restore it: [docs/runbook.md](docs/runbook.md).
 - Plans, decisions, the data map and the threat model are in `docs/` (see the table at the top of this page). Decisions are in `docs/adr/`.
 - A step-by-step account of how each block was built is in `docs/walkthrough/`.
+- A demo that runs with no server, on made-up sample data, is built with `pnpm build:demo` (`docs/demo.md`).
 
 ## Credit
 

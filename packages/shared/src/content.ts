@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "./zod.js";
 
 /**
  * Lesson and safety card files (ADR 0006). Everything in `content/` is checked against these
@@ -85,6 +85,179 @@ const stepSchema = z
     }
   });
 
+/** The drawings the app can show (apps/web/src/components/Illustration.tsx). */
+export const illustrationNames = [
+  "welcome",
+  "mat",
+  "chest",
+  "calm",
+  "path",
+  "idea",
+  "lap",
+  "crib",
+  "mat-asleep",
+  "chest-asleep",
+  "guide",
+] as const;
+
+/**
+ * A quick check (Block 12, drafted early for the client demo). Not a test: there is no score and
+ * nothing is sent anywhere. Exactly one choice is right. `explain` is shown once the right answer is picked; a wrong pick
+ * says "Not quite" and invites another try.
+ */
+const checkSchema = z
+  .strictObject({
+    question: text,
+    choices: z
+      .array(z.strictObject({ text, right: z.boolean().default(false) }))
+      .min(2, "needs at least 2 choices")
+      .max(4, "can have at most 4 choices"),
+    explain: text,
+  })
+  .refine((c) => c.choices.filter((choice) => choice.right).length === 1, {
+    message: "exactly one choice must have right: true",
+    path: ["choices"],
+  });
+
+/**
+ * Guided lessons (ADR 0011): an optional list of screens shown one at a time, in the client's
+ * pattern of learn, practice, remember, try it with your baby, finish. Button words come from the
+ * string catalog, not from the file, so every lesson's buttons read the same and can be translated.
+ * A lesson with `screens` is shown by the guided player; one without keeps the scrolling page.
+ */
+const picture = z.enum(illustrationNames);
+const altText = z.string().trim().min(1, "describe the picture for someone who cannot see it");
+
+const introScreen = z.strictObject({
+  type: z.literal("intro"),
+  text,
+  picture: picture.optional(),
+});
+
+const learnScreen = z
+  .strictObject({
+    type: z.literal("learn"),
+    heading: text,
+    text,
+    videoUrl: sameOriginPath.optional(),
+    captionsUrl: sameOriginPath.optional(),
+    transcript: z.string().trim().optional(),
+    videoPlanned: z.string().trim().min(1).optional(),
+  })
+  .superRefine((screen, ctx) => {
+    if (screen.videoUrl && !screen.captionsUrl) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["captionsUrl"],
+        message: "is required when there is a video: every video needs captions",
+      });
+    }
+    if (screen.videoUrl && !screen.transcript) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["transcript"],
+        message: "is required when there is a video: every video needs a transcript",
+      });
+    }
+  });
+
+/** Sort pictures into groups, one at a time. Not a test: no score, and nothing is saved. */
+const sortScreen = z
+  .strictObject({
+    type: z.literal("sort"),
+    question: text,
+    groups: z.array(text).min(2, "needs at least 2 groups").max(3, "can have at most 3 groups"),
+    items: z
+      .array(
+        z.strictObject({
+          picture,
+          alt: altText,
+          answer: text,
+          explain: text,
+        }),
+      )
+      .min(2, "needs at least 2 pictures")
+      .max(6, "can have at most 6 pictures"),
+  })
+  .superRefine((screen, ctx) => {
+    if (new Set(screen.groups).size !== screen.groups.length) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["groups"],
+        message: "each group name must be different",
+      });
+    }
+    screen.items.forEach((item, i) => {
+      if (!screen.groups.includes(item.answer)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["items", i, "answer"],
+          message: `must be one of the groups: ${screen.groups.join(", ")}`,
+        });
+      }
+    });
+  });
+
+const rememberScreen = z.strictObject({
+  type: z.literal("remember"),
+  panels: z
+    .array(z.strictObject({ heading: text, text, picture: picture.optional() }))
+    .min(1, "needs at least 1 panel")
+    .max(2, "can have at most 2 panels"),
+  note: text.optional(),
+});
+
+/** One practice activity to do with the baby. "Later" is saved on the phone (docs/data-map.md). */
+const tryScreen = z.strictObject({
+  type: z.literal("try"),
+  heading: text,
+  text,
+  picture: picture.optional(),
+  /** What the care team still has to say (for example, how long). Shown as a marked gap. */
+  careTeam: text.optional(),
+});
+
+const finishScreen = z.strictObject({
+  type: z.literal("finish"),
+  text,
+  picture: picture.optional(),
+});
+
+export const screenSchema = z.discriminatedUnion(
+  "type",
+  [introScreen, learnScreen, sortScreen, rememberScreen, tryScreen, finishScreen],
+  { error: "type must be one of: intro, learn, sort, remember, try, finish" },
+);
+
+export type LessonScreen = z.infer<typeof screenSchema>;
+
+/** The rules for a whole list of screens: starts with intro, ends with finish, one activity. */
+function checkScreens(screens: LessonScreen[], ctx: z.RefinementCtx): void {
+  if (screens[0]?.type !== "intro") {
+    ctx.addIssue({
+      code: "custom",
+      path: ["screens", 0],
+      message: 'the first screen must be type "intro"',
+    });
+  }
+  if (screens.at(-1)?.type !== "finish") {
+    ctx.addIssue({
+      code: "custom",
+      path: ["screens", screens.length - 1],
+      message: 'the last screen must be type "finish"',
+    });
+  }
+  for (const only of ["intro", "finish", "try"] as const) {
+    if (screens.filter((s) => s.type === only).length > 1) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["screens"],
+        message: `can have only one "${only}" screen`,
+      });
+    }
+  }
+}
+
 /** Raw HTML is not allowed in lesson text. The page also refuses to show it (see Markdown.tsx). */
 const HTML_TAG = /<\/?[a-z!][^>]*>/i;
 
@@ -100,15 +273,34 @@ export const lessonSchema = z
     videoUrl: sameOriginPath.optional(),
     captionsUrl: sameOriginPath.optional(),
     transcript: z.string().trim().optional(),
-    // Questions arrive in Block 12. Until then this stays empty.
-    checks: z.array(z.never()).optional(),
+    checks: z.array(checkSchema).max(3, "can have at most 3 quick checks").default([]),
+    /**
+     * The content version (Block 10, ADR 0012). Raise it by one whenever the lesson's words,
+     * pictures or screens change, so research events say which version a caregiver saw.
+     * content/lesson-versions.json records each version's fingerprint; a test checks it.
+     */
+    version: z.number().int().min(1).max(9999),
+    /** Where the lesson sits in a plan: lower comes first. */
+    order: z.number().int().min(0).max(999).default(500),
+    /** About how long the lesson takes to read, in whole minutes. */
+    minutes: z.number().int().min(1).max(30).default(2),
+    illustration: z.enum(illustrationNames).optional(),
+    /** What the video will show, until the client records it. Shown in the video's empty slot. */
+    videoPlanned: z.string().trim().min(1).optional(),
     pathways: z
       .array(z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "use lowercase tags with dashes"))
       .default([]),
+    /** A guided lesson's screens (ADR 0011). Leave out for a scrolling lesson. */
+    screens: z
+      .array(screenSchema)
+      .min(3, "needs at least 3 screens: intro, one more, and finish")
+      .max(12, "can have at most 12 screens")
+      .optional(),
     ...approval,
   })
   .superRefine((lesson, ctx) => {
     requireApproval(lesson, ctx);
+    if (lesson.screens) checkScreens(lesson.screens, ctx);
     if (lesson.videoUrl) {
       if (!lesson.captionsUrl) {
         ctx.addIssue({
