@@ -1,0 +1,11 @@
+node_modules
+dist
+dist-e2e-next
+dist-demo
+coverage
+playwright-report
+test-results
+pnpm-lock.yaml
+docs
+*.md
+.github/pull_request_template.md

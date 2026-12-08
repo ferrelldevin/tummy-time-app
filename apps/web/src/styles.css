@@ -1,0 +1,1511 @@
+/* Layout and component styles. Every value comes from design/tokens.css. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-family);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--color-text);
+  background: var(--color-bg);
+  overflow-wrap: break-word;
+}
+
+h1,
+h2,
+h3 {
+  line-height: var(--line-height-heading);
+  margin: 0 0 var(--space-3);
+}
+h1 {
+  font-size: var(--font-size-h1);
+}
+h2 {
+  font-size: var(--font-size-h2);
+}
+h3 {
+  font-size: var(--font-size-h3);
+}
+p {
+  margin: 0 0 var(--space-4);
+}
+
+:focus-visible {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: 0.125rem;
+}
+
+/* Page frame */
+/*
+ * The shell is exactly as tall as the screen. The header and the page scroll inside .app-scroll;
+ * the bottom bar is a row of its own under that area. The bar used to be sticky on top of the
+ * page, which let a field or button sit half hidden under it at some scroll positions.
+ */
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+}
+.app-scroll {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+/* Test site only: a fixed strip above everything, so it never scrolls out of sight. */
+.site-banner {
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-info-bg);
+  border-bottom: var(--border-width) solid var(--color-border);
+  color: var(--color-text);
+  font-weight: 700;
+  text-align: center;
+}
+.app-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-hairline);
+  font-weight: 700;
+  font-size: var(--font-size-lead);
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--target-min);
+  color: var(--color-text);
+  text-decoration: none;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.brand__mark {
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: none;
+}
+/* Sign in / Account: a text link with a full-size tap target. */
+.app-header__link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--target-min);
+  min-width: var(--target-min);
+  padding: 0 var(--space-2);
+  font-size: 1rem;
+}
+.app-main {
+  flex: 1;
+  padding: var(--space-5) var(--space-4);
+  max-width: 40rem;
+  width: 100%;
+  margin: 0 auto;
+}
+.app-main:focus,
+.page-heading:focus {
+  outline: none;
+}
+.page-heading:focus-visible {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: 0.125rem;
+}
+.stack > * + * {
+  margin-top: var(--space-4);
+}
+
+/* Bottom bar */
+.bottom-bar {
+  flex: none;
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-hairline);
+  box-shadow: 0 -4px 16px rgb(16 42 51 / 6%);
+  padding-bottom: env(safe-area-inset-bottom, 0);
+}
+.bottom-bar ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  list-style: none;
+  margin: 0;
+  padding: var(--space-1);
+}
+.bottom-bar li {
+  flex: 1 1 4rem;
+  min-width: 0;
+}
+.bar-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.9375rem;
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: anywhere;
+  min-height: var(--target-min);
+  min-width: var(--target-min);
+  padding: var(--space-2) var(--space-1);
+  width: 100%;
+  border-radius: var(--radius-1);
+  color: var(--color-text);
+  text-decoration: none;
+  font-weight: 600;
+  border-bottom: 0.25rem solid transparent;
+}
+.bar-item[aria-current="page"] {
+  border-bottom-color: var(--color-primary);
+  color: var(--color-primary);
+  background: var(--color-teal-soft);
+  font-weight: 800;
+}
+.bar-item[aria-current="page"] .bar-item__label {
+  text-decoration: underline;
+  text-underline-offset: 0.2rem;
+}
+.bar-item--call,
+.bar-item--call[aria-current="page"] {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+.bar-item--call[aria-current="page"] {
+  border-bottom-color: var(--color-on-accent);
+}
+
+/* Skip link: off screen until it gets focus */
+.skip-link {
+  position: absolute;
+  left: var(--space-2);
+  top: var(--space-2);
+  z-index: 10;
+  transform: translateY(-200%);
+  padding: var(--space-3) var(--space-4);
+  min-height: var(--target-min);
+  background: var(--color-surface);
+  color: var(--color-link);
+  border: var(--border-width) solid var(--color-link);
+  border-radius: var(--radius-1);
+  font-weight: 700;
+}
+.skip-link:focus {
+  transform: none;
+}
+
+/* Buttons and links */
+.link {
+  color: var(--color-link);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  display: inline-block;
+  min-height: var(--target-min);
+  line-height: var(--target-min);
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--target-min);
+  min-width: var(--target-min);
+  /* Never wider than its card, even at 200% text size on a small phone. */
+  max-width: 100%;
+  padding: var(--space-2) var(--space-5);
+  gap: var(--space-2);
+  border: var(--border-width) solid var(--color-primary);
+  border-radius: var(--radius-pill);
+  font: inherit;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.btn--primary {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  box-shadow: var(--shadow-1);
+}
+.btn--primary:hover {
+  background: var(--color-primary-strong);
+  border-color: var(--color-primary-strong);
+}
+.btn--secondary {
+  background: var(--color-surface);
+  color: var(--color-link);
+}
+.btn--block {
+  display: flex;
+  width: 100%;
+}
+.btn--large {
+  min-height: 4rem;
+  font-size: var(--font-size-lead);
+}
+.btn:disabled,
+.btn[aria-disabled="true"] {
+  cursor: not-allowed;
+  border-style: dashed;
+  opacity: 0.75;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .btn {
+    transition: background-color 0.15s ease;
+  }
+}
+
+/* Form field */
+.field {
+  display: block;
+}
+.field__label {
+  display: block;
+  font-weight: 700;
+  margin-bottom: var(--space-1);
+}
+.field__hint {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-muted);
+}
+.field__input {
+  display: block;
+  width: 100%;
+  min-height: var(--target-min);
+  padding: var(--space-2) var(--space-3);
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-1);
+}
+.field__input[aria-invalid="true"] {
+  border-color: var(--color-danger);
+  border-width: 0.25rem;
+}
+.field__error {
+  margin: var(--space-2) 0 0;
+  color: var(--color-danger);
+  font-weight: 700;
+}
+
+/* Card */
+.card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-2);
+  padding: var(--space-4);
+  box-shadow: var(--shadow-1);
+}
+.card > :last-child {
+  margin-bottom: 0;
+}
+
+/* Alert */
+.alert {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-1);
+  background: var(--color-info-bg);
+  color: var(--color-text);
+}
+.alert--success {
+  background: var(--color-success-bg);
+  border-color: var(--color-success);
+}
+.alert--error {
+  background: var(--color-danger-bg);
+  border-color: var(--color-danger);
+}
+.alert__icon {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-top: 0.125rem;
+}
+.alert__body > :last-child {
+  margin-bottom: 0;
+}
+.alert__label {
+  font-weight: 800;
+}
+
+/* Update notice (src/update/UpdateNotice.tsx), at the top of every screen */
+.update-notice {
+  margin-bottom: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-width) solid var(--color-primary);
+  border-radius: var(--radius-1);
+  background: var(--color-info-bg);
+  color: var(--color-text);
+}
+.update-notice > * + * {
+  margin-top: var(--space-3);
+}
+.update-notice p {
+  margin: 0;
+}
+
+/* Spinner */
+.spinner {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.spinner__ring {
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 0.25rem solid var(--color-border);
+  border-top-color: var(--color-primary);
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .spinner__ring {
+    animation: spin 1s linear infinite;
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Dialog */
+.dialog {
+  max-width: min(32rem, calc(100vw - 2rem));
+  width: 100%;
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-2);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+.dialog::backdrop {
+  background: rgb(28 43 51 / 60%);
+}
+.dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--space-4);
+}
+
+/* Lessons and the "When to call" card */
+.draft-note {
+  color: var(--color-text-muted);
+  margin: 0;
+}
+.emergency-line {
+  font-size: var(--font-size-h2);
+  font-weight: 800;
+  line-height: var(--line-height-heading);
+  color: var(--color-danger);
+  margin: 0;
+}
+.steps {
+  margin: 0;
+  padding-left: var(--space-5);
+}
+.steps > li + li {
+  margin-top: var(--space-4);
+}
+.lesson-video,
+.step-image {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+.markdown ul,
+.markdown ol {
+  margin: 0;
+  padding-left: var(--space-5);
+}
+.markdown pre {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+/* Text for screen readers only. Still in the page, so it is read in order. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* The family code, shown once after sign-up. Large, spaced, and never split mid-group. */
+.family-code {
+  margin: 0;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  word-spacing: 0.3em;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* Show PIN, under the PIN field. */
+.field__toggle {
+  margin-top: var(--space-2);
+}
+
+.error-summary:focus,
+.needs-connection:focus {
+  outline: none;
+}
+.error-summary:focus-visible,
+.needs-connection:focus-visible {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: 0.125rem;
+}
+.error-summary__list {
+  display: block;
+}
+.error-summary__item {
+  display: block;
+}
+
+/* Tummy time log (Block 6) */
+.sync-status {
+  margin: 0;
+  min-height: 1.5em;
+  color: var(--color-text-muted);
+  font-weight: 700;
+}
+.timer-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-2);
+  text-align: center;
+}
+.timer-panel__label {
+  margin: 0;
+  font-weight: 700;
+}
+.timer-panel__time {
+  font-size: 3rem;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+/* Much bigger than the 44 px minimum: it is tapped with one hand, often while holding a baby. */
+.timer-panel__button {
+  min-height: 6rem;
+  font-size: var(--font-size-h2);
+}
+.timer-panel__message {
+  margin: 0;
+  min-height: 1.5em;
+}
+.log-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.log-notice > p {
+  margin: 0;
+  flex: 1 1 12rem;
+}
+.log-day > h2 {
+  margin: var(--space-5) 0 var(--space-2);
+  font-size: var(--font-size-h3);
+}
+.log-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.log-entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: var(--border-width) solid var(--color-border);
+}
+.log-entry__text {
+  margin: 0;
+  flex: 1 1 10rem;
+}
+.log-entry__time {
+  font-weight: 700;
+}
+.log-entry__warning {
+  margin: 0;
+  flex-basis: 100%;
+  font-weight: 700;
+}
+.unsent-warning:focus {
+  outline: none;
+}
+.unsent-warning:focus-visible {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: 0.125rem;
+}
+
+/* ------------------------------------------------------------------------------------------
+ * Client demo screens (Getting started, plan, lessons, quick checks, "Baby crying?", week).
+ * Soft tinted cards carry grouping; borders are kept for controls, where they mean "tap me".
+ * Motion: every animation below sits inside prefers-reduced-motion: no-preference.
+ * ---------------------------------------------------------------------------------------- */
+h1 {
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+h2 {
+  text-wrap: balance;
+}
+.page > .page-heading {
+  margin-bottom: 0;
+}
+.eyebrow {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-weight: 700;
+}
+.lead {
+  font-size: var(--font-size-lead);
+}
+.fine-print {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+.kicker {
+  margin: 0 0 var(--space-1);
+  font-size: var(--font-size-small);
+  color: var(--color-text-muted);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.icon {
+  flex: none;
+}
+.illustration {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 100%;
+}
+.hero-art {
+  border-radius: var(--radius-2);
+  aspect-ratio: 16 / 9;
+}
+
+.soft-card {
+  border-radius: var(--radius-2);
+  padding: var(--space-5) var(--space-4);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-1);
+}
+.soft-card > :last-child {
+  margin-bottom: 0;
+}
+.soft-card--teal {
+  background: var(--color-teal-soft);
+  box-shadow: none;
+}
+.soft-card--sun {
+  background: var(--color-sun-soft);
+  box-shadow: none;
+}
+.soft-card--lilac {
+  background: var(--color-lilac-soft);
+  box-shadow: none;
+}
+.big-number {
+  font-size: var(--font-size-h2);
+  font-weight: 800;
+  line-height: var(--line-height-heading);
+  margin: 0;
+}
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+}
+.section-head > h2 {
+  margin: 0;
+}
+.section-head__meta {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-weight: 700;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-sun-soft);
+  font-weight: 700;
+  width: fit-content;
+}
+.tag {
+  display: inline-block;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-small);
+  font-weight: 700;
+  line-height: 1.6;
+}
+.tag--draft {
+  background: var(--color-sun-soft);
+  color: var(--color-text);
+  border: 1px dashed var(--color-border);
+}
+.tag--done {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  justify-content: space-between;
+}
+.button-row > .btn {
+  flex: 1 1 8rem;
+}
+.button-row--stack {
+  flex-direction: column;
+}
+.footer-links {
+  list-style: none;
+  margin: var(--space-4) 0 0;
+  padding: var(--space-4) 0 0;
+  border-top: 1px solid var(--color-hairline);
+}
+.progress {
+  height: 0.625rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  border: 1px solid var(--color-hairline);
+  overflow: hidden;
+}
+.progress__fill {
+  height: 100%;
+  background: var(--color-primary);
+  border-radius: var(--radius-pill);
+}
+
+/* Home */
+.hero-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+.btn--hero {
+  min-height: 4.5rem;
+  font-size: var(--font-size-h3);
+  box-shadow: var(--shadow-2);
+}
+.calm-card,
+.next-card__lesson,
+.lesson-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--color-text);
+  text-decoration: none;
+  border-radius: var(--radius-2);
+}
+.calm-card {
+  min-height: 4.5rem;
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-lilac-soft);
+  border: var(--border-width) solid transparent;
+}
+.calm-card:hover {
+  border-color: var(--color-border);
+}
+.calm-card__icon {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  border-radius: 50%;
+  background: var(--color-surface);
+  /* --color-danger, not --color-accent: the same red by day, and a lighter red at night, where
+     the accent red is too dark to see on the card. */
+  color: var(--color-danger);
+}
+.calm-card__text,
+.next-card__text,
+.lesson-row__text,
+.choice__label {
+  overflow-wrap: anywhere;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.calm-card__title,
+.next-card__title,
+.lesson-row__title {
+  font-weight: 800;
+  font-size: var(--font-size-lead);
+  line-height: var(--line-height-heading);
+}
+.calm-card__hint,
+.next-card__goal {
+  color: var(--color-text-muted);
+}
+.setup-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  padding: 0;
+  overflow: hidden;
+}
+.setup-card > .stack {
+  padding: 0 var(--space-4) var(--space-5);
+}
+.setup-card__art {
+  aspect-ratio: 16 / 8;
+}
+.next-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+.next-card__lesson {
+  align-items: stretch;
+  overflow: hidden;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-1);
+  border: var(--border-width) solid transparent;
+}
+.next-card__lesson:hover,
+.lesson-row:hover {
+  border-color: var(--color-border);
+}
+.next-card__lesson .illustration {
+  /* At most a third of the card, so the title keeps room at 200% text on a small phone.
+     On a phone 375 px or wider at normal size it stays 7rem. */
+  width: min(7rem, 33%);
+  flex: none;
+  height: auto;
+}
+.next-card__lesson {
+  flex-wrap: wrap;
+}
+.next-card__text {
+  padding: var(--space-3) 0;
+  gap: var(--space-1);
+  /* When there is less than this beside the drawing (200% text on a small phone), the words
+     move below it and get the card's full width instead of one word per line. */
+  flex: 1 1 6rem;
+  padding-inline: var(--space-3);
+}
+.next-card__meta,
+.lesson-row__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+}
+.next-card__go {
+  display: grid;
+  place-items: center;
+  /* If it wraps to a row of its own (200% text on a small phone), it stays on the right. */
+  margin-left: auto;
+  padding-right: var(--space-3);
+  color: var(--color-primary);
+}
+.today-line {
+  margin: 0;
+  font-size: var(--font-size-lead);
+  font-weight: 700;
+}
+
+/* Lesson lists */
+.lesson-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+.lesson-row {
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-2);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-1);
+  border: var(--border-width) solid transparent;
+  min-height: 4.5rem;
+}
+.lesson-row > .icon {
+  color: var(--color-primary);
+}
+.lesson-row__art {
+  position: relative;
+  flex: none;
+  width: 4.5rem;
+  height: 3.5rem;
+  border-radius: var(--radius-1);
+  overflow: hidden;
+}
+.lesson-row__art .illustration {
+  height: 100%;
+}
+.lesson-row__num,
+.lesson-row__check {
+  position: absolute;
+  left: 0.25rem;
+  top: 0.25rem;
+  display: grid;
+  place-items: center;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 0.875rem;
+  font-weight: 800;
+}
+.lesson-row__check {
+  background: var(--color-success);
+  color: var(--color-on-primary);
+}
+.lesson-row--done .lesson-row__title {
+  color: var(--color-text-muted);
+}
+
+/* Getting started */
+.stepper {
+  display: flex;
+  gap: var(--space-2);
+}
+.stepper__dot {
+  flex: 1;
+  height: 0.375rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-hairline);
+}
+.stepper__dot--on {
+  background: var(--color-primary);
+}
+.choice-group {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+.question__title {
+  float: left;
+  width: 100%;
+  margin-bottom: var(--space-2);
+  font-size: var(--font-size-h2);
+  font-weight: 800;
+  line-height: var(--line-height-heading);
+  text-wrap: balance;
+}
+.question__title:focus {
+  outline: none;
+}
+.question__title:focus-visible {
+  outline: var(--focus-width) solid var(--color-focus);
+}
+.question__hint {
+  clear: both;
+  margin: 0;
+  color: var(--color-text-muted);
+}
+.choice-group > .choice:first-of-type {
+  clear: both;
+}
+.choice,
+.check__choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 3.5rem;
+  padding: var(--space-3) min(var(--space-4), 5%);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-1);
+  background: var(--color-surface);
+  cursor: pointer;
+  font-weight: 600;
+}
+.choice--on {
+  border-color: var(--color-primary);
+  background: var(--color-teal-soft);
+  box-shadow: inset 0 0 0 1px var(--color-primary);
+}
+/* The real input stays in the page for keyboards and screen readers; the box is drawn. */
+.choice__input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+}
+.choice:has(.choice__input:focus-visible),
+.check__choice:has(.choice__input:focus-visible) {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: 0.125rem;
+}
+.choice__box {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  flex: none;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: 50%;
+  color: transparent;
+  background: var(--color-surface);
+}
+.choice:has(input[type="checkbox"]) .choice__box {
+  border-radius: 0.375rem;
+}
+.choice--on .choice__box {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+/* Lesson screen */
+.lesson-hero {
+  margin: 0;
+  position: relative;
+  border-radius: var(--radius-2);
+  overflow: hidden;
+}
+.lesson-hero .illustration {
+  aspect-ratio: 16 / 9;
+}
+.lesson-hero__meta {
+  position: absolute;
+  left: var(--space-3);
+  bottom: var(--space-3);
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+.lesson-hero__meta > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  font-weight: 700;
+}
+.lesson-body {
+  font-size: var(--font-size-lead);
+}
+.lesson-body p:first-child {
+  padding: var(--space-3) var(--space-4);
+  border-left: 0.375rem solid var(--color-primary);
+  background: var(--color-surface);
+  border-radius: 0 var(--radius-1) var(--radius-1) 0;
+  font-weight: 700;
+}
+.video-slot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  border-radius: var(--radius-2);
+  overflow: hidden;
+  background: var(--color-surface);
+  border: var(--border-width) dashed var(--color-border);
+}
+.video-slot__poster {
+  position: relative;
+}
+.video-slot__poster .illustration {
+  aspect-ratio: 16 / 9;
+  filter: saturate(0.6);
+}
+.video-slot__play {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-primary);
+  box-shadow: var(--shadow-2);
+}
+.video-slot__text {
+  padding: var(--space-4);
+}
+.video-slot__text h2 {
+  font-size: var(--font-size-h3);
+}
+.steps {
+  list-style: none;
+  counter-reset: step;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+.steps > li + li {
+  margin-top: 0;
+}
+.steps__item {
+  counter-increment: step;
+  position: relative;
+  padding: var(--space-3) var(--space-4) var(--space-3) 3.5rem;
+  background: var(--color-surface);
+  border-radius: var(--radius-1);
+  box-shadow: var(--shadow-1);
+}
+.steps__item::before {
+  content: counter(step);
+  position: absolute;
+  left: var(--space-3);
+  top: var(--space-3);
+  display: grid;
+  place-items: center;
+  width: 1.875rem;
+  height: 1.875rem;
+  border-radius: 50%;
+  background: var(--color-teal-soft);
+  color: var(--color-primary);
+  font-weight: 800;
+}
+.steps__item > p {
+  margin: 0;
+}
+.steps__item--gap {
+  background: var(--color-sun-soft);
+  box-shadow: none;
+  border: var(--border-width) dashed var(--color-border);
+}
+.check {
+  margin: 0;
+  /* Padding gives way on a small phone at 200% text, so the answers keep room for words.
+     On a phone 384 px or wider at normal size, 5% is more than --space-4 and nothing changes;
+     narrower ones lose a pixel or so a side. The same goes for the answer and choice boxes. */
+  padding: min(var(--space-4), 5%);
+  border: 0;
+  border-radius: var(--radius-2);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-1);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+.check__question {
+  float: left;
+  width: 100%;
+  display: flex;
+  gap: var(--space-3);
+  font-weight: 800;
+  font-size: var(--font-size-lead);
+  line-height: var(--line-height-heading);
+  margin-bottom: var(--space-2);
+}
+.check__num {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.875rem;
+  height: 1.875rem;
+  border-radius: 50%;
+  background: var(--color-sun-soft);
+}
+.check__choices {
+  clear: both;
+  display: grid;
+  /* One column that can shrink to the card, so long answers wrap at 200% text size. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+.check__choice > span:last-child {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+.check__mark {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
+  border-radius: 50%;
+  border: var(--border-width) solid var(--color-border);
+}
+.check__choice--right {
+  border-color: var(--color-success);
+  background: var(--color-success-bg);
+}
+.check__choice--right .check__mark {
+  background: var(--color-success);
+  border-color: var(--color-success);
+  color: var(--color-on-primary);
+}
+.check__choice--wrong {
+  border-color: var(--color-border);
+  border-style: dashed;
+}
+.check__choice--wrong .check__mark .icon {
+  transform: rotate(45deg);
+}
+.check__result {
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-1);
+  background: var(--color-sun-soft);
+}
+.check__result--right {
+  background: var(--color-success-bg);
+}
+.done-note {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--color-success-bg);
+  color: var(--color-success);
+  font-weight: 800;
+}
+.done-note__icon {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--color-success);
+  color: var(--color-on-primary);
+}
+
+/* "Baby crying?" coach */
+.coach {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+.coach h2:focus {
+  outline: none;
+}
+.coach h2:focus-visible {
+  outline: var(--focus-width) solid var(--color-focus);
+}
+.breathe__circle {
+  position: relative;
+  display: grid;
+  place-items: center;
+  /* Never wider than the screen allows, even at 200% text size or when it grows on "Breathe in". */
+  width: min(11rem, 80%);
+  aspect-ratio: 1;
+  margin: var(--space-3) auto;
+  border-radius: 50%;
+  background: var(--color-surface);
+  box-shadow:
+    0 0 0 1rem color-mix(in srgb, var(--color-surface) 45%, transparent),
+    0 0 0 2rem color-mix(in srgb, var(--color-surface) 25%, transparent);
+}
+.breathe__word {
+  font-size: var(--font-size-h3);
+  font-weight: 800;
+  color: var(--color-primary);
+}
+.idea-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+.idea {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 3.5rem;
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-1);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.idea:hover {
+  border-color: var(--color-primary);
+}
+.idea__num {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.875rem;
+  height: 1.875rem;
+  border-radius: 50%;
+  background: var(--color-lilac-soft);
+  font-weight: 800;
+}
+.picked-idea {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-1);
+  background: var(--color-surface);
+  font-weight: 700;
+}
+.coach__end .illustration {
+  border-radius: var(--radius-1);
+  aspect-ratio: 16 / 8;
+}
+.praise {
+  font-weight: 800;
+  color: var(--color-primary);
+}
+
+/* Week chart */
+.week-chart__bars {
+  list-style: none;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-2);
+  align-items: end;
+}
+.week-chart__day {
+  display: grid;
+  grid-template-rows: 1.5rem 7rem auto;
+  justify-items: center;
+  gap: var(--space-1);
+}
+.week-chart__value {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  align-self: end;
+}
+.week-chart__track {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  max-width: 2.25rem;
+  height: 100%;
+  border-radius: 0.5rem;
+  background: var(--color-bg);
+}
+.week-chart__bar {
+  display: block;
+  width: 100%;
+  border-radius: 0.5rem;
+  background: var(--color-ill-cloth);
+}
+.week-chart__day--today .week-chart__bar {
+  background: var(--color-primary);
+}
+.week-chart__label {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+.week-chart__day--today .week-chart__label {
+  color: var(--color-text);
+  font-weight: 800;
+}
+
+/* About and demo */
+.demo-panel__codes {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  margin: 0;
+}
+.demo-panel__codes dd {
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .page {
+    animation: page-in var(--duration-2) var(--ease-out);
+  }
+  .choice,
+  .idea,
+  .lesson-row,
+  .calm-card,
+  .next-card__lesson,
+  .check__choice {
+    transition:
+      border-color var(--duration-1) ease,
+      background-color var(--duration-1) ease,
+      transform var(--duration-1) var(--ease-out);
+  }
+  .choice:active,
+  .idea:active,
+  .lesson-row:active,
+  .calm-card:active,
+  .next-card__lesson:active,
+  .btn:active {
+    transform: scale(0.98);
+  }
+  .progress__fill,
+  .week-chart__bar {
+    transition:
+      inline-size 600ms var(--ease-out),
+      block-size 600ms var(--ease-out);
+  }
+  .week-chart__bar {
+    animation: grow-up 700ms var(--ease-out) both;
+    transform-origin: bottom;
+  }
+  .check__result,
+  .done-note--pop {
+    animation: pop-in 360ms var(--ease-out);
+  }
+  .breathe__circle {
+    transition: transform 4s ease-in-out;
+  }
+  .breathe__circle--in {
+    transform: scale(1.18);
+  }
+  .breathe__circle--out {
+    transform: scale(0.86);
+  }
+  /* The drawings settle in once when a screen opens, then stay still, so nothing keeps moving
+     beside text someone is reading (WCAG 2.2.2, Pause, Stop, Hide). Looping motion inside the
+     drawings was tried and taken out: in Chromium, SVG parts whose finite animations had ended
+     stalled the page for seconds (found by the demo browser tests). */
+  .illustration {
+    animation: settle 700ms var(--ease-out) both;
+  }
+}
+@keyframes page-in {
+  from {
+    opacity: 0.4;
+    transform: translateY(0.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes grow-up {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Guided lessons (ADR 0011): one screen at a time. */
+.guided-progress {
+  display: grid;
+  gap: var(--space-1);
+}
+.guided-progress__text {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  font-weight: 700;
+}
+.guided-progress__bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--color-teal-soft);
+  overflow: hidden;
+}
+.guided-progress__bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-primary);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .guided-progress__bar > span {
+    transition: width 0.25s ease-out;
+  }
+}
+.guided__screen > .illustration,
+.sort__picture {
+  border-radius: var(--radius-2);
+  aspect-ratio: 16 / 10;
+}
+.remember {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+.remember__panel {
+  border-radius: var(--radius-2);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-1);
+}
+.remember__panel .illustration {
+  border-radius: var(--radius-1);
+  margin-bottom: var(--space-3);
+  aspect-ratio: 16 / 10;
+}
+.remember__panel h3 {
+  margin: 0 0 var(--space-1);
+}
+.remember__panel p {
+  margin: 0;
+}
+.how h3 {
+  margin: 0;
+}
