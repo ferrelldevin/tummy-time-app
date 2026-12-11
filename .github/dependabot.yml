@@ -4,15 +4,36 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # The app runs on Node 22 (.nvmrc, package.json engines ">=22.23.4 <23"). Node's type
+      # definitions must match the runtime, so a new major of @types/node waits for an ADR that
+      # moves the runtime.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: docker
     directory: /infra
     schedule:
       interval: weekly
+    ignore:
+      # Same reason: the Node image moves with the runtime, by decision, not by a bot.
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    groups:
+      # CodeQL's init and analyze steps must be on the same version. Bumped apart, CI fails
+      # (seen on two separate update PRs), so they come as one PR.
+      codeql:
+        patterns:
+          - "github/codeql-action*"
   - package-ecosystem: docker-compose
     directory: /infra
     schedule:
       interval: weekly
+    ignore:
+      # A new PostgreSQL major needs a data upgrade (dump and restore, or pg_upgrade) and must
+      # match the server ODU provides. It is a planned change, not a weekly bump.
+      - dependency-name: postgres
+        update-types: ["version-update:semver-major"]
