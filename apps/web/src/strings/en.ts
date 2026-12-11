@@ -51,7 +51,7 @@ export const en = {
     allDone: "You finished your plan. You can read any lesson again.",
     // Shown instead of allDone when every open lesson is done but some lessons in the plan are
     // still locked behind lessons that are not written yet (ADR 0013).
-    moreComing: "You finished every lesson that is open now. More lessons are coming soon.",
+    moreComing: "You finished every lesson that is open now. More lessons are on the way.",
     setUpTitle: "Make it yours",
     setUpBody: "Answer 4 quick questions. We will pick the lessons that fit your baby.",
     setUpButton: "Get started",
