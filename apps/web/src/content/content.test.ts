@@ -55,37 +55,72 @@ describe("content reading level", () => {
 
 /**
  * "About three sentences and one question per screen" (client, first weekly call). Each block of
- * text a caregiver sees at once is checked: a guided screen's text, each remember panel and its
- * note, a sort question, and each scrolling step. The limit is 4, not 3, so a safety line (for
+ * text a caregiver reads at once is checked: every guided screen's text, the care-team gap on a
+ * try screen, each remember panel and its note, a sort question and each picture's explanation,
+ * each quick-check question and explanation, each scrolling step, and each paragraph of a
+ * scrolling lesson's body. Not checked: headings and titles (one phrase each) and a video's
+ * transcript (it follows the video, not a screen). The limit is 4, not 3, so a safety line (for
  * example, what to do if you feel sleepy) never has to be cut to fit a number.
  */
 const MAX_SENTENCES = 4;
 const MAX_QUESTIONS = 1;
-const sentencesOf = (s: string) =>
-  plain(s)
-    .split(/(?<=[.!?])\s+/)
+
+/** Sentences in a block: list items and lines count on their own; "e.g." and "i.e." do not end one. */
+function sentencesOf(s: string): string[] {
+  return plain(s)
+    .replace(/\b(e\.g|i\.e|etc|vs)\./gi, "$1")
+    .split(/\n+|(?<=[.!?]["\u201d']?)\s+/)
     .map((x) => x.trim())
     .filter((x) => /[a-z]/i.test(x));
+}
+const isQuestion = (sentence: string) => /\?["\u201d']?$/.test(sentence);
 
 function textBlocks(lesson: Lesson): { where: string; text: string }[] {
-  const blocks = lesson.steps.map((step, i) => ({
-    where: `step ${String(i + 1)}`,
-    text: step.text,
-  }));
+  const blocks: { where: string; text: string }[] = [];
+  lesson.body
+    .split(/\n\s*\n/)
+    .forEach((para, i) => blocks.push({ where: `body paragraph ${String(i + 1)}`, text: para }));
+  lesson.steps.forEach((step, i) =>
+    blocks.push({ where: `step ${String(i + 1)}`, text: step.text }),
+  );
+  lesson.checks.forEach((check, i) => {
+    blocks.push({ where: `check ${String(i + 1)} question`, text: check.question });
+    blocks.push({ where: `check ${String(i + 1)} explain`, text: check.explain });
+  });
   (lesson.screens ?? []).forEach((screen, i) => {
     const where = `screen ${String(i + 1)} (${screen.type})`;
-    if (screen.type === "remember") {
-      screen.panels.forEach((p, j) =>
-        blocks.push({ where: `${where} panel ${String(j + 1)}`, text: p.text }),
-      );
-      if (screen.note) blocks.push({ where: `${where} note`, text: screen.note });
-    } else if (screen.type === "sort") {
-      blocks.push({ where, text: screen.question });
-    } else {
-      blocks.push({ where, text: screen.text });
+    switch (screen.type) {
+      case "remember":
+        screen.panels.forEach((p, j) =>
+          blocks.push({ where: `${where} panel ${String(j + 1)}`, text: p.text }),
+        );
+        if (screen.note) blocks.push({ where: `${where} note`, text: screen.note });
+        break;
+      case "sort":
+        blocks.push({ where, text: screen.question });
+        screen.items.forEach((item, j) =>
+          blocks.push({ where: `${where} picture ${String(j + 1)}`, text: item.explain }),
+        );
+        break;
+      case "try":
+        blocks.push({ where, text: screen.text });
+        if (screen.careTeam) blocks.push({ where: `${where} care team`, text: screen.careTeam });
+        break;
+      default:
+        blocks.push({ where, text: screen.text });
     }
   });
-  return blocks;
+  return blocks.filter((b) => b.text.trim() !== "");
+}
+
+/** Blocks over the limit, with their counts. Empty means the lesson passes. */
+function tooLong(lesson: Lesson) {
+  return textBlocks(lesson)
+    .map(({ where, text }) => {
+      const sentences = sentencesOf(text);
+      return { where, sentences: sentences.length, questions: sentences.filter(isQuestion).length };
+    })
+    .filter((b) => b.sentences > MAX_SENTENCES || b.questions > MAX_QUESTIONS);
 }
 
 describe("short screens", () => {
@@ -94,28 +129,40 @@ describe("short screens", () => {
     (file) => {
       const result = parseLessonFile(file, readFileSync(`${contentDir}lessons/${file}`, "utf8"));
       if (!result.ok) throw new Error(result.errors.join("; "));
-      const tooLong = textBlocks(result.value)
-        .map(({ where, text }) => {
-          const ss = sentencesOf(text);
-          return {
-            where,
-            sentences: ss.length,
-            questions: ss.filter((x) => x.endsWith("?")).length,
-          };
-        })
-        .filter((b) => b.sentences > MAX_SENTENCES || b.questions > MAX_QUESTIONS);
-      expect(tooLong).toEqual([]);
+      expect(tooLong(result.value)).toEqual([]);
     },
   );
 
-  it("catches a screen that is too long, or asks two questions", () => {
-    const lesson = {
-      steps: [{ text: "One. Two. Three. Four. Five." }, { text: "Is it? Or is it?" }],
-      screens: undefined,
-    } as unknown as Lesson;
-    const counts = textBlocks(lesson).map((b) => sentencesOf(b.text));
-    expect(counts[0]).toHaveLength(5);
-    expect(counts[1]?.filter((x) => x.endsWith("?"))).toHaveLength(2);
+  it("catches long and two-question blocks in every kind of place, and reads quotes, lists and e.g. right", () => {
+    const base = parseLessonFile(
+      "what-counts-as-tummy-time.md",
+      readFileSync(`${contentDir}lessons/what-counts-as-tummy-time.md`, "utf8"),
+    );
+    if (!base.ok) throw new Error(base.errors.join("; "));
+    const five = "One. Two. Three. Four. Five.";
+    const screens = base.value.screens ?? [];
+    const lesson: Lesson = {
+      ...base.value,
+      body: `Fine.\n\n${five}`,
+      steps: [{ text: 'Is it "Baby crying?" Or is it "calm?"' }],
+      screens: screens.map((s) =>
+        s.type === "try"
+          ? { ...s, careTeam: five }
+          : s.type === "finish"
+            ? { ...s, text: "- one\n- two\n- three\n- four\n- five" }
+            : s,
+      ),
+    };
+    expect(tooLong(lesson).map((b) => b.where)).toEqual([
+      "body paragraph 2",
+      "step 1",
+      expect.stringMatching(/\(try\) care team$/),
+      expect.stringMatching(/\(finish\)$/),
+    ]);
+    // Abbreviations and decimals do not end a sentence.
+    expect(sentencesOf("Use a mat, e.g. a blanket. Try 1.5 minutes.")).toHaveLength(2);
+    // The real lesson is under the limit, so the test above caught only what was planted.
+    expect(tooLong(base.value)).toEqual([]);
   });
 });
 
