@@ -47,3 +47,11 @@ The sections below are the first version, kept as the record of what was decided
 - A lesson needs ALL of several lessons done first.
 - The client wants a lesson locked by something other than lessons (for example the baby's age).
 - Progress should follow a family across phones (server storage).
+
+## Revision: written lessons pass through planned ones (proposed in PR #52, waits on Devin)
+
+- **Problem.** Under the client's map, three written lessons (3b Positions to try, 4a When your baby cries, 4e Tubes and oxygen) wait only on lessons marked `planned: true`. A planned lesson never opens, so those three could never open. A family who picked the tubes or oxygen topic lost a lesson they could open before.
+- **Decision.** When the lesson index is built, a written lesson that waits for a planned lesson waits instead for what that planned lesson waits for, followed down to written lessons. Example: 4a waited on 3c and 2e (both planned); it now waits on the written lessons behind them, and "Opens after" names lessons a family can finish.
+- **When the client's lesson is written,** it is no longer `planned`, so it is no longer passed through: the written lesson waits for it again, exactly as her map says. No file edit is needed.
+- **Planned lessons themselves are unchanged,** so the map still shows them as "Coming soon" in their place.
+- **Option not taken:** keep the lock and accept that those lessons stay closed until the planned ones are written. That hides written, useful lessons for no safety reason.

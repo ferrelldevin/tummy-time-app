@@ -414,6 +414,26 @@ describe("lesson order: opensAfter, code and planned (ADR 0013)", () => {
     expect(result.lessons).toHaveLength(5);
   });
 
+  it("a written lesson behind a planned one waits for what the planned one waits for, down to written lessons", () => {
+    const result = index({
+      gate: file("gate"),
+      begin: file("begin", "opensAfter: [gate]\n"),
+      cues: file("cues", "opensAfter: [begin]\nplanned: true\n", ""),
+      deeper: file("deeper", "opensAfter: [cues]\nplanned: true\n", ""),
+      later: file("later", "opensAfter: [deeper, gate]\n"),
+      only: file("only", "opensAfter: [cues]\n"),
+    });
+    const after = (id: string) => result.lessons.find((l) => l.id === id)?.opensAfter;
+    expect(result.problems).toEqual([]);
+    // deeper -> cues -> begin: both planned lessons are passed through to "begin".
+    expect(after("later")?.sort()).toEqual(["begin", "gate"]);
+    expect(after("only")).toEqual(["begin"]);
+    // Planned lessons keep the client's map as written.
+    expect(after("deeper")).toEqual(["cues"]);
+    // A lesson with no planned blocker is untouched.
+    expect(after("begin")).toEqual(["gate"]);
+  });
+
   it("reports and leaves out a lesson that waits for a lesson that does not exist", () => {
     const result = index({ gate: file("gate"), next: file("next", "opensAfter: [gaet]\n") });
     expect(result.lessons.map((l) => l.id)).toEqual(["gate"]);
