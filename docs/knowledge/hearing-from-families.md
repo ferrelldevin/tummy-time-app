@@ -4,7 +4,7 @@ A short research note for the team and the client. It answers one question from 
 
 ## Bottom line
 
-- **Most families who stop will never tell us why.** The app holds no email or phone number on purpose, so once a family leaves, the app cannot reach them. Plan for that, do not fight it.
+- **Once a family stops opening the app, the app cannot ask them why.** It holds no email or phone number on purpose. Plan for that, do not fight it.
 - **So we listen in three places at once:** short questions inside the app while families still use it, the usage record itself (built and switched off), and the care team, who still sees families after they stop opening the app.
 - **Asking anyone who has stopped needs the IRB first,** plus a contact list kept apart from all study data. Nothing in this note is built or turned on before that.
 
@@ -13,14 +13,14 @@ A short research note for the team and the client. It answers one question from 
 | Finding | Source |
 |---|---|
 | Losing people is normal for health apps, so it has to be measured, not treated as a failure. Two different losses: families who stop answering questions (dropout) and families who still answer but stopped using the app (non-use). Report both as curves over time. | Eysenbach, "The Law of Attrition", JMIR 2005 |
-| The shape of the drop tells you why: a sharp early drop means people tried it and decided it was not for them; a slow steady drop means interest fading over time. | Same |
+| The shape of the curve is a clue. Eysenbach describes an L-shaped curve as a rapid weed-out, a steady curve as constant loss, and an S-shaped curve as curiosity, then rejection, then a stable core of users. | Same |
 | In a survey of 209 health-app users, the top reasons for quitting were losing interest (31.6%), trying several apps and keeping one (21.5%), and missing features (18.7%). Hard to use was 8.6%. | Mustafa et al., Healthcare 2022 |
-| In an information app for parents after a preterm birth (e-TOP, 58 families), most use came in the first two weeks with a second smaller peak months later. Fathers were the biggest gap: 32% used it. A one-tap "Was this helpful?" on each page, plus a short usability survey and 10 interviews, gave the most useful feedback. | Flierman et al., 2025 |
+| In an information app for parents after a preterm birth (e-TOP, 58 families), most use came in the first two weeks, with a second smaller peak around weeks 11 to 17. Fathers were the biggest gap: 32% used it. Feedback came from several places: a "Was this information helpful?" yes/no with a comment box on each page, a usability survey, think-aloud sessions and interviews. The think-aloud sessions and interviews produced the concrete improvement ideas. | Flierman et al., 2025 |
 
 ## What this means for TeleTummy
 
 ### 1. While families are still using it (no study needed for the plain version)
-- **One tap, one question, at the end of a lesson:** "Was this helpful?" with three faces. The app already has a "How did it go?" pattern after activities, so this reuses it.
+- **One tap, one question, at the end of a lesson:** "Was this helpful?" with a few fixed choices. It would follow the same pattern as the existing "How did it go?" question after activities (four fixed choices).
 - **A check-in timed to the drop-off:** the research shows interest fades after the first couple of weeks. The existing check-in (it asks once about an activity saved for later) can carry one extra question at that point: "Is the app still useful to you?" with fixed choices, including "Not really" and "I'm busy".
 - **Fixed choices only.** No free-text boxes: people type names and health details into them. If the client wants open comments, that is a recorded, IRB-reviewed decision.
 - **Today these answers stay on the phone** (like the "How did it go?" answers). Using them for research waits for the IRB, and storing them on the server needs a data-map row first.
