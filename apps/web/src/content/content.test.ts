@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
-import { parseSafetyCardFile, studyContentIndex } from "@tummy/shared";
+import { parseSafetyCardFile, studyContentIndex, type Lesson } from "@tummy/shared";
 import { parseLessonFile } from "@tummy/shared/lesson-files";
 import { describe, expect, it } from "vitest";
 import { gradeLevel } from "../strings/readability";
@@ -50,6 +50,72 @@ describe("content reading level", () => {
     }
     const corpus = [result.value.emergencyLine, ...result.value.callToday].map(sentence).join(" ");
     expect(gradeLevel(corpus)).toBeLessThanOrEqual(8);
+  });
+});
+
+/**
+ * "About three sentences and one question per screen" (client, first weekly call). Each block of
+ * text a caregiver sees at once is checked: a guided screen's text, each remember panel and its
+ * note, a sort question, and each scrolling step. The limit is 4, not 3, so a safety line (for
+ * example, what to do if you feel sleepy) never has to be cut to fit a number.
+ */
+const MAX_SENTENCES = 4;
+const MAX_QUESTIONS = 1;
+const sentencesOf = (s: string) =>
+  plain(s)
+    .split(/(?<=[.!?])\s+/)
+    .map((x) => x.trim())
+    .filter((x) => /[a-z]/i.test(x));
+
+function textBlocks(lesson: Lesson): { where: string; text: string }[] {
+  const blocks = lesson.steps.map((step, i) => ({
+    where: `step ${String(i + 1)}`,
+    text: step.text,
+  }));
+  (lesson.screens ?? []).forEach((screen, i) => {
+    const where = `screen ${String(i + 1)} (${screen.type})`;
+    if (screen.type === "remember") {
+      screen.panels.forEach((p, j) =>
+        blocks.push({ where: `${where} panel ${String(j + 1)}`, text: p.text }),
+      );
+      if (screen.note) blocks.push({ where: `${where} note`, text: screen.note });
+    } else if (screen.type === "sort") {
+      blocks.push({ where, text: screen.question });
+    } else {
+      blocks.push({ where, text: screen.text });
+    }
+  });
+  return blocks;
+}
+
+describe("short screens", () => {
+  it.each(lessonFiles)(
+    `lesson %s: each block of text has at most ${String(MAX_SENTENCES)} sentences and ${String(MAX_QUESTIONS)} question`,
+    (file) => {
+      const result = parseLessonFile(file, readFileSync(`${contentDir}lessons/${file}`, "utf8"));
+      if (!result.ok) throw new Error(result.errors.join("; "));
+      const tooLong = textBlocks(result.value)
+        .map(({ where, text }) => {
+          const ss = sentencesOf(text);
+          return {
+            where,
+            sentences: ss.length,
+            questions: ss.filter((x) => x.endsWith("?")).length,
+          };
+        })
+        .filter((b) => b.sentences > MAX_SENTENCES || b.questions > MAX_QUESTIONS);
+      expect(tooLong).toEqual([]);
+    },
+  );
+
+  it("catches a screen that is too long, or asks two questions", () => {
+    const lesson = {
+      steps: [{ text: "One. Two. Three. Four. Five." }, { text: "Is it? Or is it?" }],
+      screens: undefined,
+    } as unknown as Lesson;
+    const counts = textBlocks(lesson).map((b) => sentencesOf(b.text));
+    expect(counts[0]).toHaveLength(5);
+    expect(counts[1]?.filter((x) => x.endsWith("?"))).toHaveLength(2);
   });
 });
 
