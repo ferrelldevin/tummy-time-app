@@ -162,5 +162,8 @@ function passThroughPlanned(lesson: Lesson, lessons: readonly Lesson[]): Lesson 
     }
   };
   for (const id of lesson.opensAfter) visit(id);
+  // A planned lesson that waits for nothing would leave nothing to wait for, and the written
+  // lesson would open with no gate at all. Keep it locked behind the planned lessons instead.
+  if (result.size === 0) return lesson;
   return { ...lesson, opensAfter: [...result] };
 }

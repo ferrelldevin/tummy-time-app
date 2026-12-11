@@ -434,6 +434,16 @@ describe("lesson order: opensAfter, code and planned (ADR 0013)", () => {
     expect(after("begin")).toEqual(["gate"]);
   });
 
+  it("a written lesson behind only a planned lesson that waits for nothing stays locked, never opens ungated", () => {
+    const result = index({
+      gate: file("gate"),
+      someday: file("someday", "planned: true\n", ""),
+      behind: file("behind", "opensAfter: [someday]\n"),
+    });
+    expect(result.problems).toEqual([]);
+    expect(result.lessons.find((l) => l.id === "behind")?.opensAfter).toEqual(["someday"]);
+  });
+
   it("reports and leaves out a lesson that waits for a lesson that does not exist", () => {
     const result = index({ gate: file("gate"), next: file("next", "opensAfter: [gaet]\n") });
     expect(result.lessons.map((l) => l.id)).toEqual(["gate"]);
