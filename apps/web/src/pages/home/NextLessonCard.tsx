@@ -11,7 +11,8 @@ import { Progress } from "../Lessons";
 
 /**
  * Home: the next open lesson in the plan, with progress (planned lessons are not counted yet). Shown only once
- * there is a plan.
+ * there is a plan. When nothing is open but written lessons are still locked behind lessons that
+ * are not written yet, it says more are coming instead of "You finished your plan".
  */
 export function NextLessonCard({ lessons }: { lessons: readonly Lesson[] }) {
   const { profile, done } = usePlan();
@@ -46,7 +47,7 @@ export function NextLessonCard({ lessons }: { lessons: readonly Lesson[] }) {
           </span>
         </RouterLink>
       ) : (
-        <p>{en.home.allDone}</p>
+        <p>{steps.done < steps.total ? en.home.moreComing : en.home.allDone}</p>
       )}
     </section>
   );

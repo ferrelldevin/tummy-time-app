@@ -2,6 +2,9 @@ import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../App";
+import { lessonIndex } from "../content/lessons";
+import { isOpen } from "../plan/path";
+import { planFor } from "../plan/pathways";
 import { planStore, type Profile } from "../plan/store";
 import { en } from "../strings/en";
 import { stubApi } from "../test/api-stub";
@@ -164,5 +167,30 @@ describe("the lesson path from the client's map", () => {
       }),
     ).toBeDefined();
     expect(screen.queryByText(en.lessons.lockedTitle)).toBeNull();
+  });
+
+  it("when every open lesson is done but some wait for lessons not written yet, Home says more are coming, not finished", async () => {
+    const profile: Profile = { age: "2-4m", born: "on-time", topics: [], going: "some" };
+    const plan = planFor(profile, lessonIndex.lessons);
+    const done: string[] = [];
+    act(() => {
+      planStore.saveProfile(profile);
+    });
+    // Finish everything that opens, until nothing more does.
+    for (let next = plan.find((l) => !done.includes(l.id) && isOpen(l, done)); next;) {
+      const id = next.id;
+      done.push(id);
+      act(() => {
+        planStore.markDone(id);
+      });
+      next = plan.find((l) => !done.includes(l.id) && isOpen(l, done));
+    }
+    // The real map today leaves written lessons behind ones not written yet.
+    expect(plan.filter((l) => !l.planned).length).toBeGreaterThan(done.length);
+    renderAt("/");
+    const card = await screen.findByRole("heading", { level: 2, name: en.home.nextTitle });
+    const text = (card.closest("section") ?? document.body).textContent;
+    expect(text).toContain(en.home.moreComing);
+    expect(text).not.toContain(en.home.allDone);
   });
 });

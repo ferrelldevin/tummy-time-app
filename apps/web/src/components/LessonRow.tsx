@@ -11,7 +11,9 @@ export function afterText(after: readonly Lesson[]): string {
   const titles = after.map((l) => l.title);
   const last = titles.pop();
   if (last === undefined) return "";
-  return titles.length === 0 ? last : `${titles.join(", ")}${en.lessons.and}${last}`;
+  return titles.length === 0
+    ? last
+    : `${titles.join(en.lessons.listSeparator)}${en.lessons.and}${last}`;
 }
 
 /**
