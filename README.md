@@ -4,7 +4,7 @@ A learning app for caregivers of babies born early: why tummy time matters, how 
 
 Built by Dr. Ajay Gupta's Hands-On Lab at Old Dominion University for the client who owns the app. It is a prototype foundation that ODU students keep building and maintaining.
 
-**Status:** The walking skeleton (Blocks 0 to 8) and the research event spine (Block 10, switched off) are built. The client's app (Stage B) is being built now. Live status of every task is on the team board ([docs/team/plan.md](docs/team/plan.md) once that page is merged).
+**Status:** The walking skeleton (Blocks 0 to 8) and the research event spine (Block 10, switched off) are built. The client's app (Stage B) is being built now. Live status of every task is on the team board (summarized in `docs/team/plan.md` once pull request #48 is merged).
 
 ## Start here
 

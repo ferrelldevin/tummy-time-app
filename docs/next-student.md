@@ -30,8 +30,8 @@ You need:
 
 Runs in: your terminal
 ```bash
-git clone https://github.com/ferrelldevin/tummy-time.git
-cd tummy-time
+git clone https://github.com/ferrelldevin/tummy-time-app.git
+cd tummy-time-app
 corepack enable
 pnpm install --frozen-lockfile
 ```
@@ -77,7 +77,7 @@ Runs in: your terminal, in the `tummy-time` folder
 pnpm dev
 ```
 
-Open <http://localhost:5173>. You should see "TeleTummy" and "Server is reachable". If the API says its settings are not right, `.env` is missing something; the message names it. If it says it cannot reach the database, start the database. Section 9 of the runbook lists the messages.
+Open <http://127.0.0.1:5173> (that exact address, not `localhost`: sign-in is accepted only from `APP_ORIGIN` in `.env`). You should see "TeleTummy" and "Server is reachable". If the API says its settings are not right, `.env` is missing something; the message names it. If it says it cannot reach the database, start the database. Section 9 of the runbook lists the messages.
 
 Stop it with `Ctrl+C`.
 
