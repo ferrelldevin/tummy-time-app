@@ -28,17 +28,16 @@ const escape = (s: string) =>
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
 
-/** Markdown marks taken out: the clinician reviews words, not formatting. */
-const words = (s: string) =>
-  s
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/[*_`#>]/g, "")
-    .trim();
+/**
+ * The text as written, so nothing a mark changes (for example "<30" or "*not*") is hidden from
+ * the clinician. Only links are shown as "words (address)".
+ */
+const words = (s: string) => s.replace(/\[([^\]]*)\]\(([^)]*)\)/g, "$1 ($2)").trim();
 
 /** A line of text, with a care-team gap called out so it cannot be missed. */
 function line(label: string, text: string): string {
   const t = words(text);
-  const gap = /^CARE TEAM:/i.test(t);
+  const gap = /^["'*_]*CARE TEAM:/i.test(t);
   return `<div class="row${gap ? " gap" : ""}"><span class="label">${escape(label)}</span><span class="text">${escape(t)}</span></div>`;
 }
 
@@ -52,7 +51,9 @@ function screenLines(screen: LessonScreen, n: number): string[] {
         line(`${at}, learn: heading`, screen.heading),
         line(`${at}, learn`, screen.text),
         ...(screen.transcript ? [line(`${at}, video transcript`, screen.transcript)] : []),
-        ...(screen.videoPlanned ? [line(`${at}, video still to make`, screen.videoPlanned)] : []),
+        ...(screen.videoPlanned
+          ? [line(`${at}, video still to make (shown to families)`, screen.videoPlanned)]
+          : []),
       ];
     case "sort":
       return [
@@ -101,8 +102,14 @@ function lessonSection(lesson: Lesson): string {
       .split(/\n\s*\n/)
       .filter((p) => p.trim() !== "")
       .map((p, i) => line(`Text, part ${String(i + 1)}`, p)),
-    ...lesson.steps.map((s, i) => line(`Step ${String(i + 1)}`, s.text)),
+    ...lesson.steps.flatMap((s, i) => [
+      line(`Step ${String(i + 1)}`, s.text),
+      ...(s.alt ? [line(`Step ${String(i + 1)}: picture description`, s.alt)] : []),
+    ]),
     ...(lesson.transcript ? [line("Video transcript", lesson.transcript)] : []),
+    ...(lesson.videoPlanned
+      ? [line("Video still to make (shown to families)", lesson.videoPlanned)]
+      : []),
     ...(lesson.screens ?? []).flatMap((s, i) => screenLines(s, i + 1)),
     ...lesson.checks.flatMap((c, i) => [
       line(`Quick check ${String(i + 1)}: question`, c.question),
@@ -135,7 +142,12 @@ function coachSection(t: (typeof en)["babyCrying"]): string {
     line("Step: breathe", `${t.breatheTitle}. ${t.breatheBody}`),
     line("Step: try one thing", `${t.tryTitle}. ${t.tryBody}`),
     ...t.ideas.map((idea, i) => line(`Idea ${String(i + 1)}`, idea)),
+    line("Label under the ideas", t.ideasDraft),
+    line("Button", t.startTimer),
     line("Step: how is it going", t.howTitle),
+    line("Button", t.better),
+    line("Button", t.stillCrying),
+    line("Link", t.callLink),
     line("If still crying", `${t.stopTitle}. ${t.stopBody} ${t.stopCounts}`),
     line("If better", `${t.goodTitle}. ${t.goodBody}`),
   ];
@@ -147,12 +159,33 @@ ${decision()}
 </section>`;
 }
 
+/** Lines the app shows on every lesson, whatever the lesson. One approval covers them all. */
+function sharedSection(strings: typeof en): string {
+  const how = Object.values(strings.guided.how);
+  const rows = [
+    line("On every unapproved screen", strings.draftLabel),
+    line("End of every lesson", strings.lessons.getHelp),
+    line("Next to a care-team gap", strings.lessons.careTeamNote),
+    line("Where a video will go", `${strings.lessons.videoSoon}. ${strings.lessons.videoSoonBody}`),
+    line("After a try-it activity: question", strings.guided.howTitle),
+    ...how.map((choice, i) => line(`After a try-it activity: answer ${String(i + 1)}`, choice)),
+  ];
+  return `<section class="item" id="every-lesson">
+<h2>Lines shown on every lesson</h2>
+<p class="meta">File: apps/web/src/strings/en.ts · Not yet approved</p>
+${rows.join("\n")}
+${decision()}
+</section>`;
+}
+
 function cardSection(card: SafetyCard, t: (typeof en)["whenToCall"]): string {
   const status = card.status === "approved" ? "Approved" : "Not yet approved";
   const rows = [
     line("Emergency line (fixed, always shown)", card.emergencyLine),
     line("List heading", t.callTodayHeading),
     ...card.callToday.map((item, i) => line(`Call today ${String(i + 1)}`, item)),
+    line("Under the list", t.getHelp),
+    line("Under the list", t.notAdvice),
   ];
   return `<section class="item" id="when-to-call">
 <h2>"When to call" card</h2>
@@ -205,18 +238,19 @@ export function reviewPackHtml({ lessons, card, strings }: ReviewPackInput): str
 </head>
 <body>
 <h1>TeleTummy: content for clinical review</h1>
-<p>Every word a caregiver can read in the app that needs a clinician's approval: ${String(written.length)} written lessons, the "Baby crying?" coach and the "When to call" card.</p>
+<p>Every word a caregiver can read in the app that needs a clinician's approval: ${String(written.length)} written lessons, the lines shown on every lesson, the "Baby crying?" coach and the "When to call" card.</p>
 <div class="how">
 <strong>How to review</strong>
 <ol>
 <li>Read each item as a tired parent at home would.</li>
 <li>Tick <em>Approve as written</em>, or tick <em>Change</em> and write the change next to the line.</li>
 <li>Lines marked in orange start with <strong>CARE TEAM</strong>: the app has a gap there that only the care team can fill. Please write what it should say.</li>
-<li>Sign and date each item. An approval covers the content version shown under the item's title. If the words change later, that item comes back for review.</li>
+<li>Sign and date each item. An approval covers the words as printed here, and the content version shown under the item's title.</li>
 </ol>
 </div>
 <nav><strong>Contents</strong><ol>${toc}</ol></nav>
 ${written.map(lessonSection).join("\n")}
+${sharedSection(strings)}
 ${coachSection(strings.babyCrying)}
 ${cardSection(card, strings.whenToCall)}
 ${planned.map(lessonSection).join("\n")}
