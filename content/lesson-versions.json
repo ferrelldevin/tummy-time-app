@@ -24,28 +24,28 @@
     "sha256": "bf83fcf7f0a6cfb58ada08543179ff5f95796a8350bde19f91e8cb2c219bdf3f"
   },
   "feeling-confident.md": {
-    "version": 1,
-    "sha256": "79f1aacbccbd3eebf62fad89078ce47c22edb037dfd8786d505806e9120666ee"
+    "version": 2,
+    "sha256": "0a4300ab7267f750d5ac0a9e222d6284b67858a446d9483b649f3eec4f571375"
   },
   "first-tries.md": {
-    "version": 2,
-    "sha256": "08e10864baaff4f0354619ad8a082088f0f6964fb6ff1e30533db0578a36929a"
+    "version": 3,
+    "sha256": "3ff34a51bf645419e8e0ca79d715dec3eef6866ce1f90ac87c92af2ac001cb2a"
   },
   "fit-it-into-your-day.md": {
     "version": 2,
     "sha256": "0a4a72c65cf9214d34fc912fedd37800bb28a79ae3b93503cd16fef20920c033"
   },
   "head-turns.md": {
-    "version": 1,
-    "sha256": "79c717291c53c658ebe30d6845714b4b2080128cdee7f79a20cd59a41b819016"
+    "version": 2,
+    "sha256": "2a23c38526c2653c58da0db2c6ed06211d1027a302282a3037619d03385a8243"
   },
   "keep-it-going.md": {
-    "version": 2,
-    "sha256": "4f60ee4daa7d0d1d23ba7970833417b10693a68ada61e46d7a1f188e37973e94"
+    "version": 3,
+    "sha256": "435eaebcc1f4309c5b0a47cabfcd185a638f5c72290d5f490cadbaca89f1e8d9"
   },
   "on-your-chest.md": {
-    "version": 2,
-    "sha256": "902efe232572a3e3ec0b37d2c89223dff66b50ba47aec9fb81b80080079b1083"
+    "version": 3,
+    "sha256": "99c4aa32987e932bf5828b6cbd6796c6335c3a3fb1654aa06b7a2c66730e52be"
   },
   "physically-difficult.md": {
     "version": 1,
@@ -64,8 +64,8 @@
     "sha256": "c0df6f268fea705bdbb97670e2aa6952d9689f86be1a90b5db408d8aca4af743"
   },
   "spit-up.md": {
-    "version": 1,
-    "sha256": "0c850c01f45a69a9176dcec204a621001ca72f18148c164929c93b0138cdeb8f"
+    "version": 2,
+    "sha256": "1c41c3082f927195b709bb8bab10733f127d7c9fda3e7be0e856df9acc7e1d1e"
   },
   "tubes-and-oxygen.md": {
     "version": 2,
