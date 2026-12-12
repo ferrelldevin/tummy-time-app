@@ -18,6 +18,16 @@ export function lengthText(totalSeconds: number): string {
   return `${minutes} ${secs}`;
 }
 
+/** A count of tummy times in plain words: "1 session", "3 sessions". */
+export function sessionsText(count: number): string {
+  return count === 1 ? t.sessionOne : fill(t.sessionsMany, { n: String(count) });
+}
+
+/** One day's total, as the log shows it under the day: "3 sessions, 12 minutes in all". */
+export function dayTotalText(sessions: number, seconds: number): string {
+  return fill(t.dayTotal, { sessions: sessionsText(sessions), time: lengthText(seconds) });
+}
+
 /** A running time as a clock face shows it: "0:05", "12:40", "1:02:03". */
 export function clockText(totalSeconds: number): string {
   const seconds = Math.max(0, Math.floor(totalSeconds));

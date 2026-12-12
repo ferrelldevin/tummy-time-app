@@ -533,8 +533,13 @@ p {
   flex: 1 1 12rem;
 }
 .log-day > h2 {
-  margin: var(--space-5) 0 var(--space-2);
+  margin: var(--space-5) 0 var(--space-1);
   font-size: var(--font-size-h3);
+}
+.log-day__total {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-muted);
+  font-weight: 700;
 }
 .log-list {
   list-style: none;
@@ -902,6 +907,18 @@ h2 {
 }
 .lesson-row--done .lesson-row__title {
   color: var(--color-text-muted);
+}
+/* Lesson order (ADR 0013). Structure only: the look is part of the design pass. */
+.lesson-row--locked {
+  background: transparent;
+  border: var(--border-width) dashed var(--color-border);
+}
+.lesson-row--locked .lesson-row__art {
+  opacity: 0.6;
+}
+.lesson-row__check.lesson-row__lock {
+  background: var(--color-surface);
+  color: var(--color-text);
 }
 
 /* Getting started */

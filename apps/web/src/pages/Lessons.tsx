@@ -6,13 +6,15 @@ import { Link } from "../components/Link";
 import { Page } from "../components/Page";
 import { EmptyState } from "../components/StateViews";
 import { fill } from "../plan/format";
+import { lessonState, progress } from "../plan/path";
 import { planFor } from "../plan/pathways";
 import { usePlan } from "../plan/store";
 import { en } from "../strings/en";
 
 /**
  * The lessons. With answers from "Getting started", the caregiver's plan comes first, with
- * progress, then every other lesson. Every draft says so.
+ * progress, then every other lesson. Every draft says so. Locked lessons say what opens them, and
+ * lessons not written yet say "Coming soon" (ADR 0013).
  */
 export function Lessons({ lessons }: { lessons: readonly Lesson[] }) {
   const { profile, done } = usePlan();
@@ -25,7 +27,7 @@ export function Lessons({ lessons }: { lessons: readonly Lesson[] }) {
   }
   const plan = profile ? planFor(profile, lessons) : [];
   const others = lessons.filter((l) => !plan.includes(l));
-  const doneInPlan = plan.filter((l) => done.includes(l.id)).length;
+  const steps = progress(plan, done);
 
   return (
     <Page title={en.lessons.title}>
@@ -37,14 +39,18 @@ export function Lessons({ lessons }: { lessons: readonly Lesson[] }) {
           <div className="section-head">
             <h2 id="your-plan">{en.lessons.yourPlan}</h2>
             <p className="section-head__meta">
-              {fill(en.home.progress, { done: doneInPlan, total: plan.length })}
+              {fill(en.home.progress, { done: steps.done, total: steps.total })}
             </p>
           </div>
-          <Progress value={doneInPlan} max={plan.length} />
+          <Progress value={steps.done} max={steps.total} />
           <ol className="lesson-rows">
             {plan.map((lesson, i) => (
               <li key={lesson.id}>
-                <LessonRow lesson={lesson} done={done.includes(lesson.id)} index={i + 1} />
+                <LessonRow
+                  lesson={lesson}
+                  state={lessonState(lesson, lessons, done)}
+                  index={i + 1}
+                />
               </li>
             ))}
           </ol>
@@ -66,7 +72,7 @@ export function Lessons({ lessons }: { lessons: readonly Lesson[] }) {
           <ul className="lesson-rows">
             {others.map((lesson) => (
               <li key={lesson.id}>
-                <LessonRow lesson={lesson} done={done.includes(lesson.id)} />
+                <LessonRow lesson={lesson} state={lessonState(lesson, lessons, done)} />
               </li>
             ))}
           </ul>

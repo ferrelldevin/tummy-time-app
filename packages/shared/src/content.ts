@@ -290,6 +290,22 @@ export const lessonSchema = z
     pathways: z
       .array(z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "use lowercase tags with dashes"))
       .default([]),
+    /**
+     * Lesson order (ADR 0013). The lesson stays locked until the caregiver finishes ALL of these
+     * lessons. Leave out for a lesson that is always open. The index checks that each ID names a
+     * real lesson and that every lesson can be reached.
+     */
+    opensAfter: z.array(lessonId).max(4, "can name at most 4 lessons").default([]),
+    /** The client's number for this lesson in her lesson map, such as 1a (ADR 0013). */
+    code: z
+      .string()
+      .regex(/^[1-9][a-z]$/, "must be a module number and a letter, such as 1a")
+      .optional(),
+    /**
+     * In the client's lesson map but not written yet (ADR 0013). It is listed as "Coming soon",
+     * never opens, and has no words: no body, steps, checks or screens.
+     */
+    planned: z.boolean().default(false),
     /** A guided lesson's screens (ADR 0011). Leave out for a scrolling lesson. */
     screens: z
       .array(screenSchema)
@@ -301,6 +317,28 @@ export const lessonSchema = z
   .superRefine((lesson, ctx) => {
     requireApproval(lesson, ctx);
     if (lesson.screens) checkScreens(lesson.screens, ctx);
+    if (
+      lesson.planned &&
+      (lesson.body !== "" ||
+        lesson.steps.length > 0 ||
+        lesson.checks.length > 0 ||
+        lesson.screens !== undefined ||
+        lesson.videoUrl !== undefined)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["planned"],
+        message:
+          "a planned lesson is not written yet: leave out its words, steps, checks and screens",
+      });
+    }
+    if (lesson.opensAfter.includes(lesson.id)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["opensAfter"],
+        message: "cannot name the lesson itself: it would never open",
+      });
+    }
     if (lesson.videoUrl) {
       if (!lesson.captionsUrl) {
         ctx.addIssue({

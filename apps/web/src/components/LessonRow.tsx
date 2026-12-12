@@ -1,38 +1,77 @@
 import type { Lesson } from "@tummy/shared";
 import { Link as RouterLink } from "react-router";
 import { fill } from "../plan/format";
+import type { LessonState } from "../plan/path";
 import { en } from "../strings/en";
 import { Icon } from "./Icon";
 import { Illustration } from "./Illustration";
 
-/** One lesson in a list: a small drawing, the title, time to read, and Done or Draft. */
+/** Lesson titles for "Opens after ...": "What Is Tummy Time?", "A and B" or "A, B and C". */
+export function afterText(after: readonly Lesson[]): string {
+  const titles = after.map((l) => l.title);
+  const last = titles.pop();
+  if (last === undefined) return "";
+  return titles.length === 0 ? last : `${titles.join(", ")}${en.lessons.and}${last}`;
+}
+
+/**
+ * One lesson in a list: a small drawing, the client's lesson number (or its place in the plan),
+ * the title, time to read, and its state. A locked lesson is not a link: it says which lessons
+ * open it, or "Coming soon" when it is not written yet (ADR 0013).
+ */
 export function LessonRow({
   lesson,
-  done,
+  state,
   index,
 }: {
   lesson: Lesson;
-  done: boolean;
+  state: LessonState;
   /** Its number in the plan, if it is in one. */
   index?: number;
 }) {
+  const done = state.kind === "done";
+  const art = (
+    <span className="lesson-row__art">
+      <Illustration scene={lesson.illustration ?? "idea"} tone={lesson.order} />
+      {done ? (
+        <span className="lesson-row__check">
+          <Icon name="check" size={18} />
+        </span>
+      ) : state.kind === "locked" || state.kind === "planned" ? (
+        <span className="lesson-row__check lesson-row__lock">
+          <Icon name="lock" size={18} />
+        </span>
+      ) : (lesson.code ?? index) !== undefined ? (
+        <span className="lesson-row__num" aria-hidden="true">
+          {lesson.code ?? index}
+        </span>
+      ) : null}
+    </span>
+  );
+
+  if (state.kind === "locked" || state.kind === "planned") {
+    return (
+      <div className="lesson-row lesson-row--locked">
+        {art}
+        <span className="lesson-row__text">
+          <span className="visually-hidden">{en.lessons.lockedLabel} </span>
+          <span className="lesson-row__title">{lesson.title}</span>
+          <span className="lesson-row__meta">
+            {state.kind === "planned"
+              ? en.lessons.comingSoon
+              : fill(en.lessons.opensAfter, { lessons: afterText(state.after) })}
+          </span>
+        </span>
+      </div>
+    );
+  }
+
   return (
     <RouterLink
       to={`/lessons/${lesson.id}`}
       className={done ? "lesson-row lesson-row--done" : "lesson-row"}
     >
-      <span className="lesson-row__art">
-        <Illustration scene={lesson.illustration ?? "idea"} tone={lesson.order} />
-        {done ? (
-          <span className="lesson-row__check">
-            <Icon name="check" size={18} />
-          </span>
-        ) : index !== undefined ? (
-          <span className="lesson-row__num" aria-hidden="true">
-            {index}
-          </span>
-        ) : null}
-      </span>
+      {art}
       <span className="lesson-row__text">
         <span className="lesson-row__title">{lesson.title}</span>
         <span className="lesson-row__meta">

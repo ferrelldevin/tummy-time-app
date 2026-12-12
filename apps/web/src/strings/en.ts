@@ -39,8 +39,8 @@ export const en = {
     babyCryingHint: "Quick, calm ideas, one step at a time.",
     addToHomeScreen: "Add TeleTummy to your home screen",
     todayTitle: "Today",
-    // {time} is a length such as "5 minutes".
-    todayMinutes: "{time} of tummy time today",
+    // {sessions} is a count such as "2 sessions", {time} a length such as "5 minutes".
+    todayMinutes: "{sessions} of tummy time today, {time} in all",
     todayNone: "No tummy time logged yet today.",
     todaySignedOut: "Sign in to keep a log of tummy time.",
     todaySignInLink: "Sign in or make an account",
@@ -213,6 +213,18 @@ export const en = {
     setUpButton: "Get started",
     draftTag: "Draft",
     doneTag: "Done",
+    // Lesson order (ADR 0013). {lessons} is one or more lesson titles joined by "and".
+    opensAfter: "Opens after {lessons}",
+    and: " and ",
+    lockedLabel: "Locked.",
+    // A lesson in the client's lesson map that is not written yet.
+    comingSoon: "Coming soon",
+    lockedTitle: "This lesson is not open yet",
+    // {lessons} is one or more lesson titles joined by "and".
+    lockedBody: "It opens after you finish {lessons}. Each lesson builds on the ones before.",
+    plannedBody: "This lesson is coming soon. Each lesson builds on the ones before.",
+    // The lesson to do now, so the path can go on. {title} is a lesson title.
+    lockedGo: "Start with {title}",
     minutes: "{n} min read",
     videoSoon: "Video coming soon",
     videoSoonBody: "The care team will record this video.",
@@ -305,6 +317,11 @@ export const en = {
     minutesMany: "{n} minutes",
     secondOne: "1 second",
     secondsMany: "{n} seconds",
+    // A count of tummy times. {n} is a number of 2 or more.
+    sessionOne: "1 session",
+    sessionsMany: "{n} sessions",
+    // Under each day in the log. {sessions} is a count such as "3 sessions", {time} a length.
+    dayTotal: "{sessions}, {time} in all",
   },
   addTime: {
     title: "Add a time",
@@ -493,11 +510,12 @@ export const en = {
   },
   week: {
     title: "This week",
-    // {time} is a length such as "25 minutes".
-    total: "{time} this week",
-    // Screen reader text for one bar. {day} is a weekday, {time} a length.
-    bar: "{day}: {time}",
-    noTime: "no tummy time",
+    // {time} is a length such as "25 minutes", {sessions} a count such as "9 sessions".
+    total: "{time} this week, {sessions}",
+    // Screen reader text for one bar. {day} is a weekday, {time} a length, {sessions} a count.
+    bar: "{day}: {time}, {sessions}",
+    // Screen reader text for a day with nothing logged. {day} is a weekday.
+    barNone: "{day}: no tummy time",
   },
   about: {
     title: "About this app",

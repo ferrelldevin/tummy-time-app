@@ -8,7 +8,7 @@ describe("lastSevenDays", () => {
     expect(days).toHaveLength(7);
     expect(days.at(-1)?.key).toBe("2026-11-20");
     expect(days[0]?.key).toBe("2026-11-14");
-    expect(days.every((d) => d.seconds === 0)).toBe(true);
+    expect(days.every((d) => d.seconds === 0 && d.sessions === 0)).toBe(true);
   });
 
   it("adds up each day and skips deleted and older entries", () => {
@@ -23,7 +23,10 @@ describe("lastSevenDays", () => {
       now,
     );
     expect(days.at(-1)?.seconds).toBe(300);
+    expect(days.at(-1)?.sessions).toBe(2);
     expect(days.at(-2)?.seconds).toBe(0);
+    // The deleted entry is not counted as a session either.
+    expect(days.at(-2)?.sessions).toBe(0);
     expect(days.reduce((s, d) => s + d.seconds, 0)).toBe(300);
   });
 });

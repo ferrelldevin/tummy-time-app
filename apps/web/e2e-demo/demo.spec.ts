@@ -64,11 +64,9 @@ test("the whole demo click path works, passes axe on every screen, with no error
   for (const [n, pick] of [
     [1, "Tummy time"],
     [2, "Safe sleep"],
-    [3, "Tummy time"],
-    [4, "Neither"],
-    [5, "Neither"],
+    [3, "Neither"],
   ] as const) {
-    await expect(page.getByText(`Picture ${String(n)} of 5`)).toBeVisible();
+    await expect(page.getByText(`Picture ${String(n)} of 3`)).toBeVisible();
     // A wrong pick first on the first picture, to see the kind feedback with the right group.
     if (n === 1) {
       await page.getByLabel("Safe sleep").check();
@@ -77,7 +75,7 @@ test("the whole demo click path works, passes axe on every screen, with no error
     }
     await page.getByLabel(pick).check();
     await expect(page.getByText("That's right.")).toBeVisible();
-    await page.getByRole("button", { name: n === 5 ? "Keep going" : "Next picture" }).click();
+    await page.getByRole("button", { name: n === 3 ? "Keep going" : "Next picture" }).click();
   }
   await expect(page.getByRole("heading", { level: 2, name: "Remember" })).toBeFocused();
   await noViolations(page);
@@ -90,9 +88,10 @@ test("the whole demo click path works, passes axe on every screen, with no error
   await noViolations(page);
   await page.getByRole("button", { name: "Finish" }).click();
   await expect(page.getByText("Done. Nice work.")).toBeVisible();
-  await page.getByRole("link", { name: /^Next lesson: When your baby fusses/ }).click();
+  // The path (ADR 0013): Next is the next open lesson in the plan.
+  await page.getByRole("link", { name: /^Next lesson: Why Tummy Time Matters/ }).click();
   await expect(
-    page.getByRole("heading", { level: 1, name: "When your baby fusses" }),
+    page.getByRole("heading", { level: 1, name: "Why Tummy Time Matters" }),
   ).toBeVisible();
 
   // Saved a minute ago: no check-in yet, as the lesson promised ("next time").
@@ -101,7 +100,7 @@ test("the whole demo click path works, passes axe on every screen, with no error
   // A new visit (the page opened again): one gentle check-in, on a lesson other than that one.
   await page.reload();
   await nav(page).getByRole("link", { name: "Lessons" }).click();
-  await page.getByRole("link", { name: /^Why tummy time matters/ }).click();
+  await page.getByRole("link", { name: /^Why Tummy Time Matters/ }).click();
   const checkIn = page.getByRole("dialog", { name: "Let's check in!" });
   await expect(checkIn).toBeVisible();
   await expect(checkIn.getByText(/"Tummy to tummy"/)).toBeVisible();
@@ -111,7 +110,7 @@ test("the whole demo click path works, passes axe on every screen, with no error
 
   // A scrolling lesson: quick check, mark as done.
   await expect(
-    page.getByRole("heading", { level: 1, name: "Why tummy time matters" }),
+    page.getByRole("heading", { level: 1, name: "Why Tummy Time Matters" }),
   ).toBeVisible();
   await expect(page.getByRole("dialog")).toBeHidden();
   await page.getByLabel("When your baby falls asleep").check();
@@ -122,7 +121,14 @@ test("the whole demo click path works, passes axe on every screen, with no error
   await page.getByRole("button", { name: "Mark as done" }).click();
   await expect(page.getByText("Done. Nice work.")).toBeVisible();
 
-  // Home shows the plan's progress and the corrected age.
+  // Lessons: the plan shows what is open, what each locked lesson waits for (all of them), and
+  // what is not written yet.
+  await nav(page).getByRole("link", { name: "Lessons" }).click();
+  await expect(page.getByText("Opens after When Should Tummy Time Begin?")).toHaveCount(1);
+  await expect(page.getByText("Coming soon").first()).toBeVisible();
+  await noViolations(page);
+
+  // Home shows the plan's progress (both lessons are in the plan) and the corrected age.
   await nav(page).getByRole("link", { name: "Home" }).click();
   await expect(page.getByText(/^2 of \d+ lessons done$/)).toBeVisible();
   await expect(page.getByText(/Corrected age: 0 to 2 months/)).toBeVisible();
@@ -288,10 +294,10 @@ test("the night theme follows the phone's dark mode and passes axe, contrast inc
   }
   await nav(page).getByRole("link", { name: "Lessons" }).click();
   await page
-    .getByRole("link", { name: /Why tummy time matters/ })
+    .getByRole("link", { name: /Why Tummy Time Matters/ })
     .first()
     .click();
-  await expect(h1).toHaveText("Why tummy time matters");
+  await expect(h1).toHaveText("Why Tummy Time Matters");
   await noViolations(page);
   await nav(page).getByRole("link", { name: "Home" }).click();
   await page.getByRole("link", { name: /^Baby crying\? Try this/ }).click();
@@ -315,7 +321,7 @@ test("every guided lesson screen fits at 200% text and passes axe at night", asy
   await page.getByRole("button", { name: "Let's practice!" }).click();
   await page.getByLabel("Neither").check();
   await fits("sort, with feedback");
-  for (const pick of ["Safe sleep", "Tummy time", "Neither", "Neither"]) {
+  for (const pick of ["Safe sleep", "Neither"]) {
     await page.getByRole("button", { name: "Next picture" }).click();
     await page.getByLabel(pick).check();
   }
@@ -327,6 +333,81 @@ test("every guided lesson screen fits at 200% text and passes axe at night", asy
   await fits("how did it go");
   await page.getByRole("button", { name: "It went okay." }).click();
   await fits("finish");
+});
+
+test("every screen of the other path lessons fits at 200% text and passes axe at night", async ({
+  page,
+}) => {
+  // Four lessons, axe on every screen: longer than the default 30 seconds.
+  test.setTimeout(120_000);
+  // Open these lessons on this phone, as if each lesson they wait for had been finished,
+  // including the ones in the client's map that are not written yet.
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      "tummy-plan",
+      JSON.stringify({
+        profile: null,
+        done: [
+          "what-counts-as-tummy-time",
+          "when-to-begin",
+          "when-and-how-long",
+          "safe-setup",
+          "cues-ready-to-play",
+          "cues-to-pause-or-stop",
+          "comfort-and-movement",
+        ],
+        activities: {},
+      }),
+    );
+  });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/");
+  await doubleTextSize(page);
+  for (const title of [
+    "Choosing a Good Time for Tummy Time",
+    "Different Ways to Do Tummy Time",
+    "When Your Baby Cries or Resists Tummy Time",
+    "Finding Time for Tummy Time in Daily Life",
+  ]) {
+    await nav(page).getByRole("link", { name: "Lessons" }).click();
+    await page.getByRole("link", { name: new RegExp(`^${title}`) }).click();
+    await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+    // Walk every screen with its own forward button. A sort picks the first group each time:
+    // a wrong pick still shows the answer and lets the caregiver go on.
+    for (let screen = 1; ; screen += 1) {
+      expect(screen, `${title}: too many screens`).toBeLessThanOrEqual(12);
+      await expect(page.getByText(/^Step \d+ of \d+$/)).toBeVisible();
+      expect(
+        await sidewaysOverflow(page),
+        `${title}, screen ${String(screen)}`,
+      ).toBeLessThanOrEqual(0);
+      await noViolations(page);
+      if (await page.getByRole("heading", { level: 2, name: "Nice work!" }).isVisible()) break;
+      if (await page.getByText(/^Picture \d+ of \d+$/).isVisible()) {
+        await page.getByRole("radio").first().check();
+        const more = page.getByRole("button", { name: "Next picture" });
+        if (await more.isVisible()) {
+          await more.click();
+          continue;
+        }
+        await page.getByRole("button", { name: "Keep going" }).click();
+        continue;
+      }
+      for (const name of [
+        "Let's go!",
+        "Let's practice!",
+        "Next",
+        "Got it!",
+        "I'll do that later",
+      ]) {
+        const button = page.getByRole("button", { name, exact: true });
+        if (await button.isVisible()) {
+          await button.click();
+          break;
+        }
+      }
+    }
+  }
 });
 
 test("each Getting started question opens at the top, from far down the last one", async ({

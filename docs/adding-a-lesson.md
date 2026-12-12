@@ -54,13 +54,16 @@ What each setting means:
 | `steps` | no | Each has `text`. An `image` needs `alt` text |
 | `videoUrl` | no | A video needs `captionsUrl` and `transcript` too |
 | `pathways` | no | Lowercase tags |
+| `opensAfter` | no | Lesson IDs, at most 4. The lesson stays locked until ALL of them are done (ADR 0013) |
+| `code` | no | The client's number for the lesson in her lesson map, such as `2c`. Shown on the lesson row |
+| `planned` | no | `true` for a lesson in her map that is not written yet. It has no words, says "Coming soon", and never opens |
 | `checks` | no | Leave empty. Questions come in a later block |
 
 Rules for files and links:
 
 - `image`, `videoUrl` and `captionsUrl` are paths on our own server and start with one `/`. Web addresses for other sites are refused.
 - Do not type HTML tags in the lesson text. Use Markdown only: `**bold**`, `*soft*`, `- list items`, `## heading`.
-- Lessons show in the list in order of their id.
+- Lessons show in the list in order of their `order` number (lower first), then their id.
 
 ## A guided lesson (one screen at a time)
 
@@ -84,6 +87,21 @@ Rules the check enforces:
 - Button words are not in the file. They come from the app, so every lesson matches.
 - `careTeam` is what the care team still has to say (for example how long). It shows as "Ask your care team:".
 - A picture sort teaches by its pictures. Each one is checked by the clinician before sign-off.
+
+## Lesson order (the client's lesson map)
+
+The order comes from the client's lesson map (ADR 0013). Example: `content/lessons/when-and-how-long.md` (her 2c) says
+
+```yaml
+code: 2c
+opensAfter:
+  - what-counts-as-tummy-time
+  - when-to-begin
+```
+
+so it opens only once both 1a and 1c are done. A lesson she has mapped but nobody has written yet looks like `content/lessons/cues-ready-to-play.md`: a title, a goal, `planned: true`, and no steps or screens. When you write it, delete `planned: true`, add the words, and raise its `version`.
+
+The check refuses an `opensAfter` that names a lesson that does not exist, a lesson that waits for itself, two lessons with the same `code`, and lessons that could never open because what they wait for waits on them. Lessons with no `opensAfter` are always open.
 
 ## Running the check
 

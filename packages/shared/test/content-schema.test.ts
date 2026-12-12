@@ -370,3 +370,72 @@ describe("guided lesson screens (ADR 0011)", () => {
     expect(result.ok && result.value.screens).toBeUndefined();
   });
 });
+
+describe("lesson order: opensAfter, code and planned (ADR 0013)", () => {
+  const file = (id: string, settings = "", body = "Some text.") =>
+    lessonFile(settings, body).replace("id: sample", `id: ${id}`);
+  const index = (files: Record<string, string>) =>
+    buildLessonIndex(
+      Object.fromEntries(Object.entries(files).map(([id, src]) => [`/lessons/${id}.md`, src])),
+    );
+
+  it("is optional: a lesson with none of them is always open and written", () => {
+    const result = parseLessonFile("sample.md", lessonFile(""));
+    expect(result.ok && result.value.opensAfter).toEqual([]);
+    expect(result.ok && result.value.code).toBeUndefined();
+    expect(result.ok && result.value.planned).toBe(false);
+  });
+
+  it("refuses a lesson that waits for itself", () => {
+    expect(errorsOf(lessonFile("opensAfter: [sample]\n")).join(" ")).toMatch(/itself/);
+  });
+
+  it("accepts the client's numbers, and refuses anything else", () => {
+    const result = parseLessonFile("sample.md", lessonFile("code: 2c\n"));
+    expect(result.ok && result.value.code).toBe("2c");
+    expect(errorsOf(lessonFile("code: 2C\n")).join(" ")).toMatch(/such as 1a/);
+    expect(errorsOf(lessonFile("code: lesson-1\n")).join(" ")).toMatch(/such as 1a/);
+  });
+
+  it("refuses a planned lesson that has words in it", () => {
+    expect(errorsOf(lessonFile("planned: true\n")).join(" ")).toMatch(/not written yet/);
+    expect(errorsOf(lessonFile("planned: true\n", ""))).toEqual([]);
+  });
+
+  it("accepts a lesson that waits for two lessons, and one that waits for a planned lesson", () => {
+    const result = index({
+      gate: file("gate"),
+      begin: file("begin", "opensAfter: [gate]\n"),
+      both: file("both", "opensAfter: [gate, begin]\n"),
+      cues: file("cues", "opensAfter: [both]\nplanned: true\n", ""),
+      later: file("later", "opensAfter: [cues, both]\n"),
+    });
+    expect(result.problems).toEqual([]);
+    expect(result.lessons).toHaveLength(5);
+  });
+
+  it("reports and leaves out a lesson that waits for a lesson that does not exist", () => {
+    const result = index({ gate: file("gate"), next: file("next", "opensAfter: [gaet]\n") });
+    expect(result.lessons.map((l) => l.id)).toEqual(["gate"]);
+    expect(result.problems).toEqual([
+      { file: "next.md", errors: ["opensAfter: no lesson is called gaet"] },
+    ]);
+  });
+
+  it("reports two lessons with the same client number", () => {
+    const result = index({ a: file("a", "code: 1a\n"), b: file("b", "code: 1a\n") });
+    expect(result.lessons).toEqual([]);
+    expect(result.problems[0]?.errors[0]).toBe("code: 1a is used by a and b");
+  });
+
+  it("reports and leaves out lessons that wait on each other and could never open", () => {
+    const result = index({
+      gate: file("gate"),
+      a: file("a", "opensAfter: [b]\n"),
+      b: file("b", "opensAfter: [a]\n"),
+      c: file("c", "opensAfter: [gate, a]\n"),
+    });
+    expect(result.lessons.map((l) => l.id)).toEqual(["gate"]);
+    expect(result.problems.map((p) => p.file).sort()).toEqual(["a.md", "b.md", "c.md"]);
+  });
+});

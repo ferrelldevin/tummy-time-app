@@ -24,6 +24,8 @@ export function tagsFor(profile: Profile): Set<string> {
 /**
  * The plan: lessons that match, in their file order, with a "crying" lesson moved up to second
  * when the caregiver said their baby cries (that is the reason families stop, per the brief).
+ * Only a crying lesson outside the core path moves: the path's own crying lesson keeps its
+ * place behind the safety lesson, and is suggested first at the choice instead (ADR 0013).
  */
 export function planFor(profile: Profile, lessons: readonly Lesson[]): Lesson[] {
   const tags = tagsFor(profile);

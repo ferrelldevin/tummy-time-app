@@ -1,10 +1,11 @@
 ---
 id: what-counts-as-tummy-time
-version: 1
+version: 3
 title: What Is Tummy Time?
 goal: Tell tummy time apart from sleep, and try a little with your baby.
 status: placeholder
-order: 5
+order: 1
+code: 1a
 minutes: 5
 illustration: guide
 pathways:
@@ -32,18 +33,10 @@ screens:
         alt: A baby sleeps on their back in a crib with nothing else in it.
         answer: Safe sleep
         explain: Asleep, on their back, in their own sleep space, with nothing loose in it.
-      - picture: chest
-        alt: A grown-up leans back with a baby on their chest, tummy to tummy. Both are awake.
-        answer: Tummy time
-        explain: Tummy to tummy on your chest counts, while your baby is awake and so are you.
       - picture: mat-asleep
         alt: A baby has fallen asleep on their tummy on a play mat.
         answer: Neither
         explain: Your baby fell asleep. Gently lay your baby on their back in their sleep space.
-      - picture: chest-asleep
-        alt: A baby and a grown-up have both fallen asleep, the baby on the grown-up's chest.
-        answer: Neither
-        explain: When either of you gets sleepy, lay your baby on their back in their sleep space.
   - type: remember
     panels:
       - heading: Tummy to play

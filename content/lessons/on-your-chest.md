@@ -1,7 +1,7 @@
 ---
 id: on-your-chest
-version: 1
-title: Tummy time on your chest
+version: 3
+title: Tummy Time on Your Chest
 goal: Try an easy way to start, with your baby lying on you.
 status: placeholder
 order: 50
@@ -9,9 +9,7 @@ minutes: 2
 illustration: chest
 videoPlanned: A caregiver, wide awake, with the baby on their chest, talking face to face. The care team chooses the safe position to film.
 pathways:
-  - core
   - starting
-  - crying
 steps:
   - text: 'CARE TEAM: the safety line for chest time, and where to sit. The usual line says "on a firm, flat surface", which does not fit a baby on a parent''s chest. (Placeholder: the care team fills this in.)'
   - text: Sit back in a safe, steady spot. Stay awake.

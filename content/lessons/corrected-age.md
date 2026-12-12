@@ -1,14 +1,17 @@
 ---
 id: corrected-age
-version: 1
-title: Your baby's corrected age
+version: 3
+title: Using Corrected Age for Preterm Infants
 goal: Understand corrected age and why it matters for a baby born early.
 status: placeholder
-order: 30
+order: 9
+code: 2b
 minutes: 2
 illustration: path
 pathways:
   - born-early
+opensAfter:
+  - different-starting-points
 steps:
   - text: Corrected age is your baby's age minus how many weeks early they were born.
   - text: "Example: a baby who is 12 weeks old and was born 8 weeks early has a corrected age of 4 weeks."

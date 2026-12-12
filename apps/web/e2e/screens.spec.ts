@@ -11,7 +11,7 @@ const screens = [
   { path: "/baby-crying", title: "Baby crying? Try this", draft: true },
   { path: "/when-to-call", title: "When to call", draft: true },
   { path: "/lessons", title: "Lessons", draft: true },
-  { path: "/lessons/why-tummy-time", title: "Why tummy time matters", draft: true },
+  { path: "/lessons/why-tummy-time", title: "Why Tummy Time Matters", draft: true },
   // The Log needs sign-in (Block 4). Signed out, it shows the Welcome screen. The signed-in Log
   // is checked in account.spec.ts.
   { path: "/log", title: "Welcome", draft: false },
@@ -109,7 +109,8 @@ test("the lessons list shows exactly the files in content/lessons", async ({ pag
     .map((f) => /^title:\s*(.+)$/m.exec(readFileSync(resolve(dir, f), "utf8"))?.[1]?.trim());
   expect(titles.length).toBeGreaterThan(0);
   await page.goto("/lessons");
-  const links = page.locator(".lesson-rows a .lesson-row__title");
+  // Open lessons are links; locked ones (ADR 0013) are listed too, as plain rows.
+  const links = page.locator(".lesson-rows .lesson-row__title");
   await expect(links).toHaveCount(titles.length);
   expect((await links.allInnerTexts()).sort()).toEqual([...titles].sort());
 });

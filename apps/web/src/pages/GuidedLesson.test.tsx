@@ -37,6 +37,8 @@ const lesson: Lesson = {
   pathways: ["core"],
   order: 1,
   minutes: 5,
+  opensAfter: [],
+  planned: false,
   version: 1,
   status: "placeholder",
   screens,
