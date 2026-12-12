@@ -1,7 +1,7 @@
 ---
 id: feeling-confident
-version: 1
-title: When you do not feel confident performing tummy time with your baby
+version: 2
+title: When You Do Not Feel Confident Performing Tummy Time With Your Baby
 goal: Feel sure that you can do tummy time with your baby.
 status: placeholder
 order: 25
