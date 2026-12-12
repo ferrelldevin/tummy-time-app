@@ -1,5 +1,5 @@
 # Build context is the repo root (see docker-compose.yml).
-FROM node:22.23.4-alpine AS build
+FROM node:26.14.0-alpine AS build
 WORKDIR /repo
 RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc tsconfig.base.json ./
@@ -13,7 +13,7 @@ COPY apps/api apps/api
 RUN pnpm --filter @tummy/shared build && pnpm --filter @tummy/api build
 RUN pnpm --filter @tummy/api deploy --prod --legacy /out
 
-FROM node:22.23.4-alpine
+FROM node:26.14.0-alpine
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=build /out ./
