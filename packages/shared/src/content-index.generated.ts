@@ -83,9 +83,15 @@ export const studyContentIndex: StudyContentIndex = {
       },
     },
     "feeling-confident": {
-      version: 1,
+      version: 2,
       versions: {
         "1": {
+          screens: 0,
+          checks: [],
+          pictures: 0,
+          groups: 0,
+        },
+        "2": {
           screens: 0,
           checks: [],
           pictures: 0,
@@ -94,7 +100,7 @@ export const studyContentIndex: StudyContentIndex = {
       },
     },
     "first-tries": {
-      version: 2,
+      version: 3,
       versions: {
         "1": {
           screens: 0,
@@ -103,6 +109,12 @@ export const studyContentIndex: StudyContentIndex = {
           groups: 0,
         },
         "2": {
+          screens: 0,
+          checks: [3],
+          pictures: 0,
+          groups: 0,
+        },
+        "3": {
           screens: 0,
           checks: [3],
           pictures: 0,
@@ -128,9 +140,15 @@ export const studyContentIndex: StudyContentIndex = {
       },
     },
     "head-turns": {
-      version: 1,
+      version: 2,
       versions: {
         "1": {
+          screens: 0,
+          checks: [2],
+          pictures: 0,
+          groups: 0,
+        },
+        "2": {
           screens: 0,
           checks: [2],
           pictures: 0,
@@ -139,7 +157,7 @@ export const studyContentIndex: StudyContentIndex = {
       },
     },
     "keep-it-going": {
-      version: 2,
+      version: 3,
       versions: {
         "1": {
           screens: 0,
@@ -148,6 +166,12 @@ export const studyContentIndex: StudyContentIndex = {
           groups: 0,
         },
         "2": {
+          screens: 0,
+          checks: [2],
+          pictures: 0,
+          groups: 0,
+        },
+        "3": {
           screens: 0,
           checks: [2],
           pictures: 0,
@@ -156,7 +180,7 @@ export const studyContentIndex: StudyContentIndex = {
       },
     },
     "on-your-chest": {
-      version: 2,
+      version: 3,
       versions: {
         "1": {
           screens: 0,
@@ -165,6 +189,12 @@ export const studyContentIndex: StudyContentIndex = {
           groups: 0,
         },
         "2": {
+          screens: 0,
+          checks: [2],
+          pictures: 0,
+          groups: 0,
+        },
+        "3": {
           screens: 0,
           checks: [2],
           pictures: 0,
@@ -235,9 +265,15 @@ export const studyContentIndex: StudyContentIndex = {
       },
     },
     "spit-up": {
-      version: 1,
+      version: 2,
       versions: {
         "1": {
+          screens: 0,
+          checks: [2],
+          pictures: 0,
+          groups: 0,
+        },
+        "2": {
           screens: 0,
           checks: [2],
           pictures: 0,

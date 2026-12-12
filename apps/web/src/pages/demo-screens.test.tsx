@@ -87,7 +87,7 @@ describe("Getting started", () => {
 describe("a lesson", () => {
   it("shows the video slot, a care-team gap, a quick check with feedback, and Mark as done", async () => {
     renderAt("/lessons/first-tries");
-    await screen.findByRole("heading", { level: 1, name: "Short and often" });
+    await screen.findByRole("heading", { level: 1, name: "Short and Often" });
     expect(screen.getByRole("heading", { name: en.lessons.videoSoon })).toBeDefined();
     expect(screen.getAllByText(`${en.lessons.careTeamNote}:`).length).toBe(1);
     fireEvent.click(screen.getByLabelText("One long try, even if your baby cries"));
