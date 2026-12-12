@@ -49,6 +49,9 @@ export const en = {
     // {done} and {total} are numbers.
     progress: "{done} of {total} lessons done",
     allDone: "You finished your plan. You can read any lesson again.",
+    // Shown instead of allDone when every open lesson is done but some lessons in the plan are
+    // still locked behind lessons that are not written yet (ADR 0013).
+    moreComing: "You finished every lesson that is open now. More lessons are on the way.",
     setUpTitle: "Make it yours",
     setUpBody: "Answer 4 quick questions. We will pick the lessons that fit your baby.",
     setUpButton: "Get started",
@@ -216,6 +219,8 @@ export const en = {
     // Lesson order (ADR 0013). {lessons} is one or more lesson titles joined by "and".
     opensAfter: "Opens after {lessons}",
     and: " and ",
+    // Between lesson titles before the last one: "A, B and C".
+    listSeparator: ", ",
     lockedLabel: "Locked.",
     // A lesson in the client's lesson map that is not written yet.
     comingSoon: "Coming soon",
