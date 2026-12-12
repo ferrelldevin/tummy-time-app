@@ -1,6 +1,6 @@
 # 0013: Lesson order: the client's lesson map, and what opens next
 
-Status: Proposed, revised once. Waiting for Devin's OK in the "Session log and demo lesson path" pull request.
+Status: Proposed, revised twice (second revision proposed in PR #52). Waiting for Devin's OK in the "Session log and demo lesson path" pull request.
 
 ## Revision: the client's lesson map arrived
 The client's lesson map (her first-round review version) replaced the inferred path. It changed three things, and Devin chose to follow it with her lesson numbers and titles in this repo:
@@ -47,3 +47,13 @@ The sections below are the first version, kept as the record of what was decided
 - A lesson needs ALL of several lessons done first.
 - The client wants a lesson locked by something other than lessons (for example the baby's age).
 - Progress should follow a family across phones (server storage).
+
+## Revision: written lessons pass through planned ones (proposed in PR #52, waits on Devin)
+
+- **Problem.** Under the client's map, three written lessons (3b Positions to try, 4a When your baby cries, 4e Tubes and oxygen) wait on lessons marked `planned: true` (3b also on 3a). A planned lesson never opens, so those three could never open. Families lost lessons they could open before.
+- **Decision.** When the lesson index is built, a written lesson that waits for a planned lesson waits instead for what that planned lesson waits for, followed down to written lessons. Example: 4a waited on 3c and 2e (both planned); it now waits on the written lessons behind them, and "Opens after" names lessons a family can finish.
+- **When the client's lesson is written,** it is no longer `planned`, so it is no longer passed through: the written lesson waits for it again, exactly as her map says. No file edit is needed.
+- **Never ungated:** if a planned lesson waits for nothing, a written lesson behind it keeps waiting for the planned lesson (stays locked) rather than opening with no gate.
+- **Known gap:** a blocker can still be a written lesson outside the family's plan. Today that is 2a (born-early only) in front of 4e, so an on-time family who picked equipment sees 4e locked until they open 2a from "Other lessons". How to treat out-of-plan blockers is a separate call.
+- **Planned lessons themselves are unchanged,** so the map still shows them as "Coming soon" in their place.
+- **Option not taken:** keep the lock and accept that those lessons stay closed until the planned ones are written. That hides written, useful lessons for no safety reason.

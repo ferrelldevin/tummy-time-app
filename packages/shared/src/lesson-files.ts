@@ -89,6 +89,7 @@ export function buildLessonIndex(files: Record<string, string>): LessonIndex {
  * exists, no two lessons share a client number (`code`), and every lesson can be opened by
  * finishing lessons that open first. A lesson that breaks a rule is reported and left out, like a
  * bad file. Planned lessons count as finishable here: they will open once they are written.
+ * Until then, written lessons pass through them (passThroughPlanned below).
  */
 function checkLessonOrder(lessons: Lesson[], problems: LessonIndex["problems"]): LessonIndex {
   const ids = new Set(lessons.map((l) => l.id));
@@ -133,5 +134,36 @@ function checkLessonOrder(lessons: Lesson[], problems: LessonIndex["problems"]):
     }
   }
   for (const [id, error] of bad) problems.push({ file: `${id}.md`, errors: [error] });
-  return { lessons: lessons.filter((l) => !bad.has(l.id)), problems };
+  const good = lessons.filter((l) => !bad.has(l.id));
+  return { lessons: good.map((l) => (l.planned ? l : passThroughPlanned(l, good))), problems };
+}
+
+/**
+ * A written lesson that waits for a lesson not written yet (`planned: true`) waits instead for
+ * what that planned lesson waits for, all the way down to written lessons. Without this, a
+ * written lesson behind a planned one could never open, since planned lessons never open. Once
+ * the planned lesson is written, it is no longer passed through and the lesson waits for it
+ * again, as in the client's map. Runs after the checks above, so there are no cycles or
+ * missing names left to follow.
+ */
+function passThroughPlanned(lesson: Lesson, lessons: readonly Lesson[]): Lesson {
+  if (!lesson.opensAfter.some((id) => lessons.find((l) => l.id === id)?.planned)) return lesson;
+  const byId = new Map(lessons.map((l) => [l.id, l]));
+  const result = new Set<string>();
+  const seen = new Set<string>();
+  const visit = (id: string): void => {
+    if (seen.has(id)) return;
+    seen.add(id);
+    const other = byId.get(id);
+    if (other?.planned) {
+      for (const next of other.opensAfter) visit(next);
+    } else {
+      result.add(id);
+    }
+  };
+  for (const id of lesson.opensAfter) visit(id);
+  // A planned lesson that waits for nothing would leave nothing to wait for, and the written
+  // lesson would open with no gate at all. Keep it locked behind the planned lessons instead.
+  if (result.size === 0) return lesson;
+  return { ...lesson, opensAfter: [...result] };
 }

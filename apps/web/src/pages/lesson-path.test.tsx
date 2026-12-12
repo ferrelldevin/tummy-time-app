@@ -90,7 +90,7 @@ describe("the lesson path from the client's map", () => {
     expect(screen.getByText("2 of 8 lessons done")).toBeDefined();
   });
 
-  it("the crying lesson waits for lessons not written yet, and Home suggests an open one", async () => {
+  it("the crying lesson waits, past lessons not written yet, for written ones it names; Home suggests an open one", async () => {
     act(() => {
       planStore.saveProfile(crying);
       planStore.markDone("what-counts-as-tummy-time");
@@ -104,7 +104,7 @@ describe("the lesson path from the client's map", () => {
     renderAt("/lessons");
     const rows = await planRows();
     expect(rows.find((r) => r.includes("When Your Baby Cries"))).toContain(
-      "Opens after Recognizing Cues to Pause or Stop and Comfort and Movement on the Tummy",
+      "Opens after Choosing a Good Time for Tummy Time and Different Ways to Do Tummy Time",
     );
   });
 
@@ -169,28 +169,18 @@ describe("the lesson path from the client's map", () => {
     expect(screen.queryByText(en.lessons.lockedTitle)).toBeNull();
   });
 
-  it("when every open lesson is done but some wait for lessons not written yet, Home says more are coming, not finished", async () => {
-    const profile: Profile = { age: "2-4m", born: "on-time", topics: [], going: "some" };
-    const plan = planFor(profile, lessonIndex.lessons);
-    const done: string[] = [];
-    act(() => {
-      planStore.saveProfile(profile);
-    });
-    // Finish everything that opens, until nothing more does.
-    for (let next = plan.find((l) => !done.includes(l.id) && isOpen(l, done)); next;) {
-      const id = next.id;
-      done.push(id);
-      act(() => {
-        planStore.markDone(id);
-      });
-      next = plan.find((l) => !done.includes(l.id) && isOpen(l, done));
+  it("no written lesson is stuck behind lessons not written yet: finishing what opens finishes the plan", () => {
+    for (const profile of [
+      { age: "2-4m", born: "on-time", topics: [], going: "some" },
+      { age: "0-1m", born: "28-33", topics: ["equipment"], going: "crying" },
+    ] satisfies Profile[]) {
+      const plan = planFor(profile, lessonIndex.lessons);
+      const done: string[] = [];
+      for (let next = plan.find((l) => !done.includes(l.id) && isOpen(l, done)); next;) {
+        done.push(next.id);
+        next = plan.find((l) => !done.includes(l.id) && isOpen(l, done));
+      }
+      expect(plan.filter((l) => !l.planned && !done.includes(l.id)).map((l) => l.id)).toEqual([]);
     }
-    // The real map today leaves written lessons behind ones not written yet.
-    expect(plan.filter((l) => !l.planned).length).toBeGreaterThan(done.length);
-    renderAt("/");
-    const card = await screen.findByRole("heading", { level: 2, name: en.home.nextTitle });
-    const text = (card.closest("section") ?? document.body).textContent;
-    expect(text).toContain(en.home.moreComing);
-    expect(text).not.toContain(en.home.allDone);
   });
 });
