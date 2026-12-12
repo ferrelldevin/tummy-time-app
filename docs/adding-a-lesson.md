@@ -134,6 +134,21 @@ The message starts with the setting that has the problem.
 | `screens.1: type must be one of...` | A screen type is misspelled |
 | Unrecognized key | A setting name is misspelled |
 
+## Sending lessons for clinical review
+
+One command puts every word a caregiver can read that needs a clinician's approval on one printable page: each written lesson (every screen, step, quick check, picture description and care-team gap), the "Baby crying?" coach, and the "When to call" card.
+
+Runs in: your terminal, repo root
+```bash
+pnpm content:review-pack
+```
+
+It writes `review-pack/teletummy-content-review.html`. Open it in a browser and print it, or save it as a PDF. Each item shows its content version and has boxes for **Approve as written** or **Change**, plus a name, signature and date line. Care-team gaps are marked in orange so they cannot be missed. Lessons not written yet are listed at the end, with nothing to sign.
+
+- Make a fresh pack every time content changes. The folder is ignored by git, so an old copy is never committed or sent by mistake.
+- The pack holds only the app's own content. It has no personal data and loads nothing from the internet.
+- When a signed pack comes back, record each approval in its file (next section). An approval covers the content version printed on the pack.
+
 ## Approving a lesson
 
 Only a clinician can approve content. When the clinician has signed off:

@@ -1,0 +1,260 @@
+import type { Lesson, LessonScreen, SafetyCard } from "@tummy/shared";
+import type { en } from "../strings/en";
+
+/**
+ * The clinical review pack (Block 14): every word a caregiver can read that a clinician must
+ * approve, in one printable page. Lessons, the "Baby crying?" coach and the "When to call" card.
+ *
+ * The clinician marks each item "Approve" or "Change" and signs it. Approved items then get
+ * `status: approved`, `approvedBy` and `approvedOn` in their content file (docs/adding-a-lesson.md),
+ * which is the only thing that takes the placeholder label off a screen.
+ *
+ * Pure: it takes the parsed content and returns HTML. It adds no date of its own: the pack names
+ * each lesson's content version, which is what an approval is tied to. Every piece of content is
+ * escaped, the page loads nothing from anywhere, and it prints on plain paper.
+ */
+
+export interface ReviewPackInput {
+  lessons: readonly Lesson[];
+  card: SafetyCard;
+  strings: typeof en;
+}
+
+const escape = (s: string) =>
+  s
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+
+/**
+ * The text as written, so nothing a mark changes (for example "<30" or "*not*") is hidden from
+ * the clinician. Only links are shown as "words (address)".
+ */
+const words = (s: string) => s.replace(/\[([^\]]*)\]\(([^)]*)\)/g, "$1 ($2)").trim();
+
+/** A line of text, with a care-team gap called out so it cannot be missed. */
+function line(label: string, text: string): string {
+  const t = words(text);
+  const gap = /^["'*_]*CARE TEAM:/i.test(t);
+  return `<div class="row${gap ? " gap" : ""}"><span class="label">${escape(label)}</span><span class="text">${escape(t)}</span></div>`;
+}
+
+function screenLines(screen: LessonScreen, n: number): string[] {
+  const at = `Screen ${String(n)}`;
+  switch (screen.type) {
+    case "intro":
+      return [line(`${at}, opening`, screen.text)];
+    case "learn":
+      return [
+        line(`${at}, learn: heading`, screen.heading),
+        line(`${at}, learn`, screen.text),
+        ...(screen.transcript ? [line(`${at}, video transcript`, screen.transcript)] : []),
+        ...(screen.videoPlanned
+          ? [line(`${at}, video still to make (shown to families)`, screen.videoPlanned)]
+          : []),
+      ];
+    case "sort":
+      return [
+        line(`${at}, sort: question`, screen.question),
+        line(`${at}, sort: groups`, screen.groups.join(" / ")),
+        ...screen.items.flatMap((item, i) => [
+          line(`${at}, picture ${String(i + 1)}: what it shows`, item.alt),
+          line(`${at}, picture ${String(i + 1)}: right group`, item.answer),
+          line(`${at}, picture ${String(i + 1)}: explanation`, item.explain),
+        ]),
+      ];
+    case "remember":
+      return [
+        ...screen.panels.flatMap((p, i) => [
+          line(`${at}, remember ${String(i + 1)}: heading`, p.heading),
+          line(`${at}, remember ${String(i + 1)}`, p.text),
+        ]),
+        ...(screen.note ? [line(`${at}, note`, screen.note)] : []),
+      ];
+    case "try":
+      return [
+        line(`${at}, try it: heading`, screen.heading),
+        line(`${at}, try it`, screen.text),
+        ...(screen.careTeam
+          ? [line(`${at}, care team to fill in`, `CARE TEAM: ${screen.careTeam}`)]
+          : []),
+      ];
+    case "finish":
+      return [line(`${at}, closing`, screen.text)];
+  }
+}
+
+function lessonSection(lesson: Lesson): string {
+  const name = lesson.code ? `${lesson.code}. ${lesson.title}` : lesson.title;
+  const status =
+    lesson.status === "approved"
+      ? `Approved by ${lesson.approvedBy ?? "?"} on ${lesson.approvedOn ?? "?"}`
+      : "Not yet approved";
+  if (lesson.planned) {
+    return `<section class="item planned" id="${escape(lesson.id)}"><h2>${escape(name)}</h2><p class="meta">Not written yet. Nothing to review.</p></section>`;
+  }
+  const rows = [
+    line("Title", lesson.title),
+    line("Goal", lesson.goal),
+    ...lesson.body
+      .split(/\n\s*\n/)
+      .filter((p) => p.trim() !== "")
+      .map((p, i) => line(`Text, part ${String(i + 1)}`, p)),
+    ...lesson.steps.flatMap((s, i) => [
+      line(`Step ${String(i + 1)}`, s.text),
+      ...(s.alt ? [line(`Step ${String(i + 1)}: picture description`, s.alt)] : []),
+    ]),
+    ...(lesson.transcript ? [line("Video transcript", lesson.transcript)] : []),
+    ...(lesson.videoPlanned
+      ? [line("Video still to make (shown to families)", lesson.videoPlanned)]
+      : []),
+    ...(lesson.screens ?? []).flatMap((s, i) => screenLines(s, i + 1)),
+    ...lesson.checks.flatMap((c, i) => [
+      line(`Quick check ${String(i + 1)}: question`, c.question),
+      ...c.choices.map((ch, j) =>
+        line(
+          `Quick check ${String(i + 1)}: choice ${String(j + 1)}${ch.right ? " (right answer)" : ""}`,
+          ch.text,
+        ),
+      ),
+      line(`Quick check ${String(i + 1)}: explanation`, c.explain),
+    ]),
+  ];
+  return `<section class="item" id="${escape(lesson.id)}">
+<h2>${escape(name)}</h2>
+<p class="meta">File: content/lessons/${escape(lesson.id)}.md · Content version ${String(lesson.version)} · ${escape(status)}</p>
+${rows.join("\n")}
+${decision()}
+</section>`;
+}
+
+/** The boxes the clinician fills in for one item. */
+const decision = () => `<div class="decision">
+<span class="box">☐ Approve as written</span><span class="box">☐ Change (write the change above or here)</span>
+<div class="sign"><span>Name</span><span>Signature</span><span>Date</span></div>
+</div>`;
+
+function coachSection(t: (typeof en)["babyCrying"]): string {
+  const rows = [
+    line("Opening", t.intro),
+    line("Step: breathe", `${t.breatheTitle}. ${t.breatheBody}`),
+    line("Step: try one thing", `${t.tryTitle}. ${t.tryBody}`),
+    ...t.ideas.map((idea, i) => line(`Idea ${String(i + 1)}`, idea)),
+    line("Label under the ideas", t.ideasDraft),
+    line("Button", t.startTimer),
+    line("Step: how is it going", t.howTitle),
+    line("Button", t.better),
+    line("Button", t.stillCrying),
+    line("Link", t.callLink),
+    line("If still crying", `${t.stopTitle}. ${t.stopBody} ${t.stopCounts}`),
+    line("If better", `${t.goodTitle}. ${t.goodBody}`),
+  ];
+  return `<section class="item" id="baby-crying">
+<h2>"Baby crying? Try this" coach</h2>
+<p class="meta">File: apps/web/src/strings/en.ts, babyCrying · Shown from Home and from a running timer · Not yet approved</p>
+${rows.join("\n")}
+${decision()}
+</section>`;
+}
+
+/** Lines the app shows on every lesson, whatever the lesson. One approval covers them all. */
+function sharedSection(strings: typeof en): string {
+  const how = Object.values(strings.guided.how);
+  const rows = [
+    line("On every unapproved screen", strings.draftLabel),
+    line("End of every lesson", strings.lessons.getHelp),
+    line("Next to a care-team gap", strings.lessons.careTeamNote),
+    line("Where a video will go", `${strings.lessons.videoSoon}. ${strings.lessons.videoSoonBody}`),
+    line("After a try-it activity: question", strings.guided.howTitle),
+    ...how.map((choice, i) => line(`After a try-it activity: answer ${String(i + 1)}`, choice)),
+  ];
+  return `<section class="item" id="every-lesson">
+<h2>Lines shown on every lesson</h2>
+<p class="meta">File: apps/web/src/strings/en.ts · Not yet approved</p>
+${rows.join("\n")}
+${decision()}
+</section>`;
+}
+
+function cardSection(card: SafetyCard, t: (typeof en)["whenToCall"]): string {
+  const status = card.status === "approved" ? "Approved" : "Not yet approved";
+  const rows = [
+    line("Emergency line (fixed, always shown)", card.emergencyLine),
+    line("List heading", t.callTodayHeading),
+    ...card.callToday.map((item, i) => line(`Call today ${String(i + 1)}`, item)),
+    line("Under the list", t.getHelp),
+    line("Under the list", t.notAdvice),
+  ];
+  return `<section class="item" id="when-to-call">
+<h2>"When to call" card</h2>
+<p class="meta">File: content/safety-card.json · ${status}</p>
+${rows.join("\n")}
+${decision()}
+</section>`;
+}
+
+const STYLE = `
+body{font:11pt/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1a2128;max-width:52rem;margin:2rem auto;padding:0 1rem}
+h1{font-size:1.6rem;margin:0 0 .25rem}h2{font-size:1.2rem;margin:0 0 .25rem}
+.how{border:1px solid #76818c;padding:.75rem 1rem;margin:1rem 0 2rem}
+.how li{margin:.2rem 0}
+.item{border-top:2px solid #1a2128;padding-top:1rem;margin-top:2rem;break-inside:auto}
+.planned{border-top:1px dashed #76818c;color:#4b5560}
+.meta{color:#4b5560;font-size:.9rem;margin:0 0 .75rem}
+.row{display:grid;grid-template-columns:13rem 1fr;gap:.75rem;padding:.35rem 0;border-bottom:1px solid #d9dee3;break-inside:avoid}
+.label{color:#4b5560;font-size:.9rem}
+.gap{background:#fff4e5;border-left:4px solid #d4500a;padding-left:.5rem}
+.decision{margin-top:.75rem;padding:.5rem;border:1px solid #76818c;break-inside:avoid}
+.box{display:inline-block;margin-right:2rem}
+.sign{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem;margin-top:1.5rem}
+.sign span{border-top:1px solid #1a2128;padding-top:.2rem;font-size:.85rem;color:#4b5560}
+nav ol{columns:2}
+@media print{body{margin:0;max-width:none}.item{break-before:page}nav{break-after:page}}
+`;
+
+export function reviewPackHtml({ lessons, card, strings }: ReviewPackInput): string {
+  const written = lessons.filter((l) => !l.planned);
+  const planned = lessons.filter((l) => l.planned);
+  const toc = [...written, ...planned]
+    .map(
+      (l) =>
+        `<li><a href="#${escape(l.id)}">${escape(l.code ? `${l.code}. ${l.title}` : l.title)}</a>${l.planned ? " (not written yet)" : ""}</li>`,
+    )
+    .concat([
+      `<li><a href="#baby-crying">"Baby crying?" coach</a></li>`,
+      `<li><a href="#when-to-call">"When to call" card</a></li>`,
+    ])
+    .join("");
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>TeleTummy: content for clinical review</title>
+<style>${STYLE}</style>
+</head>
+<body>
+<h1>TeleTummy: content for clinical review</h1>
+<p>Every word a caregiver can read in the app that needs a clinician's approval: ${String(written.length)} written lessons, the lines shown on every lesson, the "Baby crying?" coach and the "When to call" card.</p>
+<div class="how">
+<strong>How to review</strong>
+<ol>
+<li>Read each item as a tired parent at home would.</li>
+<li>Tick <em>Approve as written</em>, or tick <em>Change</em> and write the change next to the line.</li>
+<li>Lines marked in orange start with <strong>CARE TEAM</strong>: the app has a gap there that only the care team can fill. Please write what it should say.</li>
+<li>Sign and date each item. An approval covers the words as printed here, and the content version shown under the item's title.</li>
+</ol>
+</div>
+<nav><strong>Contents</strong><ol>${toc}</ol></nav>
+${written.map(lessonSection).join("\n")}
+${sharedSection(strings)}
+${coachSection(strings.babyCrying)}
+${cardSection(card, strings.whenToCall)}
+${planned.map(lessonSection).join("\n")}
+</body>
+</html>
+`;
+}
