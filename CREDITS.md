@@ -70,6 +70,7 @@ Tools run in CI (downloaded, not added to the code)
 - gitleaks (secret scan). MIT.
 - OSV-Scanner (known-vulnerability scan). Apache-2.0.
 - GitHub Actions: actions/checkout, actions/setup-node, actions/upload-artifact (MIT), pnpm/action-setup (MIT), github/codeql-action (MIT).
+- anthropics/claude-code-action (MIT) and Anthropic's code-review plugin from anthropics/claude-plugins-official (Apache-2.0): advisory AI review comments on pull requests (.github/workflows/claude-code-review.yml).
 
 Container images
 - postgres, nginx, node (official Docker images; CI also runs postgres as a throwaway service container). Licenses of the software inside: PostgreSQL License, BSD-2-Clause, MIT.
