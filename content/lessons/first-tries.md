@@ -1,7 +1,7 @@
 ---
 id: first-tries
-version: 2
-title: Short and often
+version: 3
+title: Short and Often
 goal: Start with short tries and build up a little at a time.
 status: placeholder
 order: 40
