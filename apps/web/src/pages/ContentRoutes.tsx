@@ -1,7 +1,7 @@
 import { useParams, useSearchParams } from "react-router";
 import { lessonIndex } from "../content/lessons";
 import { isOpen, nextLesson } from "../plan/path";
-import { planFor, tagsFor } from "../plan/pathways";
+import { planFor } from "../plan/pathways";
 import { usePlan } from "../plan/store";
 import { ActivityCheckIn } from "./ActivityCheckIn";
 import { GuidedLesson } from "./GuidedLesson";
@@ -26,10 +26,11 @@ export function LessonRoute() {
   if (!lesson) return <NotFound />;
   // A locked lesson opened by its address (a bookmark, a shared link) says what opens it.
   // A lesson already done stays open, even if the path changed after it was done.
-  const tags = profile ? tagsFor(profile) : new Set<string>();
   if (!done.includes(lesson.id) && !isOpen(lesson, done)) {
     const plan = profile ? planFor(profile, all) : all;
-    return <LockedLesson lesson={lesson} lessons={all} start={nextLesson(plan, done, tags, all)} />;
+    return (
+      <LockedLesson lesson={lesson} lessons={all} done={done} start={nextLesson(plan, done)} />
+    );
   }
   // "Next" follows the caregiver's plan when the lesson is in it, else the list order. It is the
   // next open lesson still to do (ADR 0013), first among those after this one, else any earlier
@@ -39,12 +40,10 @@ export function LessonRoute() {
   const order = plan.some((l) => l.id === lesson.id) ? plan : all;
   const at = order.findIndex((l) => l.id === lesson.id);
   const next =
-    nextLesson(order.slice(at + 1), done, tags, all) ??
+    nextLesson(order.slice(at + 1), done) ??
     nextLesson(
       order.filter((l) => l.id !== lesson.id),
       done,
-      tags,
-      all,
     );
   return (
     <>

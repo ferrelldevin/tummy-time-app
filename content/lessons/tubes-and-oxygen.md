@@ -1,14 +1,19 @@
 ---
 id: tubes-and-oxygen
-version: 1
-title: Tummy time with oxygen or a feeding tube
+version: 2
+title: Tummy Time for Preterm Infants With Medical or Motor Considerations
 goal: Know to get a plan from the care team first.
 status: placeholder
-order: 15
+order: 26
+code: 4e
 minutes: 2
 illustration: idea
 pathways:
+  - born-early
   - equipment
+opensAfter:
+  - born-early-positioning
+  - physically-difficult
 steps:
   - text: Ask your baby's care team if tummy time is OK for your baby.
   - text: Ask them to show you how, with your baby's tubes or oxygen.

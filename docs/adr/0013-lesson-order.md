@@ -1,6 +1,21 @@
-# 0013: Lesson order: a gate, a choice, and what opens next
+# 0013: Lesson order: the client's lesson map, and what opens next
 
-Status: Proposed (Dec 2026). Waiting for Devin's OK in the "Session log and demo lesson path" pull request.
+Status: Proposed, revised once. Waiting for Devin's OK in the "Session log and demo lesson path" pull request.
+
+## Revision: the client's lesson map arrived
+The client's lesson map (her first-round review version) replaced the inferred path. It changed three things, and Devin chose to follow it with her lesson numbers and titles in this repo:
+
+- **Dependencies mean "all of".** Six of her lessons need two or more lessons done first (for example 2c needs 1a and 1c; 3b needs 2d, 2e and 3a). The first version's "any one of" rule would open them too early. This was the first version's own "Reopen if" trigger. `opensAfter` now means ALL of the listed lessons.
+- **No choices.** Her map has no "pick one" step, so `branch`, "Pick one" and "Extra" are removed. Keeping them would be a feature nobody asked for.
+- **Her numbers and her full map.** Each lesson file can carry `code` (her number, such as `2c`), shown on the lesson row. Lessons in her map that are not written yet are files with `planned: true` and no words: they are listed as "Coming soon", never open, and are not counted in progress. The index treats them as finishable when it checks that every lesson can open, because they will open once written.
+
+Lesson IDs did not change, so lessons already marked done on a phone still count. Nothing new is stored. Lessons in our files with no number in her map (Short and often, Make it playtime, On your chest, head turns, spit-up) keep their pathway tags and stay outside her numbering.
+
+Two of her titles scored above 8th grade on the reading level test, so they use plain versions for now: 3c "Comfort and Movement on the Tummy" and 3d "Positions for Babies Born Early".
+
+Not done yet: her "applies to all, with notes for babies born early" lessons need screens shown only to families whose baby came early. That reads the stored birth range, so it needs no data map change, but it changes screen numbers in research events, so it gets its own change.
+
+The sections below are the first version, kept as the record of what was decided before her map arrived. Where they differ, this revision wins.
 
 ## Context
 - On the 8 Dec 2026 call the client asked for a demo of about 4 to 6 lessons that shows dependency and flow, with the safety lesson first. Her lesson dependency spreadsheet is not in yet.

@@ -5,6 +5,7 @@
 - Muhammad: developer.
 - Dr. Ajay Gupta: lab director, Hands-On Lab, Old Dominion University.
 - The client and the client's clinician: content owner and medical reviewer.
+- Lesson map (lesson numbers, titles, order and which lessons each one needs first): from the client's lesson map, first-round review version, used with the project lead's OK. Two titles are shortened to plain words for the reading level test (3c, 3d). The lesson words are the team's own placeholders, not hers.
 
 ## AI assistance
 Planning, documents and code in this repo are produced with AI assistance (Anthropic's Claude models) and reviewed by the people above. Each pull request says what was AI-drafted.

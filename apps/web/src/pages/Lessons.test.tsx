@@ -18,6 +18,7 @@ const base: Lesson = {
   pathways: [],
   checks: [],
   opensAfter: [],
+  planned: false,
   order: 1,
   minutes: 2,
   version: 1,

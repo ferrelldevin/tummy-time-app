@@ -1,18 +1,19 @@
 ---
 id: when-baby-cries
-version: 2
-title: When your baby fusses
+version: 3
+title: When Your Baby Cries or Resists Tummy Time
 goal: Know what to try when your baby cries during tummy time.
 status: placeholder
-order: 8
+order: 22
+code: 4a
 minutes: 3
 illustration: calm
 pathways:
   - core
   - crying
 opensAfter:
-  - when-and-how-long
-branch: after-short-tries
+  - cues-to-pause-or-stop
+  - comfort-and-movement
 screens:
   - type: intro
     picture: calm

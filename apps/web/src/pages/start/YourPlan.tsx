@@ -7,7 +7,7 @@ import { Link } from "../../components/Link";
 import { Page } from "../../components/Page";
 import { correctedAgeText } from "../../plan/format";
 import { lessonState, nextLesson } from "../../plan/path";
-import { planFor, tagsFor } from "../../plan/pathways";
+import { planFor } from "../../plan/pathways";
 import { usePlan } from "../../plan/store";
 import { en } from "../../strings/en";
 
@@ -17,7 +17,7 @@ export function YourPlan({ lessons }: { lessons: readonly Lesson[] }) {
   if (!profile) return <Navigate to="/getting-started" replace />;
   const plan = planFor(profile, lessons);
   const age = correctedAgeText(profile);
-  const next = nextLesson(plan, done, tagsFor(profile), lessons) ?? plan[0];
+  const next = nextLesson(plan, done) ?? plan[0];
 
   return (
     <Page title={en.plan.title}>

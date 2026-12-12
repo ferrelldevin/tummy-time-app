@@ -54,8 +54,9 @@ What each setting means:
 | `steps` | no | Each has `text`. An `image` needs `alt` text |
 | `videoUrl` | no | A video needs `captionsUrl` and `transcript` too |
 | `pathways` | no | Lowercase tags |
-| `opensAfter` | no | Lesson IDs. The lesson stays locked until any one of them is done (ADR 0013) |
-| `branch` | no | A name shared by lessons that are a choice: finishing one counts the step as done |
+| `opensAfter` | no | Lesson IDs, at most 4. The lesson stays locked until ALL of them are done (ADR 0013) |
+| `code` | no | The client's number for the lesson in her lesson map, such as `2c`. Shown on the lesson row |
+| `planned` | no | `true` for a lesson in her map that is not written yet. It has no words, says "Coming soon", and never opens |
 | `checks` | no | Leave empty. Questions come in a later block |
 
 Rules for files and links:
@@ -87,19 +88,20 @@ Rules the check enforces:
 - `careTeam` is what the care team still has to say (for example how long). It shows as "Ask your care team:".
 - A picture sort teaches by its pictures. Each one is checked by the clinician before sign-off.
 
-## Lesson order (a gate and a choice)
+## Lesson order (the client's lesson map)
 
-The demo path uses two optional settings (ADR 0013). Example: `content/lessons/positions-to-try.md` and `content/lessons/when-baby-cries.md` both say
+The order comes from the client's lesson map (ADR 0013). Example: `content/lessons/when-and-how-long.md` (her 2c) says
 
 ```yaml
+code: 2c
 opensAfter:
-  - when-and-how-long
-branch: after-short-tries
+  - what-counts-as-tummy-time
+  - when-to-begin
 ```
 
-so both open once "When and how long" is done, and the caregiver picks one. `content/lessons/fit-it-into-your-day.md` lists both in its `opensAfter`, so either one opens it.
+so it opens only once both 1a and 1c are done. A lesson she has mapped but nobody has written yet looks like `content/lessons/cues-ready-to-play.md`: a title, a goal, `planned: true`, and no steps or screens. When you write it, delete `planned: true`, add the words, and raise its `version`.
 
-The check refuses an `opensAfter` that names a lesson that does not exist, a lesson that waits for itself, and lessons that wait on each other so neither could ever open. Lessons with no `opensAfter` are always open.
+The check refuses an `opensAfter` that names a lesson that does not exist, a lesson that waits for itself, two lessons with the same `code`, and lessons that could never open because what they wait for waits on them. Lessons with no `opensAfter` are always open.
 
 ## Running the check
 

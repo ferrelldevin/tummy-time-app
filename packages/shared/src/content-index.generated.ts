@@ -4,8 +4,30 @@ import type { StudyContentIndex } from "./events.js";
 
 export const studyContentIndex: StudyContentIndex = {
   lessons: {
+    "born-early-positioning": {
+      version: 1,
+      versions: {
+        "1": {
+          screens: 0,
+          checks: [],
+          pictures: 0,
+          groups: 0,
+        },
+      },
+    },
+    "comfort-and-movement": {
+      version: 1,
+      versions: {
+        "1": {
+          screens: 0,
+          checks: [],
+          pictures: 0,
+          groups: 0,
+        },
+      },
+    },
     "corrected-age": {
-      version: 2,
+      version: 3,
       versions: {
         "1": {
           screens: 0,
@@ -14,6 +36,12 @@ export const studyContentIndex: StudyContentIndex = {
           groups: 0,
         },
         "2": {
+          screens: 0,
+          checks: [3],
+          pictures: 0,
+          groups: 0,
+        },
+        "3": {
           screens: 0,
           checks: [3],
           pictures: 0,
@@ -21,8 +49,58 @@ export const studyContentIndex: StudyContentIndex = {
         },
       },
     },
-    "first-tries": {
+    "cues-ready-to-play": {
+      version: 1,
+      versions: {
+        "1": {
+          screens: 0,
+          checks: [],
+          pictures: 0,
+          groups: 0,
+        },
+      },
+    },
+    "cues-to-pause-or-stop": {
+      version: 1,
+      versions: {
+        "1": {
+          screens: 0,
+          checks: [],
+          pictures: 0,
+          groups: 0,
+        },
+      },
+    },
+    "different-starting-points": {
+      version: 1,
+      versions: {
+        "1": {
+          screens: 0,
+          checks: [],
+          pictures: 0,
+          groups: 0,
+        },
+      },
+    },
+    "feeling-confident": {
       version: 2,
+      versions: {
+        "1": {
+          screens: 0,
+          checks: [],
+          pictures: 0,
+          groups: 0,
+        },
+        "2": {
+          screens: 0,
+          checks: [],
+          pictures: 0,
+          groups: 0,
+        },
+      },
+    },
+    "first-tries": {
+      version: 3,
       versions: {
         "1": {
           screens: 0,
@@ -31,6 +109,12 @@ export const studyContentIndex: StudyContentIndex = {
           groups: 0,
         },
         "2": {
+          screens: 0,
+          checks: [3],
+          pictures: 0,
+          groups: 0,
+        },
+        "3": {
           screens: 0,
           checks: [3],
           pictures: 0,
@@ -39,9 +123,15 @@ export const studyContentIndex: StudyContentIndex = {
       },
     },
     "fit-it-into-your-day": {
-      version: 1,
+      version: 2,
       versions: {
         "1": {
+          screens: 7,
+          checks: [],
+          pictures: 0,
+          groups: 0,
+        },
+        "2": {
           screens: 7,
           checks: [],
           pictures: 0,
@@ -50,9 +140,15 @@ export const studyContentIndex: StudyContentIndex = {
       },
     },
     "head-turns": {
-      version: 1,
+      version: 2,
       versions: {
         "1": {
+          screens: 0,
+          checks: [2],
+          pictures: 0,
+          groups: 0,
+        },
+        "2": {
           screens: 0,
           checks: [2],
           pictures: 0,
@@ -61,7 +157,7 @@ export const studyContentIndex: StudyContentIndex = {
       },
     },
     "keep-it-going": {
-      version: 2,
+      version: 3,
       versions: {
         "1": {
           screens: 0,
@@ -70,6 +166,12 @@ export const studyContentIndex: StudyContentIndex = {
           groups: 0,
         },
         "2": {
+          screens: 0,
+          checks: [2],
+          pictures: 0,
+          groups: 0,
+        },
+        "3": {
           screens: 0,
           checks: [2],
           pictures: 0,
@@ -78,7 +180,7 @@ export const studyContentIndex: StudyContentIndex = {
       },
     },
     "on-your-chest": {
-      version: 2,
+      version: 3,
       versions: {
         "1": {
           screens: 0,
@@ -92,12 +194,35 @@ export const studyContentIndex: StudyContentIndex = {
           pictures: 0,
           groups: 0,
         },
+        "3": {
+          screens: 0,
+          checks: [2],
+          pictures: 0,
+          groups: 0,
+        },
       },
     },
-    "positions-to-try": {
+    "physically-difficult": {
       version: 1,
       versions: {
         "1": {
+          screens: 0,
+          checks: [],
+          pictures: 0,
+          groups: 0,
+        },
+      },
+    },
+    "positions-to-try": {
+      version: 2,
+      versions: {
+        "1": {
+          screens: 8,
+          checks: [],
+          pictures: 3,
+          groups: 2,
+        },
+        "2": {
           screens: 8,
           checks: [],
           pictures: 3,
@@ -106,7 +231,7 @@ export const studyContentIndex: StudyContentIndex = {
       },
     },
     "safe-setup": {
-      version: 2,
+      version: 3,
       versions: {
         "1": {
           screens: 0,
@@ -120,12 +245,35 @@ export const studyContentIndex: StudyContentIndex = {
           pictures: 0,
           groups: 0,
         },
+        "3": {
+          screens: 0,
+          checks: [3, 3],
+          pictures: 0,
+          groups: 0,
+        },
       },
     },
-    "spit-up": {
+    "small-wins": {
       version: 1,
       versions: {
         "1": {
+          screens: 0,
+          checks: [],
+          pictures: 0,
+          groups: 0,
+        },
+      },
+    },
+    "spit-up": {
+      version: 2,
+      versions: {
+        "1": {
+          screens: 0,
+          checks: [2],
+          pictures: 0,
+          groups: 0,
+        },
+        "2": {
           screens: 0,
           checks: [2],
           pictures: 0,
@@ -134,9 +282,15 @@ export const studyContentIndex: StudyContentIndex = {
       },
     },
     "tubes-and-oxygen": {
-      version: 1,
+      version: 2,
       versions: {
         "1": {
+          screens: 0,
+          checks: [2],
+          pictures: 0,
+          groups: 0,
+        },
+        "2": {
           screens: 0,
           checks: [2],
           pictures: 0,
@@ -145,7 +299,7 @@ export const studyContentIndex: StudyContentIndex = {
       },
     },
     "what-counts-as-tummy-time": {
-      version: 2,
+      version: 3,
       versions: {
         "1": {
           screens: 6,
@@ -159,12 +313,35 @@ export const studyContentIndex: StudyContentIndex = {
           pictures: 3,
           groups: 3,
         },
+        "3": {
+          screens: 6,
+          checks: [],
+          pictures: 3,
+          groups: 3,
+        },
       },
     },
-    "when-and-how-long": {
+    "what-progress-looks-like": {
       version: 1,
       versions: {
         "1": {
+          screens: 0,
+          checks: [],
+          pictures: 0,
+          groups: 0,
+        },
+      },
+    },
+    "when-and-how-long": {
+      version: 2,
+      versions: {
+        "1": {
+          screens: 6,
+          checks: [],
+          pictures: 0,
+          groups: 0,
+        },
+        "2": {
           screens: 6,
           checks: [],
           pictures: 0,
@@ -173,7 +350,7 @@ export const studyContentIndex: StudyContentIndex = {
       },
     },
     "when-baby-cries": {
-      version: 2,
+      version: 3,
       versions: {
         "1": {
           screens: 0,
@@ -187,10 +364,27 @@ export const studyContentIndex: StudyContentIndex = {
           pictures: 0,
           groups: 0,
         },
+        "3": {
+          screens: 7,
+          checks: [],
+          pictures: 0,
+          groups: 0,
+        },
+      },
+    },
+    "when-to-begin": {
+      version: 1,
+      versions: {
+        "1": {
+          screens: 0,
+          checks: [3],
+          pictures: 0,
+          groups: 0,
+        },
       },
     },
     "why-tummy-time": {
-      version: 2,
+      version: 3,
       versions: {
         "1": {
           screens: 0,
@@ -199,6 +393,12 @@ export const studyContentIndex: StudyContentIndex = {
           groups: 0,
         },
         "2": {
+          screens: 0,
+          checks: [3],
+          pictures: 0,
+          groups: 0,
+        },
+        "3": {
           screens: 0,
           checks: [3],
           pictures: 0,

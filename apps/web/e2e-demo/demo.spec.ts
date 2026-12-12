@@ -88,9 +88,11 @@ test("the whole demo click path works, passes axe on every screen, with no error
   await noViolations(page);
   await page.getByRole("button", { name: "Finish" }).click();
   await expect(page.getByText("Done. Nice work.")).toBeVisible();
-  // The path (ADR 0013): finishing the first lesson opens the second.
-  await page.getByRole("link", { name: /^Next lesson: When and how long/ }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "When and how long" })).toBeVisible();
+  // The path (ADR 0013): Next is the next open lesson in the plan.
+  await page.getByRole("link", { name: /^Next lesson: Why Tummy Time Matters/ }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Why Tummy Time Matters" }),
+  ).toBeVisible();
 
   // Saved a minute ago: no check-in yet, as the lesson promised ("next time").
   await expect(page.getByRole("dialog")).toBeHidden();
@@ -98,7 +100,7 @@ test("the whole demo click path works, passes axe on every screen, with no error
   // A new visit (the page opened again): one gentle check-in, on a lesson other than that one.
   await page.reload();
   await nav(page).getByRole("link", { name: "Lessons" }).click();
-  await page.getByRole("link", { name: /^Why tummy time matters/ }).click();
+  await page.getByRole("link", { name: /^Why Tummy Time Matters/ }).click();
   const checkIn = page.getByRole("dialog", { name: "Let's check in!" });
   await expect(checkIn).toBeVisible();
   await expect(checkIn.getByText(/"Tummy to tummy"/)).toBeVisible();
@@ -108,7 +110,7 @@ test("the whole demo click path works, passes axe on every screen, with no error
 
   // A scrolling lesson: quick check, mark as done.
   await expect(
-    page.getByRole("heading", { level: 1, name: "Why tummy time matters" }),
+    page.getByRole("heading", { level: 1, name: "Why Tummy Time Matters" }),
   ).toBeVisible();
   await expect(page.getByRole("dialog")).toBeHidden();
   await page.getByLabel("When your baby falls asleep").check();
@@ -119,15 +121,16 @@ test("the whole demo click path works, passes axe on every screen, with no error
   await page.getByRole("button", { name: "Mark as done" }).click();
   await expect(page.getByText("Done. Nice work.")).toBeVisible();
 
-  // Lessons: the plan shows what is open and what each locked lesson waits for.
+  // Lessons: the plan shows what is open, what each locked lesson waits for (all of them), and
+  // what is not written yet.
   await nav(page).getByRole("link", { name: "Lessons" }).click();
-  await expect(page.getByText("Opens after When and how long")).toHaveCount(2);
+  await expect(page.getByText("Opens after When Should Tummy Time Begin?")).toHaveCount(1);
+  await expect(page.getByText("Coming soon").first()).toBeVisible();
   await noViolations(page);
 
-  // Home shows the plan's progress (the lesson outside the plan does not count) and the
-  // corrected age.
+  // Home shows the plan's progress (both lessons are in the plan) and the corrected age.
   await nav(page).getByRole("link", { name: "Home" }).click();
-  await expect(page.getByText(/^1 of \d+ lessons done$/)).toBeVisible();
+  await expect(page.getByText(/^2 of \d+ lessons done$/)).toBeVisible();
   await expect(page.getByText(/Corrected age: 0 to 2 months/)).toBeVisible();
   await noViolations(page);
 
@@ -291,10 +294,10 @@ test("the night theme follows the phone's dark mode and passes axe, contrast inc
   }
   await nav(page).getByRole("link", { name: "Lessons" }).click();
   await page
-    .getByRole("link", { name: /Why tummy time matters/ })
+    .getByRole("link", { name: /Why Tummy Time Matters/ })
     .first()
     .click();
-  await expect(h1).toHaveText("Why tummy time matters");
+  await expect(h1).toHaveText("Why Tummy Time Matters");
   await noViolations(page);
   await nav(page).getByRole("link", { name: "Home" }).click();
   await page.getByRole("link", { name: /^Baby crying\? Try this/ }).click();
@@ -337,13 +340,22 @@ test("every screen of the other path lessons fits at 200% text and passes axe at
 }) => {
   // Four lessons, axe on every screen: longer than the default 30 seconds.
   test.setTimeout(120_000);
-  // Open the whole path on this phone, as if each lesson before had been finished.
+  // Open these lessons on this phone, as if each lesson they wait for had been finished,
+  // including the ones in the client's map that are not written yet.
   await page.addInitScript(() => {
     localStorage.setItem(
       "tummy-plan",
       JSON.stringify({
         profile: null,
-        done: ["what-counts-as-tummy-time", "when-and-how-long", "positions-to-try"],
+        done: [
+          "what-counts-as-tummy-time",
+          "when-to-begin",
+          "when-and-how-long",
+          "safe-setup",
+          "cues-ready-to-play",
+          "cues-to-pause-or-stop",
+          "comfort-and-movement",
+        ],
         activities: {},
       }),
     );
@@ -352,10 +364,10 @@ test("every screen of the other path lessons fits at 200% text and passes axe at
   await page.goto("/");
   await doubleTextSize(page);
   for (const title of [
-    "When and how long",
-    "Positions to try",
-    "When your baby fusses",
-    "Fitting it into the day",
+    "Choosing a Good Time for Tummy Time",
+    "Different Ways to Do Tummy Time",
+    "When Your Baby Cries or Resists Tummy Time",
+    "Finding Time for Tummy Time in Daily Life",
   ]) {
     await nav(page).getByRole("link", { name: "Lessons" }).click();
     await page.getByRole("link", { name: new RegExp(`^${title}`) }).click();

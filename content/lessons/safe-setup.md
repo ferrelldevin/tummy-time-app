@@ -1,14 +1,18 @@
 ---
 id: safe-setup
-version: 2
-title: Set up a safe spot
+version: 3
+title: Choosing a Safe Tummy-Time Environment
 goal: Get a safe place ready before you start.
 status: placeholder
-order: 20
+order: 15
+code: 3a
 minutes: 2
 illustration: mat
 videoPlanned: A caregiver laying a blanket on the floor and placing the baby on it, step by step.
-pathways: []
+pathways:
+  - core
+opensAfter:
+  - what-counts-as-tummy-time
 steps:
   - text: Pick a firm, flat place, like a blanket on the floor.
   - text: Clear away pillows, soft toys and loose things.

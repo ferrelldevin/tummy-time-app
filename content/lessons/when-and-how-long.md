@@ -1,16 +1,18 @@
 ---
 id: when-and-how-long
-version: 1
-title: When and how long
+version: 2
+title: Choosing a Good Time for Tummy Time
 goal: Find good times for tummy time, and start with short tries.
 status: placeholder
-order: 6
+order: 10
+code: 2c
 minutes: 3
 illustration: mat
 pathways:
   - core
 opensAfter:
   - what-counts-as-tummy-time
+  - when-to-begin
 screens:
   - type: intro
     picture: mat
