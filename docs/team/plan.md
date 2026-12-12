@@ -29,7 +29,7 @@ None of these steps waits on the IRB, the ODU server or the sign-in answer.
 | 1 | Land the stacked pull requests into `main` | Devin approves | done |
 | 2 | Look and feel pass: storybook style, home screen, setup questions moved off Lesson 1, photo slots, logo options | Mohamed leads, Devin reviews | #22 |
 | 3 | Timer doubles as a plain session log: add a session by hand, minutes and sessions a day, history | Claude builds, Devin reviews | #23 |
-| 4 | Demo lesson path: 5 short linked lessons with one gate and one branch, about 3 sentences and 1 question per screen | Claude builds, Devin on content | #24 |
+| 4 | Demo lesson path following the client's lesson map: her lesson numbers, "all of" locks, unwritten lessons shown as Coming soon | Claude builds, Devin on content | #24 |
 | 5 | Block 11 sign-up and pathways; Block 13 activities and crying coach | Split to agree between Devin and Mohamed | #25, #26 |
 | 6 | Block 15 study module, built switched off: consent, survey engine fed by config, CSV export | Claude builds, reviewed by a second model | #27 |
 | 7 | A place to run it: off-campus test site with sample data now, ODU server later | Devin picks the provider | #28 |
@@ -57,7 +57,7 @@ We do not wait for an answer that is cheap to change. We build on a default and 
 |---|---|---|
 | Sign-in method | Family code plus 6-digit PIN, no personal information | `AuthProvider` interface ([ADR 0003](../adr/0003-sign-in-seam.md)) |
 | Study on or off | Off | `STUDY_ENABLED` plus a recorded IRB approval ID |
-| Lesson list and order | Inferred map: 1a, 1b, then 1c or 1d, 1e, plus a born-early branch 1f | Lesson files in `content/` |
+| Lesson list and order | The client's lesson map (first-round review version) | Lesson files in `content/` |
 | Lesson wording | Labeled placeholder text | Lesson files, with approver name and date |
 | Photos and video | Placeholders | Image files and a `videoUrl` per lesson (#34) |
 | Spanish | English only | Text catalog |
