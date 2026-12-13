@@ -92,3 +92,4 @@ jobs:
           prompt: >-
             /code-review:code-review --comment ${{ github.repository }}/pull/${{ steps.pr.outputs.pr }}
             ${{ github.event_name != 'pull_request' && 'NOTE FOR THIS RUN: the inline comment tool is not available here. In step 9, post every finding in ONE comment with `gh pr comment`, starting with the line "**Claude code review**", one bullet per issue with its file:line link and suggested fix. Do not skip the review because of an earlier review comment; this run was asked for on purpose.' || '' }}
+            ${{ github.event_name == 'workflow_dispatch' && 'This run was started by hand, so in step 1 stop only if the pull request is closed: review it even if it is a draft, an automated PR or already has a Claude comment. If you do stop, still post one `gh pr comment` starting with the line "**Claude code review**" that says why, so a skipped run is never silent.' || '' }}
