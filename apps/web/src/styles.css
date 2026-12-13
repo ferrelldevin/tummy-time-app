@@ -1,4 +1,10 @@
-/* Layout and component styles. Every value comes from design/tokens.css. */
+/*
+ * Layout and component styles. Every value comes from design/tokens.css; the rules for using
+ * them are in docs/design/README.md.
+ *
+ * The look in one line: warm paper, white cards that rest on it, one night-teal action color,
+ * headings in Fraunces, everything else in Atkinson Hyperlegible Next.
+ */
 *,
 *::before,
 *::after {
@@ -7,6 +13,8 @@
 
 html {
   font-size: 100%;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
@@ -17,13 +25,29 @@ body {
   color: var(--color-text);
   background: var(--color-bg);
   overflow-wrap: break-word;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
 }
 
+::selection {
+  background: var(--color-teal-soft);
+  color: var(--color-text);
+}
+
+/* Headings: Fraunces, the warm display face. The browser picks its optical size from the text
+   size, so a big title gets finer detail and a small one stays sturdy. */
 h1,
 h2,
 h3 {
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  font-optical-sizing: auto;
+  font-synthesis: none;
+  letter-spacing: var(--tracking-display);
   line-height: var(--line-height-heading);
   margin: 0 0 var(--space-3);
+  text-wrap: balance;
 }
 h1 {
   font-size: var(--font-size-h1);
@@ -33,9 +57,14 @@ h2 {
 }
 h3 {
   font-size: var(--font-size-h3);
+  font-weight: 600;
+  letter-spacing: 0;
 }
 p {
   margin: 0 0 var(--space-4);
+}
+strong {
+  font-weight: 700;
 }
 
 :focus-visible {
@@ -72,16 +101,20 @@ p {
   font-weight: 700;
   text-align: center;
 }
+.site-banner__text {
+  margin: 0;
+}
+/* The header sits on the page itself, not on a bar: quieter, and it gives the page title room. */
 .app-header {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  padding: var(--space-2) var(--space-4);
-  background: var(--color-surface);
-  border-bottom: 1px solid var(--color-hairline);
-  font-weight: 700;
+  width: 100%;
+  max-width: calc(var(--measure) + 2 * var(--space-4));
+  margin: 0 auto;
+  padding: var(--space-3) var(--space-4) 0;
   font-size: var(--font-size-lead);
 }
 .brand {
@@ -91,28 +124,46 @@ p {
   min-height: var(--target-min);
   color: var(--color-text);
   text-decoration: none;
-  font-weight: 800;
-  letter-spacing: -0.01em;
+  border-radius: var(--radius-1);
 }
 .brand__mark {
   width: 2.25rem;
   height: 2.25rem;
   flex: none;
 }
-/* Sign in / Account: a text link with a full-size tap target. */
-.app-header__link {
+.brand__name {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.3125rem;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+}
+/* Sign in / Account: a quiet pill with a full-size tap target. Two classes, so it wins over
+   .link, which the same element also carries. */
+.app-header .app-header__link {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-height: var(--target-min);
   min-width: var(--target-min);
-  padding: 0 var(--space-2);
+  padding: 0 var(--space-4);
   font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  border: 1px solid var(--color-hairline);
+  box-shadow: var(--shadow-1);
+}
+.app-header .app-header__link:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 .app-main {
   flex: 1;
-  padding: var(--space-5) var(--space-4);
-  max-width: 40rem;
+  padding: var(--space-5) var(--space-4) var(--space-7);
+  max-width: calc(var(--measure) + 2 * var(--space-4));
   width: 100%;
   margin: 0 auto;
 }
@@ -127,13 +178,23 @@ p {
 .stack > * + * {
   margin-top: var(--space-4);
 }
+/* A screen breathes more between its parts than inside them. */
+.page > * + * {
+  margin-top: var(--space-5);
+}
+.page > .eyebrow + .page-heading {
+  margin-top: var(--space-1);
+}
+.page > .page-heading + * {
+  margin-top: var(--space-4);
+}
 
 /* Bottom bar */
 .bottom-bar {
   flex: none;
   background: var(--color-surface);
   border-top: 1px solid var(--color-hairline);
-  box-shadow: 0 -4px 16px rgb(16 42 51 / 6%);
+  box-shadow: 0 -6px 20px rgb(74 52 30 / 6%);
   padding-bottom: env(safe-area-inset-bottom, 0);
 }
 .bottom-bar ul {
@@ -141,8 +202,9 @@ p {
   flex-wrap: wrap;
   gap: var(--space-1);
   list-style: none;
-  margin: 0;
-  padding: var(--space-1);
+  max-width: calc(var(--measure) + 2 * var(--space-4));
+  margin: 0 auto;
+  padding: var(--space-1) var(--space-2);
 }
 .bottom-bar li {
   flex: 1 1 4rem;
@@ -163,28 +225,44 @@ p {
   padding: var(--space-2) var(--space-1);
   width: 100%;
   border-radius: var(--radius-1);
-  color: var(--color-text);
+  color: var(--color-text-muted);
   text-decoration: none;
-  font-weight: 600;
-  border-bottom: 0.25rem solid transparent;
+  font-weight: 700;
 }
+.bar-item .icon {
+  box-sizing: content-box;
+  padding: 0.125rem 1rem;
+  border-radius: var(--radius-pill);
+}
+/* The screen you are on: a filled pill behind the icon, and heavier words. Shape and weight
+   change as well as color, so it does not rest on color alone (WCAG 1.4.1). */
 .bar-item[aria-current="page"] {
-  border-bottom-color: var(--color-primary);
   color: var(--color-primary);
-  background: var(--color-teal-soft);
   font-weight: 800;
 }
-.bar-item[aria-current="page"] .bar-item__label {
-  text-decoration: underline;
-  text-underline-offset: 0.2rem;
+.bar-item[aria-current="page"] .icon {
+  background: var(--color-teal-soft);
 }
+.bar-item:hover .bar-item__label {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+/* "When to call" is always one tap away, and the urgent red is used nowhere else. */
 .bar-item--call,
 .bar-item--call[aria-current="page"] {
-  background: var(--color-accent);
-  color: var(--color-on-accent);
+  background: var(--color-urgent);
+  color: var(--color-on-urgent);
+}
+.bar-item--call .icon,
+.bar-item--call[aria-current="page"] .icon {
+  background: transparent;
 }
 .bar-item--call[aria-current="page"] {
-  border-bottom-color: var(--color-on-accent);
+  box-shadow: inset 0 0 0 var(--border-width) var(--color-on-urgent);
+}
+.bar-item--call[aria-current="page"] .bar-item__label {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 
 /* Skip link: off screen until it gets focus */
@@ -200,6 +278,7 @@ p {
   color: var(--color-link);
   border: var(--border-width) solid var(--color-link);
   border-radius: var(--radius-1);
+  box-shadow: var(--shadow-2);
   font-weight: 700;
 }
 .skip-link:focus {
@@ -210,10 +289,15 @@ p {
 .link {
   color: var(--color-link);
   text-decoration: underline;
+  text-decoration-thickness: 0.08em;
   text-underline-offset: 0.2em;
   display: inline-block;
   min-height: var(--target-min);
   line-height: var(--target-min);
+  font-weight: 700;
+}
+.link:hover {
+  text-decoration-thickness: 0.15em;
 }
 .btn {
   display: inline-flex;
@@ -229,6 +313,7 @@ p {
   border-radius: var(--radius-pill);
   font: inherit;
   font-weight: 700;
+  line-height: 1.25;
   text-align: center;
   text-decoration: none;
   cursor: pointer;
@@ -246,12 +331,15 @@ p {
   background: var(--color-surface);
   color: var(--color-link);
 }
+.btn--secondary:hover {
+  background: var(--color-teal-soft);
+}
 .btn--block {
   display: flex;
   width: 100%;
 }
 .btn--large {
-  min-height: 4rem;
+  min-height: 3.75rem;
   font-size: var(--font-size-lead);
 }
 .btn:disabled,
@@ -259,10 +347,13 @@ p {
   cursor: not-allowed;
   border-style: dashed;
   opacity: 0.75;
+  box-shadow: none;
 }
 @media (prefers-reduced-motion: no-preference) {
   .btn {
-    transition: background-color 0.15s ease;
+    transition:
+      background-color var(--duration-1) ease,
+      transform var(--duration-1) var(--ease-out);
   }
 }
 
@@ -282,13 +373,20 @@ p {
 .field__input {
   display: block;
   width: 100%;
-  min-height: var(--target-min);
-  padding: var(--space-2) var(--space-3);
+  min-height: 3.25rem;
+  padding: var(--space-2) var(--space-4);
   font: inherit;
   color: var(--color-text);
   background: var(--color-surface);
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-1);
+  box-shadow: inset 0 1px 2px rgb(74 52 30 / 6%);
+}
+.field__input:hover {
+  border-color: var(--color-text-muted);
+}
+.field__input:focus-visible {
+  border-color: var(--color-primary);
 }
 .field__input[aria-invalid="true"] {
   border-color: var(--color-danger);
@@ -305,20 +403,33 @@ p {
   background: var(--color-surface);
   border: 1px solid var(--color-hairline);
   border-radius: var(--radius-2);
-  padding: var(--space-4);
+  padding: var(--space-5) var(--space-4);
   box-shadow: var(--shadow-1);
 }
 .card > :last-child {
   margin-bottom: 0;
 }
+.card > h2,
+.card > h3 {
+  margin-bottom: var(--space-3);
+}
+.card ul {
+  margin: 0;
+  padding-left: var(--space-5);
+}
+.card li + li {
+  margin-top: var(--space-2);
+}
 
-/* Alert */
+/* Alert: a tinted panel with a strong edge on the left. Meaning comes from the icon and the
+   word, never from color alone. */
 .alert {
   display: flex;
   gap: var(--space-3);
   align-items: flex-start;
   padding: var(--space-3) var(--space-4);
-  border: var(--border-width) solid var(--color-border);
+  border: 1px solid var(--color-border);
+  border-left-width: 0.3125rem;
   border-radius: var(--radius-1);
   background: var(--color-info-bg);
   color: var(--color-text);
@@ -337,6 +448,12 @@ p {
   height: 1.5rem;
   margin-top: 0.125rem;
 }
+.alert--success .alert__icon {
+  color: var(--color-success);
+}
+.alert--error .alert__icon {
+  color: var(--color-danger);
+}
 .alert__body > :last-child {
   margin-bottom: 0;
 }
@@ -347,9 +464,9 @@ p {
 /* Update notice (src/update/UpdateNotice.tsx), at the top of every screen */
 .update-notice {
   margin-bottom: var(--space-4);
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-4);
   border: var(--border-width) solid var(--color-primary);
-  border-radius: var(--radius-1);
+  border-radius: var(--radius-2);
   background: var(--color-info-bg);
   color: var(--color-text);
 }
@@ -365,11 +482,13 @@ p {
   display: inline-flex;
   align-items: center;
   gap: var(--space-3);
+  color: var(--color-text-muted);
+  font-weight: 700;
 }
 .spinner__ring {
   width: 1.5rem;
   height: 1.5rem;
-  border: 0.25rem solid var(--color-border);
+  border: 0.25rem solid var(--color-surface-sunk);
   border-top-color: var(--color-primary);
   border-radius: 50%;
 }
@@ -388,25 +507,33 @@ p {
 .dialog {
   max-width: min(32rem, calc(100vw - 2rem));
   width: 100%;
-  padding: var(--space-4);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-2);
+  padding: var(--space-5);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-3);
   background: var(--color-surface);
   color: var(--color-text);
+  box-shadow: var(--shadow-3);
 }
 .dialog::backdrop {
-  background: rgb(28 43 51 / 60%);
+  background: rgb(14 29 33 / 55%);
 }
 .dialog__actions {
   display: flex;
   justify-content: flex-end;
-  margin-top: var(--space-4);
+  margin-top: var(--space-5);
 }
 
 /* Lessons and the "When to call" card */
 .draft-note {
   color: var(--color-text-muted);
   margin: 0;
+}
+/* The emergency line: the one place a screen is loud. Urgent red edge, danger tint behind. */
+.card:has(.emergency-line) {
+  background: var(--color-danger-bg);
+  border: 1px solid var(--color-danger);
+  border-left: 0.5rem solid var(--color-urgent);
+  box-shadow: none;
 }
 .emergency-line {
   font-size: var(--font-size-h2);
@@ -415,18 +542,20 @@ p {
   color: var(--color-danger);
   margin: 0;
 }
-.steps {
-  margin: 0;
-  padding-left: var(--space-5);
-}
-.steps > li + li {
-  margin-top: var(--space-4);
-}
 .lesson-video,
 .step-image {
   display: block;
   max-width: 100%;
   height: auto;
+}
+.lesson-video {
+  width: 100%;
+  border-radius: var(--radius-2);
+  background: var(--color-surface-sunk);
+}
+.step-image {
+  margin-top: var(--space-3);
+  border-radius: var(--radius-1);
 }
 .markdown ul,
 .markdown ol {
@@ -454,6 +583,9 @@ p {
 /* The family code, shown once after sign-up. Large, spaced, and never split mid-group. */
 .family-code {
   margin: 0;
+  padding: var(--space-4);
+  border-radius: var(--radius-1);
+  background: var(--color-surface-sunk);
   font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-size: 1.75rem;
   font-weight: 700;
@@ -491,27 +623,32 @@ p {
   color: var(--color-text-muted);
   font-weight: 700;
 }
+/* The timer: one calm card, big numbers, a very big button. */
 .timer-panel {
   display: flex;
   flex-direction: column;
   align-items: stretch;
   gap: var(--space-3);
-  padding: var(--space-4);
+  padding: var(--space-6) var(--space-4) var(--space-4);
   background: var(--color-surface);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-2);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-3);
+  box-shadow: var(--shadow-2);
   text-align: center;
 }
 .timer-panel__label {
   margin: 0;
+  color: var(--color-text-muted);
   font-weight: 700;
 }
 .timer-panel__time {
-  font-size: 3rem;
+  font-size: 3.5rem;
   font-weight: 700;
-  line-height: 1.1;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
+  color: var(--color-text);
 }
 /* Much bigger than the 44 px minimum: it is tapped with one hand, often while holding a baby. */
 .timer-panel__button {
@@ -535,16 +672,23 @@ p {
 .log-day > h2 {
   margin: var(--space-5) 0 var(--space-1);
   font-size: var(--font-size-h3);
+  font-weight: 600;
+  letter-spacing: 0;
 }
 .log-day__total {
   margin: 0 0 var(--space-2);
   color: var(--color-text-muted);
   font-weight: 700;
 }
+/* A day's sessions: one card, rows split by hairlines. */
 .log-list {
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: 0 var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-2);
+  box-shadow: var(--shadow-1);
 }
 .log-entry {
   display: flex;
@@ -553,7 +697,9 @@ p {
   justify-content: space-between;
   gap: var(--space-2) var(--space-3);
   padding: var(--space-3) 0;
-  border-bottom: var(--border-width) solid var(--color-border);
+}
+.log-entry + .log-entry {
+  border-top: 1px solid var(--color-hairline);
 }
 .log-entry__text {
   margin: 0;
@@ -566,6 +712,7 @@ p {
   margin: 0;
   flex-basis: 100%;
   font-weight: 700;
+  color: var(--color-danger);
 }
 .unsent-warning:focus {
   outline: none;
@@ -580,13 +727,6 @@ p {
  * Soft tinted cards carry grouping; borders are kept for controls, where they mean "tap me".
  * Motion: every animation below sits inside prefers-reduced-motion: no-preference.
  * ---------------------------------------------------------------------------------------- */
-h1 {
-  letter-spacing: -0.02em;
-  text-wrap: balance;
-}
-h2 {
-  text-wrap: balance;
-}
 .page > .page-heading {
   margin-bottom: 0;
 }
@@ -597,16 +737,20 @@ h2 {
 }
 .lead {
   font-size: var(--font-size-lead);
+  line-height: 1.5;
 }
 .fine-print {
   color: var(--color-text-muted);
   font-size: var(--font-size-small);
 }
+/* A small label above a block. Clay, so it reads as a quiet signpost, not a heading. */
 .kicker {
   margin: 0 0 var(--space-1);
+  font-family: var(--font-family);
   font-size: var(--font-size-small);
-  color: var(--color-text-muted);
-  letter-spacing: 0.04em;
+  font-weight: 800;
+  color: var(--color-accent);
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 .icon {
@@ -619,14 +763,41 @@ h2 {
   max-width: 100%;
 }
 .hero-art {
-  border-radius: var(--radius-2);
+  border-radius: var(--radius-3);
   aspect-ratio: 16 / 9;
+}
+
+/* A photo frame that shows a drawing until there is a photo (components/PhotoSlot.tsx). */
+.photo-slot {
+  position: relative;
+  margin: 0;
+  overflow: hidden;
+  border-radius: var(--radius-3);
+  background: var(--color-surface-sunk);
+  aspect-ratio: 16 / 9;
+}
+.photo-slot > .illustration,
+.photo-slot__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.photo-slot::after {
+  /* A hairline just inside the edge, so a light photo still has a clean edge on paper. */
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgb(74 52 30 / 8%);
+  pointer-events: none;
 }
 
 .soft-card {
   border-radius: var(--radius-2);
   padding: var(--space-5) var(--space-4);
   background: var(--color-surface);
+  border: 1px solid var(--color-hairline);
   box-shadow: var(--shadow-1);
 }
 .soft-card > :last-child {
@@ -634,19 +805,24 @@ h2 {
 }
 .soft-card--teal {
   background: var(--color-teal-soft);
+  border-color: transparent;
   box-shadow: none;
 }
 .soft-card--sun {
   background: var(--color-sun-soft);
+  border-color: transparent;
   box-shadow: none;
 }
 .soft-card--lilac {
   background: var(--color-lilac-soft);
+  border-color: transparent;
   box-shadow: none;
 }
 .big-number {
-  font-size: var(--font-size-h2);
-  font-weight: 800;
+  font-family: var(--font-display);
+  font-size: var(--font-size-h1);
+  font-weight: var(--weight-display);
+  letter-spacing: var(--tracking-display);
   line-height: var(--line-height-heading);
   margin: 0;
 }
@@ -664,17 +840,21 @@ h2 {
   margin: 0;
   color: var(--color-text-muted);
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 .chip {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
   margin: 0;
-  padding: var(--space-1) var(--space-3);
+  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2);
   border-radius: var(--radius-pill);
   background: var(--color-sun-soft);
   font-weight: 700;
   width: fit-content;
+}
+.chip > .icon {
+  color: var(--color-accent);
 }
 .tag {
   display: inline-block;
@@ -707,15 +887,14 @@ h2 {
 }
 .footer-links {
   list-style: none;
-  margin: var(--space-4) 0 0;
+  margin: var(--space-6) 0 0;
   padding: var(--space-4) 0 0;
   border-top: 1px solid var(--color-hairline);
 }
 .progress {
-  height: 0.625rem;
+  height: 0.5rem;
   border-radius: var(--radius-pill);
-  background: var(--color-surface);
-  border: 1px solid var(--color-hairline);
+  background: var(--color-surface-sunk);
   overflow: hidden;
 }
 .progress__fill {
@@ -730,10 +909,22 @@ h2 {
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
 }
+/* "Start tummy time": the one big action. The icon sits in a soft round badge. */
 .btn--hero {
-  min-height: 4.5rem;
+  min-height: 4.75rem;
+  justify-content: flex-start;
+  padding-inline: var(--space-3) var(--space-5);
+  gap: var(--space-3);
   font-size: var(--font-size-h3);
+  text-align: left;
+  border-radius: var(--radius-2);
   box-shadow: var(--shadow-2);
+}
+.btn--hero > .icon {
+  box-sizing: content-box;
+  padding: 0.6875rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-on-primary) 16%, transparent);
 }
 .calm-card,
 .next-card__lesson,
@@ -746,25 +937,28 @@ h2 {
   border-radius: var(--radius-2);
 }
 .calm-card {
-  min-height: 4.5rem;
-  padding: var(--space-3) var(--space-4);
+  min-height: 4.75rem;
+  padding: var(--space-3) var(--space-4) var(--space-3) var(--space-3);
   background: var(--color-lilac-soft);
   border: var(--border-width) solid transparent;
 }
 .calm-card:hover {
   border-color: var(--color-border);
 }
+.calm-card > .icon {
+  color: var(--color-text-muted);
+}
 .calm-card__icon {
   display: grid;
   place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
+  width: 3.125rem;
+  height: 3.125rem;
   flex: none;
   border-radius: 50%;
   background: var(--color-surface);
-  /* --color-danger, not --color-accent: the same red by day, and a lighter red at night, where
-     the accent red is too dark to see on the card. */
-  color: var(--color-danger);
+  box-shadow: var(--shadow-1);
+  /* Clay, not red: the urgent red belongs to "When to call" alone. Decorative; the words say it. */
+  color: var(--color-accent);
 }
 .calm-card__text,
 .next-card__text,
@@ -809,7 +1003,7 @@ h2 {
   align-items: stretch;
   overflow: hidden;
   background: var(--color-surface);
-  box-shadow: var(--shadow-1);
+  box-shadow: var(--shadow-2);
   border: var(--border-width) solid transparent;
 }
 .next-card__lesson:hover,
@@ -845,10 +1039,15 @@ h2 {
 .next-card__go {
   display: grid;
   place-items: center;
+  align-self: center;
   /* If it wraps to a row of its own (200% text on a small phone), it stays on the right. */
   margin-left: auto;
-  padding-right: var(--space-3);
-  color: var(--color-primary);
+  margin-right: var(--space-3);
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
 }
 .today-line {
   margin: 0;
@@ -870,7 +1069,7 @@ h2 {
   background: var(--color-surface);
   box-shadow: var(--shadow-1);
   border: var(--border-width) solid transparent;
-  min-height: 4.5rem;
+  min-height: 4.75rem;
 }
 .lesson-row > .icon {
   color: var(--color-primary);
@@ -879,7 +1078,7 @@ h2 {
   position: relative;
   flex: none;
   width: 4.5rem;
-  height: 3.5rem;
+  height: 3.75rem;
   border-radius: var(--radius-1);
   overflow: hidden;
 }
@@ -895,30 +1094,67 @@ h2 {
   place-items: center;
   min-width: 1.5rem;
   height: 1.5rem;
+  padding: 0 0.3125rem;
   border-radius: var(--radius-pill);
   background: var(--color-surface);
   color: var(--color-text);
   font-size: 0.875rem;
   font-weight: 800;
+  line-height: 1;
+  box-shadow: var(--shadow-1);
 }
 .lesson-row__check {
+  padding: 0;
   background: var(--color-success);
   color: var(--color-on-primary);
 }
 .lesson-row--done .lesson-row__title {
   color: var(--color-text-muted);
 }
-/* Lesson order (ADR 0013). Structure only: the look is part of the design pass. */
+/* Lesson order (ADR 0013): a locked lesson is not a link, so it has no card and no shadow. */
 .lesson-row--locked {
   background: transparent;
+  box-shadow: none;
   border: var(--border-width) dashed var(--color-border);
 }
 .lesson-row--locked .lesson-row__art {
-  opacity: 0.6;
+  opacity: 0.55;
+  filter: saturate(0.4);
 }
 .lesson-row__check.lesson-row__lock {
   background: var(--color-surface);
   color: var(--color-text);
+}
+
+/*
+ * The plan as a journey (the lesson map the client liked): the plan's lessons hang on one
+ * trail that runs through the drawings. Each link of the trail is drawn in the gap between two
+ * rows; it turns solid teal once the lesson above it is done, so the trail fills as you go.
+ * Decorative only: the order, the "Done" tags and the lock words carry the meaning.
+ */
+.lesson-rows--journey {
+  gap: var(--space-5);
+}
+.lesson-rows--journey > li {
+  position: relative;
+}
+.lesson-rows--journey > li + li::before {
+  content: "";
+  position: absolute;
+  /* The middle of the drawing: row border, row padding, half the drawing. */
+  left: calc(var(--border-width) + var(--space-2) + 2.25rem - 0.1875rem);
+  bottom: 100%;
+  height: var(--space-5);
+  border-left: 0.375rem dotted var(--color-border);
+}
+.lesson-rows--journey > li:has(> .lesson-row--done) + li::before {
+  border-left-style: solid;
+  border-left-color: var(--color-primary);
+}
+/* The next lesson to do: lifted, with a clay ring, so the eye lands on it first. */
+.lesson-row--next {
+  box-shadow: var(--shadow-2);
+  border-color: var(--color-accent);
 }
 
 /* Getting started */
@@ -930,7 +1166,7 @@ h2 {
   flex: 1;
   height: 0.375rem;
   border-radius: var(--radius-pill);
-  background: var(--color-hairline);
+  background: var(--color-surface-sunk);
 }
 .stepper__dot--on {
   background: var(--color-primary);
@@ -947,8 +1183,10 @@ h2 {
   float: left;
   width: 100%;
   margin-bottom: var(--space-2);
+  font-family: var(--font-display);
   font-size: var(--font-size-h2);
-  font-weight: 800;
+  font-weight: var(--weight-display);
+  letter-spacing: var(--tracking-display);
   line-height: var(--line-height-heading);
   text-wrap: balance;
 }
@@ -979,6 +1217,10 @@ h2 {
   background: var(--color-surface);
   cursor: pointer;
   font-weight: 600;
+}
+.choice:hover,
+.check__choice:hover {
+  border-color: var(--color-primary);
 }
 .choice--on {
   border-color: var(--color-primary);
@@ -1012,7 +1254,7 @@ h2 {
   background: var(--color-surface);
 }
 .choice:has(input[type="checkbox"]) .choice__box {
-  border-radius: 0.375rem;
+  border-radius: var(--radius-0);
 }
 .choice--on .choice__box {
   background: var(--color-primary);
@@ -1024,7 +1266,7 @@ h2 {
 .lesson-hero {
   margin: 0;
   position: relative;
-  border-radius: var(--radius-2);
+  border-radius: var(--radius-3);
   overflow: hidden;
 }
 .lesson-hero .illustration {
@@ -1035,6 +1277,7 @@ h2 {
   left: var(--space-3);
   bottom: var(--space-3);
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
   align-items: center;
 }
@@ -1042,19 +1285,22 @@ h2 {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  padding: 0 var(--space-2);
+  padding: 0.125rem var(--space-3) 0.125rem var(--space-2);
   border-radius: var(--radius-pill);
   background: var(--color-surface);
+  box-shadow: var(--shadow-1);
   font-weight: 700;
 }
 .lesson-body {
   font-size: var(--font-size-lead);
 }
+/* The lesson's first line is its key point: set as a pull quote with a teal rule. */
 .lesson-body p:first-child {
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-4);
   border-left: 0.375rem solid var(--color-primary);
   background: var(--color-surface);
   border-radius: 0 var(--radius-1) var(--radius-1) 0;
+  box-shadow: var(--shadow-1);
   font-weight: 700;
 }
 .video-slot {
@@ -1080,6 +1326,7 @@ h2 {
   place-items: center;
   width: 4rem;
   height: 4rem;
+  padding-left: 0.25rem;
   border-radius: 50%;
   background: var(--color-surface);
   color: var(--color-primary);
@@ -1106,8 +1353,9 @@ h2 {
 .steps__item {
   counter-increment: step;
   position: relative;
-  padding: var(--space-3) var(--space-4) var(--space-3) 3.5rem;
+  padding: var(--space-3) var(--space-4) var(--space-3) 3.75rem;
   background: var(--color-surface);
+  border: 1px solid var(--color-hairline);
   border-radius: var(--radius-1);
   box-shadow: var(--shadow-1);
 }
@@ -1118,12 +1366,14 @@ h2 {
   top: var(--space-3);
   display: grid;
   place-items: center;
-  width: 1.875rem;
-  height: 1.875rem;
+  width: 2rem;
+  height: 2rem;
   border-radius: 50%;
   background: var(--color-teal-soft);
   color: var(--color-primary);
-  font-weight: 800;
+  font-family: var(--font-display);
+  font-weight: 600;
+  line-height: 1;
 }
 .steps__item > p {
   margin: 0;
@@ -1139,7 +1389,7 @@ h2 {
      On a phone 384 px or wider at normal size, 5% is more than --space-4 and nothing changes;
      narrower ones lose a pixel or so a side. The same goes for the answer and choice boxes. */
   padding: min(var(--space-4), 5%);
-  border: 0;
+  border: 1px solid var(--color-hairline);
   border-radius: var(--radius-2);
   background: var(--color-surface);
   box-shadow: var(--shadow-1);
@@ -1161,10 +1411,12 @@ h2 {
   display: grid;
   place-items: center;
   flex: none;
-  width: 1.875rem;
-  height: 1.875rem;
+  width: 2rem;
+  height: 2rem;
   border-radius: 50%;
   background: var(--color-sun-soft);
+  font-family: var(--font-display);
+  font-weight: 600;
 }
 .check__choices {
   clear: both;
@@ -1204,7 +1456,7 @@ h2 {
 }
 .check__result {
   margin: 0;
-  padding: var(--space-3);
+  padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-1);
   background: var(--color-sun-soft);
 }
@@ -1216,7 +1468,7 @@ h2 {
   align-items: center;
   gap: var(--space-3);
   margin: 0;
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-3) var(--space-4) var(--space-3) var(--space-3);
   border-radius: var(--radius-pill);
   background: var(--color-success-bg);
   color: var(--color-success);
@@ -1225,8 +1477,9 @@ h2 {
 .done-note__icon {
   display: grid;
   place-items: center;
-  width: 2rem;
-  height: 2rem;
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
   border-radius: 50%;
   background: var(--color-success);
   color: var(--color-on-primary);
@@ -1244,6 +1497,7 @@ h2 {
 .coach h2:focus-visible {
   outline: var(--focus-width) solid var(--color-focus);
 }
+/* The breathing circle: a soft moon with two halos. */
 .breathe__circle {
   position: relative;
   display: grid;
@@ -1251,16 +1505,18 @@ h2 {
   /* Never wider than the screen allows, even at 200% text size or when it grows on "Breathe in". */
   width: min(11rem, 80%);
   aspect-ratio: 1;
-  margin: var(--space-3) auto;
+  margin: var(--space-5) auto;
   border-radius: 50%;
   background: var(--color-surface);
   box-shadow:
     0 0 0 1rem color-mix(in srgb, var(--color-surface) 45%, transparent),
-    0 0 0 2rem color-mix(in srgb, var(--color-surface) 25%, transparent);
+    0 0 0 2rem color-mix(in srgb, var(--color-surface) 22%, transparent),
+    var(--shadow-2);
 }
 .breathe__word {
+  font-family: var(--font-display);
   font-size: var(--font-size-h3);
-  font-weight: 800;
+  font-weight: 600;
   color: var(--color-primary);
 }
 .idea-list {
@@ -1277,7 +1533,7 @@ h2 {
   gap: var(--space-3);
   width: 100%;
   min-height: 3.5rem;
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-3) var(--space-4) var(--space-3) var(--space-3);
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-1);
   background: var(--color-surface);
@@ -1294,11 +1550,12 @@ h2 {
   display: grid;
   place-items: center;
   flex: none;
-  width: 1.875rem;
-  height: 1.875rem;
+  width: 2rem;
+  height: 2rem;
   border-radius: 50%;
   background: var(--color-lilac-soft);
-  font-weight: 800;
+  font-family: var(--font-display);
+  font-weight: 600;
 }
 .picked-idea {
   padding: var(--space-3) var(--space-4);
@@ -1307,7 +1564,7 @@ h2 {
   font-weight: 700;
 }
 .coach__end .illustration {
-  border-radius: var(--radius-1);
+  border-radius: var(--radius-2);
   aspect-ratio: 16 / 8;
 }
 .praise {
@@ -1318,7 +1575,7 @@ h2 {
 /* Week chart */
 .week-chart__bars {
   list-style: none;
-  margin: var(--space-3) 0 0;
+  margin: var(--space-4) 0 0;
   padding: 0;
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -1342,17 +1599,18 @@ h2 {
   width: 100%;
   max-width: 2.25rem;
   height: 100%;
-  border-radius: 0.5rem;
-  background: var(--color-bg);
+  border-radius: var(--radius-0);
+  background: var(--color-surface-sunk);
 }
 .week-chart__bar {
   display: block;
   width: 100%;
-  border-radius: 0.5rem;
+  border-radius: var(--radius-0);
   background: var(--color-ill-cloth);
 }
+/* Today in clay: the chart's one small mark. The bold label says "today" too. */
 .week-chart__day--today .week-chart__bar {
-  background: var(--color-primary);
+  background: var(--color-accent);
 }
 .week-chart__label {
   color: var(--color-text-muted);
@@ -1388,6 +1646,7 @@ h2 {
     transition:
       border-color var(--duration-1) ease,
       background-color var(--duration-1) ease,
+      box-shadow var(--duration-1) ease,
       transform var(--duration-1) var(--ease-out);
   }
   .choice:active,
@@ -1413,7 +1672,7 @@ h2 {
     animation: pop-in 360ms var(--ease-out);
   }
   .breathe__circle {
-    transition: transform 4s ease-in-out;
+    transition: transform 4s var(--ease-in-out);
   }
   .breathe__circle--in {
     transform: scale(1.18);
@@ -1471,7 +1730,7 @@ h2 {
 /* Guided lessons (ADR 0011): one screen at a time. */
 .guided-progress {
   display: grid;
-  gap: var(--space-1);
+  gap: var(--space-2);
 }
 .guided-progress__text {
   margin: 0;
@@ -1480,9 +1739,9 @@ h2 {
   font-weight: 700;
 }
 .guided-progress__bar {
-  height: 8px;
-  border-radius: 999px;
-  background: var(--color-teal-soft);
+  height: 0.5rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunk);
   overflow: hidden;
 }
 .guided-progress__bar > span {
@@ -1493,12 +1752,12 @@ h2 {
 }
 @media (prefers-reduced-motion: no-preference) {
   .guided-progress__bar > span {
-    transition: width 0.25s ease-out;
+    transition: width var(--duration-2) var(--ease-out);
   }
 }
 .guided__screen > .illustration,
 .sort__picture {
-  border-radius: var(--radius-2);
+  border-radius: var(--radius-3);
   aspect-ratio: 16 / 10;
 }
 .remember {
@@ -1508,14 +1767,19 @@ h2 {
 }
 .remember__panel {
   border-radius: var(--radius-2);
-  padding: var(--space-4);
+  padding: var(--space-3) var(--space-3) var(--space-4);
   background: var(--color-surface);
+  border: 1px solid var(--color-hairline);
   box-shadow: var(--shadow-1);
 }
 .remember__panel .illustration {
   border-radius: var(--radius-1);
   margin-bottom: var(--space-3);
   aspect-ratio: 16 / 10;
+}
+.remember__panel h3,
+.remember__panel p {
+  padding-inline: var(--space-1);
 }
 .remember__panel h3 {
   margin: 0 0 var(--space-1);
