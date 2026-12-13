@@ -77,6 +77,8 @@ Container images
 
 Fonts
 - Atkinson Hyperlegible Next by the Braille Institute of America (designed for readers with low vision), latin subset, weights 400, 700 and 800, as woff2 files from the @fontsource/atkinson-hyperlegible-next 5.3.0 package. Copied into `apps/web/src/design/fonts/` and served from our own server; the package is not a dependency. SIL Open Font License 1.1, full text in `apps/web/src/design/fonts/OFL.txt`.
+- Fraunces by Undercase Type (Phaedra Charles and Flavia Zimbardi) and The Fraunces Project Authors, used for headings only. Taken from the latin variable file in the @fontsource-variable/fraunces 5.3.2 package (downloaded with `npm pack`, not a dependency) and cut down with fontTools' instancer to weights 400 to 700, optical size 14 to 96, Soft fixed at 50 and Wonky off (`apps/web/src/design/fonts/fraunces-latin-soft50-wght400-700-opsz14-96.woff2`, about 60 KB). Served from our own server. SIL Open Font License 1.1, which allows modified versions; the font has no Reserved Font Name. Full text in `apps/web/src/design/fonts/OFL-Fraunces.txt`.
+- fontTools (used once, on a developer's computer, to cut the Fraunces file down; not added to the repo). MIT.
 
 Images
 - Drawings of caregivers and babies (`apps/web/src/components/Illustration.tsx`): flat SVG scenes drawn in code for this repo, in three skin tones. PLACEHOLDER art, not medical diagrams: they do not show correct positions and must not be used to teach one. No third-party art, no AI image generator.
