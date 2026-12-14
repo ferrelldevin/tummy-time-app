@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useParams } from "react-router";
-import type { Caregiver } from "@tummy/shared";
+import type { CaregiverListItem } from "@tummy/shared";
 import { Alert } from "../../components/Alert";
 import { Card } from "../../components/Card";
 import { Link } from "../../components/Link";
@@ -125,7 +125,7 @@ function CaregiverCard({
   entries,
   now,
 }: {
-  caregiver: Caregiver;
+  caregiver: CaregiverListItem;
   entries: LocalEntry[] | null;
   now: Date;
 }) {
@@ -140,7 +140,10 @@ function CaregiverCard({
       </h2>
       <ul className="caregiver-card__facts">
         {caregiver.isOwner ? <li>{t.whoLogging.manager}</li> : null}
-        <li>{caregiver.basicsDone ? t.whoLogging.basicsDone : t.whoLogging.basicsNotDone}</li>
+        {/* Null when the server keeps it from this phone (only the owner's view has it). */}
+        {caregiver.basicsDone === null ? null : (
+          <li>{caregiver.basicsDone ? t.whoLogging.basicsDone : t.whoLogging.basicsNotDone}</li>
+        )}
         {entries === null ? null : (
           <>
             <li>{fill(t.whoLogging.thisWeek, { sessions: sessionsText(week.length) })}</li>

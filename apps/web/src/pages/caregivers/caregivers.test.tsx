@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Caregiver } from "@tummy/shared";
+import { CAREGIVERS_MAX, type Caregiver, type CaregiverListItem } from "@tummy/shared";
 import { App } from "../../App";
 import { tipsFor } from "../../caregivers/caregivers";
 import { wipeLocalData } from "../../log/local-data";
@@ -39,7 +39,7 @@ const KAI: Caregiver = {
 };
 const ENTRY_ID = "0d3e5a10-0000-4000-8000-e00000000001";
 
-function list(caregivers: Caregiver[], times = 4) {
+function list(caregivers: CaregiverListItem[], times = 4) {
   return Array.from({ length: times }, () => ({ status: 200, body: { caregivers } }));
 }
 
@@ -187,6 +187,49 @@ describe("Who is using this phone?", () => {
     expect(await screen.findByText(c.errors.tooMany, { exact: false })).toBeDefined();
   });
 
+  it("an owner in a family full of helpers only says their name, and gets through", async () => {
+    const helpers: Caregiver[] = Array.from({ length: CAREGIVERS_MAX }, (_, i) => ({
+      ...NANA,
+      id: `0d3e5a10-0000-4000-8000-${String(100000000000 + i)}`,
+      name: `Helper ${String(i)}`,
+    }));
+    const stub = stubApi({
+      signedIn: true,
+      me: { ...ownerMe, caregiver: null },
+      replies: {
+        "GET /api/caregivers": list(helpers),
+        "POST /api/caregivers": [{ status: 200, body: OWNER }],
+        "GET /api/me": [
+          {
+            status: 200,
+            body: { signedIn: true, phonesSignedIn: 1, codePhones: 0, ...ownerMe, caregiver: null },
+          },
+          {
+            status: 200,
+            body: {
+              signedIn: true,
+              phonesSignedIn: 1,
+              codePhones: 0,
+              ...ownerMe,
+              caregiver: OWNER,
+            },
+          },
+        ],
+      },
+    });
+    renderAt("/log");
+    await screen.findByRole("heading", { level: 1, name: c.whoTitle });
+    // The owner is never offered a helper's name: straight to their own.
+    expect(screen.queryByRole("radio", { name: /Helper/ })).toBeNull();
+    fireEvent.change(screen.getByLabelText(c.nameLabel, { exact: false, selector: "input" }), {
+      target: { value: "Robin" },
+    });
+    fireEvent.click(screen.getByRole("radio", { name: c.relationships.father }));
+    fireEvent.click(screen.getByRole("button", { name: c.submit }));
+    await screen.findByRole("heading", { level: 1, name: en.log.title });
+    expect(stub.calls.some((call) => call.url === "/api/caregivers")).toBe(true);
+  });
+
   it("never stands before Account, which says no one on this phone has said who they are", async () => {
     stubApi({ signedIn: true, me: { caregiver: null } });
     renderAt("/account");
@@ -267,6 +310,22 @@ describe("Who is logging", () => {
     await screen.findByRole("heading", { level: 1, name: "Times logged by Nana" });
     expect(await screen.findByRole("link", { name: /5 minutes/ })).toBeDefined();
     expect(screen.queryByRole("link", { name: /2 minutes/ })).toBeNull();
+  });
+
+  it("leaves out the basics line for anyone the server keeps it from", async () => {
+    stubApi({
+      signedIn: true,
+      me: { ...ownerMe, caregiver: OWNER },
+      replies: {
+        "GET /api/caregivers": list([OWNER, { ...NANA, basicsDone: null }]),
+        "GET /api/logs?since=0": logPull(),
+      },
+    });
+    renderAt("/account/who-is-logging");
+    const nana = (await screen.findByRole("link", { name: "Nana (Grandparent)" })).closest(".card");
+    if (!(nana instanceof HTMLElement)) throw new Error("no card for Nana");
+    expect(within(nana).queryByText(c.whoLogging.basicsDone)).toBeNull();
+    expect(within(nana).queryByText(c.whoLogging.basicsNotDone)).toBeNull();
   });
 
   it("a helper is told only the manager can see it", async () => {

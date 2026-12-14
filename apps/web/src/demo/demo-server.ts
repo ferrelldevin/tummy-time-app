@@ -17,7 +17,13 @@ import {
   passwordLength,
   putLogBodySchema,
 } from "@tummy/shared";
-import type { Caregiver, CaregiverRelationship, FamilyRole, LogEntry } from "@tummy/shared";
+import type {
+  Caregiver,
+  CaregiverListItem,
+  CaregiverRelationship,
+  FamilyRole,
+  LogEntry,
+} from "@tummy/shared";
 import { SAMPLE_CAREGIVERS, sampleWeek } from "./sample-data";
 
 /**
@@ -330,6 +336,13 @@ function wireCaregiver(c: DemoCaregiver): Caregiver {
   };
 }
 
+/** One row of the family list: a helper sees the basics for their own row only (as the API). */
+function wireListItem(account: DemoAccount, c: DemoCaregiver): CaregiverListItem {
+  const wire = wireCaregiver(c);
+  const showBasics = roleOf(account) !== "helper" || c.id === currentCaregiver(account)?.id;
+  return showBasics ? wire : { ...wire, basicsDone: null };
+}
+
 /** Answers one request the way apps/api would. Exported for its unit test. */
 export function handle(method: string, url: URL, init?: RequestInit): Response {
   const path = url.pathname.replace(/^.*?\/api\//, "/api/");
@@ -527,7 +540,7 @@ export function handle(method: string, url: URL, init?: RequestInit): Response {
     if (!account) return fail("unauthorized", 401, "Please sign in.");
     const list = (account.caregivers ??= []);
     if (path === "/api/caregivers" && method === "GET") {
-      return json({ caregivers: list.map(wireCaregiver) });
+      return json({ caregivers: list.map((c) => wireListItem(account, c)) });
     }
     if (path === "/api/caregivers" && method === "POST") {
       const parsed = addCaregiverBodySchema.safeParse(body);
@@ -535,7 +548,8 @@ export function handle(method: string, url: URL, init?: RequestInit): Response {
       if (state.ownerSession && list.some((c) => c.isOwner)) {
         return fail("bad_request", 400, "Bad request.");
       }
-      if (list.length >= CAREGIVERS_MAX) {
+      // The limit counts helpers only: the owner can always add their own row.
+      if (!state.ownerSession && list.filter((c) => !c.isOwner).length >= CAREGIVERS_MAX) {
         return fail(
           "too_many_caregivers",
           400,
