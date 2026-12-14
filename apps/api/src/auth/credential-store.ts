@@ -1,4 +1,4 @@
-import { and, eq, gt, isNotNull, isNull, lt, lte, or, sql } from "drizzle-orm";
+import { and, eq, gt, isNotNull, isNull, lt, lte, ne, or, sql } from "drizzle-orm";
 import { toAccountId, type AccountId } from "../db/account-scope.js";
 import type { Queryable } from "../db/client.js";
 import {
@@ -112,6 +112,14 @@ export type NewOwnerFamilyResult =
   | { outcome: "taken" }
   /** The family code collided with another family's: the caller makes a new one and retries. */
   | { outcome: "code_collision" };
+
+/**
+ * Locks one login's row until the transaction ends (SELECT ... FOR UPDATE), so that the
+ * transactions that change its reset links run one after another.
+ */
+async function lockLogin(tx: Queryable, loginId: string): Promise<void> {
+  await tx.select({ id: logins.id }).from(logins).where(eq(logins.id, loginId)).for("update");
+}
 
 /** Postgres's "unique violation", and which constraint it was. */
 function uniqueViolation(error: unknown): string | null {
@@ -396,18 +404,28 @@ export function credentialStore(db: Queryable) {
     /**
      * Stores a reset link's hash. Any older link for the same login stops working, so only the
      * newest email counts.
+     *
+     * The login's row is locked first (SELECT ... FOR UPDATE), so two asks for the same login
+     * (a double tap is enough, since the route answers before this runs) take turns: the second
+     * waits until the first has committed, then deletes the first one's row and stores its own.
+     * Without the lock both would delete nothing, both would insert, and two links would work.
+     * useReset() takes the same lock first, so the two never wait on each other in a circle.
      */
     async createReset(loginId: string, tokenHash: string, now: Date, expiresAt: Date) {
       await db.transaction(async (tx) => {
+        await lockLogin(tx, loginId);
         await tx.delete(passwordResets).where(eq(passwordResets.loginId, loginId));
         await tx.insert(passwordResets).values({ loginId, tokenHash, createdAt: now, expiresAt });
       });
     },
 
     /**
-     * Uses a reset link once: sets the new password, clears the lockout, and ends every session
-     * that login started, all in one transaction. Returns null when the link is unknown, used or
-     * out of time; nothing changes then.
+     * Uses a reset link once: sets the new password, clears the lockout, ends every session
+     * that login started, and removes the login's other reset links, all in one transaction.
+     * Returns null when the link is unknown, used or out of time; nothing changes then.
+     *
+     * Like createReset(), it locks the login's row before it touches password_resets, so the
+     * two always take their locks in the same order.
      */
     async useReset(
       tokenHash: string,
@@ -415,12 +433,21 @@ export function credentialStore(db: Queryable) {
       now: Date,
     ): Promise<{ loginId: string; accountId: AccountId } | null> {
       return db.transaction(async (tx) => {
+        const [link] = await tx
+          .select({ loginId: passwordResets.loginId })
+          .from(passwordResets)
+          .where(eq(passwordResets.tokenHash, tokenHash))
+          .limit(1);
+        if (link === undefined) return null;
+        await lockLogin(tx, link.loginId);
+        // Checked again under the lock: a newer ask may have removed this link meanwhile.
         const used = await tx
           .update(passwordResets)
           .set({ usedAt: now })
           .where(
             and(
               eq(passwordResets.tokenHash, tokenHash),
+              eq(passwordResets.loginId, link.loginId),
               isNull(passwordResets.usedAt),
               gt(passwordResets.expiresAt, now),
             ),
@@ -428,6 +455,11 @@ export function credentialStore(db: Queryable) {
           .returning({ loginId: passwordResets.loginId });
         const loginId = used[0]?.loginId;
         if (loginId === undefined) return null;
+        // No other link for this login may outlive the one just used. The used row stays,
+        // marked, until the daily clean-up removes it (src/db/maintenance.ts).
+        await tx
+          .delete(passwordResets)
+          .where(and(eq(passwordResets.loginId, loginId), ne(passwordResets.tokenHash, tokenHash)));
         const [login] = await tx
           .update(logins)
           .set({ passwordHash, failedAttempts: 0, lockedUntil: null })

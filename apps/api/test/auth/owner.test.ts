@@ -1,3 +1,4 @@
+import { createHash, randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { apiErrorSchema, meResponseSchema, type MeResponse } from "@tummy/shared";
 import { LOCK_DURATION_MS, MAX_FAILED_ATTEMPTS } from "../../src/auth/pin-check.js";
@@ -572,6 +573,94 @@ describe("forgot password and reset", () => {
     });
     expect(late.statusCode).toBe(400);
     expect(errorCode(late)).toBe("invalid_link");
+  });
+
+  it("two asks sent together leave one link: the newest stored one works, the other is refused", async () => {
+    const owner = await ownerSignUp();
+    const before = sentTo(owner.email);
+    // Hold the reset table so both asks are in flight at once, as with a double tap: each one's
+    // write starts before either has committed.
+    const blocker = await t.raw.connect();
+    let held = true;
+    try {
+      await blocker.query("BEGIN");
+      await blocker.query("LOCK TABLE password_resets IN ACCESS EXCLUSIVE MODE");
+      const answers = await Promise.all([
+        post("/api/auth/password/forgot", { email: owner.email }),
+        post("/api/auth/password/forgot", { email: owner.email }),
+      ]);
+      for (const res of answers) expect(res.statusCode, res.body).toBe(200);
+      // Both writes are waiting on a lock (the table, or the other ask's lock on the login).
+      const deadline = Date.now() + 5000;
+      for (;;) {
+        const { rows } = await t.raw.query<{ n: number }>(
+          "SELECT count(*)::int AS n FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'",
+        );
+        if ((rows[0]?.n ?? 0) >= 2) break;
+        if (Date.now() > deadline) throw new Error("the two asks did not both start");
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+      await blocker.query("COMMIT");
+      held = false;
+    } finally {
+      if (held) await blocker.query("ROLLBACK");
+      blocker.release();
+    }
+    await mailArrives(owner.email, before + 1);
+    const tokens = mailer.sent
+      .filter((m) => m.to.toLowerCase() === owner.email.toLowerCase())
+      .slice(before)
+      .map((m) => /#token=([A-Za-z0-9_-]{43})/.exec(m.text)?.[1] ?? "");
+    expect(tokens).toHaveLength(2);
+
+    const { rows } = await t.raw.query<{ token_hash: string }>(
+      "SELECT r.token_hash FROM password_resets r JOIN logins l ON l.id = r.login_id WHERE l.account_id = $1",
+      [owner.accountId],
+    );
+    expect(rows).toHaveLength(1);
+    const hash = (token: string) => createHash("sha256").update(token).digest("hex");
+    const newest = tokens.find((token) => hash(token) === rows[0]?.token_hash);
+    const older = tokens.find((token) => token !== newest);
+    if (newest === undefined || older === undefined) throw new Error("no stored link matched");
+
+    const refused = await post("/api/auth/password/reset", {
+      token: older,
+      password: OTHER_PASSWORD,
+    });
+    expect(refused.statusCode).toBe(400);
+    expect(errorCode(refused)).toBe("invalid_link");
+    const ok = await post("/api/auth/password/reset", { token: newest, password: OTHER_PASSWORD });
+    expect(ok.statusCode, ok.body).toBe(200);
+  });
+
+  it("using a link removes the login's other links", async () => {
+    const owner = await ownerSignUp();
+    await forgot(owner.email);
+    const token = lastLink(owner.email);
+    // A second live row for the same login, as an older build could leave behind.
+    const { rows: loginRows } = await t.raw.query<{ id: string }>(
+      "SELECT id FROM logins WHERE account_id = $1",
+      [owner.accountId],
+    );
+    const loginId = loginRows[0]?.id;
+    const stray = "b".repeat(43);
+    const strayHash = createHash("sha256").update(stray).digest("hex");
+    const now = t.clock.now();
+    await t.raw.query(
+      "INSERT INTO password_resets (id, login_id, token_hash, expires_at, created_at) VALUES ($1, $2, $3, $4, $5)",
+      [randomUUID(), loginId, strayHash, new Date(now.getTime() + 10 * 60 * 1000), now],
+    );
+
+    const res = await post("/api/auth/password/reset", { token, password: OTHER_PASSWORD });
+    expect(res.statusCode, res.body).toBe(200);
+    const { rows } = await t.raw.query(
+      "SELECT 1 FROM password_resets WHERE login_id = $1 AND used_at IS NULL",
+      [loginId],
+    );
+    expect(rows).toHaveLength(0);
+    const strayUse = await post("/api/auth/password/reset", { token: stray, password: PASSWORD });
+    expect(strayUse.statusCode).toBe(400);
+    expect(errorCode(strayUse)).toBe("invalid_link");
   });
 
   it("refuses a weak new password before it uses the link", async () => {
