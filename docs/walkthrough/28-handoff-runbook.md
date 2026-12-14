@@ -1,0 +1,62 @@
+# Handoff: the dependency routine and the list of accounts and secrets
+
+Block 17 step 7 asks for a handoff a new student can run alone: the runbook, the next-student guide, a list of every account and secret and who holds it, the dependency update routine, and a recorded answer on who owns the code, content and data. The runbook and the next-student guide already existed. This chapter adds the two missing runbook sections and a marked gap for ownership.
+
+**Where this stands.** Docs only. Names are blank on purpose, as in the runbook's "Who to call". The ownership answer is a marked gap for Devin, Dr. Gupta and the client. No code changed.
+
+## 1. What was built
+
+| Change | Where |
+|---|---|
+| Section 28: how to sort each weekly update pull request, what never counts as a "bump", and what to run by hand | `docs/runbook.md` |
+| Section 29: every account, every secret setting, what it protects and how to replace it; ownership left as a marked gap | `docs/runbook.md` |
+| Section 27's last paragraph, out of date since word-list sign-offs were built (chapter 25) | `docs/runbook.md` |
+| A pointer from the next-student guide | `docs/next-student.md` |
+
+## 2. Why this way
+
+**A table, not advice.** "Keep dependencies up to date" tells a student nothing at 9 PM with five update pull requests open. The routine sorts each one into a row with one action. The rows come from what actually happened in this repo: a Node 26 image update failed CI because the app is pinned to Node 22, a `@types/node` update passed CI but would let code compile that breaks at run time, and a PostgreSQL major passed CI only because CI still tests on 17. So Node and PostgreSQL majors are written as decisions that need an ADR, not merges.
+
+**Never a value.** The secrets list names each setting, what it protects and how to replace it, and nothing else. The repo is public. The values live in `.env` files that git ignores, and the people live in a private copy.
+
+**`CODE_LOOKUP_SECRET` is the odd one.** Every other secret can be rotated with a deploy. This one is the key for the family-code hash, so changing it means no family code can be found again. The table says so and points at what to plan instead.
+
+**Ownership is not ours to write.** Who owns the code, the content and the families' data is for the lab lead, the developer and the client to agree. Writing a guess here would read as a decision, so the section says it is blank and grants nothing.
+
+## 3. Old -> new
+
+Runbook section 27, last paragraph:
+
+```md
+<!-- old -->
+The coach and the lines shown on every lesson live in the word list, which has no way to
+record a sign-off yet. They stay on the list until it does, so no final release can pass
+until that is built.
+
+<!-- new -->
+The coach and the lines shown on every lesson live in the word list. Their sign-offs are
+recorded in `content/word-list-signoffs.json` (ADR 0019), and the check lists them like a
+lesson until they are signed.
+```
+
+Sections 28 and 29 are new. Read them in `docs/runbook.md`.
+
+## 4. Steps in order
+
+1. Read Block 17 step 7 and listed what already existed (runbook, next-student guide, "Who to call").
+2. Listed every setting in `.env.example` and kept the ones that are secrets, plus the HTTPS certificate and the study reference.
+3. Listed every outside account the settings point at.
+4. Read `.github/dependabot.yml`, the CI audit job and the closed and open update pull requests, and wrote the routine from what they showed.
+5. Fixed section 27, which still said word-list sign-offs could not be recorded.
+
+## 5. Try it yourself
+
+Runs in: your own computer, in the repo folder.
+```bash
+pnpm outdated -r
+pnpm audit --audit-level high
+```
+
+Then open the update pull requests (section 28 links them) and sort one with the table.
+
+Written with AI assistance and reviewed by Devin Ferrell.
