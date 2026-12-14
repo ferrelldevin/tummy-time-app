@@ -24,7 +24,7 @@ export function WeekChart({ days }: { days: DayTotal[] }) {
           {fill(en.week.total, { time: lengthText(total), sessions: sessionsText(sessions) })}
         </p>
       </div>
-      <ol className="week-chart__bars">
+      <ol className="week-chart__bars" role="list">
         {days.map((d, i) => {
           const pct = Math.round((d.seconds / most) * 100);
           const today = i === days.length - 1;

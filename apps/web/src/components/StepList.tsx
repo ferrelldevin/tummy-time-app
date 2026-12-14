@@ -16,6 +16,7 @@ export function StepList({ steps, first = 1 }: { steps: readonly Step[]; first?:
   return (
     <ol
       className="steps"
+      role="list"
       start={first === 1 ? undefined : first}
       // The numbers are drawn by a CSS counter, so start it one below the first step.
       style={first === 1 ? undefined : { counterReset: `step ${String(first - 1)}` }}
