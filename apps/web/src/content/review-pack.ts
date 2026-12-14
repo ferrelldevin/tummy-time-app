@@ -1,4 +1,4 @@
-import type { Lesson, LessonScreen, SafetyCard } from "@tummy/shared";
+import type { Lesson, LessonPhoto, LessonScreen, SafetyCard } from "@tummy/shared";
 import type { en } from "../strings/en";
 
 /**
@@ -41,14 +41,49 @@ function line(label: string, text: string): string {
   return `<div class="row${gap ? " gap" : ""}"><span class="label">${escape(label)}</span><span class="text">${escape(t)}</span></div>`;
 }
 
-function screenLines(screen: LessonScreen, n: number): string[] {
+/** A photo's description (from the word list) and credit, when a screen has one (ADR 0017). */
+function photoLines(at: string, photo: LessonPhoto | undefined, strings: typeof en): string[] {
+  if (!photo) return [];
+  return [
+    line(
+      `${at}, photo: what it shows`,
+      strings.photoAlt[photo.alt] ?? `(no description in the word list for "${photo.alt}")`,
+    ),
+    line(`${at}, photo: credit`, photo.credit),
+  ];
+}
+
+/** A quick check's lines: the same labels on a scrolling page and on a check screen. */
+function checkLines(
+  label: string,
+  c: Pick<Lesson["checks"][number], "question" | "choices" | "explain">,
+) {
+  return [
+    line(`${label}: question`, c.question),
+    ...c.choices.map((ch, j) =>
+      line(`${label}: choice ${String(j + 1)}${ch.right ? " (right answer)" : ""}`, ch.text),
+    ),
+    line(`${label}: explanation`, c.explain),
+  ];
+}
+
+function screenLines(
+  screen: LessonScreen,
+  n: number,
+  screens: readonly LessonScreen[],
+  strings: typeof en,
+): string[] {
   const at = `Screen ${String(n)}`;
   switch (screen.type) {
     case "intro":
-      return [line(`${at}, opening`, screen.text)];
+      return [
+        ...photoLines(at, screen.photo, strings),
+        // With no text, the intro shows the goal, which is listed at the top.
+        line(`${at}, opening`, screen.text ?? "(shows the goal)"),
+      ];
     case "learn":
       return [
-        line(`${at}, learn: heading`, screen.heading),
+        ...(screen.heading ? [line(`${at}, learn: heading`, screen.heading)] : []),
         line(`${at}, learn`, screen.text),
         ...(screen.transcript ? [line(`${at}, video transcript`, screen.transcript)] : []),
         ...(screen.videoPlanned
@@ -68,13 +103,31 @@ function screenLines(screen: LessonScreen, n: number): string[] {
     case "remember":
       return [
         ...screen.panels.flatMap((p, i) => [
+          ...photoLines(`${at}, remember ${String(i + 1)}`, p.photo, strings),
           line(`${at}, remember ${String(i + 1)}: heading`, p.heading),
           line(`${at}, remember ${String(i + 1)}`, p.text),
         ]),
         ...(screen.note ? [line(`${at}, note`, screen.note)] : []),
       ];
+    case "steps": {
+      // Numbered as the caregiver sees them: on from the steps screens before this one.
+      const first =
+        screens.slice(0, n - 1).reduce((k, s) => k + (s.type === "steps" ? s.steps.length : 0), 0) +
+        1;
+      return screen.steps.flatMap((step, i) => [
+        line(`${at}, step ${String(first + i)}`, step.text),
+        ...(step.alt
+          ? [line(`${at}, step ${String(first + i)}: picture description`, step.alt)]
+          : []),
+      ]);
+    }
+    case "check": {
+      const k = screens.slice(0, n).filter((s) => s.type === "check").length;
+      return checkLines(`${at}, quick check ${String(k)}`, screen);
+    }
     case "try":
       return [
+        ...photoLines(at, screen.photo, strings),
         line(`${at}, try it: heading`, screen.heading),
         line(`${at}, try it`, screen.text),
         ...(screen.careTeam
@@ -82,11 +135,14 @@ function screenLines(screen: LessonScreen, n: number): string[] {
           : []),
       ];
     case "finish":
-      return [line(`${at}, closing`, screen.text)];
+      return [
+        ...photoLines(at, screen.photo, strings),
+        ...(screen.text ? [line(`${at}, closing`, screen.text)] : []),
+      ];
   }
 }
 
-function lessonSection(lesson: Lesson): string {
+function lessonSection(lesson: Lesson, strings: typeof en): string {
   const name = lesson.code ? `${lesson.code}. ${lesson.title}` : lesson.title;
   const status =
     lesson.status === "approved"
@@ -110,17 +166,8 @@ function lessonSection(lesson: Lesson): string {
     ...(lesson.videoPlanned
       ? [line("Video still to make (shown to families)", lesson.videoPlanned)]
       : []),
-    ...(lesson.screens ?? []).flatMap((s, i) => screenLines(s, i + 1)),
-    ...lesson.checks.flatMap((c, i) => [
-      line(`Quick check ${String(i + 1)}: question`, c.question),
-      ...c.choices.map((ch, j) =>
-        line(
-          `Quick check ${String(i + 1)}: choice ${String(j + 1)}${ch.right ? " (right answer)" : ""}`,
-          ch.text,
-        ),
-      ),
-      line(`Quick check ${String(i + 1)}: explanation`, c.explain),
-    ]),
+    ...(lesson.screens ?? []).flatMap((s, i, all) => screenLines(s, i + 1, all, strings)),
+    ...lesson.checks.flatMap((c, i) => checkLines(`Quick check ${String(i + 1)}`, c)),
   ];
   return `<section class="item" id="${escape(lesson.id)}">
 <h2>${escape(name)}</h2>
@@ -249,11 +296,11 @@ export function reviewPackHtml({ lessons, card, strings }: ReviewPackInput): str
 </ol>
 </div>
 <nav><strong>Contents</strong><ol>${toc}</ol></nav>
-${written.map(lessonSection).join("\n")}
+${written.map((l) => lessonSection(l, strings)).join("\n")}
 ${sharedSection(strings)}
 ${coachSection(strings.babyCrying)}
 ${cardSection(card, strings.whenToCall)}
-${planned.map(lessonSection).join("\n")}
+${planned.map((l) => lessonSection(l, strings)).join("\n")}
 </body>
 </html>
 `;

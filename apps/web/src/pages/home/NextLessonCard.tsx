@@ -2,8 +2,9 @@ import type { Lesson } from "@tummy/shared";
 import { Link as RouterLink } from "react-router";
 import { Icon } from "../../components/Icon";
 import { Illustration } from "../../components/Illustration";
+import { AfterLinks } from "../../components/LessonRow";
 import { fill } from "../../plan/format";
-import { nextLesson, progress } from "../../plan/path";
+import { lessonState, nextLesson, progress } from "../../plan/path";
 import { planFor } from "../../plan/pathways";
 import { usePlan } from "../../plan/store";
 import { en } from "../../strings/en";
@@ -11,15 +12,27 @@ import { Progress } from "../Lessons";
 
 /**
  * Home: the next open lesson in the plan, with progress (planned lessons are not counted yet). Shown only once
- * there is a plan. When nothing is open but written lessons are still locked behind lessons that
- * are not written yet, it says more are coming instead of "You finished your plan".
+ * there is a plan. When nothing in the plan is open but written lessons in it are still locked, it
+ * does not say "You finished your plan". It says which lesson each one waits for, with a link.
+ * Since ADR 0017 a lesson that is not written yet never blocks, so each locked plan lesson waits
+ * for written lessons only (path.test.ts checks this for every set of answers): written lessons
+ * outside the plan, such as 2a for a baby born on time, or locked written lessons inside it.
  */
 export function NextLessonCard({ lessons }: { lessons: readonly Lesson[] }) {
   const { profile, done } = usePlan();
   if (!profile) return null;
   const plan = planFor(profile, lessons);
   const steps = progress(plan, done);
-  const next = nextLesson(plan, done);
+  const next = nextLesson(plan, done, lessons);
+  const waiting = next
+    ? []
+    : plan.flatMap((lesson) => {
+        const state = lessonState(lesson, lessons, done);
+        return state.kind === "locked" && state.after.length > 0
+          ? [{ lesson, after: state.after }]
+          : [];
+      });
+  const [opensBefore = "", opensRest = ""] = en.lessons.opensAfter.split("{lessons}");
   return (
     <section className="next-card" aria-labelledby="next-title">
       <div className="section-head">
@@ -46,8 +59,24 @@ export function NextLessonCard({ lessons }: { lessons: readonly Lesson[] }) {
             <Icon name="arrowRight" />
           </span>
         </RouterLink>
+      ) : steps.done < steps.total ? (
+        <>
+          <p>{en.home.moreComing}</p>
+          <ul className="next-card__waiting">
+            {waiting.map(({ lesson, after }) => (
+              <li key={lesson.id}>
+                <span className="next-card__title">{lesson.title}</span>
+                <span>
+                  {opensBefore}
+                  <AfterLinks after={after} />
+                  {opensRest}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
       ) : (
-        <p>{steps.done < steps.total ? en.home.moreComing : en.home.allDone}</p>
+        <p>{en.home.allDone}</p>
       )}
     </section>
   );

@@ -3,7 +3,7 @@ import type { Lesson } from "@tummy/shared";
 import { en } from "../strings/en";
 import { Icon } from "./Icon";
 
-type Check = Lesson["checks"][number];
+type Check = Pick<Lesson["checks"][number], "question" | "choices" | "explain">;
 
 /**
  * A quick check: one question, tap an answer, see why. Not a test: no score, and the answer is
@@ -16,7 +16,8 @@ export function QuickCheck({
   onAnswer,
 }: {
   check: Check;
-  number: number;
+  /** Shown beside the question when a page has several checks. Left out on a check screen. */
+  number?: number;
   /** A choice was picked (counted from 0). Records a research event (Block 10). */
   onAnswer?: (choice: number) => void;
 }) {
@@ -26,9 +27,11 @@ export function QuickCheck({
   return (
     <fieldset className="check">
       <legend className="check__question">
-        <span className="check__num" aria-hidden="true">
-          {number}
-        </span>
+        {number === undefined ? null : (
+          <span className="check__num" aria-hidden="true">
+            {number}
+          </span>
+        )}
         {check.question}
       </legend>
       <div className="check__choices">

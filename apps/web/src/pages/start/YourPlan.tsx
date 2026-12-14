@@ -17,7 +17,7 @@ export function YourPlan({ lessons }: { lessons: readonly Lesson[] }) {
   if (!profile) return <Navigate to="/getting-started" replace />;
   const plan = planFor(profile, lessons);
   const age = correctedAgeText(profile);
-  const next = nextLesson(plan, done) ?? plan[0];
+  const next = nextLesson(plan, done, lessons) ?? plan[0];
 
   return (
     <Page title={en.plan.title}>

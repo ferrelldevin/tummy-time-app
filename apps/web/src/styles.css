@@ -1045,6 +1045,19 @@ strong {
 .next-card__lesson {
   flex-wrap: wrap;
 }
+/* Plan lessons still locked behind lessons outside the plan, each with what it opens after. */
+.next-card__waiting {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.next-card__waiting > li {
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
 .next-card__text {
   padding: var(--space-3) 0;
   gap: var(--space-1);
@@ -1795,6 +1808,18 @@ strong {
 .sort__picture {
   border-radius: var(--radius-3);
   aspect-ratio: 16 / 10;
+}
+/* A client photo on a guided screen (ADR 0017): same shape as the drawing it replaces. */
+.screen-photo {
+  margin: 0;
+  display: grid;
+  gap: var(--space-1);
+}
+.screen-photo .photo-slot {
+  aspect-ratio: 16 / 10;
+}
+.remember__panel .screen-photo {
+  margin-bottom: var(--space-3);
 }
 .remember {
   display: grid;

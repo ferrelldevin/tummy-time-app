@@ -1,6 +1,6 @@
 ---
 id: what-counts-as-tummy-time
-version: 3
+version: 4
 title: What Is Tummy Time?
 goal: Tell tummy time apart from sleep, and try a little with your baby.
 status: placeholder
@@ -16,7 +16,10 @@ screens:
     text: Tummy time and sleep can look alike. Let's learn how to tell them apart.
   - type: learn
     heading: Awake to play. Back to sleep.
-    text: Tummy time is play on your baby's tummy while your baby is awake and you are watching. It can be on a firm, flat surface like a mat on the floor, or with your baby on your chest. When your baby gets sleepy, lay your baby on their back in their own safe sleep space.
+    text: |-
+      Baby awake, always watched, on a firm, flat surface.
+
+      Tummy time is play on your baby's tummy while your baby is awake and you are watching. It can be on a firm, flat surface like a mat on the floor, or with your baby on your chest. When your baby gets sleepy, lay your baby on their back in their own safe sleep space.
     videoPlanned: About 30 seconds. Tummy time on the floor, then tummy to tummy on a caregiver's chest, then a sleepy baby laid on their back in a crib.
   - type: sort
     question: Is it tummy time, safe sleep, or neither?
@@ -55,5 +58,3 @@ screens:
     picture: guide
     text: "Now you know what counts as tummy time. Remember: awake, on the tummy, and watched."
 ---
-
-Baby awake, always watched, on a firm, flat surface.

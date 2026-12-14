@@ -1,10 +1,12 @@
 import type { Lesson } from "@tummy/shared";
+import { Fragment } from "react";
 import { Link as RouterLink } from "react-router";
 import { fill } from "../plan/format";
 import type { LessonState } from "../plan/path";
 import { en } from "../strings/en";
 import { Icon } from "./Icon";
 import { Illustration } from "./Illustration";
+import { Link } from "./Link";
 
 /** Lesson titles for "Opens after ...": "What Is Tummy Time?", "A and B" or "A, B and C". */
 export function afterText(after: readonly Lesson[]): string {
@@ -14,6 +16,24 @@ export function afterText(after: readonly Lesson[]): string {
   return titles.length === 0
     ? last
     : `${titles.join(en.lessons.listSeparator)}${en.lessons.and}${last}`;
+}
+
+/**
+ * The same list as afterText, each title a link to its lesson, so the caregiver can go straight
+ * to the lesson that opens the next one. A link to a lesson that is itself locked opens the locked
+ * lesson screen, which says what it waits for in turn.
+ */
+export function AfterLinks({ after }: { after: readonly Lesson[] }) {
+  return (
+    <>
+      {after.map((l, i) => (
+        <Fragment key={l.id}>
+          {i === 0 ? null : i === after.length - 1 ? en.lessons.and : en.lessons.listSeparator}
+          <Link to={`/lessons/${l.id}`}>{l.title}</Link>
+        </Fragment>
+      ))}
+    </>
+  );
 }
 
 /**

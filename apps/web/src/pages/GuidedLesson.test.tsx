@@ -1,12 +1,14 @@
 import type { Lesson, LessonScreen, StudyEventWire } from "@tummy/shared";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NEW_VISIT_AFTER_MS, onVisibility, planStore } from "../plan/store";
+import { CARE_TEAM_GAP } from "../components/StepList";
+import { fill } from "../plan/format";
 import { en } from "../strings/en";
 import { axeViolations } from "../test/axe";
 import { ActivityCheckIn, pendingActivity, resetCheckInVisit } from "./ActivityCheckIn";
-import { GuidedLesson, startIndex } from "./GuidedLesson";
+import { GuidedLesson, ScreenPicture, checkNumber, startIndex, stepsBefore } from "./GuidedLesson";
 import { STUDY_DB_NAME } from "../study/outbox";
 import { setRecorderDepsForTest } from "../study/recorder";
 
@@ -181,6 +183,247 @@ describe("guided lesson player", () => {
     expect(screen.getByRole("heading", { name: en.guided.finishTitle })).toBeDefined();
     expect(screen.queryByText(en.lessons.markedDone)).toBeNull();
     expect(planStore.get().done).toEqual([]);
+  });
+});
+
+/**
+ * ADR 0017: the screens a scrolling lesson's parts move onto, so each screen has about three
+ * sentences and at most one question. Made-up sample words.
+ */
+const shortScreens: LessonScreen[] = [
+  { type: "intro", picture: "mat" },
+  { type: "learn", text: "First paragraph.\n\nSecond paragraph.", videoPlanned: "A clip." },
+  { type: "steps", steps: [{ text: "Sample step one." }, { text: "Sample step two." }] },
+  {
+    type: "steps",
+    steps: [{ text: `${CARE_TEAM_GAP} sample gap. (Placeholder: the care team fills this in.)` }],
+  },
+  {
+    type: "check",
+    question: "Which sample is right?",
+    choices: [
+      { text: "Sample wrong", right: false },
+      { text: "Sample right", right: true },
+    ],
+    explain: "Sample explanation.",
+  },
+  {
+    type: "check",
+    question: "And this one?",
+    choices: [
+      { text: "Yes", right: true },
+      { text: "No", right: false },
+    ],
+    explain: "Second explanation.",
+  },
+  { type: "finish" },
+];
+const shortLesson: Lesson = {
+  ...lesson,
+  id: "short",
+  title: "Sample short lesson",
+  screens: shortScreens,
+};
+
+describe("short screens: goal, plain text, steps and one quick check a screen (ADR 0017)", () => {
+  const at = (i: number) => {
+    render(
+      <MemoryRouter>
+        <main>
+          <GuidedLesson lesson={shortLesson} screens={shortScreens} />
+        </main>
+      </MemoryRouter>,
+    );
+    for (let n = 0; n < i; n += 1) {
+      // A check screen shows Next only after a pick.
+      const radio = screen.queryAllByRole("radio")[0];
+      if (radio) fireEvent.click(radio);
+      const forward =
+        screen.queryByRole("button", { name: en.guided.start }) ??
+        screen.queryByRole("button", { name: en.guided.next });
+      if (!forward) throw new Error(`no way forward from screen ${String(n + 1)}`);
+      fireEvent.click(forward);
+    }
+  };
+
+  it("an intro with no text shows the lesson's goal", () => {
+    at(0);
+    expect(screen.getByRole("heading", { level: 2, name: en.lessons.goal })).toBeDefined();
+    expect(screen.getByText("A goal.")).toBeDefined();
+  });
+
+  it("a learn screen with no heading shows each paragraph, and focus goes to the lesson's h1", () => {
+    at(1);
+    expect(screen.getByText("First paragraph.").tagName).toBe("P");
+    expect(screen.getByText("Second paragraph.").tagName).toBe("P");
+    expect(screen.queryByRole("heading", { level: 2, name: /paragraph/ })).toBeNull();
+    expect(screen.getByRole("heading", { level: 1, name: shortLesson.title })).toBe(
+      document.activeElement,
+    );
+  });
+
+  it("steps keep counting across screens, and a care-team gap is marked", () => {
+    at(2);
+    expect(screen.getByRole("heading", { level: 2, name: en.lessons.steps })).toBe(
+      document.activeElement,
+    );
+    expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+      "Sample step one.",
+      "Sample step two.",
+    ]);
+    fireEvent.click(screen.getByRole("button", { name: en.guided.next }));
+    const list = screen.getByRole("list");
+    expect(list.getAttribute("start")).toBe("3");
+    expect(list.style.counterReset).toBe("step 2");
+    expect(screen.getByText(`${en.lessons.careTeamNote}:`)).toBeDefined();
+    expect(
+      screen.getByText(/sample gap\. \(Placeholder: the care team fills this in\.\)/),
+    ).toBeDefined();
+    expect(stepsBefore(shortScreens, 3)).toBe(2);
+  });
+
+  it("a check screen: one question, feedback after a pick, then Next", () => {
+    at(4);
+    expect(screen.getByRole("heading", { level: 2, name: en.lessons.checkTitle })).toBe(
+      document.activeElement,
+    );
+    expect(screen.getAllByRole("group")).toHaveLength(1);
+    expect(screen.getByRole("group", { name: "Which sample is right?" })).toBeDefined();
+    expect(screen.queryByRole("button", { name: en.guided.next })).toBeNull();
+    const group = screen.getByRole("group", { name: "Which sample is right?" });
+    const status = within(group).getByRole("status");
+    fireEvent.click(screen.getByRole("radio", { name: "Sample wrong" }));
+    expect(status.textContent).toBe(`${en.lessons.checkNotQuite} ${en.lessons.checkTryAnother}`);
+    fireEvent.click(screen.getByRole("radio", { name: "Sample right" }));
+    expect(status.textContent).toBe(`${en.lessons.checkRight} Sample explanation.`);
+    expect(localStorage.getItem("tummy-plan")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: en.guided.next }));
+    // The next check starts fresh: its own question, nothing picked, no Next yet.
+    expect(screen.getByRole("group", { name: "And this one?" })).toBeDefined();
+    expect(screen.queryByRole("button", { name: en.guided.next })).toBeNull();
+    const next = screen.getByRole("group", { name: "And this one?" });
+    expect(within(next).getByRole("status").textContent).toBe("");
+  });
+
+  it("numbers check screens in order, for research events", () => {
+    expect(checkNumber(shortScreens, 4)).toBe(1);
+    expect(checkNumber(shortScreens, 5)).toBe(2);
+  });
+
+  it("a finish with no text still marks the lesson done and says where to get help", () => {
+    at(6);
+    expect(screen.getByText(en.lessons.getHelp)).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: en.guided.finish }));
+    expect(planStore.get().done).toEqual(["short"]);
+  });
+
+  it.each(shortScreens.map((s, i) => [i, s.type] as const))(
+    "screen %i (%s): no axe violations, draft label shown",
+    async (i) => {
+      at(i);
+      const [firstChoice] = screen.queryAllByRole("radio");
+      if (firstChoice) fireEvent.click(firstChoice);
+      expect(screen.getByText(en.draftLabel)).toBeDefined();
+      expect(await axeViolations(document.body)).toEqual([]);
+    },
+  );
+});
+
+describe("photo-ready frames (ADR 0017)", () => {
+  const words = en.photoAlt as Record<string, string>;
+  afterEach(() => {
+    delete words["sample-photo"];
+  });
+  const photo = { src: "/media/sample.jpg", alt: "sample-photo", credit: "Sample Studio" };
+
+  it("with no photo, a screen shows its drawing, as before", () => {
+    const { container } = wrap(<ScreenPicture scene="mat" tone={1} />);
+    expect(container.querySelector("img")).toBeNull();
+    expect(container.querySelector("svg.illustration")).not.toBeNull();
+    expect(container.querySelector(".photo-slot")).toBeNull();
+  });
+
+  it("with a photo, it shows the photo with its description from the word list, and the credit", async () => {
+    words["sample-photo"] = "A sample baby on a sample mat.";
+    const { container } = wrap(<ScreenPicture scene="mat" tone={1} photo={photo} />);
+    const img = screen.getByRole("img", { name: "A sample baby on a sample mat." });
+    expect(img.getAttribute("src")).toBe("/media/sample.jpg");
+    expect(
+      screen.getByText(fill(en.guided.photoCredit, { credit: "Sample Studio" })),
+    ).toBeDefined();
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("never shows a photo whose description is missing from the word list: the drawing stays", () => {
+    const { container } = wrap(<ScreenPicture scene="mat" tone={1} photo={photo} />);
+    expect(container.querySelector("img")).toBeNull();
+    expect(container.querySelector("svg.illustration")).not.toBeNull();
+  });
+
+  it("every screen with a picture can carry a photo: intro, remember, try and finish", () => {
+    words["sample-photo"] = "A sample photo.";
+    const withPhotos: LessonScreen[] = [
+      { type: "intro", text: "Sample intro.", picture: "guide", photo },
+      { type: "remember", panels: [{ heading: "Play", text: "Awake.", picture: "mat", photo }] },
+      { type: "try", heading: "Sample activity", text: "Try it.", picture: "chest", photo },
+      { type: "finish", text: "Sample finish.", photo },
+    ];
+    for (const s of withPhotos) {
+      const { container, unmount } = wrap(
+        <GuidedLesson
+          lesson={{ ...lesson, screens: withPhotos }}
+          screens={withPhotos}
+          step={s.type}
+        />,
+      );
+      expect(container.querySelectorAll("img.photo-slot__img"), s.type).toHaveLength(1);
+      unmount();
+    }
+  });
+
+  it("a remember panel or try screen with a photo and no drawing named still shows the photo", async () => {
+    words["sample-photo"] = "A sample photo.";
+    const photoOnly: LessonScreen[] = [
+      { type: "intro", text: "Sample intro." },
+      { type: "remember", panels: [{ heading: "Play", text: "Awake.", photo }] },
+      { type: "try", heading: "Sample activity", text: "Try it.", photo },
+      { type: "finish", text: "Sample finish." },
+    ];
+    for (const step of ["remember", "try"]) {
+      const { container, unmount } = wrap(
+        <GuidedLesson lesson={{ ...lesson, screens: photoOnly }} screens={photoOnly} step={step} />,
+      );
+      expect(screen.getByRole("img", { name: "A sample photo." }).tagName, step).toBe("IMG");
+      expect(
+        screen.getByText(fill(en.guided.photoCredit, { credit: "Sample Studio" })),
+      ).toBeDefined();
+      expect(await axeViolations(container)).toEqual([]);
+      // If the photo cannot be loaded, the guide drawing takes its place and its description.
+      fireEvent.error(screen.getByRole("img", { name: "A sample photo." }));
+      expect(container.querySelector("img"), step).toBeNull();
+      expect(container.querySelector("svg.illustration"), step).not.toBeNull();
+      unmount();
+    }
+  });
+
+  it("a remember panel or try screen with neither a photo nor a drawing shows no picture", () => {
+    const { container } = wrap(<GuidedLesson lesson={lesson} screens={screens} step="try" />);
+    expect(container.querySelector(".guided__screen svg.illustration")).toBeNull();
+    expect(container.querySelector(".photo-slot")).toBeNull();
+  });
+
+  it("the photo's credit goes with the photo: not under the drawing shown when it fails to load", async () => {
+    words["sample-photo"] = "A sample baby on a sample mat.";
+    const credit = fill(en.guided.photoCredit, { credit: "Sample Studio" });
+    const { container } = wrap(<ScreenPicture scene="mat" tone={1} photo={photo} />);
+    expect(screen.getByText(credit)).toBeDefined();
+    fireEvent.error(screen.getByRole("img", { name: "A sample baby on a sample mat." }));
+    expect(container.querySelector("img")).toBeNull();
+    expect(screen.queryByText(credit)).toBeNull();
+    expect(container.querySelector("figcaption")).toBeNull();
+    // The drawing still carries the photo's description.
+    expect(screen.getByRole("img", { name: "A sample baby on a sample mat." }).tagName).toBe("svg");
+    expect(await axeViolations(container)).toEqual([]);
   });
 });
 
@@ -368,5 +611,32 @@ describe("research events on the lesson screens (Block 10)", () => {
       "lesson_finish",
     ]);
     expect(events.every((e) => !("lessonId" in e) || e.lessonId === "sample")).toBe(true);
+  });
+
+  it("a check screen's answer is recorded by its place among the checks (made-up data)", async () => {
+    const events: StudyEventWire[] = [];
+    setRecorderDepsForTest({
+      isDemo: false,
+      participantId: () => "1c7f4a3b-6d2e-4f80-9bac-1d2e3f4a5b6c",
+      studyEnabled: () => Promise.resolve(true),
+      outbox: {
+        add: (e) => {
+          events.push(e);
+          return Promise.resolve();
+        },
+        peek: () => Promise.resolve([]),
+        remove: () => Promise.resolve(),
+        wipe: () => Promise.resolve(),
+      },
+    });
+    wrap(<GuidedLesson lesson={shortLesson} screens={shortScreens} step="check" />);
+    fireEvent.click(screen.getByRole("radio", { name: "Sample right" }));
+    click(en.guided.next);
+    fireEvent.click(screen.getByRole("radio", { name: "No" }));
+    for (let i = 0; i < 20; i += 1) await new Promise((r) => setTimeout(r, 0));
+    const answers = events.flatMap((e) =>
+      e.type === "check_answer" ? [`${e.itemId}=${e.choice}`] : [],
+    );
+    expect(answers).toEqual(["check-1=choice-2", "check-2=choice-2"]);
   });
 });

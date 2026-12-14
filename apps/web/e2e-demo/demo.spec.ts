@@ -115,17 +115,41 @@ test("the whole demo click path works, passes axe on every screen, with no error
   await checkIn.getByRole("button", { name: "Not yet" }).click();
   await expect(checkIn).toBeHidden();
 
-  // A scrolling lesson: quick check, mark as done.
+  // A lesson moved from one scrolling page to one screen at a time (ADR 0017): the goal, short
+  // text screens, numbered steps, then one quick check on its own screen, and Finish.
   await expect(
     page.getByRole("heading", { level: 1, name: "Why Tummy Time Matters" }),
   ).toBeVisible();
   await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(page.getByText("Step 1 of 8")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Goal" })).toBeVisible();
+  await page.getByRole("button", { name: "Let's go" }).click();
+  // Text with no heading of its own: focus goes to the lesson's h1.
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Why Tummy Time Matters" }),
+  ).toBeFocused();
+  await expect(
+    page.getByText("Baby awake, always watched, on a firm, flat surface."),
+  ).toBeVisible();
+  await noViolations(page);
+  for (const n of [3, 4, 5]) {
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+    await expect(page.getByText(`Step ${String(n)} of 8`)).toBeVisible();
+  }
+  await expect(page.getByRole("heading", { level: 2, name: "Steps" })).toBeFocused();
+  await noViolations(page);
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 2, name: "Quick check" })).toBeFocused();
+  // No way on until a choice is picked; a wrong pick gets kind feedback and can be changed.
+  await expect(page.getByRole("button", { name: "Next", exact: true })).toHaveCount(0);
   await page.getByLabel("When your baby falls asleep").check();
   await expect(page.getByText("Not quite.")).toBeVisible();
   await page.getByLabel("When your baby is awake and you are watching").check();
   await expect(page.getByText("That's right.")).toBeVisible();
   await noViolations(page);
-  await page.getByRole("button", { name: "Mark as done" }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("button", { name: "Finish" }).click();
   await expect(page.getByText("Done. Nice work.")).toBeVisible();
 
   // Lessons: the plan shows what is open, what each locked lesson waits for (all of them), and
@@ -351,10 +375,12 @@ test("every guided lesson screen fits at 200% text and passes axe at night", asy
 test("every screen of the other path lessons fits at 200% text and passes axe at night", async ({
   page,
 }) => {
-  // Four lessons, axe on every screen: longer than the default 30 seconds.
-  test.setTimeout(120_000);
-  // Open these lessons on this phone, as if each lesson they wait for had been finished,
-  // including the ones in the client's map that are not written yet.
+  // Nine lessons, axe on every screen: far longer than the default 30 seconds. It took about
+  // 120 s for four; the five lessons moved to one screen at a time (ADR 0017) add about as much.
+  test.setTimeout(300_000);
+  // Open these lessons on this phone, as if each written lesson they wait for had been finished.
+  // No lesson that is not written yet is listed: since ADR 0017 those never block (3b and 4a
+  // open with only the written lessons below done).
   await page.addInitScript(() => {
     localStorage.setItem(
       "tummy-plan",
@@ -362,12 +388,12 @@ test("every screen of the other path lessons fits at 200% text and passes axe at
         profile: null,
         done: [
           "what-counts-as-tummy-time",
+          "why-tummy-time",
           "when-to-begin",
+          "different-starting-points",
           "when-and-how-long",
           "safe-setup",
-          "cues-ready-to-play",
-          "cues-to-pause-or-stop",
-          "comfort-and-movement",
+          "positions-to-try",
         ],
         activities: {},
       }),
@@ -376,17 +402,26 @@ test("every screen of the other path lessons fits at 200% text and passes axe at
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/");
   await doubleTextSize(page);
+  const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   for (const title of [
+    "Why Tummy Time Matters",
+    "When Should Tummy Time Begin?",
+    "Why Preterm Infants May Have Different Starting Points",
+    "Using Corrected Age for Preterm Infants",
     "Choosing a Good Time for Tummy Time",
+    "Choosing a Safe Tummy-Time Environment",
     "Different Ways to Do Tummy Time",
     "When Your Baby Cries or Resists Tummy Time",
     "Finding Time for Tummy Time in Daily Life",
   ]) {
     await nav(page).getByRole("link", { name: "Lessons" }).click();
-    await page.getByRole("link", { name: new RegExp(`^${title}`) }).click();
+    await page
+      .getByRole("link", { name: new RegExp(`^${escape(title)}`) })
+      .first()
+      .click();
     await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
-    // Walk every screen with its own forward button. A sort picks the first group each time:
-    // a wrong pick still shows the answer and lets the caregiver go on.
+    // Walk every screen with its own forward button. A sort or a quick check picks the first
+    // choice each time: a wrong pick still shows feedback and lets the caregiver go on.
     for (let screen = 1; ; screen += 1) {
       expect(screen, `${title}: too many screens`).toBeLessThanOrEqual(12);
       await expect(page.getByText(/^Step \d+ of \d+$/)).toBeVisible();
@@ -405,6 +440,15 @@ test("every screen of the other path lessons fits at 200% text and passes axe at
         }
         await page.getByRole("button", { name: "Keep going" }).click();
         continue;
+      }
+      if (await page.getByRole("heading", { level: 2, name: "Quick check" }).isVisible()) {
+        await page.getByRole("radio").first().check();
+        // The feedback is on screen too, so check it fits and passes axe before moving on.
+        expect(
+          await sidewaysOverflow(page),
+          `${title}, screen ${String(screen)} with feedback`,
+        ).toBeLessThanOrEqual(0);
+        await noViolations(page);
       }
       for (const name of ["Let's go", "Let's practice", "Next", "Got it", "I'll do that later"]) {
         const button = page.getByRole("button", { name, exact: true });
