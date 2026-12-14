@@ -1,0 +1,34 @@
+name: Release gate
+
+# Block 14: a release with any item caregivers can see that has no clinician sign-off cannot be
+# tagged as final. On every `v*` tag this lists those items (scripts/check-release.mjs). A final
+# tag (no dash, like v1.0.0) fails while the list has anything on it; a pre-release tag
+# (v1.0.0-demo) prints the list and passes. docs/runbook.md, "Tagging a release", says how to use it.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    name: Every item caregivers can see is signed off
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build:shared
+      # The tag name goes in as an argument through the environment, never pasted into the script.
+      - name: Check sign-offs for this tag
+        env:
+          TAG: ${{ github.ref_name }}
+        run: node scripts/check-release.mjs "$TAG"

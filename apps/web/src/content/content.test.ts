@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { parseSafetyCardFile, studyContentIndex, type Lesson } from "@tummy/shared";
 import { parseLessonFile } from "@tummy/shared/lesson-files";
 import { describe, expect, it } from "vitest";
+import { approvalItems, approvalProblems } from "../../../../scripts/content-approvals.mjs";
 import { en } from "../strings/en";
 import { gradeLevel } from "../strings/readability";
 import { lessonIndex } from "./lessons";
@@ -353,6 +354,29 @@ describe("content versions", () => {
       );
     }
     expect(version).toBe(recorded.version);
+  });
+});
+
+// The clinician's sign-offs (Block 14): content/approvals.json records every sign-off date of
+// each item with what it covered, so words changed after a sign-off fail here until the item is
+// set back to placeholder or signed off again (scripts/content-approvals.mjs).
+describe("clinician sign-offs", () => {
+  const recorded = JSON.parse(readFileSync(`${contentDir}approvals.json`, "utf8")) as Record<
+    string,
+    Record<string, string>
+  >;
+  if (!safetyCard.ok) throw new Error("the safety card does not load");
+  const items = approvalItems(lessonIndex.lessons, safetyCard.value);
+
+  it("covers every lesson file and the safety card", () => {
+    expect(items.map((i) => i.key)).toEqual([
+      ...[...lessonFiles].sort().map((f) => `lessons/${f}`),
+      "safety-card.json",
+    ]);
+  });
+
+  it("records every approved item's sign-off, for the words it has now", () => {
+    expect(approvalProblems(items, recorded)).toEqual([]);
   });
 });
 

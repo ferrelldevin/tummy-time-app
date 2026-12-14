@@ -1,15 +1,20 @@
 // Records each lesson's content version and fingerprint in content/lesson-versions.json
-// (Block 10, ADR 0012), and writes packages/shared/src/content-index.generated.ts, the list of
-// lessons, checks, pictures and choices the API checks research events against (open item A).
+// (Block 10, ADR 0012), the clinician's sign-offs in content/approvals.json (Block 14), and
+// writes packages/shared/src/content-index.generated.ts, the list of lessons, checks, pictures
+// and choices the API checks research events against (open item A).
 // Run it after you change a lesson and raise its `version:`.
 //
 //   pnpm content:versions
+//   SIGN_OFF=lessons/<id>.md pnpm content:versions   # also records that item's new sign-off
+//
+// SIGN_OFF takes keys separated by commas (lessons/<id>.md or safety-card.json).
 //
 // It refuses to record a changed lesson whose version was not raised, so the lock can never
 // be "fixed" by re-running this script without bumping the version.
 import { createHash } from "node:crypto";
-import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { approvalItems, nextApprovals } from "./content-approvals.mjs";
 
 const dir = resolve(import.meta.dirname, "../content/lessons");
 const lockPath = resolve(dir, "../lesson-versions.json");
@@ -19,6 +24,9 @@ export function fingerprint(source) {
   const withoutVersion = source.replace(/\r\n/g, "\n").replace(/^version:.*\n/m, "");
   return createHash("sha256").update(withoutVersion).digest("hex");
 }
+
+const approvalsPath = resolve(dir, "../approvals.json");
+const cardPath = resolve(dir, "../safety-card.json");
 
 const indexPath = resolve(dir, "../../packages/shared/src/content-index.generated.ts");
 
@@ -72,12 +80,15 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   } catch {
     lock = {};
   }
+  const sources = Object.fromEntries(
+    readdirSync(dir)
+      .filter((f) => f.endsWith(".md"))
+      .sort()
+      .map((f) => [f, readFileSync(`${dir}/${f}`, "utf8")]),
+  );
   const next = {};
   const problems = [];
-  for (const file of readdirSync(dir)
-    .filter((f) => f.endsWith(".md"))
-    .sort()) {
-    const source = readFileSync(`${dir}/${file}`, "utf8");
+  for (const [file, source] of Object.entries(sources)) {
     const version = versionOf(source);
     if (version === null) {
       problems.push(`${file}: has no "version:" line`);
@@ -93,28 +104,65 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     }
     next[file] = { version, sha256: hash };
   }
+  // Read the content as the app does, for the index and the sign-offs.
+  const { buildLessonIndex } = await import("../packages/shared/dist/lesson-files.js");
+  const { parseSafetyCardFile } = await import("../packages/shared/dist/index.js");
+  const { studyContentIndex: previous } =
+    await import("../packages/shared/dist/content-index.generated.js");
+  const built = buildLessonIndex(sources);
+  const card = parseSafetyCardFile(readFileSync(cardPath, "utf8"));
+  if (built.problems.length > 0 || !card.ok) {
+    for (const p of built.problems) problems.push(`${p.file}: ${p.errors.join("; ")}`);
+    if (!card.ok) problems.push(`safety-card.json: ${card.errors.join("; ")}`);
+    console.error(`Not recorded:\n  - ${problems.join("\n  - ")}`);
+    process.exit(1);
+  }
+  // The clinician's sign-offs (Block 14, scripts/content-approvals.mjs): words that differ from
+  // what a recorded sign-off covered are refused, like a change with no new version. The record
+  // only grows, so a missing file is a problem, never a fresh start.
+  let recordedApprovals;
+  try {
+    recordedApprovals = JSON.parse(readFileSync(approvalsPath, "utf8"));
+  } catch {
+    problems.push(
+      "content/approvals.json is missing or unreadable. Restore it from git; it is never started again.",
+    );
+  }
+  const approvals = recordedApprovals
+    ? nextApprovals(approvalItems(built.lessons, card.value), recordedApprovals, {
+        // UTC, which is never earlier than the date where the lab is, so today's sign-off passes.
+        today: new Date().toISOString().slice(0, 10),
+        signOff: (process.env.SIGN_OFF ?? "")
+          .split(",")
+          .map((key) => key.trim())
+          .filter(Boolean),
+      })
+    : { next: {}, problems: [] };
+  problems.push(...approvals.problems);
   if (problems.length > 0) {
     console.error(`Not recorded:\n  - ${problems.join("\n  - ")}`);
     process.exit(1);
   }
-  // Build and check the index first, so the two files are written together or not at all.
-  const { buildLessonIndex } = await import("../packages/shared/dist/lesson-files.js");
-  const { studyContentIndex: previous } =
-    await import("../packages/shared/dist/content-index.generated.js");
-  const files = Object.fromEntries(
-    readdirSync(dir)
-      .filter((f) => f.endsWith(".md"))
-      .map((f) => [f, readFileSync(`${dir}/${f}`, "utf8")]),
-  );
-  const built = buildLessonIndex(files);
-  if (built.problems.length > 0) {
-    console.error("Not recorded: some lessons do not pass the schema. Run pnpm test to see why.");
-    process.exit(1);
-  }
   const index = contentIndex(built.lessons, previous);
-  writeFileSync(lockPath, `${JSON.stringify(next, null, 2)}\n`);
+  // Every check has passed. Write each file beside its target first, then move them into place,
+  // so no file is ever half-written. A failure between two moves can leave some files new and
+  // some old; running the script again puts them back in step.
+  const writes = [
+    [lockPath, `${JSON.stringify(next, null, 2)}\n`],
+    [approvalsPath, `${JSON.stringify(approvals.next, null, 2)}\n`],
+    [indexPath, renderIndex(index)],
+  ];
+  try {
+    for (const [path, text] of writes) writeFileSync(`${path}.tmp`, text);
+    for (const [path] of writes) renameSync(`${path}.tmp`, path);
+  } finally {
+    for (const [path] of writes) rmSync(`${path}.tmp`, { force: true });
+  }
+  const signed = Object.values(approvals.next).filter((h) => Object.keys(h).length > 0).length;
+  console.log(
+    `Recorded sign-offs for ${signed} item${signed === 1 ? "" : "s"} in content/approvals.json`,
+  );
   console.log(`Recorded ${Object.keys(next).length} lessons in content/lesson-versions.json`);
-  writeFileSync(indexPath, renderIndex(index));
   console.log(
     `Wrote ${Object.keys(index.lessons).length} lessons to ${indexPath.split("/").slice(-4).join("/")}`,
   );

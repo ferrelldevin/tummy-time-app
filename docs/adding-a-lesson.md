@@ -179,8 +179,40 @@ Only a clinician can approve content. When the clinician has signed off:
 
 1. Change `status` to `approved`.
 2. Add `approvedBy: ` with the clinician's name and `approvedOn: ` with the date of the sign-off, written `YYYY-MM-DD`.
+3. Raise `version:` by one and record the sign-off by naming the lesson. Runs in: a bash-style shell (macOS, Linux or Git Bash on Windows):
+   ```bash
+   SIGN_OFF=lessons/<id>.md pnpm content:versions
+   ```
+   In PowerShell: `$env:SIGN_OFF="lessons/<id>.md"; pnpm content:versions`, then `Remove-Item Env:SIGN_OFF`.
+   As well as the version, it records the sign-off in `content/approvals.json`: the date and a fingerprint of the lesson as the app reads it: every setting and all of its text (never the name). Photo, video and caption files, and photo descriptions in the word list, are not in that fingerprint yet. Commit it with the lesson. Several items signed off together can be named at once, separated by commas.
 
-The build fails if `approved` has no name or no date. If the text of an approved lesson changes, set it back to `placeholder` until it is signed off again.
+Naming the item is you saying "the clinician signed off on these exact words on this date". A plain `pnpm content:versions` never records a new sign-off, so a file copied from an approved one, still saying `approved`, is refused until someone names it or sets it back to placeholder. The record cannot prove a sign-off happened: whoever approves merges checks each new line in `approvals.json` against the clinician's sign-off.
+
+The build fails if `approved` has no name or no date, or if the sign-off is not recorded.
+
+### Changing an approved lesson
+
+A change to an approved lesson puts it back to placeholder until the clinician signs off on the new words:
+
+1. Set `status` back to `placeholder` and remove `approvedBy` and `approvedOn`.
+2. Make the change, raise `version:` and run `pnpm content:versions`.
+3. When the new words are signed off, approve it again with the date of that sign-off.
+
+`content/approvals.json` only grows. Every sign-off date stays in it, with what it covered, even after a lesson goes back to placeholder. So:
+
+- Changed words under a date that is already recorded are refused, by `pnpm content:versions` and by the content test, with "its words changed after the sign-off".
+- A new sign-off needs a date later than the last one recorded for that lesson.
+- A new sign-off is recorded only when `SIGN_OFF` names the lesson. A name with nothing new to record is refused, so a typo is never silent.
+- A sign-off dated after today is refused, so a mistyped year cannot get into the record.
+- Going back to words an earlier sign-off covered, with that sign-off's date, is fine: those words were signed off.
+- A missing `approvals.json` stops `pnpm content:versions`. Restore it from git.
+- A lesson with a recorded sign-off cannot be renamed or removed by the scripts: the build stops with "has sign-offs recorded but no file now". Whoever approves merges edits `approvals.json` by hand for that, with the reason in the pull request: for a rename, move the old key's dates under the new key (`lessons/<new id>.md`). The renamed lesson then needs a sign-off with a later date, because its id is part of what a sign-off covers.
+
+If a clinician signs off on new words on the same day as an earlier sign-off of the same lesson, the build refuses. That rare case needs whoever approves merges to edit `approvals.json` by hand, which shows in the pull request. A pull request that removes or changes a line in that file needs a written reason.
+
+### Before a final release
+
+`pnpm content:release-check` lists every item caregivers can see that has no sign-off. A final release cannot pass while anything is on it (docs/runbook.md, section 27). No tag passes, a pre-release included, while the sign-off record does not match the content.
 
 ## Changing a lesson
 
@@ -194,4 +226,4 @@ If you forget step 2, the check fails with "changed but its version is still N",
 
 ## The "When to call" card
 
-It lives in `content/safety-card.json`. The emergency line there must stay exactly as it is. The app shows its own fixed copy of that line, and the check fails if the file's copy is changed. The `callToday` items follow the same `status`, `approvedBy` and `approvedOn` rules.
+It lives in `content/safety-card.json`. The emergency line there must stay exactly as it is. The app shows its own fixed copy of that line, and the check fails if the file's copy is changed. The `callToday` items follow the same `status`, `approvedBy` and `approvedOn` rules, and the same sign-off record in `content/approvals.json` (record it with `SIGN_OFF=safety-card.json pnpm content:versions`). A change to the card's items, or a new item, is a change after its sign-off.
