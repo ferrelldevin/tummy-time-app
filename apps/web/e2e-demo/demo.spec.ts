@@ -3,6 +3,7 @@ import type { Page } from "@playwright/test";
 import { axeViolations } from "../e2e/axe";
 import { sayWhoIAm } from "../e2e/caregiver-helpers";
 import { doubleTextSize, sidewaysOverflow } from "../e2e/layout";
+import { rootAddresses } from "../../../scripts/demo-manifest.mjs";
 
 const nav = (page: Page) => page.getByRole("navigation", { name: "Main" });
 
@@ -484,4 +485,14 @@ test("each Getting started question opens at the top, from far down the last one
     await expect(page.getByText(next)).toBeInViewport();
     expect(await scroller.evaluate((el) => el.scrollTop)).toBe(0);
   }
+});
+
+test("the built manifest points inside the demo's folder", async ({ request }) => {
+  // scripts/build-demo.mjs rewrites the copied manifest (scripts/demo-manifest.mjs). This reads
+  // the file the demo server actually sends, so a build that skips the step fails here.
+  const response = await request.get("/manifest.webmanifest");
+  expect(response.ok()).toBe(true);
+  const manifest = (await response.json()) as Parameters<typeof rootAddresses>[0];
+  expect(rootAddresses(manifest)).toEqual([]);
+  expect(manifest.start_url).toBe("./");
 });

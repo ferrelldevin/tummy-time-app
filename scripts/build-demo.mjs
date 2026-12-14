@@ -8,6 +8,7 @@
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { relativeManifest, rootAddresses } from "./demo-manifest.mjs";
 
 const web = join(import.meta.dirname, "..", "apps", "web");
 execFileSync("pnpm", ["exec", "vite", "build"], {
@@ -26,3 +27,13 @@ for (const name of readdirSync(assets)) {
     console.log(`build-demo: escaped U+FFFD in ${name}`);
   }
 }
+
+// The manifest's addresses start at the root; the demo lives in a folder (demo-manifest.mjs).
+const manifestFile = join(web, "dist-demo", "manifest.webmanifest");
+const manifest = relativeManifest(JSON.parse(readFileSync(manifestFile, "utf8")));
+const left = rootAddresses(manifest);
+if (left.length > 0) {
+  throw new Error(`build-demo: manifest still has root addresses: ${left.join(", ")}`);
+}
+writeFileSync(manifestFile, `${JSON.stringify(manifest, null, 2)}\n`);
+console.log("build-demo: manifest addresses made relative to the demo's folder");
