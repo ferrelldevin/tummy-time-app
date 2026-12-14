@@ -250,6 +250,8 @@ export const en = {
     goal: "Goal",
     steps: "Steps",
     video: "Video",
+    // The name of the captions track in the video player's captions menu.
+    captionsLabel: "English",
     transcript: "Transcript",
     // From the style guide: every lesson ends with where to get help.
     getHelp: "Talk to your baby's care team.",
