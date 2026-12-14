@@ -38,6 +38,7 @@ A study guide for the project, written for a CS student. One chapter per build b
 | 11 review | [Checking the owner sign-in: the Block 11 security review](24-security-review-block-11.md) | Written. Branch for review; API, shared and app unit tests with axe, lint, types; not yet on a real server or phone |
 | 14 follow-up | [Signing off words that live in the word list](25-word-list-sign-offs.md) | Written. Branch for review; shared, app and API unit tests, lint, types; release check run by hand |
 | 17 | [A plain-language privacy page from the data map](26-privacy-notice.md) | Written. Branch for review; app unit tests, lint, types |
+| 17 | [Writing the accessibility statement](27-accessibility-statement.md) | Written. Draft for review; the hand check on real phones is not done |
 
 ## Open the project on your own computer
 
