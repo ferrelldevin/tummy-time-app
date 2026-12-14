@@ -608,18 +608,24 @@ describe("demo server: who is using the family (ADR 0015)", () => {
   });
 
   it("fills in caregiver fields missing from demo data saved by an earlier build", () => {
-    const old = loadState();
-    // Saved before caregivers existed: no list, and no caregiverId on any entry.
-    const saved = JSON.parse(JSON.stringify(old)) as {
-      accounts: Record<string, { caregivers?: unknown; entries: Record<string, unknown>[] }>;
+    // Written the way a build from before caregivers saved it: no caregiver list on the family,
+    // and no caregiverId on any entry. Built from the sample week rather than from loadState(),
+    // so the test does not depend on what today's build would save.
+    const entries = sampleWeek(new Date()).map((e, i) => ({
+      id: e.id,
+      startedAt: e.startedAt,
+      durationSeconds: e.durationSeconds,
+      rev: i + 1,
+      deletedAt: null,
+    }));
+    const saved = {
+      accounts: { [DEMO_FAMILY_CODE]: { pin: DEMO_PIN, rev: entries.length, entries } },
+      session: null,
     };
-    const savedAccount = saved.accounts[DEMO_FAMILY_CODE];
-    if (!savedAccount) throw new Error("no sample family");
-    delete savedAccount.caregivers;
-    for (const e of savedAccount.entries) delete e.caregiverId;
     localStorage.setItem("tummy-demo-server", JSON.stringify(saved));
     const loaded = loadState().accounts[DEMO_FAMILY_CODE];
     expect(loaded?.caregivers).toEqual([]);
+    expect(loaded?.entries).toHaveLength(entries.length);
     expect(loaded?.entries.every((e) => e.caregiverId === null)).toBe(true);
   });
 });
