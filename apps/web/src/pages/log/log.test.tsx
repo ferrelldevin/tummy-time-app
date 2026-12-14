@@ -157,6 +157,31 @@ describe("Start tummy time", () => {
     expect(await screen.findByText(en.startTummyTime.tooShort)).toBeDefined();
     expect((await startLogSync()).getState().entries).toEqual([]);
   });
+
+  it("if the save fails after the timer stops, it says the time and offers Add a time", async () => {
+    stubApi({ signedIn: true });
+    renderAt("/start-tummy-time");
+    await screen.findByText(en.log.sync.saved);
+    const sync = await startLogSync();
+    const add = vi.spyOn(sync, "add").mockRejectedValueOnce(new Error("made-up failure"));
+    const now = vi.spyOn(Date, "now");
+    now.mockReturnValue(1_800_000_000_000);
+    fireEvent.click(screen.getByRole("button", { name: en.startTummyTime.start }));
+    expect(screen.queryByRole("link", { name: en.startTummyTime.addInstead })).toBeNull();
+    now.mockReturnValue(1_800_000_000_000 + 5 * 60_000 + 400);
+    fireEvent.click(screen.getByRole("button", { name: en.startTummyTime.stop }));
+    expect(
+      await screen.findByText("We could not save that time (5 minutes). You can add it yourself."),
+    ).toBeDefined();
+    expect(
+      screen.getByRole("link", { name: en.startTummyTime.addInstead }).getAttribute("href"),
+    ).toBe("/log/add");
+    // A new start clears the offer: it belongs to the time that was not saved.
+    fireEvent.click(screen.getByRole("button", { name: en.startTummyTime.start }));
+    expect(screen.queryByRole("link", { name: en.startTummyTime.addInstead })).toBeNull();
+    now.mockRestore();
+    add.mockRestore();
+  });
 });
 
 describe("the log", () => {

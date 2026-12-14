@@ -73,9 +73,8 @@ export const en = {
     saved: "Saved {time} of tummy time. Every minute counts.",
     tooShort: "That was too short to save. Try again when your baby is ready.",
     tooLong: "That was more than 2 hours, so we did not save it. You can add the time yourself.",
-    // {time} is a length such as "5 minutes". saveFailedStart must stay the opening words.
+    // {time} is a length such as "5 minutes".
     saveFailed: "We could not save that time ({time}). You can add it yourself.",
-    saveFailedStart: "We could not save that time",
     addInstead: "Add a time yourself",
     seeLog: "See your log",
     // Signed out: the timer works, but nothing is saved.
