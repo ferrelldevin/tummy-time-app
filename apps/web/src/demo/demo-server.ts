@@ -1,23 +1,40 @@
 import {
+  EMAIL_MAX_LENGTH,
   FAMILY_CODE_ALPHABET,
   FAMILY_CODE_LENGTH,
   LOG_PAGE_SIZE,
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+  PIN_PATTERN,
+  CAREGIVERS_MAX,
+  addCaregiverBodySchema,
+  caregiverParamsSchema,
+  formatFamilyCode,
   isAllowedStartTime,
   logIdSchema,
   logsQuerySchema,
   normalizeFamilyCode,
+  passwordLength,
   putLogBodySchema,
 } from "@tummy/shared";
-import type { LogEntry } from "@tummy/shared";
-import { sampleWeek } from "./sample-data";
+import type {
+  Caregiver,
+  CaregiverListItem,
+  CaregiverRelationship,
+  FamilyRole,
+  LogEntry,
+} from "@tummy/shared";
+import { SAMPLE_CAREGIVERS, sampleWeek } from "./sample-data";
 
 /**
  * DEMO BUILD ONLY (DEMO=1, see docs/demo.md). A pretend API that lives in the browser, so the demo runs from
  * any static host with no server and no database. It answers the same paths, with the same
  * shapes (the shared Zod schemas), as apps/api, so every screen runs its real code.
  *
- * What it is not: secure. PINs are kept in plain text in this browser's localStorage, there is
- * no rate limit and no cookie. That is fine for made-up sample data in a demo and is never
+ * What it is not: secure. PINs and the owner's made-up email (ADR 0014) are kept in plain text
+ * in this browser's localStorage, there is no rate limit and no cookie. Passwords are never
+ * saved: they live in this page's memory only (see passwords below), because a visitor may type
+ * a real one despite the note asking for a made-up one. That is fine for made-up sample data in a demo and is never
  * shipped in the real build: main.tsx loads this file only when the build-time constant
  * __DEMO__ is true, and Vite drops the import from every other build.
  */
@@ -29,17 +46,36 @@ export const DEMO_FAMILY_CODE = "DEMQ2345TEST";
 export const DEMO_PIN = "246810";
 
 interface DemoAccount {
-  pin: string;
+  /** Null for a family an owner made, until the owner sets a PIN (ADR 0014). */
+  pin: string | null;
   rev: number;
   entries: LogEntry[];
+  /** The owner's sign-in email, if the family has one. Made-up demo data. No password here. */
+  owner?: { email: string } | null;
+  /** Who uses the family (ADR 0015). Missing in demo data saved before caregivers existed. */
+  caregivers?: DemoCaregiver[];
+}
+
+/** A caregiver as the demo keeps it: the same fields the API sends (made-up names only). */
+interface DemoCaregiver {
+  id: string;
+  name: string;
+  relationship: CaregiverRelationship;
+  isOwner: boolean;
+  basicsDone: boolean;
 }
 
 export interface DemoState {
+  /** Keyed by family code (a new code moves the family to its new key). */
   accounts: Record<string, DemoAccount>;
   /** Family code this browser is signed in as, or null. Stands in for the session cookie. */
   session: string | null;
+  /** True when this browser signed in as the family's owner, not with the code. */
+  ownerSession?: boolean;
   /** The local day ("YYYY-MM-DD") the sample week was last placed on, so it can move forward. */
   sampleDay?: string;
+  /** The caregiver this browser picked on the "Who is using this phone?" screen (code sessions). */
+  caregiverId?: string | null;
 }
 
 function localDay(d: Date): string {
@@ -104,9 +140,9 @@ export function loadState(now = new Date()): DemoState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
-      const saved = JSON.parse(raw) as DemoState;
-      const fresh = refreshSampleWeek(saved, now);
-      if (fresh !== saved) localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
+      const parsed = JSON.parse(raw) as DemoState;
+      const fresh = refreshSampleWeek(withCaregiverFields(withoutPasswords(parsed)), now);
+      if (fresh !== parsed) localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
       return fresh;
     }
   } catch {
@@ -115,16 +151,74 @@ export function loadState(now = new Date()): DemoState {
   return seed(now);
 }
 
+/**
+ * Drops a password left in demo data saved by an earlier build, so it is not kept or saved again.
+ * Answers the same object when there was none.
+ */
+function withoutPasswords(saved: DemoState): DemoState {
+  const hasPassword = Object.values(saved.accounts).some((a) => a.owner && "password" in a.owner);
+  if (!hasPassword) return saved;
+  const accounts = Object.fromEntries(
+    Object.entries(saved.accounts).map(([code, a]) => [
+      code,
+      a.owner ? { ...a, owner: { email: a.owner.email } } : a,
+    ]),
+  );
+  return { ...saved, accounts };
+}
+
+/**
+ * Fills in what demo data saved before caregivers existed lacks (ADR 0015): an empty caregiver
+ * list, and no caregiver on each entry. Answers the same object when nothing was missing.
+ */
+function withCaregiverFields(saved: DemoState): DemoState {
+  const missing = Object.values(saved.accounts).some(
+    (a) => !a.caregivers || a.entries.some((e) => !("caregiverId" in e)),
+  );
+  if (!missing) return saved;
+  const accounts = Object.fromEntries(
+    Object.entries(saved.accounts).map(([code, a]) => [
+      code,
+      {
+        ...a,
+        caregivers: a.caregivers ?? [],
+        entries: a.entries.map((e) => ({ ...e, caregiverId: e.caregiverId ?? null })),
+      },
+    ]),
+  );
+  return { ...saved, accounts };
+}
+
 function seed(now = new Date()): DemoState {
   const entries = sampleWeek(now).map((e, i) => ({ ...e, rev: i + 1, deletedAt: null }));
+  const caregivers = SAMPLE_CAREGIVERS.map((c) => ({ ...c, isOwner: false, basicsDone: true }));
   return {
-    accounts: { [DEMO_FAMILY_CODE]: { pin: DEMO_PIN, rev: entries.length, entries } },
+    accounts: {
+      [DEMO_FAMILY_CODE]: { pin: DEMO_PIN, rev: entries.length, entries, caregivers },
+    },
     session: null,
     sampleDay: localDay(now),
   };
 }
 
 let state: DemoState = loadState();
+
+/**
+ * Owner passwords, by email, for this page visit only: never written to localStorage. After a
+ * reload the demo has forgotten them, so the first password that passes the length rule for that
+ * email becomes its password again. A stand-in that keeps typed passwords off the device.
+ */
+const passwords = new Map<string, string>();
+
+function passwordMatches(email: string, typed: unknown): boolean {
+  const known = passwords.get(email);
+  if (known === undefined) {
+    if (!passwordOk(typed, email)) return false;
+    passwords.set(email, typed);
+    return true;
+  }
+  return typed === known;
+}
 
 function save(): void {
   try {
@@ -137,6 +231,7 @@ function save(): void {
 /** Puts the demo back to its starting point: the sample family only, signed out. */
 export function resetDemoServer(): void {
   state = seed();
+  passwords.clear();
   save();
 }
 
@@ -178,6 +273,76 @@ function signedInAccount(): DemoAccount | null {
   return state.session ? (state.accounts[state.session] ?? null) : null;
 }
 
+/** The same rules as the real API (ADR 0014), worked out from the session. */
+function roleOf(account: DemoAccount): FamilyRole {
+  if (state.ownerSession) return "owner";
+  return account.owner ? "helper" : "family";
+}
+
+/** Trimmed, lower case and NFC, as the API normalizes an email before hashing it. */
+function normalEmail(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const email = value.trim().toLowerCase().normalize("NFC");
+  if (email.length < 3 || email.length > EMAIL_MAX_LENGTH || !/^[^\s@]+@[^\s@]+$/u.test(email)) {
+    return null;
+  }
+  return email;
+}
+
+/**
+ * A rough stand-in for the API's password check: the length rule, plus refusing the app's name
+ * or the email inside the password (the API also checks a list of common passwords).
+ */
+function passwordOk(password: unknown, email: string): password is string {
+  if (typeof password !== "string") return false;
+  const length = passwordLength(password);
+  if (length < PASSWORD_MIN_LENGTH || length > PASSWORD_MAX_LENGTH) return false;
+  const lower = password.toLowerCase();
+  return !lower.includes("teletummy") && !lower.includes(email);
+}
+
+function emailTaken(email: string): boolean {
+  return Object.values(state.accounts).some((a) => a.owner?.email === email);
+}
+
+function signIn(code: string, asOwner: boolean): void {
+  state.session = code;
+  state.ownerSession = asOwner;
+  state.caregiverId = null;
+  save();
+}
+
+function signOut(): void {
+  state.session = null;
+  state.ownerSession = false;
+  state.caregiverId = null;
+  save();
+}
+
+/** The caregiver using this browser, worked out the way the API does (ADR 0015). */
+function currentCaregiver(account: DemoAccount): DemoCaregiver | null {
+  const list = account.caregivers ?? [];
+  if (state.ownerSession) return list.find((c) => c.isOwner) ?? null;
+  return list.find((c) => c.id === state.caregiverId && !c.isOwner) ?? null;
+}
+
+function wireCaregiver(c: DemoCaregiver): Caregiver {
+  return {
+    id: c.id,
+    name: c.name,
+    relationship: c.relationship,
+    isOwner: c.isOwner,
+    basicsDone: c.basicsDone,
+  };
+}
+
+/** One row of the family list: a helper sees the basics for their own row only (as the API). */
+function wireListItem(account: DemoAccount, c: DemoCaregiver): CaregiverListItem {
+  const wire = wireCaregiver(c);
+  const showBasics = roleOf(account) !== "helper" || c.id === currentCaregiver(account)?.id;
+  return showBasics ? wire : { ...wire, basicsDone: null };
+}
+
 /** Answers one request the way apps/api would. Exported for its unit test. */
 export function handle(method: string, url: URL, init?: RequestInit): Response {
   const path = url.pathname.replace(/^.*?\/api\//, "/api/");
@@ -194,43 +359,237 @@ export function handle(method: string, url: URL, init?: RequestInit): Response {
       return fail("weak_pin", 400, "Pick a different PIN.");
     }
     const code = newFamilyCode();
-    state.accounts[code] = { pin, rev: 0, entries: [] };
-    state.session = code;
-    save();
+    state.accounts[code] = { pin, rev: 0, entries: [], owner: null };
+    signIn(code, false);
     return json({ familyCode: code });
   }
   if (path === "/api/auth/sign-in/finish" && method === "POST") {
     const b = body as { familyCode?: unknown; pin?: unknown } | undefined;
     const code = typeof b?.familyCode === "string" ? normalizeFamilyCode(b.familyCode) : "";
     const account = state.accounts[code];
-    if (!account || account.pin !== b?.pin) {
+    // A family with no PIN yet opens nothing with its code, with the same answer as a wrong PIN.
+    const pin = account?.pin ?? null;
+    if (pin === null || pin !== b?.pin) {
       return fail("sign_in_failed", 401, "That family code and PIN do not match.");
     }
-    state.session = code;
-    save();
+    signIn(code, false);
     return json({ signedIn: true });
   }
-  if (path === "/api/auth/sign-out" || path === "/api/auth/sign-out-everywhere") {
-    state.session = null;
-    save();
+  if (path === "/api/auth/sign-out-everywhere") {
+    // As the API: a helper would sign the owner out too, so only the owner or a no-owner family may.
+    const account = signedInAccount();
+    if (account && roleOf(account) === "helper") {
+      return fail("forbidden", 403, "Only the owner can do that.");
+    }
+    signOut();
     return json({ signedOut: true });
+  }
+  if (path === "/api/auth/sign-out") {
+    signOut();
+    return json({ signedOut: true });
+  }
+
+  // The owner sign-in (ADR 0014). No providers and no reset mail in the demo.
+  if (path === "/api/auth/options" && method === "GET") {
+    return json({ emailPassword: true, providers: [], passwordReset: false });
+  }
+  if (path === "/api/auth/owner/sign-up" && method === "POST") {
+    const b = body as { email?: unknown; password?: unknown } | undefined;
+    const email = normalEmail(b?.email);
+    if (!email) return fail("bad_request", 400, "Bad request.");
+    if (!passwordOk(b?.password, email))
+      return fail("weak_password", 400, "Pick another password.");
+    if (emailTaken(email)) return fail("email_taken", 409, "That email already has a sign-in.");
+    const code = newFamilyCode();
+    state.accounts[code] = {
+      pin: null,
+      rev: 0,
+      entries: [],
+      owner: { email },
+    };
+    passwords.set(email, b.password);
+    signIn(code, true);
+    return json({ familyCode: formatFamilyCode(code) }, 201);
+  }
+  if (path === "/api/auth/owner/sign-in" && method === "POST") {
+    const b = body as { email?: unknown; password?: unknown } | undefined;
+    const email = normalEmail(b?.email);
+    const found = Object.entries(state.accounts).find(
+      ([, a]) => email !== null && a.owner?.email === email,
+    );
+    if (!found || email === null || !passwordMatches(email, b?.password)) {
+      return fail("sign_in_failed", 401, "That email and password do not match.");
+    }
+    signIn(found[0], true);
+    return json({ signedIn: true });
+  }
+  if (path === "/api/auth/password/forgot" && method === "POST") {
+    return fail("not_available", 404, "Reset mail is not set up.");
+  }
+  if (path === "/api/auth/password/reset" && method === "POST") {
+    // The demo never sends a link, so no link can work.
+    return fail("invalid_link", 400, "This link does not work.");
   }
 
   const account = signedInAccount();
   if (path === "/api/me") {
     if (!account) return fail("unauthorized", 401, "Please sign in.");
+    const role = roleOf(account);
     if (method === "DELETE") {
-      const pin = (body as { pin?: unknown } | undefined)?.pin;
-      if (pin !== account.pin) return fail("sign_in_failed", 401, "That PIN is not right.");
+      const b = body as { pin?: unknown; password?: unknown } | undefined;
+      if (role === "helper") return fail("forbidden", 403, "Only the owner can do that.");
+      if (role === "owner") {
+        if (!account.owner || !passwordMatches(account.owner.email, b?.password)) {
+          return fail("sign_in_failed", 401, "That password is not right.");
+        }
+      } else if (b?.pin !== account.pin) {
+        return fail("sign_in_failed", 401, "That PIN is not right.");
+      }
+      if (account.owner) passwords.delete(account.owner.email);
       const gone = state.session;
       state.accounts = Object.fromEntries(
         Object.entries(state.accounts).filter(([code]) => code !== gone),
       );
-      state.session = null;
-      save();
+      signOut();
       return json({ deleted: true });
     }
-    return json({ signedIn: true, phonesSignedIn: 1 });
+    // One browser is one phone: it is either the owner's phone or a phone using the code.
+    return json({
+      signedIn: true,
+      phonesSignedIn: 1,
+      role,
+      codePhones: role === "owner" ? 0 : 1,
+      pinSet: account.pin !== null,
+      ownerSignIn: role === "owner" ? { email: true, providers: [] } : null,
+      caregiver: (() => {
+        const me = currentCaregiver(account);
+        return me ? wireCaregiver(me) : null;
+      })(),
+    });
+  }
+
+  if (path === "/api/auth/owner/add" && method === "POST") {
+    if (!account) return fail("unauthorized", 401, "Please sign in.");
+    if (roleOf(account) !== "family") return fail("forbidden", 403, "This family has an owner.");
+    const b = body as { email?: unknown; password?: unknown; pin?: unknown } | undefined;
+    const email = normalEmail(b?.email);
+    if (!email || typeof b?.pin !== "string" || !PIN_PATTERN.test(b.pin)) {
+      return fail("bad_request", 400, "Bad request.");
+    }
+    // The family PIN again, as the real API asks (and as deleting does), before anything changes.
+    if (b.pin !== account.pin) return fail("sign_in_failed", 401, "That PIN is not right.");
+    if (!passwordOk(b.password, email)) return fail("weak_password", 400, "Pick another password.");
+    if (emailTaken(email)) return fail("email_taken", 409, "That email already has a sign-in.");
+    account.owner = { email };
+    passwords.set(email, b.password);
+    // The person who added the sign-in is its owner from now on, on this phone too, and the
+    // caregiver this phone picked becomes the owner's caregiver (as the API's handCaregiverToOwner).
+    const me = currentCaregiver(account);
+    if (me && !(account.caregivers ?? []).some((c) => c.isOwner)) me.isOwner = true;
+    state.ownerSession = true;
+    state.caregiverId = null;
+    save();
+    return json({ ownerAdded: true });
+  }
+
+  // Owner only from here: the password, the family code and the PIN.
+  const ownerOnly = /^\/api\/(me\/password|family\/(code|pin|code\/rotate))$/.test(path);
+  if (ownerOnly) {
+    if (!account) return fail("unauthorized", 401, "Please sign in.");
+    if (roleOf(account) !== "owner" || !account.owner || !state.session) {
+      return fail("forbidden", 403, "Only the owner can do that.");
+    }
+    if (path === "/api/me/password" && method === "POST") {
+      const b = body as { currentPassword?: unknown; newPassword?: unknown } | undefined;
+      if (!passwordMatches(account.owner.email, b?.currentPassword)) {
+        return fail("sign_in_failed", 401, "That password is not right.");
+      }
+      const newPassword = b?.newPassword;
+      if (!passwordOk(newPassword, account.owner.email)) {
+        return fail("weak_password", 400, "Pick another password.");
+      }
+      passwords.set(account.owner.email, newPassword);
+      return json({ changed: true });
+    }
+    if (path === "/api/family/code" && method === "GET") {
+      return json({ familyCode: formatFamilyCode(state.session) });
+    }
+    if (path === "/api/family/pin" && method === "POST") {
+      const pin = (body as { pin?: unknown } | undefined)?.pin;
+      if (typeof pin !== "string" || !PIN_PATTERN.test(pin)) {
+        return fail("weak_pin", 400, "Pick a different PIN.");
+      }
+      account.pin = pin;
+      save();
+      return json({ pinSet: true });
+    }
+    if (path === "/api/family/code/rotate" && method === "POST") {
+      // The family moves to its new code. Any phone using the old code is signed out; in the
+      // demo the only phone is this one, the owner's, which stays signed in.
+      const code = newFamilyCode();
+      const old = state.session;
+      state.accounts = Object.fromEntries(
+        Object.entries(state.accounts).filter(([c]) => c !== old),
+      );
+      state.accounts[code] = account;
+      state.session = code;
+      save();
+      return json({ familyCode: formatFamilyCode(code) });
+    }
+  }
+
+  // Who is using the family (ADR 0015). The same rules as apps/api/src/caregivers/routes.ts.
+  if (path === "/api/caregivers" || path.startsWith("/api/caregivers/")) {
+    if (!account) return fail("unauthorized", 401, "Please sign in.");
+    const list = (account.caregivers ??= []);
+    if (path === "/api/caregivers" && method === "GET") {
+      return json({ caregivers: list.map((c) => wireListItem(account, c)) });
+    }
+    if (path === "/api/caregivers" && method === "POST") {
+      const parsed = addCaregiverBodySchema.safeParse(body);
+      if (!parsed.success) return fail("bad_request", 400, "Bad request.");
+      if (state.ownerSession && list.some((c) => c.isOwner)) {
+        return fail("bad_request", 400, "Bad request.");
+      }
+      // The limit counts helpers only: the owner can always add their own row.
+      if (!state.ownerSession && list.filter((c) => !c.isOwner).length >= CAREGIVERS_MAX) {
+        return fail(
+          "too_many_caregivers",
+          400,
+          "This family already has as many caregivers as it can hold.",
+        );
+      }
+      const added: DemoCaregiver = {
+        id: crypto.randomUUID(),
+        name: parsed.data.name,
+        relationship: parsed.data.relationship,
+        isOwner: state.ownerSession === true,
+        basicsDone: false,
+      };
+      list.push(added);
+      if (!state.ownerSession) state.caregiverId = added.id;
+      save();
+      return json(wireCaregiver(added));
+    }
+    if (path === "/api/caregivers/me/basics-done" && method === "POST") {
+      const me = currentCaregiver(account);
+      if (!me) return fail("bad_request", 400, "Bad request.");
+      me.basicsDone = true;
+      save();
+      return json(wireCaregiver(me));
+    }
+    const choose = /^\/api\/caregivers\/([^/]+)\/choose$/.exec(path);
+    if (choose?.[1] && method === "POST") {
+      if (state.ownerSession) return fail("forbidden", 403, "Only the owner can do that.");
+      const params = caregiverParamsSchema.safeParse({ id: choose[1] });
+      if (!params.success) return fail("bad_request", 400, "Bad request.");
+      const picked = list.find((c) => c.id === params.data.id && !c.isOwner);
+      if (!picked) return fail("not_found", 404, "Not found.");
+      state.caregiverId = picked.id;
+      save();
+      return json(wireCaregiver(picked));
+    }
+    return fail("not_found", 404, "Not found.");
   }
 
   if (path === "/api/logs" && method === "GET") {
@@ -258,7 +617,15 @@ export function handle(method: string, url: URL, init?: RequestInit): Response {
         return fail("bad_request", 400, "Check the time.");
       }
       account.rev += 1;
-      const entry: LogEntry = { id, ...parsed.data, rev: account.rev, deletedAt: null };
+      // The first save tags the entry with who is using this phone; an edit keeps that tag.
+      const caregiverId = existing ? existing.caregiverId : (currentCaregiver(account)?.id ?? null);
+      const entry: LogEntry = {
+        id,
+        ...parsed.data,
+        caregiverId,
+        rev: account.rev,
+        deletedAt: null,
+      };
       account.entries = [...account.entries.filter((e) => e.id !== id), entry];
       save();
       return json(entry);

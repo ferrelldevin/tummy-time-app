@@ -55,7 +55,7 @@ test("a new version shows Update available; Update now, by keyboard, switches to
 }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   // A screen with typed text, so no safe moment can apply the update before the button does.
-  await page.goto("/sign-in");
+  await page.goto("/sign-in/family-code");
   await waitForServiceWorker(page);
   await page.getByLabel("Family code", { exact: true }).fill("ABCD");
   await deployNextVersion(context);
@@ -89,7 +89,9 @@ test("a new version shows Update available; Update now, by keyboard, switches to
   await page.keyboard.press("Enter");
   await expect.poll(() => buildLabel(page)).toBe("e2e-next");
   await expect(notice(page)).toHaveCount(0);
-  await expect(page.getByRole("heading", { level: 1, name: "Sign in" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Sign in with a family code" }),
+  ).toBeVisible();
 });
 
 test("by itself: never under a running timer, even at safe moments; at the next safe moment once it stops", async ({

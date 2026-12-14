@@ -65,6 +65,8 @@
   --color-ill-cloth-2: #b6a6d4;
   --color-ill-leaf: #9db58c;
   --color-ill-light: #fffcf7;
+  /* Week chart bars: at least 3:1 on the card, the page and the sunken rail, so each bar is seen (WCAG 1.4.11). */
+  --color-chart-bar: #5b8c84;
 
   /* Type. Atkinson Hyperlegible Next was drawn by the Braille Institute for readers with low
      vision; it sets every word a caregiver reads or taps. Fraunces, a soft old-style serif, sets
@@ -173,6 +175,7 @@
     --color-ill-cloth-2: #8d7fb3;
     --color-ill-leaf: #78906a;
     --color-ill-light: #c9c1b2;
+    --color-chart-bar: #5f8f88;
 
     --shadow-1: 0 1px 1px rgb(0 0 0 / 30%), 0 2px 8px rgb(0 0 0 / 24%);
     --shadow-2: 0 1px 2px rgb(0 0 0 / 34%), 0 8px 24px rgb(0 0 0 / 36%);

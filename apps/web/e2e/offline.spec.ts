@@ -83,7 +83,7 @@ test("offline, sign-in and create account say they need a connection and do not 
   page,
   context,
 }) => {
-  await page.goto("/sign-in");
+  await page.goto("/sign-in/family-code");
   await waitForServiceWorker(page);
   await context.setOffline(true);
   await page.reload();
@@ -96,10 +96,13 @@ test("offline, sign-in and create account say they need a connection and do not 
   await page.getByLabel("PIN", { exact: true }).fill("482916");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.locator(".needs-connection")).toBeFocused();
-  await expect(page.getByRole("heading", { level: 1, name: "Sign in" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Sign in with a family code" }),
+  ).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);
 
-  await page.getByRole("link", { name: "Create account" }).last().click();
+  await page.getByRole("link", { name: "See other ways to start" }).click();
+  await page.getByRole("link", { name: "Start without an email" }).click();
   await expect(
     page.getByText(
       "You need a connection to create an account. Try again when you are back online.",

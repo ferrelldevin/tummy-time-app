@@ -53,11 +53,14 @@ export function GuidedLesson({
 
   // A new screen inside the lesson: move focus to its heading, so a screen reader announces it
   // and a keyboard user starts at the top. Not on the first screen, where the Page h1 has focus.
+  // Back on the first screen, which has no heading of its own, focus goes to the lesson's
+  // visible h1 (a hidden heading would leave a sighted keyboard user with no focus ring).
   useEffect(() => {
     if (!moved.current) return;
-    const scroller = heading.current?.closest(".app-scroll");
+    const target = heading.current ?? document.querySelector<HTMLElement>("main h1");
+    const scroller = target?.closest(".app-scroll");
     if (scroller) scroller.scrollTop = 0;
-    heading.current?.focus();
+    target?.focus();
   }, [index]);
 
   const go = (to: number) => {
@@ -79,9 +82,6 @@ export function GuidedLesson({
       <div className="guided">
         {screen.type === "intro" ? (
           <section className="guided__screen stack">
-            <h2 ref={heading} tabIndex={-1} className="visually-hidden">
-              {lesson.title}
-            </h2>
             <Illustration scene={screen.picture ?? "guide"} tone={tone} />
             <p className="lead">{screen.text}</p>
             <Button block large onClick={forward}>
@@ -332,7 +332,7 @@ function SortScreen({
 }
 
 /**
- * One activity to try with the baby. "I did it!" asks how it went (optional, four fixed choices).
+ * One activity to try with the baby. "I did it" asks how it went (optional, four fixed choices).
  * "Later" saves it, and a gentle check-in asks once on a later visit (ActivityCheckIn).
  */
 function TryScreen({

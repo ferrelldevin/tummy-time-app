@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { sayWhoIAm } from "./caregiver-helpers";
 
 /**
  * The page's Content Security Policy, in a real browser (threat model #6).
@@ -94,6 +95,9 @@ test("no screen breaks the policy, signed out or signed in", async ({ page }) =>
     ["/add-to-home-screen", "Add to your home screen"],
     ["/welcome", "Welcome"],
     ["/sign-in", "Sign in"],
+    ["/sign-in/family-code", "Sign in with a family code"],
+    ["/create-family", "Create a family"],
+    ["/forgot-password", "Forgot your password?"],
     ["/no-such-page", "Page not found"],
   ];
   for (const [path, title] of signedOut) {
@@ -106,9 +110,9 @@ test("no screen breaks the policy, signed out or signed in", async ({ page }) =>
   await page.goto("/create-account");
   await page.getByLabel("PIN", { exact: true }).fill("385016");
   await page.getByLabel("Type the PIN again", { exact: true }).fill("385016");
-  await page.getByRole("button", { name: "Create account" }).click();
+  await page.getByRole("button", { name: "Make my family code" }).click();
   await page.getByRole("button", { name: "I saved my code" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Log" })).toBeVisible();
+  await sayWhoIAm(page);
   await page.goto("/start-tummy-time");
   await page.getByRole("button", { name: "Start" }).click();
   await page.getByRole("button", { name: "Stop and save" }).click();

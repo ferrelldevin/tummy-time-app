@@ -83,7 +83,7 @@ function TimerFace({
         block
         className="timer-panel__button"
         variant={running ? "secondary" : "primary"}
-        disabled={busy}
+        busy={busy}
         onClick={onToggle}
       >
         {running ? stopLabel : t.start}
@@ -97,6 +97,9 @@ export function StartTummyTime() {
   const { state } = useLogSync();
   const { running, seconds, stopped, setLast } = useTimerView();
   const [message, setMessage] = useState("");
+  // What the last stop came to, when it was not saved, so the screen can offer "Add a time".
+  // Kept apart from the words, so changing the wording can never hide the offer.
+  const [unsaved, setUnsaved] = useState<"tooLong" | "saveFailed" | null>(null);
   const [busy, setBusy] = useState(false);
 
   async function toggle() {
@@ -104,6 +107,7 @@ export function StartTummyTime() {
       setLast(null);
       timer.start(Date.now());
       setMessage(t.started);
+      setUnsaved(null);
       return;
     }
     const done = timer.stop(Date.now());
@@ -116,6 +120,7 @@ export function StartTummyTime() {
     }
     if (total > LOG_MAX_DURATION_SECONDS) {
       setMessage(t.tooLong);
+      setUnsaved("tooLong");
       return;
     }
     setBusy(true);
@@ -127,7 +132,10 @@ export function StartTummyTime() {
       });
       setMessage(fill(t.saved, { time: lengthText(total) }));
     } catch {
-      setMessage(en.account.errors.unexpected);
+      // The timer has already stopped, so "try again" cannot save it. Say the time, and offer
+      // Add a time below so it is not lost.
+      setMessage(fill(t.saveFailed, { time: lengthText(total) }));
+      setUnsaved("saveFailed");
     } finally {
       setBusy(false);
     }
@@ -145,7 +153,7 @@ export function StartTummyTime() {
         message={message}
         onToggle={() => void toggle()}
       />
-      {message === t.tooLong ? (
+      {unsaved !== null ? (
         <Link to="/log/add" appearance="secondary" block>
           {t.addInstead}
         </Link>
@@ -204,13 +212,7 @@ export function TryTummyTime() {
     <Page title={t.title}>
       <Alert kind="info">{checkFailed ? t.checkFailed : t.notSignedIn}</Alert>
       {checkFailed ? (
-        <Button
-          variant="secondary"
-          block
-          // aria-disabled, not disabled: a disabled button drops keyboard focus to the page.
-          aria-disabled={checking}
-          onClick={() => void checkAgain()}
-        >
+        <Button variant="secondary" block busy={checking} onClick={() => void checkAgain()}>
           {checking ? en.states.loading : en.states.tryAgain}
         </Button>
       ) : null}

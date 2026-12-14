@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { Button } from "../../components/Button";
 import { Icon } from "../../components/Icon";
+import { Choice } from "../../components/Choice";
 import { Page } from "../../components/Page";
 import { ageChoices, bornChoices } from "../../plan/corrected-age";
 import type { AgeChoice, BornChoice } from "../../plan/corrected-age";
@@ -94,7 +95,10 @@ export function GettingStarted() {
       >
         <fieldset
           className="choice-group"
-          {...(missing ? { "aria-describedby": "choice-missing" } : {})}
+          // The question's hint (steps 2 and 3) and, after a missed answer, the error.
+          {...(describedBy(step, missing)
+            ? { "aria-describedby": describedBy(step, missing) }
+            : {})}
         >
           {step === 1 ? (
             <>
@@ -121,7 +125,9 @@ export function GettingStarted() {
               <legend ref={legend} tabIndex={-1} className="question__title">
                 {t.born.question}
               </legend>
-              <p className="question__hint">{t.born.hint}</p>
+              <p id="question-hint" className="question__hint">
+                {t.born.hint}
+              </p>
               {bornChoices.map((c) => (
                 <Choice
                   key={c}
@@ -142,7 +148,9 @@ export function GettingStarted() {
               <legend ref={legend} tabIndex={-1} className="question__title">
                 {t.topics.question}
               </legend>
-              <p className="question__hint">{t.topics.hint}</p>
+              <p id="question-hint" className="question__hint">
+                {t.topics.hint}
+              </p>
               {topicChoices.map((c) => (
                 <Choice
                   key={c}
@@ -214,34 +222,9 @@ export function GettingStarted() {
   );
 }
 
-function Choice({
-  type,
-  name,
-  label,
-  checked,
-  onChange,
-}: {
-  type: "radio" | "checkbox";
-  name: string;
-  label: string;
-  checked: boolean;
-  onChange: (checked: boolean) => void;
-}) {
-  return (
-    <label className={checked ? "choice choice--on" : "choice"}>
-      <input
-        className="choice__input"
-        type={type}
-        name={name}
-        checked={checked}
-        onChange={(e) => {
-          onChange(e.target.checked);
-        }}
-      />
-      <span className="choice__box" aria-hidden="true">
-        <Icon name="check" size={18} />
-      </span>
-      <span className="choice__label">{label}</span>
-    </label>
-  );
+/** The ids that describe the current question: its hint, if it has one, then the error. */
+function describedBy(step: number, missing: boolean): string {
+  return [step === 2 || step === 3 ? "question-hint" : "", missing ? "choice-missing" : ""]
+    .filter(Boolean)
+    .join(" ");
 }

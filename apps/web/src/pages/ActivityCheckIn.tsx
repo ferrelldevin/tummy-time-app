@@ -48,7 +48,7 @@ export function pendingActivity(
 }
 
 /**
- * "Let's check in!" for an activity saved for later (the client's sample lesson, "Try it").
+ * "Let's check in" for an activity saved for later (the client's sample lesson, "Try it").
  * Yes asks how it went; Not yet keeps it saved; Try it now opens that lesson's activity;
  * "Close and don't ask again" keeps it saved and stops the check-in. Escape only puts it off.
  */

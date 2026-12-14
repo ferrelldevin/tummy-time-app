@@ -7,6 +7,12 @@ export interface AlertProps {
   kind?: AlertKind;
   /** Errors are announced right away. Notes and done messages wait for a pause. */
   children: ReactNode;
+  /**
+   * false when the Alert sits inside a live region that is always on the page (so a message
+   * that appears later is announced). Then the Alert adds no role of its own, and is not read
+   * twice by one screen reader or skipped by another.
+   */
+  live?: boolean;
 }
 
 const icons: Record<AlertKind, string> = {
@@ -16,9 +22,10 @@ const icons: Record<AlertKind, string> = {
 };
 
 /** A message box. Meaning comes from the icon and the word, never from color alone. */
-export function Alert({ kind = "info", children }: AlertProps) {
+export function Alert({ kind = "info", children, live = true }: AlertProps) {
+  const role = kind === "error" ? "alert" : "status";
   return (
-    <div className={`alert alert--${kind}`} role={kind === "error" ? "alert" : "status"}>
+    <div className={`alert alert--${kind}`} {...(live ? { role } : {})}>
       <svg className="alert__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
         <path d={icons[kind]} fill="currentColor" />
       </svg>

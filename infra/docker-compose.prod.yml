@@ -120,6 +120,14 @@ services:
       AUTH_PROVIDER: family-code-pin
       CODE_LOOKUP_SECRET: ${CODE_LOOKUP_SECRET:?Set CODE_LOOKUP_SECRET in .env}
       APP_ORIGIN: ${APP_ORIGIN:?Set APP_ORIGIN in .env}
+      # Owner sign-in extras (ADR 0014). Empty keeps each one off.
+      SMTP_URL: ${SMTP_URL:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      MICROSOFT_CLIENT_ID: ${MICROSOFT_CLIENT_ID:-}
+      MICROSOFT_CLIENT_SECRET: ${MICROSOFT_CLIENT_SECRET:-}
+      MICROSOFT_ISSUER: ${MICROSOFT_ISSUER:-}
       DB_HOST: db
       DB_PORT: "5432"
       DB_NAME: ${DB_NAME:?Set DB_NAME in .env}

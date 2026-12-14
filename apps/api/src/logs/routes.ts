@@ -12,6 +12,7 @@ import {
 import type { Clock } from "../auth/clock.js";
 import { defineAccountRoute, type GuardDeps } from "../auth/guard.js";
 import type { LogWriteResult, TummyLog } from "../db/account-scope.js";
+import { currentCaregiver } from "../caregivers/routes.js";
 import { ApiError } from "../http/api-rules.js";
 
 /**
@@ -28,6 +29,9 @@ import { ApiError } from "../http/api-rules.js";
  * An ID that belongs to ANOTHER account answers exactly the same way on DELETE and GET, and 404
  * on PUT, and that entry is never read or changed (threat model #8).
  *
+ * A new entry is tagged with the caregiver using this phone, if they have said who they are
+ * (ADR 0015). The phone cannot set or change that tag.
+ *
  * Every route is a defineAccountRoute(): no session, no access (401), and the handler reaches
  * rows only through `account`, which always filters by the signed-in account.
  */
@@ -43,6 +47,7 @@ function toWire(row: TummyLog): LogEntry {
     durationSeconds: row.durationSeconds,
     rev: row.rev,
     deletedAt: row.deletedAt ? row.deletedAt.toISOString() : null,
+    caregiverId: row.caregiverId,
   };
 }
 
@@ -68,7 +73,7 @@ export function registerLogRoutes(app: FastifyInstance, deps: LogRouteDeps): voi
     params: logParamsSchema,
     body: putLogBodySchema,
     response: logEntrySchema,
-    handler: async ({ params, body, account }) => {
+    handler: async ({ params, body, account, session }) => {
       const now = deps.clock.now();
       const startedAt = new Date(body.startedAt);
       // Not more than a few minutes ahead (phone clocks drift) and not before a year ago.
@@ -77,7 +82,14 @@ export function registerLogRoutes(app: FastifyInstance, deps: LogRouteDeps): voi
       }
       return answer(
         await account.logs.put(
-          { id: params.id, startedAt, durationSeconds: body.durationSeconds },
+          {
+            id: params.id,
+            startedAt,
+            durationSeconds: body.durationSeconds,
+            // Who logged it comes from the session, never from the phone, and is kept only when
+            // the entry is new: an edit or undo by someone else leaves it as it was (ADR 0015).
+            caregiverId: (await currentCaregiver(account, session))?.id ?? null,
+          },
           now,
         ),
       );

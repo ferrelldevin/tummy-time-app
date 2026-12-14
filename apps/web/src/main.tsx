@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, MemoryRouter } from "react-router";
 import { App } from "./App";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import "./design/tokens.css";
 import "./styles.css";
 import { listenForInstall } from "./install/install-prompt";
@@ -23,9 +24,11 @@ async function start() {
   const Router = __DEMO__ ? MemoryRouter : BrowserRouter;
   createRoot(root).render(
     <StrictMode>
-      <Router>
-        <App />
-      </Router>
+      <ErrorBoundary>
+        <Router>
+          <App />
+        </Router>
+      </ErrorBoundary>
     </StrictMode>,
   );
 

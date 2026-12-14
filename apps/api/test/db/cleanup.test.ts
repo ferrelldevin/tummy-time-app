@@ -77,7 +77,7 @@ describe("db:cleanup", () => {
     const exactly = await session(lastSeen, NOW); // ends right now: over (resolve() uses >=)
     const after = await session(lastSeen, ago(SECOND)); // ended a second ago: over
     const counts = await removeEndedSessionsAndOldAuditEvents(handle.db, NOW);
-    expect(counts).toEqual({ sessions: 2, auditEvents: 0 });
+    expect(counts).toEqual({ sessions: 2, auditEvents: 0, passwordResets: 0 });
     expect(await sessionsPresent([before, exactly, after])).toEqual(new Set([before]));
     await raw.query("DELETE FROM sessions WHERE id_hash = $1", [before]);
   });
@@ -88,7 +88,7 @@ describe("db:cleanup", () => {
     const exactly = await session(ago(IDLE_LIMIT_MS), farEnd);
     const after = await session(ago(IDLE_LIMIT_MS + SECOND), farEnd);
     const counts = await removeEndedSessionsAndOldAuditEvents(handle.db, NOW);
-    expect(counts).toEqual({ sessions: 2, auditEvents: 0 });
+    expect(counts).toEqual({ sessions: 2, auditEvents: 0, passwordResets: 0 });
     expect(await sessionsPresent([before, exactly, after])).toEqual(new Set([before]));
     await raw.query("DELETE FROM sessions WHERE id_hash = $1", [before]);
   });
@@ -105,7 +105,7 @@ describe("db:cleanup", () => {
     const after = await audit(ago(AUDIT_RETENTION_MS + SECOND));
     const orphan = await audit(ago(AUDIT_RETENTION_MS + SECOND), null); // no account at all
     const counts = await removeEndedSessionsAndOldAuditEvents(handle.db, NOW);
-    expect(counts).toEqual({ sessions: 0, auditEvents: 2 });
+    expect(counts).toEqual({ sessions: 0, auditEvents: 2, passwordResets: 0 });
     expect(await auditPresent([before, exactly, after, orphan])).toEqual(
       new Set([before, exactly]),
     );
@@ -117,7 +117,7 @@ describe("db:cleanup", () => {
     const recent = await audit(ago(DAYS(1)));
     const recentOrphan = await audit(ago(DAYS(179)), null);
     const counts = await removeEndedSessionsAndOldAuditEvents(handle.db, NOW);
-    expect(counts).toEqual({ sessions: 0, auditEvents: 0 });
+    expect(counts).toEqual({ sessions: 0, auditEvents: 0, passwordResets: 0 });
     expect(await sessionsPresent([live])).toEqual(new Set([live]));
     expect(await auditPresent([recent, recentOrphan])).toEqual(new Set([recent, recentOrphan]));
     await raw.query("DELETE FROM sessions WHERE id_hash = $1", [live]);
@@ -146,7 +146,7 @@ describe("db:cleanup", () => {
     await session(old, ago(DAYS(300)));
     await audit(old);
     const counts = await removeEndedSessionsAndOldAuditEvents(handle.db, NOW);
-    expect(counts).toEqual({ sessions: 1, auditEvents: 1 });
+    expect(counts).toEqual({ sessions: 1, auditEvents: 1, passwordResets: 0 });
     const logs = await raw.query<{ id: string }>(
       "SELECT id FROM tummy_logs WHERE id = ANY($1::uuid[])",
       [logIds],
@@ -159,16 +159,46 @@ describe("db:cleanup", () => {
     expect(accounts.rows).toHaveLength(2);
   });
 
+  it("removes reset links that were used or ran out of time, keeps one still open", async () => {
+    const loginId = randomUUID();
+    const lookup = randomUUID().replaceAll("-", "") + randomUUID().replaceAll("-", "");
+    await raw.query(
+      "INSERT INTO logins (id, account_id, email_lookup, password_hash) VALUES ($1, $2, $3, '$argon2id$made-up')",
+      [loginId, accountId, lookup],
+    );
+    async function reset(expiresAt: Date, usedAt: Date | null): Promise<string> {
+      const tokenHash = randomUUID().replaceAll("-", "") + randomUUID().replaceAll("-", "");
+      await raw.query(
+        "INSERT INTO password_resets (id, login_id, token_hash, expires_at, used_at, created_at) VALUES ($1, $2, $3, $4, $5, $6)",
+        [randomUUID(), loginId, tokenHash, expiresAt, usedAt, ago(DAYS(1))],
+      );
+      return tokenHash;
+    }
+    const open = await reset(ahead(SECOND), null); // still usable
+    const exactly = await reset(NOW, null); // runs out right now: over
+    const used = await reset(ahead(SECOND), ago(SECOND)); // used: over
+    const counts = await removeEndedSessionsAndOldAuditEvents(handle.db, NOW);
+    expect(counts).toEqual({ sessions: 0, auditEvents: 0, passwordResets: 2 });
+    const { rows } = await raw.query<{ k: string }>(
+      "SELECT token_hash AS k FROM password_resets WHERE token_hash = ANY($1::text[])",
+      [[open, exactly, used]],
+    );
+    expect(rows.map((r) => r.k)).toEqual([open]);
+    await raw.query("DELETE FROM logins WHERE id = $1", [loginId]);
+  });
+
   it("runs twice without error, and the second run removes nothing", async () => {
     await session(ago(DAYS(40)), ahead(DAYS(10)));
     await audit(ago(DAYS(200)));
     expect(await removeEndedSessionsAndOldAuditEvents(handle.db, NOW)).toEqual({
       sessions: 1,
       auditEvents: 1,
+      passwordResets: 0,
     });
     expect(await removeEndedSessionsAndOldAuditEvents(handle.db, NOW)).toEqual({
       sessions: 0,
       auditEvents: 0,
+      passwordResets: 0,
     });
   });
 

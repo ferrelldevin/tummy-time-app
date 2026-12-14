@@ -51,7 +51,7 @@ export const en = {
     allDone: "You finished your plan. You can read any lesson again.",
     // Shown instead of allDone when every open lesson is done but some lessons in the plan are
     // still locked behind lessons that are not written yet (ADR 0013).
-    moreComing: "You finished every lesson that is open now. More lessons are on the way.",
+    moreComing: "You finished every lesson that is open now. The rest are still being written.",
     setUpTitle: "Make it yours",
     setUpBody: "Answer 4 quick questions. We will pick the lessons that fit your baby.",
     setUpButton: "Get started",
@@ -71,8 +71,10 @@ export const en = {
     started: "The timer is running.",
     // {time} is a length such as "5 minutes". "Every minute counts." is from the style guide.
     saved: "Saved {time} of tummy time. Every minute counts.",
-    tooShort: "That was too short to save.",
+    tooShort: "That was too short to save. Try again when your baby is ready.",
     tooLong: "That was more than 2 hours, so we did not save it. You can add the time yourself.",
+    // {time} is a length such as "5 minutes".
+    saveFailed: "We could not save that time ({time}). You can add it yourself.",
     addInstead: "Add a time yourself",
     seeLog: "See your log",
     // Signed out: the timer works, but nothing is saved.
@@ -106,7 +108,7 @@ export const en = {
       "Try across your lap, with a hand on their back.",
       "Show a toy or a baby-safe mirror.",
     ],
-    ideasDraft: "Draft ideas. The care team will check them.",
+    ideasDraft: "Draft ideas. A clinician will check them.",
     howTitle: "How is it going?",
     better: "Better. Keep going",
     stillCrying: "Still crying",
@@ -187,7 +189,7 @@ export const en = {
     title: "Your plan",
     intro: "These lessons fit what you told us. Start with the first one.",
     // The draft label for the plan as a whole: the pathways are a team proposal.
-    draft: "Draft plan. The care team will choose the real lesson paths.",
+    draft: "Draft plan. A clinician will choose the real lesson paths.",
     correctedTitle: "Your baby's corrected age",
     correctedWhat: "Corrected age is your baby's age minus how many weeks early they were born.",
     // {range} is a length such as "2 to 4 months" or "3 to 8 weeks".
@@ -223,20 +225,20 @@ export const en = {
     listSeparator: ", ",
     lockedLabel: "Locked.",
     // A lesson in the client's lesson map that is not written yet.
-    comingSoon: "Coming soon",
+    comingSoon: "Not written yet",
     lockedTitle: "This lesson is not open yet",
     // {lessons} is one or more lesson titles joined by "and".
     lockedBody: "It opens after you finish {lessons}. Each lesson builds on the ones before.",
-    plannedBody: "This lesson is coming soon. Each lesson builds on the ones before.",
+    plannedBody: "This lesson is still being written. Each lesson builds on the ones before.",
     // The lesson to do now, so the path can go on. {title} is a lesson title.
     lockedGo: "Start with {title}",
     minutes: "{n} min read",
-    videoSoon: "Video coming soon",
-    videoSoonBody: "The care team will record this video.",
+    videoSoon: "Video not made yet",
+    videoSoonBody: "The TeleTummy team will make this video.",
     videoPlannedLabel: "Planned video:",
     captionsSoon: "It will have captions and a written version.",
     checkTitle: "Quick check",
-    checkIntro: "Not a test. Just a quick way to see what stuck.",
+    checkIntro: "There is no score. It helps you remember the main points.",
     checkRight: "That's right.",
     checkNotQuite: "Not quite.",
     checkTryAnother: "Try another answer",
@@ -252,7 +254,7 @@ export const en = {
     // From the style guide: every lesson ends with where to get help.
     getHelp: "Talk to your baby's care team.",
     problem: "We could not show this lesson.",
-    careTeamNote: "Ask your care team",
+    careTeamNote: "Ask your baby's care team",
     emptyTitle: "No lessons yet",
     emptyBody: "When there is a lesson, it will appear here.",
   },
@@ -260,10 +262,10 @@ export const en = {
   guided: {
     progress: "Step {n} of {total}",
     back: "Back",
-    start: "Let's go!",
-    practice: "Let's practice!",
+    start: "Let's go",
+    practice: "Let's practice",
     next: "Next",
-    gotIt: "Got it!",
+    gotIt: "Got it",
     finish: "Finish",
     sortProgress: "Picture {n} of {total}",
     sortPick: "Pick one",
@@ -273,11 +275,11 @@ export const en = {
     sortDone: "Keep going",
     rememberTitle: "Remember",
     tryKicker: "Your turn",
-    tryDid: "I did it!",
+    tryDid: "I did it",
     tryLater: "I'll do that later",
     howTitle: "How did it go?",
     how: {
-      "really-well": "It went really well!",
+      "really-well": "It went really well",
       okay: "It went okay.",
       "a-little-hard": "It was a little hard.",
       "had-to-stop": "We had to stop.",
@@ -285,11 +287,11 @@ export const en = {
     howSkip: "Skip this question",
     savedLater: "Saved. We'll ask you about it next time.",
     savedDone: "Thanks for telling us.",
-    finishTitle: "Nice work!",
+    finishTitle: "Nice work",
     stepsLeftLabel: "Lesson steps",
-    checkInTitle: "Let's check in!",
+    checkInTitle: "Let's check in",
     checkInBody: 'Earlier you saved "{activity}" for later. Did you get a chance to try it?',
-    checkInYes: "Yes, I tried it!",
+    checkInYes: "Yes, I tried it",
     checkInNotYet: "Not yet",
     checkInGo: "Try it now",
     checkInClose: "Close and don't ask again",
@@ -305,7 +307,8 @@ export const en = {
       unreachable: "Can't reach the server. We'll try again.",
     },
     emptyTitle: "No tummy time yet",
-    emptyBody: "When you log tummy time, it will show here.",
+    emptyBody:
+      "Nothing logged yet. Tap Start tummy time when your baby is ready, or Add a time if you did not time it.",
     today: "Today",
     yesterday: "Yesterday",
     // Screen reader text after "Delete", so each button says which time it deletes.
@@ -315,7 +318,7 @@ export const en = {
     deleted: "Deleted {entry}.",
     undo: "Undo",
     putBack: "Put back {entry}.",
-    notSaved: "This time could not be saved.",
+    notSaved: "This time could not be saved. Delete it, then use Add a time to put it back.",
     savedFlash: "Saved. Every minute counts.",
     // Lengths. {n} is a number of 2 or more.
     minuteOne: "1 minute",
@@ -327,6 +330,118 @@ export const en = {
     sessionsMany: "{n} sessions",
     // Under each day in the log. {sessions} is a count such as "3 sessions", {time} a length.
     dayTotal: "{sessions}, {time} in all",
+  },
+  // Who is using the family code, and who logged each tummy time (ADR 0015).
+  caregivers: {
+    whoTitle: "Who is using this phone?",
+    // Shown to someone signed in with the family code of a family that has a manager.
+    sharedNotice:
+      "This is a shared family log. You can log tummy time and read the lessons. Only the person who manages the family can change the code, the PIN or the account.",
+    whoIntro: "Tell us who you are. Your family will see who logged each tummy time.",
+    pickLegend: "Pick your name",
+    someoneNew: "I'm new here",
+    nameLabel: "Your first name or a nickname",
+    nameHint: "Just a first name or a nickname. Not your full name.",
+    relationshipLegend: "Who are you to the baby?",
+    // The fixed list from docs/data-map.md (caregivers.relationship). Words, not the stored values.
+    relationships: {
+      mother: "Mom",
+      father: "Dad",
+      "other-parent": "Other parent",
+      grandparent: "Grandparent",
+      "other-family": "Other family",
+      "other-caregiver": "Sitter or other caregiver",
+    },
+    // {name} is a first name or nickname, {relationship} one of the words above.
+    nameWithRelationship: "{name} ({relationship})",
+    submit: "Continue",
+    submitting: "Saving...",
+    needsConnection: "You need a connection to say who you are.",
+    errors: {
+      pickMissing: "Pick your name, or pick I'm new here.",
+      nameMissing: "Type your first name or a nickname.",
+      nameTooLong: "Use 40 letters or fewer.",
+      nameNotAllowed: "Some of those characters cannot be used in a name.",
+      relationshipMissing: "Pick who you are to the baby.",
+      tooMany:
+        "This family has the most people it can hold. Ask the person who manages it for help.",
+    },
+    // The short start for someone new. Safety lines are word for word from
+    // docs/knowledge/content-style-guide.md and carry the draft label until a clinician signs off.
+    basics: {
+      eyebrow: "Step 1 of 2",
+      title: "The basics",
+      intro: "A quick start before your first tummy time.",
+      setUp: "Baby awake, always watched, on a firm, flat surface.",
+      fussing: "Fussing is normal at first.",
+      asleepLead: "If your baby falls asleep:",
+      asleep: "Lay your baby on their back in their sleep space.",
+      emergency: "Trouble breathing or turning blue: call 911.",
+      getHelp: "Talk to your baby's care team.",
+      moreTitle: "Read more",
+      lessonSafeSetup: "Lesson: a safe place for tummy time",
+      lessonCrying: "Lesson: when your baby cries",
+      whenToCall: "When to call the care team",
+      next: "Next: how to log",
+      skip: "Skip for now",
+    },
+    howToLog: {
+      eyebrow: "Step 2 of 2",
+      title: "How to log tummy time",
+      steps: [
+        "Tap Start tummy time when your baby starts.",
+        "Tap Stop and save when you are done.",
+        "Forgot to time it? Tap Add a time on the Log.",
+        "Saved the wrong time? Tap Delete. You can tap Undo right after.",
+      ],
+      yourName: "Each time you log shows your name, so your family knows who did it.",
+      done: "Done",
+      saving: "Saving...",
+      skip: "Skip for now",
+      failed: "That did not save. Please try again.",
+    },
+    finishBasics: "Finish the basics",
+    // On each entry in the log. {name} is a first name or nickname.
+    loggedBy: "By {name}",
+    // An entry saved before names were added, or by someone no longer in the list.
+    someone: "Someone",
+    changePerson: "Change who is using this phone",
+    // On the Account screen. {name} is "Nana (Grandparent)".
+    accountTitle: "Caregivers",
+    onThisPhone: "On this phone: {name}",
+    nobodyYet: "No one on this phone has said who they are yet.",
+    // The manager's view (ADR 0015). Never compares or ranks people.
+    whoLogging: {
+      title: "Who is logging",
+      intro: "See who in your family logs tummy time. Tap a name to see their times.",
+      onlyManager: "Only the person who manages the family can see this.",
+      needsConnection: "You need a connection to see names.",
+      empty: "No one has said who they are yet.",
+      manager: "Manages the family",
+      basicsDone: "Has had the basics",
+      basicsNotDone: "Has not had the basics yet",
+      // {sessions} is a count such as "3 sessions".
+      thisWeek: "Last 7 days: {sessions}",
+      // {time} is a day and time, such as "Today, 9:15 AM".
+      last: "Last time: {time}",
+      never: "No tummy time logged yet",
+      accountLink: "Who is logging",
+    },
+    byPerson: {
+      // {name} is a first name or nickname.
+      title: "Times logged by {name}",
+      empty: "No tummy time logged by {name} yet.",
+      notFound: "We could not find that person.",
+      back: "Back to Who is logging",
+    },
+    entry: {
+      title: "Tummy time",
+      started: "Started",
+      length: "How long",
+      by: "Logged by",
+      notFound: "We could not find that tummy time. It may have been deleted.",
+      back: "Back to the log",
+    },
   },
   addTime: {
     title: "Add a time",
@@ -348,24 +463,117 @@ export const en = {
   account: {
     headerSignIn: "Sign in",
     headerAccount: "Account",
+    demoMadeUp:
+      "This is a demo. Use a made-up email and password. The demo keeps the email on this device as you type it.",
     welcome: {
       title: "Welcome",
       intro: "Sign in to keep a log of tummy time. Your log can be on more than one phone.",
       open: "You do not need to sign in to read lessons or When to call.",
       needsConnection: "You need a connection to sign in or create an account.",
-      createAccount: "Create account",
+      createFamily: "Create a family",
       signIn: "Sign in",
+      codeTitle: "Got a family code?",
+      codeBody:
+        "Someone in your family can share their code and PIN with you. You will not need an email.",
+      codeSignIn: "Sign in with a family code",
+      noEmailBody: "Do not want to use an email? You can keep your log with just a code and a PIN.",
+      startWithoutEmail: "Start without an email",
+    },
+    // The names of the "sign in with" providers. Brand names, so they stay as they are.
+    providers: {
+      google: "Google",
+      microsoft: "Microsoft",
+      // {provider} is replaced with a provider name from above.
+      signInWith: "Sign in with {provider}",
+      linkWith: "Link {provider}",
+      signInAgainWith: "Sign in again with {provider}",
+    },
+    createFamily: {
+      title: "Create a family",
+      intro:
+        "Use your email and a password. You will manage your family's log, and you can share it with the people who help with your baby.",
+      // Word for word from docs/knowledge/content-style-guide.md, "Not medical advice".
+      notAdvice: "This app does not replace advice from your baby's care team.",
+      emailLabel: "Email",
+      emailHint:
+        "We keep only a scrambled copy. We never show it, and we only email you if you ask for a reset link.",
+      passwordLabel: "Password",
+      confirmLabel: "Type the password again",
+      submit: "Create family",
+      submitting: "Creating your family...",
+      needsConnection:
+        "You need a connection to create a family. Try again when you are back online.",
+      haveAccount: "Already have a sign-in?",
+      signInInstead: "Sign in",
+    },
+    familyReady: {
+      title: "Your family is ready",
+      lead: "You are signed in. You manage this family.",
+      shareBody:
+        "You can share your log with a grandparent, a sitter or the other parent. They sign in with a family code and a PIN, not an email.",
+      share: "Share with a caregiver",
+      later: "Go to the log",
+    },
+    ownerSignIn: {
+      title: "Sign in",
+      intro: "Use the email and password you used to create your family.",
+      emailLabel: "Email",
+      passwordLabel: "Password",
+      submit: "Sign in",
+      submitting: "Signing in...",
+      forgot: "Forgot your password?",
+      needsConnection: "You need a connection to sign in. Try again when you are back online.",
+      codeTitle: "Got a family code?",
+      codeBody: "Use it if someone in your family shared their code and PIN with you.",
+      codeSignIn: "Sign in with a family code",
+      noAccount: "New here?",
+      createInstead: "Create a family",
+    },
+    password: {
+      show: "Show password",
+      // Shown under a new password. 15 is PASSWORD_MIN_LENGTH in packages/shared/src/owner.ts.
+      newHint:
+        "At least 15 letters. A short phrase of 3 or 4 words is easy to remember, like: green boats sing at noon.",
+    },
+    forgot: {
+      title: "Forgot your password?",
+      off: "We cannot send reset emails yet.",
+      offCode:
+        "If someone in your family has your family code and PIN, you can sign in with those on any phone.",
+      offTeam: "Or ask the TeleTummy team for help.",
+      intro: "Type the email you use to sign in. We will send you a link to choose a new password.",
+      emailLabel: "Email",
+      submit: "Send the link",
+      submitting: "Sending...",
+      sent: "If that email has a sign-in, we sent it a link. Check your email and open the link on this phone.",
+      needsConnection: "You need a connection to do this. Try again when you are back online.",
+      codeSignIn: "Sign in with a family code",
+      backToSignIn: "Back to sign in",
+    },
+    reset: {
+      title: "Choose a new password",
+      intro: "Pick a new password for your sign-in.",
+      passwordLabel: "New password",
+      confirmLabel: "Type the new password again",
+      submit: "Save new password",
+      submitting: "Saving...",
+      done: "Your password is changed. Please sign in with your new password.",
+      signIn: "Sign in",
+      badLinkTitle: "This link does not work",
+      badLink: "The link may be old or already used. You can ask for a new one.",
+      askAgain: "Ask for a new link",
+      needsConnection: "You need a connection to do this. Try again when you are back online.",
     },
     create: {
-      title: "Create account",
+      title: "Start without an email",
       intro: "Choose a 6-digit PIN. We will give you a family code. You need both to sign in.",
       // Word for word from docs/knowledge/content-style-guide.md, "Not medical advice".
       notAdvice: "This app does not replace advice from your baby's care team.",
       pinLabel: "PIN",
       pinHint: "6 numbers. Pick one that is hard to guess.",
       confirmLabel: "Type the PIN again",
-      submit: "Create account",
-      submitting: "Creating your account...",
+      submit: "Make my family code",
+      submitting: "Making your family code...",
       needsConnection:
         "You need a connection to create an account. Try again when you are back online.",
       haveAccount: "Already have a family code?",
@@ -383,7 +591,7 @@ export const en = {
       spelledOut: "Family code, one letter or number at a time:",
     },
     signIn: {
-      title: "Sign in",
+      title: "Sign in with a family code",
       intro: "Use your family code and your PIN.",
       codeLabel: "Family code",
       codeHint: "12 letters and numbers. Spaces and dashes are fine.",
@@ -392,8 +600,8 @@ export const en = {
       submit: "Sign in",
       submitting: "Signing in...",
       needsConnection: "You need a connection to sign in. Try again when you are back online.",
-      noAccount: "New here?",
-      createInstead: "Create account",
+      noAccount: "No family code?",
+      createInstead: "See other ways to start",
     },
     signedOut: {
       title: "Signed out",
@@ -419,7 +627,7 @@ export const en = {
       signOutEverywhere: "Sign out on all phones",
       everywhereHint: "Use this if a phone is lost or someone should no longer see your log.",
       deleteTitle: "Delete account",
-      deleteWarning: "This deletes your account and your log for good. It cannot be undone.",
+      deleteWarning: "This deletes your account and your log forever. It cannot be undone.",
       deletePinLabel: "Your PIN",
       deletePinHint: "Type your PIN to say this is really you.",
       deleteSubmit: "Delete my account",
@@ -431,15 +639,129 @@ export const en = {
       unsentLossMany: "If you sign out now, they will be lost.",
       stay: "Stay signed in",
       signOutAnyway: "Sign out anyway",
+      // Owner: their own ways in.
+      waysInTitle: "How you sign in",
+      emailYes: "Email and password: on",
+      emailNo: "Email and password: not set up",
+      // {provider} is a provider name, such as Google.
+      providerLinked: "{provider}: linked",
+      changePassword: "Change your password",
+      shareTitle: "Share with a caregiver",
+      shareBody:
+        "Let a grandparent, a sitter or the other parent use your log with a family code and PIN.",
+      share: "Share with a caregiver",
+      ownerDeletePasswordLabel: "Your password",
+      ownerDeletePasswordHint: "Type your password to say this is really you.",
+      // Owner who signs in only with a provider: no password to ask for.
+      providerDeleteHint:
+        "You must have signed in within the last 10 minutes to delete your account.",
+      providerDeleteStart: "Delete my account",
+      providerDeleteSure: "Are you sure? This deletes your family and your log forever.",
+      providerDeleteYes: "Yes, delete forever",
+      providerDeleteNo: "Keep my account",
+      // Helper: signed in with the family code of a family someone else manages.
+      helperTitle: "Who manages this family",
+      helperBody:
+        "Someone in your family manages this log. Ask them if you need to change the code or the PIN, or to delete the family.",
+      helperCan: "You can see and add tummy times and use the lessons.",
+      // Family with no owner yet.
+      addSignInTitle: "Add your own sign-in",
+      addSignInBody:
+        "Add an email and password to manage this family. Then you can share it, change the code and PIN, and see the code again.",
+      addSignIn: "Add your own sign-in",
+    },
+    share: {
+      title: "Share with a caregiver",
+      intro:
+        "Share your family code and PIN with people who help with your baby, like a grandparent, a sitter or the other parent. They do not need an email.",
+      canTitle: "What they can do",
+      can: ["See and add tummy times.", "Use the lessons and When to call."],
+      cannotTitle: "What only you can do",
+      cannot: ["Change the code or the PIN.", "See the code again.", "Delete the family."],
+      codeTitle: "Your family code",
+      codeGone:
+        "We showed this code only once, when the family was made. We cannot show it again. Make a new code if you need one to share.",
+      codeLoadFailed: "We could not get your family code. Please try again.",
+      tryAgain: "Try again",
+      pinTitle: "PIN",
+      pinNeeded: "The code does not work until you set a PIN. Share the PIN with the code.",
+      pinIsSet: "A PIN is set. Share it with the code.",
+      setPin: "Set a PIN",
+      changePin: "Change the PIN",
+      pinLabel: "New PIN",
+      pinHint: "6 numbers. Pick one that is hard to guess.",
+      confirmLabel: "Type the PIN again",
+      pinSaved: "The PIN is saved.",
+      phonesTitle: "Phones using the code",
+      phonesNone: "No phones are signed in with the code right now.",
+      phonesOne: "1 phone is signed in with the code.",
+      // {n} is a number of 2 or more.
+      phonesMany: "{n} phones are signed in with the code.",
+      newCodeTitle: "Make a new code",
+      newCodeBody: "Do this if someone should no longer see your log.",
+      newCode: "Make a new code",
+      newCodeSure:
+        "A new code signs out every phone that used the old code. Then share the new code with the people who should keep using the log.",
+      newCodeYes: "Yes, make a new code",
+      newCodeNo: "Cancel",
+      newCodeDone: "Here is your new code. Phones that used the old code are signed out.",
+      onlyOwner: "Only the person who manages this family can share it.",
+      needsConnection:
+        "You need a connection to change the PIN or the code. Try again when you are back online.",
+      backToAccount: "Back to your account",
+      working: "Please wait...",
+    },
+    changePassword: {
+      title: "Change your password",
+      intro: "Other phones signed in with your email will be signed out.",
+      currentLabel: "Current password",
+      newLabel: "New password",
+      confirmLabel: "Type the new password again",
+      submit: "Change password",
+      submitting: "Saving...",
+      done: "Your password is changed. Other phones signed in with your email are signed out.",
+      onlyEmail: "This is only for people who sign in with an email and password.",
+      needsConnection:
+        "You need a connection to change your password. Try again when you are back online.",
+      backToAccount: "Back to your account",
+    },
+    addSignIn: {
+      title: "Add your own sign-in",
+      intro: "Use your email and a password. Then you manage this family.",
+      helpers:
+        "Phones that use the family code keep working. They can still see and add tummy times. Only you can change the code or the PIN, or delete the family.",
+      emailLabel: "Email",
+      passwordLabel: "Password",
+      confirmLabel: "Type the password again",
+      pinLabel: "Your PIN",
+      pinHint: "The PIN you use with the family code. It shows this is really you.",
+      submit: "Add sign-in",
+      submitting: "Adding...",
+      done: "Done. You now manage this family.",
+      share: "Share with a caregiver",
+      notNeeded: "This family has a manager now. Ask them for help.",
+      needsConnection:
+        "You need a connection to add a sign-in. Try again when you are back online.",
+      backToAccount: "Back to your account",
+    },
+    // What happened on a "sign in with" round trip (?signin= on /sign-in and /account).
+    signInResult: {
+      signedIn: "You are signed in.",
+      newFamily: "You are signed in, and your family is ready.",
+      linked: "That sign-in is linked. You can use it next time.",
+      failed: "That sign-in did not work. Please try again.",
+      alreadyLinked: "That sign-in is already linked to a family.",
+      notAllowed: "That sign-in cannot be used here.",
+      goToLog: "Go to the log",
     },
     pin: {
       show: "Show PIN",
     },
     errors: {
-      summary: "Please fix this:",
+      summary: "Please fix these:",
       codeMissing: "Type your family code.",
       codeShape: "A family code has 12 letters and numbers.",
-      pinMissing: "Type a 6-digit PIN.",
+      pinMissing: "Type your PIN. It is 6 numbers.",
       pinShape: "A PIN is exactly 6 numbers.",
       pinMismatch: "The two PINs are not the same.",
       weakPin: "That PIN is too easy to guess. Please pick another one.",
@@ -450,6 +772,21 @@ export const en = {
       signedOutAlready: "You are not signed in on this phone anymore.",
       network: "We could not reach the server. Please check your connection and try again.",
       unexpected: "Something went wrong. Please try again.",
+      emailMissing: "Type your email.",
+      emailShape: "That does not look like an email. Please check it.",
+      passwordMissing: "Type your password.",
+      // 15 and 128 are PASSWORD_MIN_LENGTH and PASSWORD_MAX_LENGTH in packages/shared/src/owner.ts.
+      passwordShort: "A password needs at least 15 letters. Try a short phrase of 3 or 4 words.",
+      passwordLong: "A password can have at most 128 letters.",
+      passwordMismatch: "The two passwords are not the same.",
+      weakPassword: "That password is too easy to guess. Please pick another one.",
+      emailTaken: "That email already has a sign-in. Please sign in instead.",
+      ownerSignInFailed: "That email and password do not match. Please check them and try again.",
+      wrongPassword: "That password is not right. Please try again.",
+      wrongCurrentPassword: "Your current password is not right. Please try again.",
+      signInAgain: "To delete, please sign in again first. Then come back here.",
+      forbidden: "Only the person who manages this family can do that.",
+      invalidLink: "This link does not work. It may be old or already used.",
     },
   },
   update: {
@@ -495,9 +832,12 @@ export const en = {
     loading: "Loading...",
     emptyTitle: "Nothing here yet",
     emptyBody: "When there is something to show, it will appear here.",
-    errorTitle: "Something went wrong",
+    errorTitle: "Something went wrong.",
     errorBody: "Please try again.",
     tryAgain: "Try again",
+    // The whole app failed to draw a screen (components/ErrorBoundary.tsx).
+    crashBody: "Please reload the app. Times you already saved are kept.",
+    reload: "Reload",
     offlineTitle: "You are offline",
     offlineBody: "You can keep using what is already on your phone.",
   },
@@ -527,11 +867,11 @@ export const en = {
     link: "About this app",
     draftTitle: "Everything here is a draft",
     draftBody:
-      "Lessons, drawings, tips and the When to call card are placeholders. A clinician on the care team will check every one before families use the app.",
+      "Lessons, drawings, tips and the When to call card are placeholders. A clinician will check every one before families use the app.",
     notAdvice: "This app does not replace advice from your baby's care team.",
     privacyTitle: "What this app keeps",
     privacyBody:
-      "No names, emails or birth dates. Your tummy time log is saved with your family code. Your answers and lesson progress stay on this phone.",
+      "No names or birth dates. If you sign in with an email, we keep only a scrambled copy we cannot read back. Your tummy time log is saved with your family. Your answers and lesson progress stay on this phone.",
     startOver: "Start over on this phone",
     startOverDone: "Your answers and progress on this phone are cleared.",
     credits: "Built at Old Dominion University.",

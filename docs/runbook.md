@@ -183,6 +183,8 @@ A backup and restore inside the Docker containers were practiced during the Bloc
 
 `.github/workflows/ci.yml` starts a throwaway PostgreSQL 17 container next to the "Lint, types, tests" job and the "End to end" job. Each job creates the two users with `infra/db/init-roles.sh`, runs `pnpm db:migrate`, then runs its checks. The passwords in the workflow are for that throwaway database only and are not secrets. If the database does not start, those steps fail and the job fails.
 
+Two jobs need no database. "Demo build on three phone sizes" runs `pnpm test:e2e:demo` and keeps a picture of every screen as the `screen-tour` artifact, pass or fail. The "Lint, types, tests" job also runs `pnpm check:licenses`, which fails when a package brings in a license that is not on the list in `scripts/license-rules.mjs` (the check itself is `scripts/check-licenses.mjs`). Package names there match exactly; only the `lightningcss` platform builds match a pattern.
+
 ## 9. When something goes wrong
 
 | Message | What it means | What to do |
@@ -225,6 +227,21 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
 On your own machine, losing the key only costs your local test accounts: run `NODE_ENV=development pnpm db:reset`, then migrate and seed again.
 
 Each PIN check uses about 46 MB of memory for under a tenth of a second, and at most 4 run at once. Leave about 200 MB of room for the API on the server.
+
+### 10a. Owner sign-in settings (Block 11)
+
+All seven are optional. Each feature stays off, and the app works without it, until both settings of its pair are set. The API refuses to start if only one of a pair is set.
+
+| Setting | Turns on | Notes |
+|---|---|---|
+| `SMTP_URL`, `MAIL_FROM` | "Forgot password" emails | `smtps://user:password@host:465` (or `smtp://` with STARTTLS on 587). The password is a secret: same rules as `CODE_LOOKUP_SECRET`. `MAIL_FROM` is the sender address. Waits on an ODU mail account |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | "Sign in with Google" | Made in a Google Cloud project. Redirect address: `<APP_ORIGIN>/api/auth/providers/google/callback`. Ask only for the `openid` scope. Needs Devin's account and his OK on Google's terms |
+| `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET` | "Sign in with Microsoft" | Made as an app registration in Microsoft Entra. Redirect address: `<APP_ORIGIN>/api/auth/providers/microsoft/callback`. Needs Devin's account and his OK |
+| `MICROSOFT_ISSUER` | Which Microsoft accounts may sign in | Leave it out for personal Microsoft accounts. For ODU accounts only, the ODU tenant's issuer address, from ODU IT |
+
+Check after setting any of them: `GET /api/auth/options` lists what is on. Turning a provider off later does not delete anyone's login: owners who linked it sign in with their password, or with the other provider.
+
+**`CODE_LOOKUP_SECRET` now does more.** Since Block 11 the server derives four keys from it: the family-code lookup, the email lookup, the provider lookup, and the key that encrypts family codes for owners. Losing or changing it now also means no owner can sign in by email or provider, and owners cannot see their code. Section 17's rule, do not rotate it, holds even more strongly.
 
 ## 11. Header checks (Block 7, done in Block 8)
 
@@ -800,3 +817,13 @@ If only one setting is given, the API starts with the study off and prints a war
 
 **Turning it off:** set `STUDY_ENABLED=false` (or remove it) and deploy. Phones that still hold unsent events are answered "off" and delete them without sending. Events already stored stay until the retention rules from Block 15 and the IRB say otherwise.
 
+
+## 26. Before showing the app to anyone
+
+The demo build (docs/demo.md) is what a client sees. Before each showing:
+
+1. On the pull request or `main`, every CI check is green, including the demo job.
+2. Download the `screen-tour` artifact from that run and look through the pictures for the screens you will show, day and night. Each `*-small-targets.json` in it should be `[]`.
+3. Build and open the demo (docs/demo.md). Tap "Reset the demo" on the About screen so the sample family starts fresh.
+4. Every lesson and the When to call card carry the draft label until the clinician signs off. Do not hide it for a showing.
+5. Nothing in the demo leaves the browser, and it holds made-up data only. Never type a real family's details into it.

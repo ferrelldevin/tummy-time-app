@@ -69,6 +69,7 @@ jobs:
       - run: pnpm test
       - run: pnpm build
       - run: pnpm check:size
+      - run: pnpm check:licenses
 
   e2e:
     name: End to end and accessibility (phone-sized screen)
@@ -138,6 +139,34 @@ jobs:
           name: playwright-report
           path: apps/web/playwright-report
           retention-days: 7
+
+  # The client demo build (docs/demo.md) on three phone sizes: the whole click path, 200% text,
+  # night theme, reduced motion, and a screenshot of every screen day and night with axe, a
+  # sideways-scroll check and a 44 px tap-target check on each. No server and no database.
+  demo-e2e:
+    name: Demo build on three phone sizes, with a screenshot of every screen
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @tummy/web exec playwright install --with-deps chromium
+      - run: pnpm test:e2e:demo
+      # Kept on every run, pass or fail, so a person can look through every screen.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: screen-tour
+          path: apps/web/tour-shots
+          retention-days: 14
+          if-no-files-found: warn
 
   images:
     name: Container images build
