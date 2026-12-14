@@ -15,8 +15,8 @@ import { Progress } from "../Lessons";
  * there is a plan. When nothing in the plan is open but written lessons in it are still locked, it
  * does not say "You finished your plan". It says which lesson each one waits for, with a link.
  * Since ADR 0017 a lesson that is not written yet never blocks, so each locked plan lesson waits
- * for written lessons only (path.test.ts checks this for every set of answers): here, written
- * lessons outside the plan, such as 2a for a baby born on time.
+ * for written lessons only (path.test.ts checks this for every set of answers): written lessons
+ * outside the plan, such as 2a for a baby born on time, or locked written lessons inside it.
  */
 export function NextLessonCard({ lessons }: { lessons: readonly Lesson[] }) {
   const { profile, done } = usePlan();

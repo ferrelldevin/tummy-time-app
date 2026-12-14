@@ -33,6 +33,8 @@ Status: Accepted for the demo. The planned-lesson rule is **inferred** from the 
 - Guided lessons never showed a lesson's `body` (since ADR 0011), so the lead line "Baby awake, always watched..." in 1a, 2c, 3b, 4b and 4a, and the care-team lines in 4b and 4a, never reached families. Those sentences are now moved onto learn screens word for word (the safety line leads the first learn screen; a care-team line gets its own), and the schema refuses a body on a lesson with screens, so it cannot happen again. 4b and 4a gained one screen each; each changed lesson's version went up by one.
 - Writing 2d or 2e later needs no code change: once written, it blocks as the map says.
 
+- **For the clinician review:** moving the lead line "Baby awake, always watched, on a firm, flat surface." onto the first learn screen puts it beside text about a baby on a caregiver's chest (1a, the "fit it into your day" lesson, and 4a, which also mentions the lap). The words are unchanged, but this is the same open question as the care-team gap in the "on your chest" lesson: which safety line fits chest time. It goes to the clinician with that gap.
+
 ## Reopen if
 - The client says lessons behind an unwritten lesson should stay locked, or should open in some other way.
 - The client asks for more than one question on a screen, or for a longer screen.

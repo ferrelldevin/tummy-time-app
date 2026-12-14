@@ -51,9 +51,9 @@ export const en = {
     allDone: "You finished your plan. You can read any lesson again.",
     // Shown instead of allDone when every open lesson is done but some lessons in the plan are
     // still locked (ADR 0013), above a list of each one and the lessons it opens after. Since
-    // ADR 0017 a lesson that is not written yet never blocks, so those are always written
-    // lessons outside the plan, and "The rest are still being written." was dropped: it was no
-    // longer true. No words were added.
+    // ADR 0017 a lesson that is not written yet never blocks, so those lessons always wait on
+    // written lessons (outside the plan, or locked lessons inside it), and "The rest are still
+    // being written." was dropped: it was no longer true. No words were added.
     moreComing: "You finished every lesson that is open now.",
     setUpTitle: "Make it yours",
     setUpBody: "Answer 4 quick questions. We will pick the lessons that fit your baby.",
