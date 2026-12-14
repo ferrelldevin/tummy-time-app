@@ -59,7 +59,7 @@ The three roles decide what a session may do:
 5. The credential store and the account scope: new queries, each one either filtered by the account or listed in the guard test's allowlist with its reason.
 6. The password check, the mailer, the provider module.
 7. The routes, then `/api/me` and `DELETE /api/me` updated for the three roles.
-8. Tests: 27 for the owner routes, 28 for keys, rules, settings and redirects, 14 for the provider round trip against a stand-in issuer, 1 for the cleanup.
+8. Tests: 29 for the owner routes, 28 for keys, rules, settings and redirects, 13 for the provider round trip against a stand-in issuer, 1 for the cleanup.
 
 ## 4. How would I build it myself?
 
@@ -67,6 +67,7 @@ The order above is the order to follow. Two things are easy to get wrong:
 
 - **The reset link goes in the address's `#fragment`** (`/reset-password#token=...`). The part after `#` never reaches a server log or another site's Referer header. The page reads it and posts it.
 - **Same answer, same work.** Sign-in with an unknown email still runs one Argon2id check (`verifyDummy`), so an attacker cannot tell from the time taken which emails have a login. Forgot-password answers `{ sent: true }` whether the email exists or not, and waits for neither the reset row nor the email: both happen after the answer, so a known email does the same work in the request (one lookup) as an unknown one.
+- **Only one reset link at a time, even with a double tap.** Because the reset row is written after the answer, two taps can start two writes at once. Each would delete the old rows (none yet) and insert its own, leaving two working links. `createReset` first locks the login's row (`SELECT ... FOR UPDATE`, drizzle's `.for("update")`), so the second write waits for the first, then deletes it. `useReset` takes the same lock first and removes the login's other links once one is used. A unique index on `login_id` would also work, but needs a migration and makes the second write fail instead of replacing the first.
 
 ## 5. How do I open it and follow along?
 

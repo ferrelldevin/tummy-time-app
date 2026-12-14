@@ -12,7 +12,8 @@ import { recordEvent } from "../study/recorder";
  *   random so many phones do not all come back at once; and at once when the browser says it is
  *   online again or the app comes back to the front.
  * - A change the server refuses for good (400, 404) leaves the outbox, and its entry is marked
- *   "not saved". A 401 stops everything: the session layer wipes this phone's copy.
+ *   "not saved". A 401 stops this engine for good and tells the session layer, which asks
+ *   GET /api/me: only a 401 there wipes this phone's copy; a 200 starts a new engine over it.
  * - The phone pulls "everything after the last rev seen" when sync starts, when the app comes
  *   back to the front, and each time the outbox empties, asking again while the server says
  *   there is more.
