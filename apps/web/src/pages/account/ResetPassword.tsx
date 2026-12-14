@@ -152,6 +152,7 @@ export function ResetPassword() {
       >
         <ErrorSummary id={summaryId} problems={problems} ref={summaryRef} />
         <PasswordField
+          enterKeyHint="next"
           label={t.passwordLabel}
           hint={en.account.password.newHint}
           {...(errors.password ? { error: errors.password } : {})}
@@ -162,6 +163,7 @@ export function ResetPassword() {
           ref={passwordRef}
         />
         <PasswordField
+          enterKeyHint="done"
           label={t.confirmLabel}
           {...(errors.confirm ? { error: errors.confirm } : {})}
           value={confirm}

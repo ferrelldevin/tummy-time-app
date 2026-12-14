@@ -175,6 +175,7 @@ function AddSignInForm({ onDone }: { onDone: () => void }) {
       >
         <ErrorSummary id={summaryId} problems={problems} ref={summaryRef} />
         <TextField
+          enterKeyHint="next"
           label={t.emailLabel}
           hint={en.account.createFamily.emailHint}
           {...(errors.email ? { error: errors.email } : {})}
@@ -194,6 +195,7 @@ function AddSignInForm({ onDone }: { onDone: () => void }) {
           }}
         />
         <PasswordField
+          enterKeyHint="next"
           label={t.passwordLabel}
           hint={en.account.password.newHint}
           {...(errors.password ? { error: errors.password } : {})}
@@ -204,6 +206,7 @@ function AddSignInForm({ onDone }: { onDone: () => void }) {
           ref={passwordRef}
         />
         <PasswordField
+          enterKeyHint="next"
           label={t.confirmLabel}
           {...(errors.confirm ? { error: errors.confirm } : {})}
           value={confirm}
@@ -212,6 +215,7 @@ function AddSignInForm({ onDone }: { onDone: () => void }) {
           ref={confirmRef}
         />
         <PinField
+          enterKeyHint="done"
           label={t.pinLabel}
           hint={t.pinHint}
           {...(errors.pin ? { error: errors.pin } : {})}

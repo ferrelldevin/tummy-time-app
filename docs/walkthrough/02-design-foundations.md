@@ -168,7 +168,7 @@ Now break something. Open `apps/web/src/design/tokens.css`, change `--color-text
 
 - **A person must do the screen reader pass**: Home, then "When to call", then back, with VoiceOver on an iPhone and TalkBack on an Android phone. A machine cannot do this. Notes go in the pull request.
 - **Real phones and true 200% browser zoom** have not been checked. The automated test uses a 320 px wide screen with doubled font size, which is close but not the same.
-- **Home still shows a "Server is reachable" line** from Block 1. It is a developer check, not caregiver wording. It goes away when real data arrives in a later block.
+- **Home showed a "Server is reachable" line** from Block 1. It was a developer check, not caregiver wording. Chapter 19 removed it: Home now speaks only when it cannot reach the server, in plain words.
 - **Colors and type are our own first choice.** When the client's logo, colors or storyboard arrive, they replace the tokens and the contrast test runs again.
 - **The Dialog is not used on any real screen yet**, so it is tested in the style guide only.
 

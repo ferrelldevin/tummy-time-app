@@ -9,6 +9,7 @@ import { usePlan } from "../plan/store";
 import { useServerStatus } from "../health-status";
 import { useSession } from "../session";
 import { en } from "../strings/en";
+import { useOnline } from "../useOnline";
 
 // Both load their own files, so Home stays small: the lesson files and the log code.
 const NextLesson = lazy(() =>
@@ -32,6 +33,7 @@ export function Home() {
   const { profile } = usePlan();
   const { status } = useSession();
   const server = useServerStatus();
+  const online = useOnline();
   const age = profile ? correctedAgeText(profile).short : null;
 
   return (
@@ -98,9 +100,18 @@ export function Home() {
           <Link to="/about">{en.about.link}</Link>
         </li>
       </ul>
-      <p role="status" className="fine-print">
-        {__DEMO__ ? en.server.demo : en.server[server]}
-      </p>
+      {__DEMO__ ? (
+        <p className="fine-print">{en.server.demo}</p>
+      ) : (
+        // Says nothing while all is well, so nothing is read out each time Home opens. The line
+        // appears in a polite live region that is always here, so it is heard when it appears.
+        // Offline, the app shell's offline notice already says it, so this stays empty.
+        <div className="server-slot" role="status">
+          {online && server === "unreachable" ? (
+            <p className="fine-print">{en.server.unreachable}</p>
+          ) : null}
+        </div>
+      )}
     </Page>
   );
 }

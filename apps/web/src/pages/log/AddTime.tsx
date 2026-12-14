@@ -73,6 +73,7 @@ export function AddTime() {
       >
         <ErrorSummary id={summaryId} problems={problems} ref={summaryRef} />
         <TextField
+          enterKeyHint="next"
           label={t.dayLabel}
           type="date"
           value={day}
@@ -85,6 +86,7 @@ export function AddTime() {
           ref={dayRef}
         />
         <TextField
+          enterKeyHint="next"
           label={t.timeLabel}
           type="time"
           value={time}
@@ -95,6 +97,7 @@ export function AddTime() {
           ref={timeRef}
         />
         <TextField
+          enterKeyHint="done"
           label={t.minutesLabel}
           hint={t.minutesHint}
           inputMode="numeric"

@@ -108,6 +108,7 @@ export function ForgotPassword() {
         >
           <ErrorSummary id={summaryId} problems={problems} ref={summaryRef} />
           <TextField
+            enterKeyHint="send"
             label={t.emailLabel}
             {...(error ? { error } : {})}
             {...(serverError ? { describedBy: summaryId } : {})}

@@ -115,6 +115,7 @@ export function OwnerSignIn() {
       >
         <ErrorSummary id={summaryId} problems={problems} ref={summaryRef} />
         <TextField
+          enterKeyHint="next"
           label={t.emailLabel}
           {...(errors.email ? { error: errors.email } : {})}
           {...(serverError ? { describedBy: summaryId } : {})}
@@ -134,6 +135,7 @@ export function OwnerSignIn() {
           }}
         />
         <PasswordField
+          enterKeyHint="go"
           label={t.passwordLabel}
           {...(errors.password ? { error: errors.password } : {})}
           {...(serverError ? { describedBy: summaryId } : {})}

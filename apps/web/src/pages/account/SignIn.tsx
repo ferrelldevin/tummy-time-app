@@ -108,6 +108,7 @@ export function SignIn() {
       >
         <ErrorSummary id={summaryId} problems={problems} ref={summaryRef} />
         <TextField
+          enterKeyHint="next"
           label={t.codeLabel}
           hint={t.codeHint}
           {...(errors.code ? { error: errors.code } : {})}
@@ -126,6 +127,7 @@ export function SignIn() {
           }}
         />
         <PinField
+          enterKeyHint="go"
           label={t.pinLabel}
           hint={t.pinHint}
           {...(errors.pin ? { error: errors.pin } : {})}

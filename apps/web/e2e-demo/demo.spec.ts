@@ -23,6 +23,10 @@ async function noViolations(page: Page) {
 test("the whole demo click path works, passes axe on every screen, with no errors", async ({
   page,
 }) => {
+  // One long walk through every demo screen, with axe on each. It already took about 29 s of
+  // the 30 s default before the phone and screen reader pass, so it gets its own budget, as the
+  // other long walks in this file and the screen tour do. Every step and check is unchanged.
+  test.setTimeout(90_000);
   const errors = watchErrors(page);
   await page.goto("/");
   await expect(page.getByText("Test site. Sample data.")).toBeVisible();
@@ -286,7 +290,7 @@ test("the night theme follows the phone's dark mode and passes axe, contrast inc
   await page.goto("/");
   const h1 = page.getByRole("heading", { level: 1 });
   await expect(h1).toBeVisible();
-  // There is no server in the demo, so Home says what is true instead of "Server is reachable".
+  // There is no server in the demo, so Home says what is true: it is a demo with sample data.
   await expect(page.getByText(/^Demo with sample data\./)).toBeVisible();
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   expect(bg).toBe("rgb(14, 29, 33)");

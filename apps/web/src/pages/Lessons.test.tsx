@@ -112,6 +112,16 @@ describe("Lesson screen", () => {
     expect(screen.getByText("Words spoken in the video.")).toBeDefined();
   });
 
+  it("plays the video in the lesson on an iPhone, and names the captions from the catalog", () => {
+    const { container } = wrap(
+      <LessonView lesson={{ ...base, videoUrl: "/media/v.mp4", captionsUrl: "/media/v.vtt" }} />,
+    );
+    const video = container.querySelector("video");
+    // React writes playsInline as the playsinline attribute Safari reads.
+    expect(video?.hasAttribute("playsinline")).toBe(true);
+    expect(video?.querySelector("track")?.getAttribute("label")).toBe(en.lessons.captionsLabel);
+  });
+
   it("does not turn hostile lesson text into markup", () => {
     const { container } = wrap(
       <LessonView lesson={{ ...base, body: "<script>x</script><img src=x onerror=alert(1)>" }} />,

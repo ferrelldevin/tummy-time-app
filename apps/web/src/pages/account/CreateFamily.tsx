@@ -138,6 +138,7 @@ export function CreateFamily() {
       >
         <ErrorSummary id={summaryId} problems={problems} ref={summaryRef} />
         <TextField
+          enterKeyHint="next"
           label={t.emailLabel}
           hint={t.emailHint}
           {...(errors.email ? { error: errors.email } : {})}
@@ -157,6 +158,7 @@ export function CreateFamily() {
           }}
         />
         <PasswordField
+          enterKeyHint="next"
           label={t.passwordLabel}
           hint={en.account.password.newHint}
           {...(errors.password ? { error: errors.password } : {})}
@@ -167,6 +169,7 @@ export function CreateFamily() {
           ref={passwordRef}
         />
         <PasswordField
+          enterKeyHint="go"
           label={t.confirmLabel}
           {...(errors.confirm ? { error: errors.confirm } : {})}
           value={confirm}

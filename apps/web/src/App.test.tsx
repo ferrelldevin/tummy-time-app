@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
@@ -24,8 +24,25 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/** Waits until Home has asked the server and drawn the answer. */
+async function serverChecked(calls: { url: string }[]) {
+  await waitFor(() => {
+    expect(calls.some((c) => c.url === "/api/health")).toBe(true);
+  });
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+}
+
+function serverLine(): Element {
+  const slot = screen.getByRole("main").querySelector(".server-slot");
+  if (!slot) throw new Error("no server slot on Home");
+  return slot;
+}
+
 describe("Home", () => {
   it("renders the TeleTummy heading and the two main actions", async () => {
+    const api = stubApi({ signedIn: true });
     renderAt("/");
     expect(screen.getByRole("heading", { level: 1, name: "TeleTummy" })).toBeDefined();
     expect(screen.getByRole("link", { name: en.home.startTummyTime }).getAttribute("href")).toBe(
@@ -36,26 +53,56 @@ describe("Home", () => {
         .getByRole("link", { name: new RegExp(`^${en.home.babyCrying.replace("?", "\\?")}`) })
         .getAttribute("href"),
     ).toBe("/baby-crying");
-    await screen.findByText(en.server.reachable);
+    await serverChecked(api.calls);
   });
 
-  it("says the server is reachable when the health check passes", async () => {
+  it("says nothing about the server when it answers, so nothing is read out on each visit", async () => {
+    const api = stubApi({ signedIn: true });
     renderAt("/");
-    expect(await screen.findByText(en.server.reachable)).toBeDefined();
+    await serverChecked(api.calls);
+    expect(serverLine().getAttribute("role")).toBe("status");
+    expect(serverLine().textContent).toBe("");
   });
 
-  it("says it can't reach the server when the health check fails", async () => {
+  it("says, in plain words, that it can't connect when the check fails while online", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(() => Promise.reject(new Error("offline"))),
     );
     renderAt("/");
     expect(await screen.findByText(en.server.unreachable)).toBeDefined();
+    // Inside the polite region that was already on the page, so it is heard when it appears.
+    expect(serverLine().textContent).toBe(en.server.unreachable);
+  });
+
+  it("offline, leaves it to the offline notice, and checks again when the connection is back", async () => {
+    const onLine = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.reject(new TypeError("Failed to fetch"))),
+    );
+    renderAt("/");
+    await screen.findByText(en.states.offlineBody);
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(serverLine().textContent).toBe("");
+
+    // Back online and the server answers: the failed check from while offline must not show.
+    const api = stubApi({ signedIn: true });
+    onLine.mockReturnValue(true);
+    act(() => {
+      window.dispatchEvent(new Event("online"));
+    });
+    await serverChecked(api.calls);
+    expect(serverLine().textContent).toBe("");
+    onLine.mockRestore();
   });
 
   it("has no axe violations", async () => {
+    const api = stubApi({ signedIn: true });
     const { container } = renderAt("/");
-    await screen.findByText(en.server.reachable);
+    await serverChecked(api.calls);
     expect(await axeViolations(container)).toEqual([]);
   });
 });

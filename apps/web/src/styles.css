@@ -78,6 +78,11 @@ strong {
   flex-direction: column;
   height: 100vh;
   height: 100dvh;
+  /* Installed to the home screen, the page runs under the status bar and round the notch
+     (viewport-fit=cover in index.html). These keep the banner and header clear of them. On a
+     phone with no notch, and in a browser tab, env() is 0 and nothing moves. The bottom bar
+     keeps the bottom inset itself, so its color runs under the home indicator. */
+  padding-top: env(safe-area-inset-top, 0);
 }
 .app-scroll {
   flex: 1;
@@ -85,11 +90,17 @@ strong {
   display: flex;
   flex-direction: column;
   overflow-y: auto;
+  /* A pull past the top or bottom stays in here: no pull-to-refresh or page bounce behind it. */
+  overscroll-behavior: contain;
+  /* The sides of a phone on its side, past the notch (see .app-shell). */
+  padding-left: env(safe-area-inset-left, 0);
+  padding-right: env(safe-area-inset-right, 0);
 }
 /* Test site only: a fixed strip above everything, so it never scrolls out of sight. */
 .site-banner {
   margin: 0;
-  padding: var(--space-2) var(--space-4);
+  padding: var(--space-2) calc(var(--space-4) + env(safe-area-inset-right, 0px)) var(--space-2)
+    calc(var(--space-4) + env(safe-area-inset-left, 0px));
   background: var(--color-info-bg);
   border-bottom: var(--border-width) solid var(--color-border);
   color: var(--color-text);
@@ -151,9 +162,11 @@ strong {
   border: 1px solid var(--color-hairline);
   box-shadow: var(--shadow-1);
 }
-.app-header .app-header__link:hover {
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
+@media (hover: hover) {
+  .app-header .app-header__link:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
 }
 .app-main {
   flex: 1;
@@ -191,6 +204,8 @@ strong {
   border-top: 1px solid var(--color-hairline);
   box-shadow: 0 -6px 20px rgb(74 52 30 / 6%);
   padding-bottom: env(safe-area-inset-bottom, 0);
+  padding-left: env(safe-area-inset-left, 0);
+  padding-right: env(safe-area-inset-right, 0);
 }
 .bottom-bar ul {
   display: flex;
@@ -238,9 +253,11 @@ strong {
 .bar-item[aria-current="page"] .icon {
   background: var(--color-teal-soft);
 }
-.bar-item:hover .bar-item__label {
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
+@media (hover: hover) {
+  .bar-item:hover .bar-item__label {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
 }
 /* "When to call" is always one tap away, and the urgent red is used nowhere else. */
 .bar-item--call,
@@ -263,8 +280,8 @@ strong {
 /* Skip link: off screen until it gets focus */
 .skip-link {
   position: absolute;
-  left: var(--space-2);
-  top: var(--space-2);
+  left: calc(var(--space-2) + env(safe-area-inset-left, 0px));
+  top: calc(var(--space-2) + env(safe-area-inset-top, 0px));
   z-index: 10;
   transform: translateY(-200%);
   padding: var(--space-3) var(--space-4);
@@ -291,8 +308,10 @@ strong {
   line-height: var(--target-min);
   font-weight: 700;
 }
-.link:hover {
-  text-decoration-thickness: 0.15em;
+@media (hover: hover) {
+  .link:hover {
+    text-decoration-thickness: 0.15em;
+  }
 }
 .btn {
   display: inline-flex;
@@ -318,16 +337,20 @@ strong {
   color: var(--color-on-primary);
   box-shadow: var(--shadow-1);
 }
-.btn--primary:hover {
-  background: var(--color-primary-strong);
-  border-color: var(--color-primary-strong);
+@media (hover: hover) {
+  .btn--primary:hover {
+    background: var(--color-primary-strong);
+    border-color: var(--color-primary-strong);
+  }
 }
 .btn--secondary {
   background: var(--color-surface);
   color: var(--color-link);
 }
-.btn--secondary:hover {
-  background: var(--color-teal-soft);
+@media (hover: hover) {
+  .btn--secondary:hover {
+    background: var(--color-teal-soft);
+  }
 }
 .btn--block {
   display: flex;
@@ -377,8 +400,10 @@ strong {
   border-radius: var(--radius-1);
   box-shadow: inset 0 1px 2px rgb(74 52 30 / 6%);
 }
-.field__input:hover {
-  border-color: var(--color-text-muted);
+@media (hover: hover) {
+  .field__input:hover {
+    border-color: var(--color-text-muted);
+  }
 }
 .field__input:focus-visible {
   border-color: var(--color-primary);
@@ -937,8 +962,10 @@ strong {
   background: var(--color-lilac-soft);
   border: var(--border-width) solid transparent;
 }
-.calm-card:hover {
-  border-color: var(--color-border);
+@media (hover: hover) {
+  .calm-card:hover {
+    border-color: var(--color-border);
+  }
 }
 .calm-card > .icon {
   color: var(--color-text-muted);
@@ -1002,9 +1029,11 @@ strong {
   box-shadow: var(--shadow-2);
   border: var(--border-width) solid transparent;
 }
-.next-card__lesson:hover,
-.lesson-row:hover {
-  border-color: var(--color-border);
+@media (hover: hover) {
+  .next-card__lesson:hover,
+  .lesson-row:hover {
+    border-color: var(--color-border);
+  }
 }
 .next-card__lesson .illustration {
   /* At most a third of the card, so the title keeps room at 200% text on a small phone.
@@ -1214,9 +1243,11 @@ strong {
   cursor: pointer;
   font-weight: 600;
 }
-.choice:hover,
-.check__choice:hover {
-  border-color: var(--color-primary);
+@media (hover: hover) {
+  .choice:hover,
+  .check__choice:hover {
+    border-color: var(--color-primary);
+  }
 }
 .choice--on {
   border-color: var(--color-primary);
@@ -1246,8 +1277,15 @@ strong {
   flex: none;
   border: var(--border-width) solid var(--color-border);
   border-radius: 50%;
-  color: transparent;
   background: var(--color-surface);
+}
+/* The tick is hidden, not drawn in a transparent color: a Windows contrast theme repaints every
+   text color, which would show a tick on a choice that is not picked. */
+.choice__box .icon {
+  visibility: hidden;
+}
+.choice--on .choice__box .icon {
+  visibility: visible;
 }
 .choice:has(input[type="checkbox"]) .choice__box {
   border-radius: var(--radius-0);
@@ -1539,8 +1577,10 @@ strong {
   text-align: left;
   cursor: pointer;
 }
-.idea:hover {
-  border-color: var(--color-primary);
+@media (hover: hover) {
+  .idea:hover {
+    border-color: var(--color-primary);
+  }
 }
 .idea__num {
   display: grid;
@@ -1800,6 +1840,52 @@ strong {
   align-items: center;
   min-height: var(--target-min);
   cursor: pointer;
+}
+
+/* Windows contrast themes (forced colors). The browser repaints colors with a few system colors
+   and drops backgrounds and shadows, so anything shown only by a fill or a shadow must also get
+   a border, an outline or a system color here. */
+@media (forced-colors: active) {
+  /* Picked: a thick border, so it still shows when the focus outline is drawn on the same
+     choice (the focus rule is more specific and would replace a second outline). */
+  /* Width and color only: a wrong answer keeps its dashed style. */
+  .choice--on,
+  .check__choice--right,
+  .check__choice--wrong {
+    border-width: var(--focus-width);
+    border-color: Highlight;
+  }
+  /* Stops the plain hover color from replacing the pick's color under a mouse. */
+  @media (hover: hover) {
+    .choice--on:hover,
+    .check__choice--right:hover,
+    .check__choice--wrong:hover {
+      border-color: Highlight;
+    }
+  }
+  .choice--on .choice__box {
+    forced-color-adjust: none;
+    background: Highlight;
+    border-color: Highlight;
+    color: HighlightText;
+  }
+  /* Bars and the progress fill are drawn by their background alone: keep them, in system colors. */
+  .week-chart__track,
+  .progress {
+    border: 1px solid CanvasText;
+  }
+  .week-chart__bar,
+  .progress__fill {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  .week-chart__day--today .week-chart__bar {
+    background: Highlight;
+  }
+  /* The current screen's pill in the bottom bar is a fill alone: mark it with a border too. */
+  .bar-item[aria-current="page"] {
+    border: 2px solid Highlight;
+  }
 }
 
 /* A short screen (a phone on its side, or 200% text): the bottom bar keeps to one slim row,

@@ -112,6 +112,7 @@ export function CreateAccount() {
       >
         <ErrorSummary id={summaryId} problems={problems} ref={summaryRef} />
         <PinField
+          enterKeyHint="next"
           label={t.pinLabel}
           hint={t.pinHint}
           {...(errors.pin ? { error: errors.pin } : {})}
@@ -122,6 +123,7 @@ export function CreateAccount() {
           ref={pinRef}
         />
         <PinField
+          enterKeyHint="go"
           label={t.confirmLabel}
           {...(errors.confirm ? { error: errors.confirm } : {})}
           value={confirm}

@@ -139,6 +139,7 @@ function ChangePasswordForm() {
       >
         <ErrorSummary id={summaryId} problems={problems} ref={summaryRef} />
         <PasswordField
+          enterKeyHint="next"
           label={t.currentLabel}
           {...(errors.current ? { error: errors.current } : {})}
           {...(serverError ? { describedBy: summaryId } : {})}
@@ -148,6 +149,7 @@ function ChangePasswordForm() {
           ref={currentRef}
         />
         <PasswordField
+          enterKeyHint="next"
           label={t.newLabel}
           hint={en.account.password.newHint}
           {...(errors.next ? { error: errors.next } : {})}
@@ -157,6 +159,7 @@ function ChangePasswordForm() {
           ref={nextRef}
         />
         <PasswordField
+          enterKeyHint="done"
           label={t.confirmLabel}
           {...(errors.confirm ? { error: errors.confirm } : {})}
           value={confirm}

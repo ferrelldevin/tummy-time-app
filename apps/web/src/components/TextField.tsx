@@ -1,5 +1,5 @@
 import { useId } from "react";
-import type { InputHTMLAttributes, ReactNode, Ref } from "react";
+import type { InputHTMLAttributes, KeyboardEvent, ReactNode, Ref } from "react";
 import { en } from "../strings/en";
 
 export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "id"> {
@@ -15,7 +15,45 @@ export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElemen
   after?: ReactNode;
 }
 
-/** A labeled input. The label is always visible. The error is text, not only color. */
+/** Inputs that type text (not buttons, boxes or hidden fields), in a form's order. */
+const TYPED = new Set([
+  "text",
+  "email",
+  "password",
+  "tel",
+  "url",
+  "search",
+  "number",
+  "date",
+  "time",
+]);
+
+function nextTypedField(input: HTMLInputElement): HTMLInputElement | null {
+  const fields = Array.from(input.form?.elements ?? []).filter(
+    (el): el is HTMLInputElement =>
+      el instanceof HTMLInputElement && TYPED.has(el.type) && !el.disabled,
+  );
+  return fields[fields.indexOf(input) + 1] ?? null;
+}
+
+/**
+ * A field whose keyboard key says "Next" moves to the next field on Enter. Without this an
+ * iPhone shows "next" but the key sends Enter, which sends the half-filled form.
+ */
+function enterGoesToNext(event: KeyboardEvent<HTMLInputElement>): void {
+  if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+  if (event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return;
+  const next = nextTypedField(event.currentTarget);
+  if (!next) return;
+  event.preventDefault();
+  next.focus();
+}
+
+/**
+ * A labeled input. The label is always visible. The error is text, not only color.
+ * Pass `enterKeyHint` to name the phone keyboard's Enter key: "next" on a field with another
+ * field after it (Enter then moves there), "go", "done" or "send" on a form's last field.
+ */
 export function TextField({
   label,
   hint,
@@ -24,6 +62,7 @@ export function TextField({
   describedBy: extraDescribedBy,
   ref,
   after,
+  onKeyDown,
   ...rest
 }: TextFieldProps) {
   const id = useId();
@@ -51,6 +90,10 @@ export function TextField({
         required={required}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy || undefined}
+        onKeyDown={(event) => {
+          onKeyDown?.(event);
+          if (!event.defaultPrevented && rest.enterKeyHint === "next") enterGoesToNext(event);
+        }}
       />
       {after}
       {error ? (

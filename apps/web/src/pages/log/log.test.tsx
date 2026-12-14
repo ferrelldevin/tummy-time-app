@@ -148,6 +148,29 @@ describe("Start tummy time", () => {
     expect(sync.getState().entries.map((e) => e.durationSeconds)).toEqual([300]);
   });
 
+  it("keeps the screen on while the timer runs, and lets it sleep after Stop", async () => {
+    stubApi({ signedIn: true });
+    const release = vi.fn(() => Promise.resolve());
+    const request = vi.fn(() => Promise.resolve({ released: false, release }));
+    Object.defineProperty(navigator, "wakeLock", { configurable: true, value: { request } });
+    try {
+      renderAt("/start-tummy-time");
+      await screen.findByText(en.log.sync.saved);
+      expect(request).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole("button", { name: en.startTummyTime.start }));
+      await waitFor(() => {
+        expect(request).toHaveBeenCalledWith("screen");
+      });
+      await act(async () => {
+        await Promise.resolve();
+      });
+      fireEvent.click(screen.getByRole("button", { name: en.startTummyTime.stop }));
+      expect(release).toHaveBeenCalledOnce();
+    } finally {
+      Reflect.deleteProperty(navigator, "wakeLock");
+    }
+  });
+
   it("does not save a tap that was too short", async () => {
     stubApi({ signedIn: true });
     renderAt("/start-tummy-time");
@@ -278,6 +301,26 @@ describe("the log", () => {
 });
 
 describe("Add a time", () => {
+  it("names the phone keyboard's Enter key on each field: Next, Next, then Done", async () => {
+    stubApi({ signedIn: true });
+    renderAt("/log/add");
+    const minutes = await screen.findByLabelText(new RegExp(`^${en.addTime.minutesLabel}`), {
+      selector: "input",
+    });
+    const day = screen.getByLabelText(new RegExp(`^${en.addTime.dayLabel}`), { selector: "input" });
+    const time = screen.getByLabelText(new RegExp(`^${en.addTime.timeLabel}`), {
+      selector: "input",
+    });
+    expect([day, time, minutes].map((f) => f.getAttribute("enterkeyhint"))).toEqual([
+      "next",
+      "next",
+      "done",
+    ]);
+    time.focus();
+    fireEvent.keyDown(time, { key: "Enter" });
+    expect(document.activeElement).toBe(minutes);
+  });
+
   it("shows errors in words, tied to the fields, and moves focus to the first one", async () => {
     stubApi({ signedIn: true });
     const { container } = renderAt("/log/add");
