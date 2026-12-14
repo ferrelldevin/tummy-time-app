@@ -13,8 +13,6 @@
 
 html {
   font-size: 100%;
-  -webkit-text-size-adjust: 100%;
-  text-size-adjust: 100%;
 }
 
 body {
@@ -25,9 +23,6 @@ body {
   color: var(--color-text);
   background: var(--color-bg);
   overflow-wrap: break-word;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  -webkit-tap-highlight-color: transparent;
 }
 
 ::selection {
@@ -951,8 +946,9 @@ strong {
 .calm-card__icon {
   display: grid;
   place-items: center;
-  width: 3.125rem;
-  height: 3.125rem;
+  /* Kept at 2.75rem so the words keep room at 200% text on a small phone. */
+  width: 2.75rem;
+  height: 2.75rem;
   flex: none;
   border-radius: 50%;
   background: var(--color-surface);
@@ -1142,10 +1138,10 @@ strong {
   content: "";
   position: absolute;
   /* The middle of the drawing: row border, row padding, half the drawing. */
-  left: calc(var(--border-width) + var(--space-2) + 2.25rem - 0.1875rem);
+  left: calc(var(--border-width) + var(--space-2) + 2.25rem - 0.125rem);
   bottom: 100%;
   height: var(--space-5);
-  border-left: 0.375rem dotted var(--color-border);
+  border-left: 0.25rem dotted var(--color-border);
 }
 .lesson-rows--journey > li:has(> .lesson-row--done) + li::before {
   border-left-style: solid;
