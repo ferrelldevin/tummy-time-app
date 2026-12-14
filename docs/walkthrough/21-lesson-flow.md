@@ -36,7 +36,7 @@ Screens per demo-path lesson ("scrolls" means one long page):
 | 2b Using Corrected Age (born early) | scrolls | 8 |
 | 3b Different Ways to Do Tummy Time (off the demo path) | 8 | 8 |
 | 4a When Your Baby Cries (off the demo path) | 7 | 8, then 9 (follow-up) |
-| 4e Tummy Time With Tubes or Oxygen (off the demo path, follow-up) | scrolls | 8 |
+| 4e Tummy Time for Preterm Infants With Medical or Motor Considerations (off the demo path, follow-up) | scrolls | 8 |
 
 ## 2. Why this way
 
