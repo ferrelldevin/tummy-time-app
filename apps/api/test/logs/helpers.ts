@@ -30,6 +30,22 @@ export function putLog(
   });
 }
 
+/** An edit, as the phone's "Change this time" sends it (ADR 0016): a PUT with If-Match. */
+export function editLog(
+  t: AuthTestApp,
+  token: string,
+  id: string,
+  payload: unknown,
+  ifMatch = "*",
+): Promise<LightMyRequestResponse> {
+  return t.app.inject({
+    method: "PUT",
+    url: `/api/logs/${id}`,
+    headers: { ...SAME_SITE, ...cookieHeader(token), "if-match": ifMatch },
+    payload: payload as Record<string, unknown>,
+  });
+}
+
 export function deleteLog(
   t: AuthTestApp,
   token: string,

@@ -24,11 +24,19 @@ export async function apiCall<T>(
     method?: "GET" | "POST" | "PUT" | "DELETE";
     body?: unknown;
     signal?: AbortSignal;
+    /**
+     * Sent as If-Match. Only "*" ("change it only if it still exists"), which the log sync
+     * sends on an edit (ADR 0016).
+     */
+    ifMatch?: "*";
   } = {},
 ): Promise<ApiResult<T>> {
   const headers: Record<string, string> = { [API_REQUEST_HEADER]: API_REQUEST_HEADER_VALUE };
   if (options.body !== undefined) {
     headers["content-type"] = "application/json";
+  }
+  if (options.ifMatch !== undefined) {
+    headers["if-match"] = options.ifMatch;
   }
   let response: Response;
   try {

@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
-import { useParams } from "react-router";
+import { useEffect, useState, type ReactNode } from "react";
+import { useLocation, useNavigate, useParams } from "react-router";
 import type { CaregiverListItem } from "@tummy/shared";
 import { Alert } from "../../components/Alert";
 import { Card } from "../../components/Card";
@@ -208,26 +208,60 @@ export function TimesByPerson() {
 
 /**
  * One tummy time: when it started, how long, and who logged it. Anyone in the family can open
- * it from the log; the owner also from "Who is logging".
+ * it from the log; the owner also from "Who is logging". "Change this time" opens the same
+ * fields as Add a time; after a save this screen comes back and says so in its status line.
  */
 export function EntryDetail() {
   const { id } = useParams();
   const list = useCaregivers();
   const { state, failed } = useLogSync();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [notice, setNotice] = useState("");
+  const entry = state.ready ? state.entries.find((e) => e.id === id) : undefined;
+  const found = entry !== undefined;
+
+  // Back from "Change a time" after saving: say so in the live region, and forget it so a reload
+  // does not repeat it. The same pattern as the log after Add a time: the live region is on the
+  // screen in every state (loading too), and the words go in only once the entry is showing, so
+  // a screen reader hears them change rather than finding them already there. If the entry is
+  // gone by then (deleted on another phone), there is no "saved" to say.
+  const arrivedSaved = (location.state as { saved?: boolean } | null)?.saved === true;
+  const settled = state.ready || failed;
+  useEffect(() => {
+    if (!arrivedSaved || !settled) return;
+    if (found) setNotice(t.entry.saved);
+    void navigate(location.pathname, { replace: true, state: null });
+  }, [arrivedSaved, settled, found, navigate, location.pathname]);
+
+  // "Saved" is true only while the entry is still here. If the server then refuses the change
+  // because another phone deleted the entry (ADR 0016), the entry leaves this phone and the line
+  // must not keep saying it was saved next to "not found".
+  const status = <p role="status">{found ? notice : ""}</p>;
   if (failed) {
     return (
-      <ErrorState
-        onRetry={() => {
-          window.location.reload();
-        }}
-      />
+      <Page title={t.entry.title}>
+        {status}
+        <ErrorState
+          onRetry={() => {
+            window.location.reload();
+          }}
+        />
+      </Page>
     );
   }
-  if (!state.ready) return <LoadingState />;
-  const entry = state.entries.find((e) => e.id === id);
+  if (!state.ready) {
+    return (
+      <Page title={t.entry.title}>
+        {status}
+        <LoadingState />
+      </Page>
+    );
+  }
   if (!entry) {
     return (
       <Page title={t.entry.title}>
+        {status}
         <Alert kind="info">{t.entry.notFound}</Alert>
         <Link to="/log" appearance="primary" block>
           {t.entry.back}
@@ -237,6 +271,7 @@ export function EntryDetail() {
   }
   return (
     <Page title={t.entry.title}>
+      {status}
       <dl className="entry-detail">
         <dt>{t.entry.started}</dt>
         <dd>{whenText(entry.startedAt, new Date())}</dd>
@@ -248,6 +283,9 @@ export function EntryDetail() {
         </dd>
       </dl>
       {entry.notSaved ? <p className="log-entry__warning">{en.log.notSaved}</p> : null}
+      <Link to={`/log/entries/${entry.id}/edit`} appearance="primary" block>
+        {t.entry.change}
+      </Link>
       <Link to="/log" appearance="secondary" block>
         {t.entry.back}
       </Link>

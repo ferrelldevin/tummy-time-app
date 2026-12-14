@@ -20,7 +20,7 @@ The routes:
 
 | Method and address | What it does |
 |---|---|
-| `PUT /api/logs/:id` | Saves an entry, replaces it, or brings a deleted one back |
+| `PUT /api/logs/:id` | Saves an entry, replaces it, or brings a deleted one back. With `If-Match: *` (an edit, ADR 0016) it only changes an entry that is still there |
 | `DELETE /api/logs/:id` | Marks an entry deleted |
 | `GET /api/logs?since=N` | Answers every change after sync number N, at most 500 at a time |
 

@@ -1633,9 +1633,12 @@ strong {
 }
 .week-chart__day {
   display: grid;
-  grid-template-rows: 1.5rem 7rem auto;
+  grid-template-rows: 1.5rem 7rem auto auto;
   justify-items: center;
   gap: var(--space-1);
+  /* A narrow column at 320 px and 200% text: a count such as "12×" wraps rather than spill. */
+  min-inline-size: 0;
+  text-align: center;
 }
 .week-chart__value {
   font-weight: 800;
@@ -1668,6 +1671,34 @@ strong {
 .week-chart__day--today .week-chart__label {
   color: var(--color-text);
   font-weight: 800;
+}
+/* How many sessions that day, under the weekday: "2×". */
+.week-chart__count {
+  /* The same height on a day with no sessions, so every bar starts on one line. */
+  min-block-size: 1.5em;
+  font-size: var(--font-size-small);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.week-chart__range {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-muted);
+}
+.week-chart__key {
+  margin: var(--space-3) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+/* Previous week and Next week: side by side, one under the other when the text is large. */
+.week-chart__nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+.week-chart__nav > .btn {
+  flex: 1 1 9rem;
 }
 
 /* About and demo */
