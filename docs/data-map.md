@@ -8,10 +8,10 @@ Status: Proposed for the walking skeleton (Blocks 3 to 7). All data is made-up s
 
 ## What we deliberately do not store
 
-- Names of caregivers or babies on the server. An optional display name may stay on the phone only (below)
+- Names of caregivers or babies on the server. An optional display name may stay on the phone only (below). ADR 0015 proposes a caregiver's first name or nickname, below
 - Email addresses in readable form, phone numbers, home addresses. An owner's email is kept only as a keyed hash (ADR 0014); a reset mail goes to the address the person types, if its hash matches
 - Anything a "sign in with" provider could tell us besides its account number: email, name, picture, contacts
-- Names or sign-ins for helpers who use the family code
+- Names or sign-ins for helpers who use the family code (ADR 0015 proposes a first name or nickname and who they are to the baby, below; never a sign-in)
 - Birth dates (if age is ever needed, it is asked as a range)
 - Free-text notes (people type names and health details into notes)
 - Network (IP) addresses, device IDs, location
@@ -142,6 +142,44 @@ Switched off with the table above. Each event's fields go into these columns; th
 | server_time | When it arrived | Check the phone's clock | No |
 
 Not in any study table: names, free-text notes, exact dates of birth or due dates, device IDs, network addresses. A separate contact list for future contact, if the IRB allows one, is never joined to these tables.
+
+## Proposed: who is using the family code, and who logged each tummy time (ADR 0015)
+
+**Waiting for Devin's OK in this pull request.** Nothing below is in the database yet, so these rows sit outside "On the server (database)" and the data-map test does not read them. The pull request that builds it moves them into that section, together with the migration.
+
+### caregivers
+One row per person who uses the family: the owner, and each helper who used the family code.
+
+| Field | What it is | Why we need it | Personal? |
+|---|---|---|---|
+| id | Random ID made by the server | Links a session and the tummy times to this person | No |
+| account_id | Which family | Ownership; every query filters by it | No |
+| display_name | A first name or nickname, as typed, 1 to 40 characters. The screen asks for a first name or nickname, never a full name | Show who logged each tummy time; let a helper pick themselves on another phone | Yes: low. A first name or nickname inside one family, tied to no contact details |
+| relationship | One of: mother, father, other-parent, grandparent, other-family, other-caregiver (the same list as study_participants) | "Who are you to the baby", for the owner's view and, later, tips that fit the person | Low |
+| login_id | The owner sign-in this row belongs to. Empty for helpers | Ask the owner once, not on every phone | No |
+| basics_done_at | When this person finished the short start (the basics, how to log). Empty until then | Show the owner who has had the basics; stop reminding the person | Low: a time |
+| created_at | When the row was made | Support | No |
+
+### sessions (changes)
+
+| Field | What it is | Why we need it | Personal? |
+|---|---|---|---|
+| caregiver_id | Which caregiver is using this family-code phone. Empty until they pick or add themselves, and always empty for owner sessions (they use caregivers.login_id) | Tag what this phone logs | No |
+
+### tummy_logs (changes)
+
+| Field | What it is | Why we need it | Personal? |
+|---|---|---|---|
+| caregiver_id | Who logged it. **Set by the server from the session when the entry is first saved, never from what the phone sends;** an edit or undo never changes it. Empty for entries saved before this change | Show who did each tummy time; the owner's view | Low: points at a first name inside the family |
+
+### Research use: off until the IRB rules
+Using these tags for research (comparing caregivers, linking a caregiver to a study participant, exporting logs by caregiver) waits for the IRB, like every study field. `caregivers` is never joined to `study_participants` or `study_events`.
+
+### Who can read what (changes)
+Everyone signed in to the family sees its caregivers' first names or nicknames and who they are to the baby (a helper needs the list to pick themselves on a new phone). The owner's view "Who is logging" is for the owner, or anyone in a family with no owner; not for helpers.
+
+### Kept until
+Deleted with the family, with its tummy times.
 
 ## On the phone
 
