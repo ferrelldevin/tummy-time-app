@@ -1,0 +1,97 @@
+import type { Lesson } from "@tummy/shared";
+import { act, cleanup, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { planStore, type Profile } from "../plan/store";
+import { Lessons } from "./Lessons";
+import { YourPlan } from "./start/YourPlan";
+
+/**
+ * The "next" look on a lesson row (a lifted card with a clay ring): Lessons and Your plan pass
+ * `next` to the plan's next lesson, and a lesson already done never gets it.
+ */
+
+const lesson = (id: string, title: string, order: number): Lesson => ({
+  id,
+  title,
+  goal: "A sample goal.",
+  body: "Sample body text.",
+  steps: [{ text: "Sample step." }],
+  pathways: ["core"],
+  checks: [],
+  opensAfter: [],
+  planned: false,
+  order,
+  minutes: 2,
+  version: 1,
+  status: "placeholder",
+});
+const lessons = [
+  lesson("first", "First sample", 1),
+  lesson("second", "Second sample", 2),
+  lesson("third", "Third sample", 3),
+];
+const profile: Profile = { age: "2-4m", born: "on-time", topics: [], going: "some" };
+
+beforeEach(() => {
+  localStorage.clear();
+  planStore.clear();
+  act(() => {
+    planStore.saveProfile(profile);
+  });
+});
+afterEach(() => {
+  cleanup();
+  planStore.clear();
+});
+
+const screens = [
+  ["Lessons", () => <Lessons lessons={lessons} />],
+  ["Your plan", () => <YourPlan lessons={lessons} />],
+] as const;
+
+/** The links in the plan that carry the "next" look. */
+function nextRows(): string[] {
+  return [...document.querySelectorAll("a.lesson-row--next")].map(
+    (a) => a.querySelector(".lesson-row__title")?.textContent ?? "",
+  );
+}
+
+describe.each(screens)("%s: the next lesson's look", (_name, Screen) => {
+  it("marks the first lesson when none is done", () => {
+    render(
+      <MemoryRouter>
+        <Screen />
+      </MemoryRouter>,
+    );
+    expect(nextRows()).toEqual(["First sample"]);
+  });
+
+  it("moves to the next lesson, and never marks one that is done", () => {
+    act(() => {
+      planStore.markDone("first");
+    });
+    render(
+      <MemoryRouter>
+        <Screen />
+      </MemoryRouter>,
+    );
+    expect(nextRows()).toEqual(["Second sample"]);
+    const done = screen.getByRole("link", { name: /^First sample/ });
+    expect(done.classList.contains("lesson-row--done")).toBe(true);
+    expect(done.classList.contains("lesson-row--next")).toBe(false);
+  });
+
+  it("marks no lesson when every lesson is done", () => {
+    act(() => {
+      for (const l of lessons) planStore.markDone(l.id);
+    });
+    render(
+      <MemoryRouter>
+        <Screen />
+      </MemoryRouter>,
+    );
+    expect(nextRows()).toEqual([]);
+    expect(document.querySelectorAll("a.lesson-row--done")).toHaveLength(3);
+  });
+});

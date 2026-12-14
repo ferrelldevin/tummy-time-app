@@ -82,6 +82,11 @@ const textPairs: [string, string][] = [
   ["--color-primary", "--color-bg"],
   ["--color-primary", "--color-surface"],
   ["--color-link", "--color-info-bg"],
+  // The white check on the green "done" badge and the quiz marks, and the muted text and links
+  // inside the "When to call" card.
+  ["--color-on-primary", "--color-success"],
+  ["--color-text-muted", "--color-danger-bg"],
+  ["--color-link", "--color-danger-bg"],
 ];
 
 // Lines and focus rings are not text, so WCAG asks for 3:1 against what is next to them.

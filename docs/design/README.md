@@ -125,6 +125,7 @@ Every animation and transition sits inside `@media (prefers-reduced-motion: no-p
 - Three skin tones, rotated by `tone`, so the families are not all the same.
 - One soft tint per scene, and the same window-light halo at the top right of every scene.
 - Light details use `--color-ill-light`, which dims at night.
+- Cut-out shapes (the crescent moon) are one path. Never paint the background tint over a shape to hide part of it: the window light makes the cover show as a dark patch. `Illustration.test.tsx` checks this.
 - Decorative: `aria-hidden`, unless a screen truly needs the picture (the picture sort passes `alt`).
 - No stock photos, no AI-made images, and never a photo of a baby. Real photos come from the client and go in a `PhotoSlot`.
 
