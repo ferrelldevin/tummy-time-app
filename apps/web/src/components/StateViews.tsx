@@ -48,10 +48,14 @@ export function ErrorState({
   );
 }
 
-/** Standard state: no connection. Calm, and says what still works. */
-export function OfflineNotice() {
+/**
+ * Standard state: no connection. Calm, and says what still works.
+ * Pass `live={false}` when it is drawn inside a live region that is always on the page (as the
+ * app shell does), so a screen reader hears it when it appears.
+ */
+export function OfflineNotice({ live = true }: { live?: boolean }) {
   return (
-    <Alert kind="info">
+    <Alert kind="info" live={live}>
       <strong>{en.states.offlineTitle}.</strong> {en.states.offlineBody}
     </Alert>
   );

@@ -61,7 +61,12 @@ export function AppShell() {
           </header>
           <main id="main" className="app-main" tabIndex={-1}>
             <UpdateNotice />
-            {online ? null : <OfflineNotice />}
+            {/* An empty polite live region that is always here. A live region that arrives with
+                its text already in it is skipped by VoiceOver, so the notice is put inside this
+                one when the connection drops, and is announced. */}
+            <div className="offline-slot" role="status">
+              {online ? null : <OfflineNotice live={false} />}
+            </div>
             <Outlet />
           </main>
         </div>
