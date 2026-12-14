@@ -318,7 +318,7 @@ export const studyContentIndex: StudyContentIndex = {
       },
     },
     "tubes-and-oxygen": {
-      version: 2,
+      version: 3,
       versions: {
         "1": {
           screens: 0,
@@ -328,6 +328,12 @@ export const studyContentIndex: StudyContentIndex = {
         },
         "2": {
           screens: 0,
+          checks: [2],
+          pictures: 0,
+          groups: 0,
+        },
+        "3": {
+          screens: 8,
           checks: [2],
           pictures: 0,
           groups: 0,
@@ -404,7 +410,7 @@ export const studyContentIndex: StudyContentIndex = {
       },
     },
     "when-baby-cries": {
-      version: 4,
+      version: 5,
       versions: {
         "1": {
           screens: 0,
@@ -426,6 +432,12 @@ export const studyContentIndex: StudyContentIndex = {
         },
         "4": {
           screens: 8,
+          checks: [],
+          pictures: 0,
+          groups: 0,
+        },
+        "5": {
+          screens: 9,
           checks: [],
           pictures: 0,
           groups: 0,

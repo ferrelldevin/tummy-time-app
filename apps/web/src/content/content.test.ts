@@ -220,6 +220,10 @@ const DEMO_PATH = [
   "fit-it-into-your-day",
   "different-starting-points",
   "corrected-age",
+  // Written lessons that open after the demo path (ADR 0017's path rule), held to the same limit.
+  "positions-to-try",
+  "when-baby-cries",
+  "tubes-and-oxygen",
 ];
 const MAX_SENTENCES_PER_SCREEN = 4;
 const UNSPLIT: Record<string, { where: string; sentences: number; why: string }[]> = {
