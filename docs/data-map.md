@@ -116,7 +116,7 @@ Not in any study table: names, free-text notes, exact dates of birth or due date
 
 | Field | What it is | Why we need it | Personal? |
 |---|---|---|---|
-| login_id | Which owner sign-in started this session. Empty for a session started with the family code | Tell owner sessions from helper sessions; end a login's sessions after a password change or reset | No |
+| login_id | Which owner sign-in started this session. Empty for a session started with the family code | Tell owner sessions from helper sessions; end a login's other sessions after a password change, and all of them after a reset | No |
 
 ### logins
 One row per owner sign-in. At most one per family for now.
@@ -125,7 +125,7 @@ One row per owner sign-in. At most one per family for now.
 |---|---|---|---|
 | id | Random ID made by the server | Key | No |
 | account_id | Which family this person owns (one login per family) | Ownership | No |
-| email_lookup | Keyed hash (HMAC-SHA-256) of the email address, trimmed and in lower case. Empty for an owner who signs in only with a provider | Find the login at sign-in, and check a typed address for a reset. The address cannot be read back, and a database dump does not list it | Low: an email can only be confirmed by someone who already knows it and holds the server secret |
+| email_lookup | Keyed hash (HMAC-SHA-256) of the email address, after it is trimmed, put in Unicode NFC and lower-cased, in that order. Empty for an owner who signs in only with a provider | Find the login at sign-in, and check a typed address for a reset. The address cannot be read back, and a database dump does not list it | Low: an email can only be confirmed by someone who already knows it and holds the server secret |
 | password_hash | Argon2id hash of the password. Empty with the email | Check the password. It cannot be read back | No |
 | failed_attempts | Count of wrong passwords in a row | Lockout | No |
 | locked_until | When a lockout ends | Lockout | No |
