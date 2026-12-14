@@ -228,14 +228,16 @@ describe("the lesson path from the client's map", () => {
     expect((card.closest("section") ?? document.body).textContent).toContain(en.home.allDone);
   });
 
-  it("when every open lesson is done but one still waits, Home does not say the plan is finished", async () => {
-    // Born on time, with the equipment topic: 4e is in the plan, and it waits for 2a, which is
-    // a lesson for babies born early and so is not in this plan.
-    const profile: Profile = { age: "2-4m", born: "on-time", topics: ["equipment"], going: "some" };
+  /** Born on time, with the equipment topic, every lesson that opens finished. */
+  const onTimeEquipment: Profile = {
+    age: "2-4m",
+    born: "on-time",
+    topics: ["equipment"],
+    going: "some",
+  };
+  function finishEverythingOpen(profile: Profile): string[] {
     const all = lessonIndex.lessons;
     const plan = planFor(profile, all);
-    expect(plan.map((l) => l.id)).toContain("tubes-and-oxygen");
-    expect(plan.map((l) => l.id)).not.toContain("different-starting-points");
     const done: string[] = [];
     act(() => {
       planStore.saveProfile(profile);
@@ -248,11 +250,54 @@ describe("the lesson path from the client's map", () => {
       });
       next = plan.find((l) => !done.includes(l.id) && isOpen(l, done, all));
     }
+    return done;
+  }
+
+  it("when every open lesson is done but one still waits, Home says which lesson it waits for, not that it is still being written", async () => {
+    // 4e is in this plan, and it waits for 2a, a written lesson for babies born early that is
+    // not in this plan. 4e is written too, so "still being written" would not be true.
+    const all = lessonIndex.lessons;
+    const plan = planFor(onTimeEquipment, all);
+    expect(plan.map((l) => l.id)).toContain("tubes-and-oxygen");
+    expect(plan.map((l) => l.id)).not.toContain("different-starting-points");
+    const done = finishEverythingOpen(onTimeEquipment);
     expect(done).not.toContain("tubes-and-oxygen");
     renderAt("/");
     const card = await screen.findByRole("heading", { level: 2, name: en.home.nextTitle });
-    const text = (card.closest("section") ?? document.body).textContent;
+    const section = card.closest("section") ?? document.body;
+    const text = section.textContent;
     expect(text).toContain(en.home.moreComing);
+    expect(text).not.toContain("still being written");
     expect(text).not.toContain(en.home.allDone);
+    // One locked plan lesson, named, with the lesson it opens after.
+    const waiting = within(section).getAllByRole("listitem");
+    expect(waiting.map((li) => li.textContent)).toEqual([
+      "Tummy Time for Preterm Infants With Medical or Motor Considerations" +
+        "Opens after Why Preterm Infants May Have Different Starting Points",
+    ]);
+    const link = within(section).getByRole("link", {
+      name: "Why Preterm Infants May Have Different Starting Points",
+    });
+    expect(link.getAttribute("href")).toBe("/lessons/different-starting-points");
+    expect(await axeViolations(section)).toEqual([]);
+  });
+
+  it("the lesson Home names opens from its link, so the family can go on", async () => {
+    finishEverythingOpen(onTimeEquipment);
+    renderAt("/");
+    const card = await screen.findByRole("heading", { level: 2, name: en.home.nextTitle });
+    const section = card.closest("section") ?? document.body;
+    act(() => {
+      within(section)
+        .getByRole("link", { name: "Why Preterm Infants May Have Different Starting Points" })
+        .click();
+    });
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Why Preterm Infants May Have Different Starting Points",
+      }),
+    ).toBeDefined();
+    expect(screen.queryByText(en.lessons.lockedTitle)).toBeNull();
   });
 });

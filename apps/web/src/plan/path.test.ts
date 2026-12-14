@@ -1,7 +1,10 @@
 import type { Lesson } from "@tummy/shared";
 import { describe, expect, it } from "vitest";
 import { lessonIndex } from "../content/lessons";
+import { ageChoices, bornChoices } from "./corrected-age";
 import { isOpen, lessonState, nextLesson, progress } from "./path";
+import { planFor } from "./pathways";
+import { goingChoices, topicChoices, type Profile, type Topic } from "./store";
 
 function lesson(id: string, more: Partial<Lesson> = {}): Lesson {
   return {
@@ -163,6 +166,45 @@ describe("the client's map, read with ADR 0017", () => {
       const state = lessonState(byId(id), all, rest);
       expect(state.kind === "locked" ? state.after.map((l) => l.id) : [], id).toEqual([missing]);
     }
+  });
+
+  // Home (NextLessonCard) names what each locked plan lesson waits for. With every possible set
+  // of Getting started answers, once everything open in the plan is done, each lesson still
+  // locked waits for at least one written lesson, never only for a lesson not written yet.
+  it("with any answers, a plan lesson still locked at the end waits only for written lessons, none open in the plan", () => {
+    const profiles: Profile[] = [];
+    const topicSets = topicChoices.reduce<Topic[][]>(
+      (sets, t) => [...sets, ...sets.map((set) => [...set, t])],
+      [[]],
+    );
+    for (const age of ageChoices)
+      for (const born of bornChoices)
+        for (const topics of topicSets)
+          for (const going of goingChoices) profiles.push({ age, born, topics, going });
+    let lockedSeen = 0;
+    for (const profile of profiles) {
+      const plan = planFor(profile, all);
+      const done: string[] = [];
+      for (let next = nextLesson(plan, done, all); next; next = nextLesson(plan, done, all)) {
+        done.push(next.id);
+      }
+      for (const l of plan) {
+        const state = lessonState(l, all, done);
+        if (state.kind !== "locked") continue;
+        lockedSeen += 1;
+        expect(state.after.length, l.id).toBeGreaterThan(0);
+        expect(
+          state.after.filter((x) => x.planned).map((x) => x.id),
+          l.id,
+        ).toEqual([]);
+        expect(
+          state.after.filter((x) => plan.includes(x) && lessonState(x, all, done).kind === "open"),
+          l.id,
+        ).toEqual([]);
+      }
+    }
+    // The on-time equipment plan is one such case, so the check is not empty.
+    expect(lockedSeen).toBeGreaterThan(0);
   });
 
   it("every written lesson can be reached by finishing open lessons, and no planned one opens", () => {

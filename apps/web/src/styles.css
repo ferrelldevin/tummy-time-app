@@ -1045,6 +1045,19 @@ strong {
 .next-card__lesson {
   flex-wrap: wrap;
 }
+/* Plan lessons still locked behind lessons outside the plan, each with what it opens after. */
+.next-card__waiting {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.next-card__waiting > li {
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
 .next-card__text {
   padding: var(--space-3) 0;
   gap: var(--space-1);
