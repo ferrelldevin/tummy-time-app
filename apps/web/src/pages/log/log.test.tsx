@@ -196,6 +196,35 @@ describe("Start tummy time", () => {
     }
   });
 
+  // The lock belongs to the timer, not to the timer screen: the coach opened mid-session must not
+  // let the phone go dark (the breathing step alone takes about half a minute).
+  it("keeps the screen on while the crying coach is open, until the timer stops", async () => {
+    stubApi({ signedIn: true });
+    const release = vi.fn(() => Promise.resolve());
+    const request = vi.fn(() => Promise.resolve({ released: false, release }));
+    Object.defineProperty(navigator, "wakeLock", { configurable: true, value: { request } });
+    try {
+      renderAt("/start-tummy-time");
+      await screen.findByText(en.log.sync.saved);
+      fireEvent.click(screen.getByRole("button", { name: en.startTummyTime.start }));
+      await waitFor(() => {
+        expect(request).toHaveBeenCalledWith("screen");
+      });
+      await act(async () => {
+        await Promise.resolve();
+      });
+      fireEvent.click(screen.getByRole("link", { name: en.babyCrying.title }));
+      await screen.findByRole("heading", { level: 1, name: en.babyCrying.title });
+      expect(release).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole("link", { name: en.babyCrying.backToTimer }));
+      fireEvent.click(await screen.findByRole("button", { name: en.startTummyTime.stop }));
+      expect(release).toHaveBeenCalledOnce();
+      expect(request).toHaveBeenCalledOnce();
+    } finally {
+      Reflect.deleteProperty(navigator, "wakeLock");
+    }
+  });
+
   it("does not save a tap that was too short", async () => {
     stubApi({ signedIn: true });
     renderAt("/start-tummy-time");

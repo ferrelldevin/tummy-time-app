@@ -166,6 +166,25 @@ describe("Baby crying? coach", () => {
     expect(screen.getAllByRole("link", { name: en.babyCrying.backToTimer })).toHaveLength(1);
   });
 
+  it("with a timer running, 'It is OK to stop' still offers the way back to stop it", async () => {
+    timer.start(Date.now());
+    vi.useFakeTimers();
+    renderAt("/baby-crying");
+    fireEvent.click(screen.getByRole("button", { name: en.babyCrying.breatheStart }));
+    for (let i = 0; i < 7; i += 1) {
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(4000);
+      });
+    }
+    fireEvent.click(screen.getByRole("button", { name: en.babyCrying.breatheDone }));
+    fireEvent.click(screen.getByRole("button", { name: en.babyCrying.ideas[0] }));
+    fireEvent.click(screen.getByRole("button", { name: en.babyCrying.stillCrying }));
+    expect(screen.getByRole("heading", { level: 2, name: en.babyCrying.stopTitle })).toBeDefined();
+    expect(screen.getByRole("link", { name: en.babyCrying.backToTimer }).getAttribute("href")).toBe(
+      "/start-tummy-time",
+    );
+  });
+
   it("has no axe violations", async () => {
     const { container } = renderAt("/baby-crying");
     expect(await axeViolations(container)).toEqual([]);
