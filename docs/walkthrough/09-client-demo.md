@@ -22,7 +22,7 @@ This chapter explains the demo built to show the client: how the same app runs w
 | Week chart | `apps/web/src/pages/log/WeekChart.tsx`, `log/week.ts` | Yes |
 | New look: font, colors, icons, drawings, motion | `apps/web/src/design/`, `components/Icon.tsx`, `Illustration.tsx`, `styles.css` | Yes, with contrast tests and axe |
 | Night theme (follows the phone's dark mode) | `apps/web/src/design/tokens.css` (dark block), `index.html` | Yes: contrast of every pair in both themes (`tokens.test.ts`), axe in dark mode in the demo browser tests |
-| Demo browser tests | `apps/web/e2e-demo/demo.spec.ts` | Yes, 4 tests, each run on 2 phone sizes |
+| Demo browser tests | `apps/web/e2e-demo/demo.spec.ts` | Yes, the whole click path, the screen reader and phone checks, and the built manifest, each run on 3 phone sizes |
 
 ## 2. Why this way
 
