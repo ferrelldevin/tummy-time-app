@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
  */
 const webDir = join(import.meta.dirname, "..");
 const css = readFileSync(join(webDir, "src/styles.css"), "utf8");
+const html = readFileSync(join(webDir, "index.html"), "utf8");
 
 interface Rule {
   /** The selector, or the at-rule line, before the "{". */
@@ -83,6 +84,39 @@ describe("styles.css on real phones", () => {
     expect(hover.length).toBeGreaterThan(0);
     const loose = hover.filter((r) => !r.within.some((w) => /\(hover:\s*hover\)/.test(w)));
     expect(loose.map((r) => r.prelude)).toEqual([]);
+  });
+
+  it("keeps a pull past the end inside the scrolling area", () => {
+    const scroll = all.find((r) => r.prelude === ".app-scroll" && r.within.length === 0);
+    expect(scroll?.body).toMatch(/overscroll-behavior:\s*contain/);
+  });
+});
+
+describe("safe areas: index.html and styles.css agree", () => {
+  it("the viewport covers the whole screen", () => {
+    const viewport = /<meta name="viewport" content="([^"]+)"/.exec(html)?.[1] ?? "";
+    expect(viewport.split(/,\s*/)).toEqual(
+      expect.arrayContaining(["width=device-width", "initial-scale=1", "viewport-fit=cover"]),
+    );
+  });
+
+  // Without viewport-fit=cover every env(safe-area-inset-*) is 0; with it, each side the page
+  // now runs under needs padding somewhere, or a control sits under the notch or status bar.
+  it.each([
+    [".app-shell", "padding-top", "top"],
+    [".app-scroll", "padding-left", "left"],
+    [".app-scroll", "padding-right", "right"],
+    [".bottom-bar", "padding-bottom", "bottom"],
+    [".bottom-bar", "padding-left", "left"],
+    [".bottom-bar", "padding-right", "right"],
+    [".site-banner", "padding", "left"],
+    [".site-banner", "padding", "right"],
+    [".skip-link", "top", "top"],
+    [".skip-link", "left", "left"],
+  ])("%s pads %s with the %s inset", (selector, property, side) => {
+    const rule = all.find((r) => r.prelude === selector && r.within.length === 0);
+    const value = new RegExp(`(?:^|;)\\s*${property}:([^;]+)`).exec(rule?.body ?? "")?.[1] ?? "";
+    expect(value).toContain(`env(safe-area-inset-${side}`);
   });
 });
 
