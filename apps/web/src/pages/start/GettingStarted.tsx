@@ -95,7 +95,10 @@ export function GettingStarted() {
       >
         <fieldset
           className="choice-group"
-          {...(missing ? { "aria-describedby": "choice-missing" } : {})}
+          // The question's hint (steps 2 and 3) and, after a missed answer, the error.
+          {...(describedBy(step, missing)
+            ? { "aria-describedby": describedBy(step, missing) }
+            : {})}
         >
           {step === 1 ? (
             <>
@@ -122,7 +125,9 @@ export function GettingStarted() {
               <legend ref={legend} tabIndex={-1} className="question__title">
                 {t.born.question}
               </legend>
-              <p className="question__hint">{t.born.hint}</p>
+              <p id="question-hint" className="question__hint">
+                {t.born.hint}
+              </p>
               {bornChoices.map((c) => (
                 <Choice
                   key={c}
@@ -143,7 +148,9 @@ export function GettingStarted() {
               <legend ref={legend} tabIndex={-1} className="question__title">
                 {t.topics.question}
               </legend>
-              <p className="question__hint">{t.topics.hint}</p>
+              <p id="question-hint" className="question__hint">
+                {t.topics.hint}
+              </p>
               {topicChoices.map((c) => (
                 <Choice
                   key={c}
@@ -213,4 +220,11 @@ export function GettingStarted() {
       <p className="fine-print">{t.privacy}</p>
     </Page>
   );
+}
+
+/** The ids that describe the current question: its hint, if it has one, then the error. */
+function describedBy(step: number, missing: boolean): string {
+  return [step === 2 || step === 3 ? "question-hint" : "", missing ? "choice-missing" : ""]
+    .filter(Boolean)
+    .join(" ");
 }

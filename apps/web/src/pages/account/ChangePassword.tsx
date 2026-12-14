@@ -1,5 +1,4 @@
 import { useId, useRef, useState } from "react";
-import type { SyntheticEvent } from "react";
 import { passwordChangeResponseSchema } from "@tummy/shared";
 import { apiCall } from "../../api";
 import { Alert } from "../../components/Alert";
@@ -10,6 +9,7 @@ import { PasswordField } from "../../components/PasswordField";
 import { useSession } from "../../session";
 import { en } from "../../strings/en";
 import { useOnline } from "../../useOnline";
+import { useSubmitOnce } from "../../useSubmitOnce";
 import {
   currentPasswordProblem,
   ErrorSummary,
@@ -56,6 +56,7 @@ function ChangePasswordForm() {
   const summaryRef = useRef<HTMLDivElement>(null);
   const offlineRef = useRef<HTMLDivElement>(null);
   const focusAfterSubmit = useFocusAfterSubmit();
+  const submitOnce = useSubmitOnce();
 
   if (done) {
     return (
@@ -68,8 +69,7 @@ function ChangePasswordForm() {
     );
   }
 
-  async function submit(event: SyntheticEvent) {
-    event.preventDefault();
+  async function submit() {
     if (!online) {
       focusAfterSubmit(offlineRef);
       return;
@@ -130,7 +130,13 @@ function ChangePasswordForm() {
     <Page title={t.title}>
       <p>{t.intro}</p>
       {online ? null : <NeedsConnection text={t.needsConnection} ref={offlineRef} />}
-      <form className="stack" noValidate onSubmit={(e) => void submit(e)}>
+      <form
+        className="stack"
+        noValidate
+        onSubmit={(e) => {
+          submitOnce(e, submit);
+        }}
+      >
         <ErrorSummary id={summaryId} problems={problems} ref={summaryRef} />
         <PasswordField
           label={t.currentLabel}
@@ -158,7 +164,7 @@ function ChangePasswordForm() {
           autoComplete="new-password"
           ref={confirmRef}
         />
-        <Button type="submit" block large disabled={busy}>
+        <Button type="submit" block large busy={busy}>
           {busy ? t.submitting : t.submit}
         </Button>
       </form>

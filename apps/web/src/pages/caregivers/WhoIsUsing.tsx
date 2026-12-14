@@ -1,5 +1,4 @@
 import { useId, useRef, useState } from "react";
-import type { SyntheticEvent } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router";
 import {
   CAREGIVER_NAME_MAX,
@@ -24,6 +23,7 @@ import {
 import { useSession } from "../../session";
 import { en } from "../../strings/en";
 import { useOnline } from "../../useOnline";
+import { useSubmitOnce } from "../../useSubmitOnce";
 import { ErrorSummary, failureText, NeedsConnection, useFocusAfterSubmit } from "../account/forms";
 
 const t = en.caregivers;
@@ -86,6 +86,7 @@ export function WhoIsUsing({ changing = false }: { changing?: boolean }) {
   const nameRef = useRef<HTMLInputElement>(null);
   const relationshipRef = useRef<HTMLLegendElement>(null);
   const focusAfterSubmit = useFocusAfterSubmit();
+  const submitOnce = useSubmitOnce();
 
   // The owner is always themselves: nothing to change.
   if (changing && role === "owner") return <Navigate to="/account" replace />;
@@ -109,8 +110,7 @@ export function WhoIsUsing({ changing = false }: { changing?: boolean }) {
   const others = role === "owner" ? [] : list.caregivers.filter((c) => !c.isOwner);
   const isNew = others.length === 0 || pick === NEW;
 
-  async function submit(event: SyntheticEvent) {
-    event.preventDefault();
+  async function submit() {
     setServerError(null);
     const found: Problems = {};
     if (others.length > 0 && pick === null) found.pick = t.errors.pickMissing;
@@ -169,7 +169,13 @@ export function WhoIsUsing({ changing = false }: { changing?: boolean }) {
       {role === "helper" ? <Alert kind="info">{t.sharedNotice}</Alert> : null}
       <p>{t.whoIntro}</p>
       <ErrorSummary id={summaryId} problems={summary} ref={summaryRef} />
-      <form className="stack" noValidate onSubmit={(e) => void submit(e)}>
+      <form
+        className="stack"
+        noValidate
+        onSubmit={(e) => {
+          submitOnce(e, submit);
+        }}
+      >
         {others.length > 0 ? (
           <fieldset
             className="choice-group"
@@ -240,7 +246,7 @@ export function WhoIsUsing({ changing = false }: { changing?: boolean }) {
             </fieldset>
           </>
         ) : null}
-        <Button type="submit" block large disabled={saving || !online}>
+        <Button type="submit" block large busy={saving || !online}>
           {saving ? t.submitting : t.submit}
         </Button>
       </form>

@@ -201,7 +201,7 @@ test("errors are shown in words, announced, tied to the fields, and take focus",
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   const alert = page.getByRole("alert");
   await expect(alert).toContainText("Type your family code.");
-  await expect(alert).toContainText("Type a 6-digit PIN.");
+  await expect(alert).toContainText("Type your PIN. It is 6 numbers.");
   const codeField = page.getByLabel("Family code", { exact: true });
   await expect(codeField).toBeFocused();
   await expect(codeField).toHaveAttribute("aria-invalid", "true");

@@ -1,5 +1,4 @@
 import { useId, useRef, useState } from "react";
-import type { SyntheticEvent } from "react";
 import { useNavigate } from "react-router";
 import { LOG_MAX_AGE_MS } from "@tummy/shared";
 import { Button } from "../../components/Button";
@@ -9,6 +8,7 @@ import { checkAddTime, type AddTimeErrors } from "../../log/add-time-rules";
 import { localDayKey } from "../../log/format";
 import { startLogSync } from "../../log/local-data";
 import { en } from "../../strings/en";
+import { useSubmitOnce } from "../../useSubmitOnce";
 import { ErrorSummary, useFocusAfterSubmit } from "../account/forms";
 
 const t = en.addTime;
@@ -33,9 +33,9 @@ export function AddTime() {
   const timeRef = useRef<HTMLInputElement>(null);
   const minutesRef = useRef<HTMLInputElement>(null);
   const focusAfterSubmit = useFocusAfterSubmit();
+  const submitOnce = useSubmitOnce();
 
-  async function submit(event: SyntheticEvent) {
-    event.preventDefault();
+  async function submit() {
     setServerError(null);
     const checked = checkAddTime({ day, time, minutes }, new Date());
     if (!checked.ok) {
@@ -64,7 +64,13 @@ export function AddTime() {
   return (
     <Page title={t.title}>
       <p>{t.intro}</p>
-      <form className="stack" noValidate onSubmit={(e) => void submit(e)}>
+      <form
+        className="stack"
+        noValidate
+        onSubmit={(e) => {
+          submitOnce(e, submit);
+        }}
+      >
         <ErrorSummary id={summaryId} problems={problems} ref={summaryRef} />
         <TextField
           label={t.dayLabel}
@@ -100,7 +106,7 @@ export function AddTime() {
           {...(errors.minutes ? { error: errors.minutes } : {})}
           ref={minutesRef}
         />
-        <Button type="submit" block large disabled={saving}>
+        <Button type="submit" block large busy={saving}>
           {t.submit}
         </Button>
       </form>

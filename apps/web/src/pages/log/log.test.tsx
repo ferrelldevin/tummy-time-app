@@ -157,6 +157,31 @@ describe("Start tummy time", () => {
     expect(await screen.findByText(en.startTummyTime.tooShort)).toBeDefined();
     expect((await startLogSync()).getState().entries).toEqual([]);
   });
+
+  it("if the save fails after the timer stops, it says the time and offers Add a time", async () => {
+    stubApi({ signedIn: true });
+    renderAt("/start-tummy-time");
+    await screen.findByText(en.log.sync.saved);
+    const sync = await startLogSync();
+    const add = vi.spyOn(sync, "add").mockRejectedValueOnce(new Error("made-up failure"));
+    const now = vi.spyOn(Date, "now");
+    now.mockReturnValue(1_800_000_000_000);
+    fireEvent.click(screen.getByRole("button", { name: en.startTummyTime.start }));
+    expect(screen.queryByRole("link", { name: en.startTummyTime.addInstead })).toBeNull();
+    now.mockReturnValue(1_800_000_000_000 + 5 * 60_000 + 400);
+    fireEvent.click(screen.getByRole("button", { name: en.startTummyTime.stop }));
+    expect(
+      await screen.findByText("We could not save that time (5 minutes). You can add it yourself."),
+    ).toBeDefined();
+    expect(
+      screen.getByRole("link", { name: en.startTummyTime.addInstead }).getAttribute("href"),
+    ).toBe("/log/add");
+    // A new start clears the offer: it belongs to the time that was not saved.
+    fireEvent.click(screen.getByRole("button", { name: en.startTummyTime.start }));
+    expect(screen.queryByRole("link", { name: en.startTummyTime.addInstead })).toBeNull();
+    now.mockRestore();
+    add.mockRestore();
+  });
 });
 
 describe("the log", () => {
@@ -294,6 +319,33 @@ describe("Add a time", () => {
     expect(await screen.findByRole("heading", { level: 1, name: en.log.title })).toBeDefined();
     expect(await screen.findByText(en.log.savedFlash)).toBeDefined();
     expect(await screen.findByText("7 minutes")).toBeDefined();
+  });
+
+  it("two submits back to back (a fast double Enter) save one time, not two", async () => {
+    stubApi({ signedIn: true });
+    logWritesFail();
+    renderAt("/log/add");
+    await screen.findByRole("heading", { level: 1, name: en.addTime.title });
+    const earlier = new Date(Date.now() - 60 * 60_000);
+    fireEvent.change(screen.getByLabelText(en.addTime.dayLabel), {
+      target: {
+        value: `${String(earlier.getFullYear())}-${String(earlier.getMonth() + 1).padStart(2, "0")}-${String(earlier.getDate()).padStart(2, "0")}`,
+      },
+    });
+    fireEvent.change(screen.getByLabelText(en.addTime.timeLabel), {
+      target: {
+        value: `${String(earlier.getHours()).padStart(2, "0")}:${String(earlier.getMinutes()).padStart(2, "0")}`,
+      },
+    });
+    fireEvent.change(screen.getByLabelText(en.addTime.minutesLabel), { target: { value: "7" } });
+    // Submit events on the form itself, not clicks on the busy button: this is the path an
+    // Enter key takes, which the button's own guard does not cover.
+    const form = screen.getByRole("button", { name: en.addTime.submit }).closest("form");
+    if (!form) throw new Error("no form");
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+    expect(await screen.findByRole("heading", { level: 1, name: en.log.title })).toBeDefined();
+    expect((await startLogSync()).getState().entries.map((e) => e.durationSeconds)).toEqual([420]);
   });
 });
 

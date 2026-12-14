@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import type { RefObject, SyntheticEvent } from "react";
+import type { RefObject } from "react";
 import {
   familyCodeResponseSchema,
   familyCodeRotateResponseSchema,
@@ -19,6 +19,7 @@ import { useSession } from "../../session";
 import type { SessionState } from "../../session";
 import { en } from "../../strings/en";
 import { useOnline } from "../../useOnline";
+import { useSubmitOnce } from "../../useSubmitOnce";
 import {
   cleanPin,
   ErrorSummary,
@@ -206,9 +207,9 @@ function PinSection({
   const confirmRef = useRef<HTMLInputElement>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
   const focusAfterSubmit = useFocusAfterSubmit();
+  const submitOnce = useSubmitOnce();
 
-  async function submit(event: SyntheticEvent) {
-    event.preventDefault();
+  async function submit() {
     setSaved(false);
     if (!online) {
       focusAfterSubmit(offlineRef);
@@ -255,8 +256,20 @@ function PinSection({
     <section className="stack" aria-labelledby="share-pin">
       <h2 id="share-pin">{t.pinTitle}</h2>
       {pinSet ? <p>{t.pinIsSet}</p> : <Alert kind="info">{t.pinNeeded}</Alert>}
-      <div role="status">{saved ? <Alert kind="success">{t.pinSaved}</Alert> : null}</div>
-      <form className="stack" noValidate onSubmit={(e) => void submit(e)}>
+      <div role="status">
+        {saved ? (
+          <Alert kind="success" live={false}>
+            {t.pinSaved}
+          </Alert>
+        ) : null}
+      </div>
+      <form
+        className="stack"
+        noValidate
+        onSubmit={(e) => {
+          submitOnce(e, submit);
+        }}
+      >
         <ErrorSummary id={summaryId} problems={problems} ref={summaryRef} />
         <PinField
           label={t.pinLabel}
@@ -276,7 +289,7 @@ function PinSection({
           autoComplete="new-password"
           ref={confirmRef}
         />
-        <Button type="submit" block disabled={busy}>
+        <Button type="submit" block busy={busy}>
           {busy ? t.working : pinSet ? t.changePin : t.setPin}
         </Button>
       </form>
@@ -329,7 +342,7 @@ function NewCodeSection({
       {asking ? (
         <div className="stack" ref={sureRef} tabIndex={-1}>
           <Alert kind="info">{t.newCodeSure}</Alert>
-          <Button block disabled={busy} onClick={() => void rotate()}>
+          <Button block busy={busy} onClick={() => void rotate()}>
             {busy ? t.working : t.newCodeYes}
           </Button>
           <Button

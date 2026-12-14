@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from "react";
-import type { RefObject, SyntheticEvent } from "react";
+import type { RefObject } from "react";
 import { useNavigate } from "react-router";
 import { deleteMeResponseSchema, signedOutResponseSchema } from "@tummy/shared";
 import { nameWithRelationship } from "../../caregivers/caregivers";
@@ -17,6 +17,7 @@ import { sendBeforeSignOut } from "../../log/local-data";
 import { useSession, type SignedOutReason } from "../../session";
 import { en } from "../../strings/en";
 import { useOnline } from "../../useOnline";
+import { useSubmitOnce } from "../../useSubmitOnce";
 import {
   cleanPin,
   currentPasswordProblem,
@@ -60,6 +61,7 @@ export function Account() {
   const deleteSummaryRef = useRef<HTMLDivElement>(null);
   const pinRef = useRef<HTMLInputElement>(null);
   const focusAfterSubmit = useFocusAfterSubmit();
+  const submitOnce = useSubmitOnce();
   const [unsent, setUnsent] = useState<{
     count: number;
     path: string;
@@ -106,8 +108,7 @@ export function Account() {
     focusAfterSubmit(summaryRef);
   }
 
-  async function deleteAccount(event: SyntheticEvent) {
-    event.preventDefault();
+  async function deleteAccount() {
     setPinError(null);
     const p = pinProblem(pin);
     if (p) {
@@ -156,7 +157,7 @@ export function Account() {
           <Button
             variant="secondary"
             block
-            disabled={busy}
+            busy={busy}
             onClick={() => void signOut(unsent.path, unsent.reason, true)}
           >
             {t.signOutAnyway}
@@ -190,7 +191,7 @@ export function Account() {
       <Button
         block
         large
-        disabled={busy}
+        busy={busy}
         onClick={() => void signOut("/api/auth/sign-out", "thisPhone")}
       >
         {t.signOut}
@@ -202,7 +203,7 @@ export function Account() {
             variant="secondary"
             block
             large
-            disabled={busy}
+            busy={busy}
             onClick={() => void signOut("/api/auth/sign-out-everywhere", "everywhere")}
           >
             {t.signOutEverywhere}
@@ -225,7 +226,13 @@ export function Account() {
       {role === "family" ? (
         <Card title={t.deleteTitle}>
           <p>{t.deleteWarning}</p>
-          <form className="stack" noValidate onSubmit={(e) => void deleteAccount(e)}>
+          <form
+            className="stack"
+            noValidate
+            onSubmit={(e) => {
+              submitOnce(e, deleteAccount);
+            }}
+          >
             <ErrorSummary
               id={deleteSummaryId}
               problems={pinError ? [pinError] : []}
@@ -240,7 +247,7 @@ export function Account() {
               autoComplete="current-password"
               ref={pinRef}
             />
-            <Button type="submit" variant="secondary" block disabled={busy}>
+            <Button type="submit" variant="secondary" block busy={busy}>
               {busy ? t.working : t.deleteSubmit}
             </Button>
           </form>
@@ -310,6 +317,7 @@ function OwnerDelete({
   const passwordRef = useRef<HTMLInputElement>(null);
   const sureRef = useRef<HTMLDivElement>(null);
   const focusAfterSubmit = useFocusAfterSubmit();
+  const submitOnce = useSubmitOnce();
   const [password, setPassword] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
@@ -339,8 +347,7 @@ function OwnerDelete({
     focusAfterSubmit(hasPassword ? passwordRef : summaryRef);
   }
 
-  function submit(event: SyntheticEvent) {
-    event.preventDefault();
+  async function submit() {
     setProblem(null);
     const p = currentPasswordProblem(password);
     if (p) {
@@ -348,14 +355,20 @@ function OwnerDelete({
       focusAfterSubmit(passwordRef);
       return;
     }
-    void send({ password });
+    await send({ password });
   }
 
   if (hasPassword) {
     return (
       <Card title={t.deleteTitle}>
         <p>{t.deleteWarning}</p>
-        <form className="stack" noValidate onSubmit={submit}>
+        <form
+          className="stack"
+          noValidate
+          onSubmit={(e) => {
+            submitOnce(e, submit);
+          }}
+        >
           <ErrorSummary id={summaryId} problems={problem ? [problem] : []} ref={summaryRef} />
           <PasswordField
             label={t.ownerDeletePasswordLabel}
@@ -366,7 +379,7 @@ function OwnerDelete({
             autoComplete="current-password"
             ref={passwordRef}
           />
-          <Button type="submit" variant="secondary" block disabled={busy}>
+          <Button type="submit" variant="secondary" block busy={busy}>
             {busy ? t.working : t.deleteSubmit}
           </Button>
         </form>
@@ -390,7 +403,7 @@ function OwnerDelete({
       {asking ? (
         <div className="stack" ref={sureRef} tabIndex={-1}>
           <Alert kind="info">{t.providerDeleteSure}</Alert>
-          <Button block disabled={busy} onClick={() => void send({})}>
+          <Button block busy={busy} onClick={() => void send({})}>
             {busy ? t.working : t.providerDeleteYes}
           </Button>
           <Button

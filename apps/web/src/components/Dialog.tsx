@@ -31,6 +31,7 @@ export function Dialog({
   const ref = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   const titleId = useId();
+  const bodyId = useId();
 
   useEffect(() => {
     const dialog = ref.current;
@@ -54,9 +55,18 @@ export function Dialog({
   };
 
   return (
-    <dialog ref={ref} className="dialog" aria-labelledby={titleId} onClose={handleClose}>
+    <dialog
+      ref={ref}
+      className="dialog"
+      aria-labelledby={titleId}
+      // The body is read with the title, even though focus starts on the first button.
+      aria-describedby={bodyId}
+      onClose={handleClose}
+    >
       <h2 id={titleId}>{title}</h2>
-      {children}
+      <div id={bodyId} className="stack">
+        {children}
+      </div>
       <div className="dialog__actions">
         <Button
           variant="secondary"

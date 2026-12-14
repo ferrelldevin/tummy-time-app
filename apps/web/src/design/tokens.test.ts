@@ -117,6 +117,13 @@ describe.each(["day", "night"] as const)("design tokens: contrast, %s theme", (w
     }
   }
 
+  // Week chart bars sit on a card, near the page and the sunken rail, so each bar has to be seen on all three.
+  for (const bg of ["--color-surface", "--color-bg", "--color-surface-sunk"]) {
+    it(`--color-chart-bar on ${bg} is at least 3:1`, () => {
+      expect(ratio("--color-chart-bar", bg)).toBeGreaterThanOrEqual(3);
+    });
+  }
+
   it("the contrast function is right on known values", () => {
     expect(contrastRatio("#000000", "#ffffff")).toBeCloseTo(21, 1);
     expect(contrastRatio("#777777", "#ffffff")).toBeCloseTo(4.48, 1);

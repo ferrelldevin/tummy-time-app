@@ -52,6 +52,7 @@ export function LessonVideo({
         </video>
         {transcript ? (
           <details
+            className="transcript"
             onToggle={(e) => {
               if (e.currentTarget.open) onMedia?.("transcript");
             }}

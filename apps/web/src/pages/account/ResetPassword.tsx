@@ -1,5 +1,4 @@
 import { useEffect, useId, useRef, useState } from "react";
-import type { SyntheticEvent } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { passwordResetResponseSchema } from "@tummy/shared";
 import { apiCall } from "../../api";
@@ -11,6 +10,7 @@ import { PasswordField } from "../../components/PasswordField";
 import { useSession } from "../../session";
 import { en } from "../../strings/en";
 import { useOnline } from "../../useOnline";
+import { useSubmitOnce } from "../../useSubmitOnce";
 import {
   ErrorSummary,
   failureText,
@@ -71,6 +71,7 @@ export function ResetPassword() {
   const summaryRef = useRef<HTMLDivElement>(null);
   const offlineRef = useRef<HTMLDivElement>(null);
   const focusAfterSubmit = useFocusAfterSubmit();
+  const submitOnce = useSubmitOnce();
   const online = useOnline();
 
   if (token === null || badLink) {
@@ -91,8 +92,7 @@ export function ResetPassword() {
     );
   }
 
-  async function submit(event: SyntheticEvent) {
-    event.preventDefault();
+  async function submit() {
     if (!online || token === null) {
       focusAfterSubmit(offlineRef);
       return;
@@ -143,7 +143,13 @@ export function ResetPassword() {
     <Page title={t.title}>
       <p>{t.intro}</p>
       {online ? null : <NeedsConnection text={t.needsConnection} ref={offlineRef} />}
-      <form className="stack" noValidate onSubmit={(e) => void submit(e)}>
+      <form
+        className="stack"
+        noValidate
+        onSubmit={(e) => {
+          submitOnce(e, submit);
+        }}
+      >
         <ErrorSummary id={summaryId} problems={problems} ref={summaryRef} />
         <PasswordField
           label={t.passwordLabel}
@@ -163,7 +169,7 @@ export function ResetPassword() {
           autoComplete="new-password"
           ref={confirmRef}
         />
-        <Button type="submit" block large disabled={submitting}>
+        <Button type="submit" block large busy={submitting}>
           {submitting ? t.submitting : t.submit}
         </Button>
       </form>

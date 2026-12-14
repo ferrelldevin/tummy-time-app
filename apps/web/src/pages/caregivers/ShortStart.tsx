@@ -100,7 +100,7 @@ export function HowToLog() {
       <div ref={failedRef} tabIndex={-1}>
         {failed ? <Alert kind="error">{t.howToLog.failed}</Alert> : null}
       </div>
-      <Button block large disabled={saving} onClick={() => void done()}>
+      <Button block large busy={saving} onClick={() => void done()}>
         {saving ? t.howToLog.saving : t.howToLog.done}
       </Button>
       <Link to={from} appearance="secondary" block>

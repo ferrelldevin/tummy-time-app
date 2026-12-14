@@ -183,6 +183,8 @@ A backup and restore inside the Docker containers were practiced during the Bloc
 
 `.github/workflows/ci.yml` starts a throwaway PostgreSQL 17 container next to the "Lint, types, tests" job and the "End to end" job. Each job creates the two users with `infra/db/init-roles.sh`, runs `pnpm db:migrate`, then runs its checks. The passwords in the workflow are for that throwaway database only and are not secrets. If the database does not start, those steps fail and the job fails.
 
+Two jobs need no database. "Demo build on three phone sizes" runs `pnpm test:e2e:demo` and keeps a picture of every screen as the `screen-tour` artifact, pass or fail. The "Lint, types, tests" job also runs `pnpm check:licenses`, which fails when a package brings in a license that is not on the list in `scripts/license-rules.mjs` (the check itself is `scripts/check-licenses.mjs`). Package names there match exactly; only the `lightningcss` platform builds match a pattern.
+
 ## 9. When something goes wrong
 
 | Message | What it means | What to do |
@@ -815,3 +817,13 @@ If only one setting is given, the API starts with the study off and prints a war
 
 **Turning it off:** set `STUDY_ENABLED=false` (or remove it) and deploy. Phones that still hold unsent events are answered "off" and delete them without sending. Events already stored stay until the retention rules from Block 15 and the IRB say otherwise.
 
+
+## 26. Before showing the app to anyone
+
+The demo build (docs/demo.md) is what a client sees. Before each showing:
+
+1. On the pull request or `main`, every CI check is green, including the demo job.
+2. Download the `screen-tour` artifact from that run and look through the pictures for the screens you will show, day and night. Each `*-small-targets.json` in it should be `[]`.
+3. Build and open the demo (docs/demo.md). Tap "Reset the demo" on the About screen so the sample family starts fresh.
+4. Every lesson and the When to call card carry the draft label until the clinician signs off. Do not hide it for a showing.
+5. Nothing in the demo leaves the browser, and it holds made-up data only. Never type a real family's details into it.

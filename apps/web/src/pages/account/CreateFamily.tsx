@@ -1,5 +1,4 @@
 import { useId, useRef, useState } from "react";
-import type { SyntheticEvent } from "react";
 import { useNavigate } from "react-router";
 import { EMAIL_MAX_LENGTH, ownerSignUpResponseSchema } from "@tummy/shared";
 import { apiCall } from "../../api";
@@ -13,6 +12,7 @@ import { TextField } from "../../components/TextField";
 import { useSession } from "../../session";
 import { en } from "../../strings/en";
 import { useOnline } from "../../useOnline";
+import { useSubmitOnce } from "../../useSubmitOnce";
 import {
   emailProblem,
   ErrorSummary,
@@ -51,6 +51,7 @@ export function CreateFamily() {
   const summaryRef = useRef<HTMLDivElement>(null);
   const offlineRef = useRef<HTMLDivElement>(null);
   const focusAfterSubmit = useFocusAfterSubmit();
+  const submitOnce = useSubmitOnce();
   const online = useOnline();
 
   if (done) {
@@ -63,8 +64,7 @@ export function CreateFamily() {
     );
   }
 
-  async function submit(event: SyntheticEvent) {
-    event.preventDefault();
+  async function submit() {
     if (!online) {
       focusAfterSubmit(offlineRef);
       return;
@@ -129,7 +129,13 @@ export function CreateFamily() {
       {__DEMO__ ? <Alert>{en.account.demoMadeUp}</Alert> : null}
       <p>{t.notAdvice}</p>
       {online ? null : <NeedsConnection text={t.needsConnection} ref={offlineRef} />}
-      <form className="stack" noValidate onSubmit={(e) => void submit(e)}>
+      <form
+        className="stack"
+        noValidate
+        onSubmit={(e) => {
+          submitOnce(e, submit);
+        }}
+      >
         <ErrorSummary id={summaryId} problems={problems} ref={summaryRef} />
         <TextField
           label={t.emailLabel}
@@ -168,7 +174,7 @@ export function CreateFamily() {
           autoComplete="new-password"
           ref={confirmRef}
         />
-        <Button type="submit" block large disabled={submitting}>
+        <Button type="submit" block large busy={submitting}>
           {submitting ? t.submitting : t.submit}
         </Button>
       </form>

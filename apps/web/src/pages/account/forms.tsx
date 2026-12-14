@@ -121,11 +121,13 @@ export function ErrorSummary({
   return (
     <div id={id} ref={ref} tabIndex={-1} className="error-summary">
       <Alert kind="error">
-        {en.account.errors.summary}{" "}
+        {/* One problem is said on its own: Alert already labels it, and it may be a server
+            message, which is not something the person can "fix". */}
         {problems.length === 1 ? (
           problems[0]
         ) : (
           <span className="error-summary__list">
+            {en.account.errors.summary}{" "}
             {problems.map((p) => (
               <span key={p} className="error-summary__item">
                 {p}

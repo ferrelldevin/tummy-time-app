@@ -189,7 +189,7 @@ describe("Sign in with a family code", () => {
     expect((await screen.findByRole("alert")).textContent).toContain(a.errors.network);
   });
 
-  it("the button is disabled only while signing in, then the Log opens", async () => {
+  it("the button is busy only while signing in, then the Log opens", async () => {
     let release: (r: Response) => void = () => undefined;
     stubApi();
     const fetchStub = globalThis.fetch;
@@ -206,15 +206,45 @@ describe("Sign in with a family code", () => {
     renderAt("/sign-in/family-code");
     await screen.findByRole("heading", { level: 1, name: a.signIn.title });
     const button = screen.getByRole("button", { name: a.signIn.submit });
-    expect(button.hasAttribute("disabled")).toBe(false);
+    expect(button.getAttribute("aria-disabled")).toBeNull();
     fireEvent.change(field(a.signIn.codeLabel), { target: { value: "ABCD EFGH JKMN" } });
     fireEvent.change(field(a.signIn.pinLabel), { target: { value: "482916" } });
     fireEvent.click(button);
     const busy = await screen.findByRole("button", { name: a.signIn.submitting });
-    expect(busy.hasAttribute("disabled")).toBe(true);
+    // Busy, but still focusable (Button's busy, not native disabled), and a second press sends
+    // nothing more: the stub would hang a second sign-in call.
+    expect(busy.getAttribute("aria-disabled")).toBe("true");
+    expect(busy.hasAttribute("disabled")).toBe(false);
+    const calls = vi.mocked(fetch).mock.calls.length;
+    fireEvent.click(busy);
+    expect(vi.mocked(fetch).mock.calls.length).toBe(calls);
     stubApi({ signedIn: true });
     release(Response.json({ signedIn: true }));
     expect(await screen.findByRole("heading", { level: 1, name: en.log.title })).toBeDefined();
+  });
+
+  it("two submits back to back (a fast double Enter) send one sign-in, not two", async () => {
+    // Two replies ready, so a second call would be answered and counted, not fail elsewhere.
+    const api = stubApi({
+      replies: {
+        "POST /api/auth/sign-in/finish": [
+          apiError("sign_in_failed", 401),
+          apiError("sign_in_failed", 401),
+        ],
+      },
+    });
+    renderAt("/sign-in/family-code");
+    await screen.findByRole("heading", { level: 1, name: a.signIn.title });
+    fireEvent.change(field(a.signIn.codeLabel), { target: { value: "ABCD EFGH JKMN" } });
+    fireEvent.change(field(a.signIn.pinLabel), { target: { value: "482916" } });
+    // Submit events on the form itself, not clicks on the busy button: this is the path an
+    // Enter key takes, which the button's own guard does not cover.
+    const form = screen.getByRole("button", { name: a.signIn.submit }).closest("form");
+    if (!form) throw new Error("no form");
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+    expect((await screen.findByRole("alert")).textContent).toContain(a.errors.signInFailed);
+    expect(api.calls.filter((c) => c.url === "/api/auth/sign-in/finish")).toHaveLength(1);
   });
 });
 

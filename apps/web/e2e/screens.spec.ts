@@ -158,8 +158,8 @@ function watchStudyRequests(page: Page): string[] {
 test("a whole guided lesson sends no research data while the study is off", async ({ page }) => {
   const studyRequests = watchStudyRequests(page);
   await page.goto("/lessons/what-counts-as-tummy-time");
-  await page.getByRole("button", { name: "Let's go!" }).click();
-  await page.getByRole("button", { name: "Let's practice!" }).click();
+  await page.getByRole("button", { name: "Let's go" }).click();
+  await page.getByRole("button", { name: "Let's practice" }).click();
   for (;;) {
     await page.getByRole("radio").first().check();
     const more = page.getByRole("button", { name: "Next picture" });
@@ -167,7 +167,7 @@ test("a whole guided lesson sends no research data while the study is off", asyn
     await more.click();
   }
   await page.getByRole("button", { name: "Keep going" }).click();
-  await page.getByRole("button", { name: "Got it!" }).click();
+  await page.getByRole("button", { name: "Got it" }).click();
   await page.getByRole("button", { name: "I'll do that later" }).click();
   await page.getByRole("button", { name: "Finish" }).click();
   await expectNoStudyData(page, studyRequests);
