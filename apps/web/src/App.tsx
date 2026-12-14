@@ -62,6 +62,9 @@ const BasicsRoute = lazy(() =>
 const HowToLogRoute = lazy(() =>
   import("./pages/log/LogRoutes").then((m) => ({ default: m.HowToLog })),
 );
+const EditTimeRoute = lazy(() =>
+  import("./pages/log/LogRoutes").then((m) => ({ default: m.EditTime })),
+);
 const EntryDetailRoute = lazy(() =>
   import("./pages/log/LogRoutes").then((m) => ({ default: m.EntryDetail })),
 );
@@ -197,6 +200,15 @@ function AppRoutes() {
             <SignedInLazy>
               <EntryDetailRoute />
             </SignedInLazy>
+          }
+        />
+        {/* Behind the same gate as the log's Delete: whoever may delete an entry may change it. */}
+        <Route
+          path="log/entries/:id/edit"
+          element={
+            <SignedInAsSomeone>
+              <EditTimeRoute />
+            </SignedInAsSomeone>
           }
         />
         <Route

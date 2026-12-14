@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
-import { useParams } from "react-router";
+import { useEffect, useState, type ReactNode } from "react";
+import { useLocation, useNavigate, useParams } from "react-router";
 import type { CaregiverListItem } from "@tummy/shared";
 import { Alert } from "../../components/Alert";
 import { Card } from "../../components/Card";
@@ -208,12 +208,27 @@ export function TimesByPerson() {
 
 /**
  * One tummy time: when it started, how long, and who logged it. Anyone in the family can open
- * it from the log; the owner also from "Who is logging".
+ * it from the log; the owner also from "Who is logging". "Change this time" opens the same
+ * fields as Add a time; after a save this screen comes back and says so in its status line.
  */
 export function EntryDetail() {
   const { id } = useParams();
   const list = useCaregivers();
   const { state, failed } = useLogSync();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [notice, setNotice] = useState("");
+
+  // Back from "Change a time" after saving: say so in the live region (written after the screen
+  // appears, so a screen reader announces it), and forget it so a reload does not repeat it.
+  // The same pattern as the log after Add a time.
+  const arrivedSaved = (location.state as { saved?: boolean } | null)?.saved === true;
+  useEffect(() => {
+    if (!arrivedSaved) return;
+    setNotice(t.entry.saved);
+    void navigate(location.pathname, { replace: true, state: null });
+  }, [arrivedSaved, navigate, location.pathname]);
+
   if (failed) {
     return (
       <ErrorState
@@ -237,6 +252,7 @@ export function EntryDetail() {
   }
   return (
     <Page title={t.entry.title}>
+      <p role="status">{notice}</p>
       <dl className="entry-detail">
         <dt>{t.entry.started}</dt>
         <dd>{whenText(entry.startedAt, new Date())}</dd>
@@ -248,6 +264,9 @@ export function EntryDetail() {
         </dd>
       </dl>
       {entry.notSaved ? <p className="log-entry__warning">{en.log.notSaved}</p> : null}
+      <Link to={`/log/entries/${entry.id}/edit`} appearance="primary" block>
+        {t.entry.change}
+      </Link>
       <Link to="/log" appearance="secondary" block>
         {t.entry.back}
       </Link>

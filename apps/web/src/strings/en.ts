@@ -443,6 +443,10 @@ export const en = {
       by: "Logged by",
       notFound: "We could not find that tummy time. It may have been deleted.",
       back: "Back to the log",
+      // Opens "Change a time" for this entry.
+      change: "Change this time",
+      // Status line after "Change a time" saved.
+      saved: "Saved your change.",
     },
   },
   addTime: {
@@ -461,6 +465,15 @@ export const en = {
       future: "That time has not happened yet. Pick a time that has passed.",
       tooOld: "That day is more than a year ago. Pick a day in the last year.",
     },
+  },
+  // "Change a time": the same fields as Add a time, for a time already in the log.
+  editTime: {
+    title: "Change a time",
+    intro: "Change the day, the start time or the minutes. Then tap Save.",
+    // After the Minutes hint, when the logged length is not whole minutes. {length} is a
+    // length such as "5 minutes 30 seconds".
+    keepLength: "Leave it as it is to keep {length}.",
+    cancel: "Cancel",
   },
   account: {
     headerSignIn: "Sign in",

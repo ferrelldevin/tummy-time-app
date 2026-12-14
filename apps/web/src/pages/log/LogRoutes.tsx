@@ -4,6 +4,7 @@
  * (ADR 0015) are here too: they open from the log and read its entries.
  */
 export { AddTime } from "./AddTime";
+export { EditTime } from "./EditTime";
 export { LogPage } from "./LogPage";
 export { StartTummyTime, TryTummyTime } from "./StartTummyTime";
 export { TodayCard } from "./TodayCard";
