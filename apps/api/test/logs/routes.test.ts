@@ -227,7 +227,8 @@ describe("an edit (PUT with If-Match: *) only changes a live entry (ADR 0016)", 
   it("any If-Match other than * answers 412 and changes nothing: this server hands out no tags", async () => {
     const id = newId();
     const created = await put(t, a.token, id, sampleEntry(t, 40, 120));
-    for (const tag of ['"abc"', 'W/"1"', String(created.rev)]) {
+    // "*, *" is how Node joins two If-Match headers; an empty one is still a condition. Both fail closed.
+    for (const tag of ['"abc"', 'W/"1"', String(created.rev), "*, *", ""]) {
       const res = await editLog(t, a.token, id, sampleEntry(t, 35, 600), tag);
       expect(res.statusCode).toBe(412);
       expect(errorCode(res.body)).toBe("precondition_failed");

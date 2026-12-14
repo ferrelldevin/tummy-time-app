@@ -80,7 +80,8 @@ function fakeServer() {
       // As on the real server (ADR 0016): with If-Match, change only an entry that is live.
       const live = rows.get(id);
       if (options.ifMatch !== undefined && live?.deletedAt !== null) {
-        return Promise.resolve({ ok: false, error: "precondition_failed" });
+        const refused: ApiResult<T> = { ok: false, error: "precondition_failed" };
+        return waitFor ? waitFor.then(() => refused) : Promise.resolve(refused);
       }
       // As on the real server, an edit keeps who logged the entry (ADR 0015).
       const caregiverId = rows.get(id)?.caregiverId ?? null;
@@ -314,6 +315,42 @@ describe("the outbox", () => {
     expect(await s.store().pendingCount()).toBe(0);
     expect(s.server.rows.get(id)).toMatchObject({ durationSeconds: 600, caregiverId: NANA });
     expect(s.engine.getState().entries).toMatchObject([{ id, caregiverId: NANA }]);
+  });
+
+  it("a refused edit in flight leaves a later queued edit to its own answer", async () => {
+    const s = setup();
+    s.engine.start();
+    await settle();
+    const entry = await s.engine.add(body(60));
+    await settle();
+    // Another phone deletes it; this phone has not pulled yet.
+    const row = s.server.rows.get(entry.id);
+    if (!row) throw new Error("no row");
+    s.server.write({ ...row, deletedAt: "2026-11-10T12:00:00.000Z" });
+    s.server.requests.length = 0;
+    const releaseFirst = s.server.holdNext();
+    await s.engine.update(entry.id, body(300));
+    await settle();
+    // The first edit is on its way; a second edit replaces its queued row and stays an edit.
+    await s.engine.update(entry.id, body(900));
+    expect(await s.store().nextChange()).toMatchObject({ body: body(900), ifExists: true });
+    const releaseSecond = s.server.holdNext();
+    releaseFirst();
+    await settle();
+    // The first 412 belongs to a change that is no longer the queued one: the entry stays, with
+    // the second edit's values, and the second edit is sent.
+    expect(s.engine.getState().entries).toMatchObject([{ id: entry.id, durationSeconds: 900 }]);
+    expect(await s.store().pendingCount()).toBe(1);
+    expect(s.server.requests.filter((r) => r.method === "PUT")).toEqual([
+      { method: "PUT", path: `/api/logs/${entry.id}`, body: body(300), ifMatch: "*" },
+      { method: "PUT", path: `/api/logs/${entry.id}`, body: body(900), ifMatch: "*" },
+    ]);
+    releaseSecond();
+    await settle();
+    // Its own 412 removes the entry here, and the server still has it deleted.
+    expect(s.engine.getState().entries).toEqual([]);
+    expect(await s.store().pendingCount()).toBe(0);
+    expect(s.server.rows.get(entry.id)?.deletedAt).not.toBeNull();
   });
 
   it("an edit of an entry that is gone (deleted here) changes nothing", async () => {

@@ -234,7 +234,10 @@ export function EntryDetail() {
     void navigate(location.pathname, { replace: true, state: null });
   }, [arrivedSaved, settled, found, navigate, location.pathname]);
 
-  const status = <p role="status">{notice}</p>;
+  // "Saved" is true only while the entry is still here. If the server then refuses the change
+  // because another phone deleted the entry (ADR 0016), the entry leaves this phone and the line
+  // must not keep saying it was saved next to "not found".
+  const status = <p role="status">{found ? notice : ""}</p>;
   if (failed) {
     return (
       <Page title={t.entry.title}>

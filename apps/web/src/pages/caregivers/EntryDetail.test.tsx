@@ -101,4 +101,19 @@ describe("the entry screen after Change a time", () => {
     expect(statusLine()).toBe(line);
     expect(line.textContent).toBe("");
   });
+
+  it("stops saying 'saved' if the entry goes after the notice showed (the server refused the change)", async () => {
+    held.state = NOT_READY;
+    const { rerender } = render(ui());
+    const line = statusLine();
+    held.state = READY;
+    rerender(ui());
+    expect(await screen.findByText(en.caregivers.entry.saved)).toBe(line);
+
+    held.state = { ...READY, entries: [] };
+    rerender(ui());
+    expect(await screen.findByText(en.caregivers.entry.notFound)).toBeDefined();
+    expect(statusLine()).toBe(line);
+    expect(line.textContent).toBe("");
+  });
 });
