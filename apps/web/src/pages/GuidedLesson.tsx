@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { Lesson, LessonPhoto, LessonScreen } from "@tummy/shared";
+import { isSafetyBasics } from "@tummy/shared";
 import { Alert } from "../components/Alert";
 import { Button } from "../components/Button";
 import { Icon } from "../components/Icon";
@@ -300,11 +301,18 @@ function LearnScreen({
           {screen.heading}
         </h2>
       ) : null}
-      {screen.text.split(/\n\s*\n/).map((paragraph, i) => (
-        <p key={i} className="lead">
-          {paragraph.trim()}
-        </p>
-      ))}
+      {screen.text.split(/\n\s*\n/).map((paragraph, i) =>
+        isSafetyBasics(paragraph) ? (
+          <p key={i} className="safety-line">
+            <Icon name="check" size={18} />
+            <span>{paragraph.trim()}</span>
+          </p>
+        ) : (
+          <p key={i} className="lead">
+            {paragraph.trim()}
+          </p>
+        ),
+      )}
       <LessonVideo
         videoUrl={screen.videoUrl}
         captionsUrl={screen.captionsUrl}

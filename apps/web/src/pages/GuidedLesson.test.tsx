@@ -1,4 +1,5 @@
 import type { Lesson, LessonScreen, StudyEventWire } from "@tummy/shared";
+import { isSafetyBasics } from "@tummy/shared";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -327,6 +328,42 @@ describe("short screens: goal, plain text, steps and one quick check a screen (A
       expect(await axeViolations(document.body)).toEqual([]);
     },
   );
+});
+
+describe("safety basics on a learn screen", () => {
+  const basics = "Baby awake, always watched, on a firm, flat surface.";
+  const basicsScreens: LessonScreen[] = [
+    { type: "intro", picture: "mat" },
+    { type: "learn", text: `${basics}\n\nSample teaching one. Sample teaching two.` },
+    { type: "finish" },
+  ];
+  const basicsLesson: Lesson = { ...shortLesson, screens: basicsScreens };
+
+  it("knows the basics paragraph and nothing else", () => {
+    expect(isSafetyBasics(basics)).toBe(true);
+    expect(isSafetyBasics(`  ${basics}`)).toBe(true);
+    expect(isSafetyBasics("Sample teaching one.")).toBe(false);
+    expect(isSafetyBasics("Keep your baby awake, always watched.")).toBe(false);
+    expect(isSafetyBasics("Baby awake, always watched.")).toBe(true);
+    // Teaching that only starts with the basics stays prose.
+    expect(isSafetyBasics(`${basics} Lay your baby down. Then smile.`)).toBe(false);
+  });
+
+  it("shows the basics as one checked line, word for word, and the teaching as paragraphs", async () => {
+    const { container } = render(
+      <MemoryRouter>
+        <main>
+          <GuidedLesson lesson={basicsLesson} screens={basicsScreens} />
+        </main>
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: en.guided.start }));
+    const line = screen.getByText(basics);
+    expect(line.closest(".safety-line")).not.toBeNull();
+    expect(line.closest(".lead")).toBeNull();
+    expect(screen.getByText("Sample teaching one. Sample teaching two.").className).toBe("lead");
+    expect(await axeViolations(container)).toEqual([]);
+  });
 });
 
 describe("photo-ready frames (ADR 0017)", () => {
