@@ -762,6 +762,7 @@ Also not covered: a failed backup or cleanup timer, a full disk, an expiring cer
 | HTTPS, redirect from 80 to 443, HSTS | Practiced in the review container with a test certificate. **NOT YET PRACTICED** with a public certificate |
 | Cache and security headers (section 11) | Read in the review container. **Not yet on a real server** |
 | Release check before tagging (section 27) | Run on a developer machine for a final and a pre-release tag name. The GitHub workflow runs on the first `v*` tag pushed: **not yet run there** |
+| Weekly dependency routine (section 28) | **NOT YET RUN** on a schedule |
 
 ## 23. Practice list for the first real server
 
@@ -853,61 +854,72 @@ The coach and the lines shown on every lesson live in the word list. Their sign-
 
 ## 28. Keep dependencies current (Block 17)
 
-Status: **Dependabot runs weekly. Nothing below has been done on a schedule yet**; open update pull requests are waiting for review.
+Status: **not yet run on a schedule.** Dependabot opens update pull requests each week. Three are open and wait on a decision, not a merge (#35, #37, #44; see the last rows of the table). PR #53 changes the bot so they stop coming; this section is written for after it merges.
 
-**What sends updates.** `.github/dependabot.yml` opens a pull request each week for npm packages, GitHub Actions, the Dockerfiles in `infra/` and the compose images. CI then runs every check on it, including the dependency audit (`pnpm audit` and OSV) and the license check.
+**What sends updates.** `.github/dependabot.yml` opens a pull request each week for npm packages, GitHub Actions, the Dockerfiles in `infra/` and the compose images. CI runs every check on each one, including the dependency audit (`pnpm audit` and OSV) and the license check. CI has no schedule, so a new advisory shows on `main` only after the next push.
+
+**Every merge follows `CLAUDE.md`**: whoever writes a change never reviews it, and Devin approves merges to `main`. That includes a one-line fix pushed onto an update pull request.
 
 **Once a week**, whoever owns the repo:
 
-1. Open the list of update pull requests: <https://github.com/ferrelldevin/tummy-time-app/pulls?q=is%3Apr+is%3Aopen+author%3Aapp%2Fdependabot>
-2. Sort each one with this table.
+1. Run the audit on `main`, because CI only runs it on a push.
+
+   Runs in: your own computer, in the repo folder, on an up-to-date `main`.
+   ```bash
+   pnpm audit --audit-level high
+   pnpm outdated -r
+   ```
+2. Open the list of update pull requests: <https://github.com/ferrelldevin/tummy-time-app/pulls?q=is%3Apr+is%3Aopen+author%3Aapp%2Fdependabot>
+3. Sort each one with this table.
 
 | The update | What to do |
 |---|---|
-| Patch or minor, all checks green | Read the package's release notes for anything about security or a changed default. Then merge with a merge commit. |
-| Patch or minor, a check red | Find out why before anything else. Never weaken a test to make it pass. If the fix is more than a line, close the update and open an issue. |
+| Patch or minor, all checks green | Read the package's release notes for anything about security or a changed default. Then it can be approved and merged with a merge commit. |
+| Patch or minor, a check red | Find out why first. Never weaken a test to make it pass. If the fix is more than a line, close the update and open an issue; if it is one line, it still needs someone else's review. |
 | A major version of a library | Read the upgrade guide. Treat it as normal work: its own branch, tests, review. |
-| Node (the `node` image, `.nvmrc`, `engines`, `@types/node`) or PostgreSQL, a major version | Not a bump. It is a decision: write an ADR first. Node must match on every machine at once, and a PostgreSQL major needs a data upgrade and must match the ODU server. Close the update with a link to the ADR or the issue. |
-| Two pull requests that must move together (the CodeQL `init` and `analyze` steps) | Merge them as one. |
+| Node (the `node` image, `.nvmrc`, `engines`, `@types/node`) or PostgreSQL, a major version | Not a bump. It is a decision: write an ADR first. Node must change on every machine at once, and a PostgreSQL major needs a data upgrade and must match the ODU server. Once #53 merges, Dependabot skips these; if one appears anyway, close it with a link to the ADR or the issue. |
+| The CodeQL `init` and `analyze` steps | They must stay on the same version. Once #53 merges they arrive as one pull request; until then, merge both together. |
 
-3. After merging, update the production image digests if a base image changed (the top of `infra/docker-compose.prod.yml` says how), and deploy as in section 14.
-4. **Security alerts** (GitHub's Security tab, or a red "Dependency audit" check on `main`) do not wait for the weekly pass. Fix them the same week, or write down in the issue why the risk does not apply to this app.
-
-**By hand**, to see what is out of date without waiting for the bot:
-
-Runs in: your own computer, in the repo folder.
-```bash
-pnpm outdated -r
-pnpm audit --audit-level high
-```
+4. When the `postgres` image changes in `infra/`, change the same tag and digest in both CI jobs in `.github/workflows/ci.yml` and in `infra/docker-compose.prod.yml`, in the same pull request. Dependabot does not update the CI copies, which is why #35 passed while CI still tested on 17.
+5. To put merged updates on the server: tag (section 27), then deploy (section 14).
+6. **Security alerts** (GitHub's Security tab, or a red audit in step 1) do not wait for the weekly pass. Fix them the same week, or write down in the issue why the risk does not apply to this app.
 
 ## 29. Every account and secret, and who holds it (Block 17)
 
-This lists **what** exists and **where** it is set, never a value. Names are blank on purpose, as in section 24: fill them in, in the private copy, once they are known. Any secret that is ever pasted into a chat, an issue, a log or this repo is burned: rotate it (section 17).
+This lists **what** exists and **where** it is set, never a value. Names are blank on purpose, as in section 24: fill them in, in the private copy, once they are known. Any secret that is ever pasted into a chat, an issue, a log or this repo is burned: rotate it (section 17), except `CODE_LOOKUP_SECRET`, which has its own steps there.
+
+The GitHub workflows use no repository secrets, only GitHub's built-in token with read access.
 
 **Accounts**
 
 | Account | What it is for | Who holds it |
 |---|---|---|
-| GitHub repository `ferrelldevin/tummy-time-app` | Code, pull requests, CI, Dependabot, the public demo on GitHub Pages | Devin (owner). _(blank: the next student is added as a collaborator)_ |
-| The ODU server and its deploy user `tummydeploy` | Runs the app (sections 12 to 16) | _(blank: ODU IT or the CS systems group, and the team member with the deploy login)_ |
-| The site's DNS name | The address in `SITE_ADDRESS` and `APP_ORIGIN` | _(blank: ODU IT)_ |
+| GitHub repository `ferrelldevin/tummy-time-app` | Code, pull requests, CI, Dependabot, the public demo on GitHub Pages (`docs/demo.md`) | Devin (owner). _(blank: the next student, added as a collaborator)_ |
+| GitHub Projects team board | The team's task board (`docs/team/plan.md`) | _(blank)_ |
+| The Claude Artifact that hosted the first client demo link | The first demo link (`docs/demo.md`) | _(blank)_ |
+| The temporary test site's host | The off-campus staging server (section 12). Devin approved it; the provider is not chosen | _(blank)_ |
+| The ODU server and its deploy user `tummydeploy` | Runs the app (sections 12 to 16) | _(blank: ODU IT or the CS systems group)_ |
+| The `tummydeploy` login (its SSH key) | Deploys and every server procedure | _(blank: who has a key)_ |
+| The site's DNS name | The address in `SITE_ADDRESS` and `APP_ORIGIN` | _(blank: depends on which server)_ |
 | Mail service for "Forgot password" | The account behind `SMTP_URL` | _(blank: not chosen; an ODU mail account was suggested)_ |
 | Google Cloud project for "Sign in with Google" | The OAuth client behind `GOOGLE_CLIENT_ID` | _(blank: not made yet)_ |
 | Microsoft Entra app for "Sign in with Microsoft" | The app behind `MICROSOFT_CLIENT_ID` | _(blank: not made yet)_ |
 | Uptime check machine | Runs `infra/healthcheck.sh` from outside (section 21) | _(blank: not chosen)_ |
 
-**Secrets** (each lives in `.env` on a developer machine and in `infra/.env`, mode 600, on the server; never in git)
+**Secrets and sensitive files** (each setting lives in `.env` on a developer machine and in `infra/.env`, mode 600, on the server; never in git)
 
-| Setting | What it protects | How to replace it |
-|---|---|---|
-| `CODE_LOOKUP_SECRET` | The keyed hash of every family code | **Do not rotate**: every family code made before stops working (section 17). If it leaks, plan a reset of every family code with the client. |
-| `DB_APP_PASSWORD`, `DB_MIGRATOR_PASSWORD`, `POSTGRES_PASSWORD` | The database users | Section 17 |
-| `SMTP_URL` | The mail account's password, inside the address | Change the password at the mail service, then in `infra/.env`, then deploy |
-| `GOOGLE_CLIENT_SECRET` | The Google sign-in client | Make a new secret in Google Cloud, put it in `infra/.env`, deploy, then delete the old one there |
-| `MICROSOFT_CLIENT_SECRET` | The Microsoft sign-in app | The same, in Microsoft Entra. Entra secrets expire: note the date in the private copy |
-| The HTTPS certificate | The site's address | Caddy gets and renews it by itself (section 17) |
-| `STUDY_IRB_APPROVAL` | Not a secret: the IRB reference that turns the study on (section 25) | Set only after the IRB approves |
+| What | What it protects | How to replace it | Who holds it |
+|---|---|---|---|
+| `CODE_LOOKUP_SECRET` | The keyed hash of every family code | **Do not rotate.** Section 17, "`CODE_LOOKUP_SECRET`: do NOT rotate it", has the steps if it leaks | _(blank)_ |
+| The separate backup of `CODE_LOOKUP_SECRET` | The only way back if the server is lost | Where it is kept is an open decision for Devin and Dr. Gupta (section 17) | _(blank)_ |
+| `DB_APP_PASSWORD`, `DB_MIGRATOR_PASSWORD`, `POSTGRES_PASSWORD` | The database users | Section 17 | _(blank)_ |
+| `SMTP_URL` | The mail account's password, inside the address | Change the password at the mail service, then in `infra/.env`, then deploy | _(blank)_ |
+| `GOOGLE_CLIENT_SECRET` | The Google sign-in client | Make a new secret in Google Cloud, put it in `infra/.env`, deploy, then delete the old one there | _(blank)_ |
+| `MICROSOFT_CLIENT_SECRET` | The Microsoft sign-in app | The same, in Microsoft Entra. Entra secrets expire: note when, in the private copy | _(blank)_ |
+| The HTTPS certificate | The site's address | Caddy renews it by itself, or ODU's process, which is not written yet (section 17) | _(blank)_ |
+| The backups in `BACKUP_DIR` | Unencrypted copies of every family's logs | Not replaced: limit who can read the folder (section 20) | _(blank: who can read it)_ |
+| `STUDY_IRB_APPROVAL` | Not a secret: the IRB reference that turns the study on (section 25) | Set only after the IRB approves | _(blank)_ |
+
+**Who receives alerts.** Section 21: an open decision. _(blank)_
 
 **Who owns what.** _(blank: not decided. Who owns the code, the lesson content and the families' data, and who may reuse each, is for Devin, Dr. Gupta and the client to agree and record here. Until then, nothing here grants anyone a right.)_
-
