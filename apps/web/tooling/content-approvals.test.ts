@@ -152,6 +152,20 @@ describe("recording sign-offs", () => {
     expect(nextApprovals([item(first)], record).problems).toEqual([]);
   });
 
+  it("refuses a signed-off lesson renamed or removed: its history would be lost", () => {
+    const before = recordAll(lesson());
+    const renamed = { ...lesson({ words: "Other words.", on: "2026-01-01" }), id: "sample-two" };
+    const { problems } = nextApprovals(approvalItems([renamed], card()), before);
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain("lessons/sample.md has sign-offs recorded but no file now");
+    expect(nextApprovals(approvalItems([], card()), before).problems[0]).toContain("no file now");
+  });
+
+  it("refuses a value that cannot be written as plain JSON, instead of guessing", () => {
+    expect(() => contentWords({ when: new Date(0) })).toThrow(/plain data/);
+    expect(() => contentWords({ n: Number.NaN })).toThrow(/number/);
+  });
+
   it("covers the safety card the same way", () => {
     const signed = (items: string[]) => approvalItems([], card({ status: "approved", items }));
     const before = nextApprovals(signed(["Item one."]), {}).next;
@@ -169,6 +183,10 @@ describe("checking the committed record", () => {
     expect(approvalProblems([item(lesson())], recorded)).toEqual([]);
     expect(approvalProblems([item(lesson({ status: "placeholder" }))], recorded)).toEqual([]);
     expect(approvalProblems([item(lesson({ status: "placeholder" }))], {})).toEqual([]);
+  });
+
+  it("fails for a recorded item that has no file now", () => {
+    expect(approvalProblems(approvalItems([], card()), recorded)[0]).toContain("no file now");
   });
 
   it("fails for an approved item with no record", () => {

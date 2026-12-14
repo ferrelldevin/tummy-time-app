@@ -9,7 +9,7 @@
 // It refuses to record a changed lesson whose version was not raised, so the lock can never
 // be "fixed" by re-running this script without bumping the version.
 import { createHash } from "node:crypto";
-import { readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
+import { readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { approvalItems, nextApprovals } from "./content-approvals.mjs";
 
@@ -109,9 +109,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const built = buildLessonIndex(sources);
   const card = parseSafetyCardFile(readFileSync(cardPath, "utf8"));
   if (built.problems.length > 0 || !card.ok) {
-    console.error(
-      "Not recorded: some content files do not pass the schema. Run pnpm test to see why.",
-    );
+    for (const p of built.problems) problems.push(`${p.file}: ${p.errors.join("; ")}`);
+    if (!card.ok) problems.push(`safety-card.json: ${card.errors.join("; ")}`);
+    console.error(`Not recorded:\n  - ${problems.join("\n  - ")}`);
     process.exit(1);
   }
   // The clinician's sign-offs (Block 14, scripts/content-approvals.mjs): words that differ from
@@ -141,8 +141,12 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     [approvalsPath, `${JSON.stringify(approvals.next, null, 2)}\n`],
     [indexPath, renderIndex(index)],
   ];
-  for (const [path, text] of writes) writeFileSync(`${path}.tmp`, text);
-  for (const [path] of writes) renameSync(`${path}.tmp`, path);
+  try {
+    for (const [path, text] of writes) writeFileSync(`${path}.tmp`, text);
+    for (const [path] of writes) renameSync(`${path}.tmp`, path);
+  } finally {
+    for (const [path] of writes) rmSync(`${path}.tmp`, { force: true });
+  }
   const signed = Object.values(approvals.next).filter((h) => Object.keys(h).length > 0).length;
   console.log(
     `Recorded sign-offs for ${signed} item${signed === 1 ? "" : "s"} in content/approvals.json`,

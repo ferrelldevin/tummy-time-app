@@ -24,6 +24,10 @@ The build plan (Block 14) asks for two rules that the app did not enforce yet. "
 
 **The script and the test check the same thing two ways.** The script stops a person who runs it. The test stops a person who does not, because CI runs it on every pull request. Both call the same function (`signOffProblem`), so they cannot disagree.
 
+**A rename cannot carry a sign-off away.** A second review found that renaming a signed-off lesson (its file and its `id`) gave it a fresh key with no history, so any words under any date passed. Now a recorded key with no file stops the build, so renaming or removing a signed-off item needs a hand edit of the record, which shows in the pull request.
+
+**The release check reads the record too.** A tag can go on a commit that never passed CI, so `check-release.mjs` also runs the record check, and any problem keeps a final tag from passing.
+
 **What is left, said plainly.** Someone can still edit `approvals.json` by hand. That shows in the pull request, so the guide asks for a written reason for any line removed or changed there. The same file is also the way to record a second sign-off on the same day, which is rare.
 
 **No names in the record.** The clinician's name is already in the content file, where the review asks for it. `approvals.json` keeps only dates and fingerprints.
@@ -41,7 +45,7 @@ The build plan (Block 14) asks for two rules that the app did not enforce yet. "
 3. `content-versions.mjs` reads each lesson file once, parses everything, runs every check, and only then writes. Each file is written beside its target and then moved into place, so a failure part-way leaves the old files.
 4. The content test on the real files, and `content/approvals.json` starting as `{}`.
 5. `check-release.mjs` and the workflow. The tag name reaches the script through an environment variable, never pasted into the shell line, so a tag name cannot run as a command.
-6. An independent review found the way round, the YAML mismatch and the text-line gap. Each has a test that failed first (for the way round, the test fails if going back to placeholder drops the record).
+6. An independent review found the way round, the YAML mismatch and the text-line gap. Each has a test that fails if its fix is taken out (for the way round, the test fails if going back to placeholder drops the record). A second review found the rename gap and that the release check did not read the record; both are fixed, with tests.
 7. Tried end to end on a copy: approve a lesson, record it; go back to placeholder, record; change a word and put the old sign-off back. The script refused with "its words changed after the sign-off". With `approvals.json` moved away, it refused too. Then everything was put back.
 
 ## 4. Build it yourself
@@ -62,6 +66,9 @@ Today it lists every lesson, the When to call card, the coach and the every-less
 - No way yet to record a sign-off for the coach and the every-lesson lines (they live in the word list). They keep any final release from passing until there is.
 - Approving a lesson changes its `status:` line, so it needs a new `version:`, which research events then name. The words are the same, so this is harmless, but the version number moves.
 - A hand edit of `approvals.json` is caught only by the person reviewing the pull request.
+- The fingerprint covers the lesson as parsed, not the files it points to. Photo, video and caption files, and photo descriptions in the word list (`photoAlt`), are outside it. None exist yet; when they arrive, they need to join the fingerprint or the release list.
+- A change to a schema default (for example `minutes`) changes every approved fingerprint, and reads as "its words changed". That is a safe refusal; the item needs a new sign-off date.
+- Going back to words an earlier sign-off covered, with that date, passes. If a later sign-off was given because the old words were wrong, that revert would still count as approved. The clinician's process should say whether that is wanted.
 - The workflow has not run on a real tag.
 
 Written with AI assistance. Waiting for review by Devin Ferrell.

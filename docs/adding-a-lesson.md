@@ -179,7 +179,7 @@ Only a clinician can approve content. When the clinician has signed off:
 
 1. Change `status` to `approved`.
 2. Add `approvedBy: ` with the clinician's name and `approvedOn: ` with the date of the sign-off, written `YYYY-MM-DD`.
-3. Raise `version:` by one and run `pnpm content:versions`. As well as the version, it records the sign-off in `content/approvals.json`: the date and a fingerprint of everything the lesson shows (never the name). Commit it with the lesson.
+3. Raise `version:` by one and run `pnpm content:versions`. As well as the version, it records the sign-off in `content/approvals.json`: the date and a fingerprint of the lesson as the app reads it: every setting and all of its text (never the name). Photo, video and caption files, and photo descriptions in the word list, are not in that fingerprint yet. Commit it with the lesson.
 
 The build fails if `approved` has no name or no date, or if the sign-off is not recorded.
 
@@ -197,6 +197,7 @@ A change to an approved lesson puts it back to placeholder until the clinician s
 - A new sign-off needs a date later than the last one recorded for that lesson.
 - Going back to words an earlier sign-off covered, with that sign-off's date, is fine: those words were signed off.
 - A missing `approvals.json` stops `pnpm content:versions`. Restore it from git.
+- A lesson with a recorded sign-off cannot be renamed or removed by the scripts: the build stops with "has sign-offs recorded but no file now". Whoever approves merges edits `approvals.json` by hand for that, with the reason in the pull request.
 
 If a clinician signs off on new words on the same day as an earlier sign-off of the same lesson, the build refuses. That rare case needs whoever approves merges to edit `approvals.json` by hand, which shows in the pull request. A pull request that removes or changes a line in that file needs a written reason.
 

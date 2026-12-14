@@ -24,7 +24,16 @@ const NOT_WORDS = new Set(["version", "status", "approvedBy", "approvedOn"]);
 /** JSON with every object's keys sorted, at every depth, so key order never matters. */
 function canonical(value) {
   if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
+  if (typeof value === "number" && (!Number.isFinite(value) || Object.is(value, -0))) {
+    throw new Error(`content-approvals: cannot fingerprint the number ${String(value)}`);
+  }
   if (value !== null && typeof value === "object") {
+    if (
+      Object.getPrototypeOf(value) !== Object.prototype &&
+      Object.getPrototypeOf(value) !== null
+    ) {
+      throw new Error("content-approvals: can only fingerprint plain data (JSON-like values)");
+    }
     const keys = Object.keys(value)
       .filter((key) => value[key] !== undefined)
       .sort();
@@ -59,6 +68,22 @@ export function approvalItems(lessons, card) {
       .sort((a, b) => a.key.localeCompare(b.key)),
     item("safety-card.json", card),
   ];
+}
+
+/**
+ * A recorded key with no item now: a signed-off lesson was renamed or removed. Its new name would
+ * start with no record, so its sign-off history would be lost; the build stops instead.
+ */
+function orphanProblems(items, recorded) {
+  const keys = new Set(items.map((item) => item.key));
+  return Object.keys(recorded)
+    .filter((key) => !keys.has(key))
+    .map(
+      (key) =>
+        `${key} has sign-offs recorded but no file now. A signed-off item cannot be renamed or ` +
+        `removed by the scripts: whoever approves merges edits content/approvals.json by hand, ` +
+        `with the reason in the pull request.`,
+    );
 }
 
 /** The latest date in an item's record (dates are written YYYY-MM-DD, so they sort as text). */
@@ -97,7 +122,7 @@ function signOffProblem(item, history) {
  */
 export function nextApprovals(items, previous) {
   const next = structuredClone(previous);
-  const problems = [];
+  const problems = orphanProblems(items, previous);
   for (const item of items) {
     if (item.status !== APPROVED) continue;
     const history = next[item.key] ?? {};
@@ -125,7 +150,7 @@ export function nextApprovals(items, previous) {
  * passes: those words were signed off.
  */
 export function approvalProblems(items, recorded) {
-  const problems = [];
+  const problems = orphanProblems(items, recorded);
   for (const item of items) {
     if (item.status !== APPROVED) continue;
     const history = recorded[item.key] ?? {};

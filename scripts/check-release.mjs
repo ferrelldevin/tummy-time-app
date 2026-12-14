@@ -9,7 +9,12 @@
 // .github/workflows/release.yml runs this on every `v*` tag. Needs `pnpm build:shared` first.
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
-import { isFinalTag, releaseBlockers } from "./content-approvals.mjs";
+import {
+  approvalItems,
+  approvalProblems,
+  isFinalTag,
+  releaseBlockers,
+} from "./content-approvals.mjs";
 
 const root = resolve(import.meta.dirname, "..");
 const lessonDir = resolve(root, "content/lessons");
@@ -31,7 +36,20 @@ if (index.problems.length > 0 || !card.ok) {
 }
 
 const tag = process.argv[2];
-const blockers = releaseBlockers({ lessons: index.lessons, card: card.value });
+// A tag can go on a commit that never passed CI, so the sign-off record is checked here too: an
+// approved item whose words changed after its sign-off counts as not signed off.
+let recorded;
+try {
+  recorded = JSON.parse(readFileSync(resolve(root, "content/approvals.json"), "utf8"));
+} catch {
+  console.error("release check: content/approvals.json is missing or unreadable.");
+  process.exit(1);
+}
+const recordProblems = approvalProblems(approvalItems(index.lessons, card.value), recorded);
+const blockers = [
+  ...releaseBlockers({ lessons: index.lessons, card: card.value }),
+  ...recordProblems.map((problem) => `Sign-off record: ${problem}`),
+];
 if (blockers.length === 0) {
   console.log("release check: every item caregivers can see has a clinician sign-off.");
   process.exit(0);
