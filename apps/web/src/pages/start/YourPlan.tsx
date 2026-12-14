@@ -32,7 +32,7 @@ export function YourPlan({ lessons }: { lessons: readonly Lesson[] }) {
       </section>
       <section className="stack" aria-labelledby="plan-lessons">
         <h2 id="plan-lessons">{en.plan.lessonsTitle}</h2>
-        <ol className="lesson-rows lesson-rows--journey">
+        <ol className="lesson-rows lesson-rows--journey" role="list">
           {plan.map((lesson, i) => (
             <li key={lesson.id}>
               <LessonRow

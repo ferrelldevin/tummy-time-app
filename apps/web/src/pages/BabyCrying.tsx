@@ -54,7 +54,7 @@ export function BabyCrying() {
               {t.tryTitle}
             </h2>
             <p>{t.tryBody}</p>
-            <ul className="idea-list">
+            <ul className="idea-list" role="list">
               {t.ideas.map((idea, i) => (
                 <li key={i}>
                   <button

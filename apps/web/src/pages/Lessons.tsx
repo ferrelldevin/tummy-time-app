@@ -44,7 +44,7 @@ export function Lessons({ lessons }: { lessons: readonly Lesson[] }) {
             </p>
           </div>
           <Progress value={steps.done} max={steps.total} />
-          <ol className="lesson-rows lesson-rows--journey">
+          <ol className="lesson-rows lesson-rows--journey" role="list">
             {plan.map((lesson, i) => (
               <li key={lesson.id}>
                 <LessonRow
@@ -71,7 +71,7 @@ export function Lessons({ lessons }: { lessons: readonly Lesson[] }) {
       {others.length > 0 ? (
         <section className="stack" aria-labelledby="all-lessons">
           <h2 id="all-lessons">{profile ? en.lessons.other : en.lessons.all}</h2>
-          <ul className="lesson-rows">
+          <ul className="lesson-rows" role="list">
             {others.map((lesson) => (
               <li key={lesson.id}>
                 <LessonRow lesson={lesson} state={lessonState(lesson, lessons, done)} />
