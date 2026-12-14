@@ -324,30 +324,34 @@ describe("adding an owner to a family made with the code alone", () => {
     // Make the last write in the step (the audit row) fail, as a real database error would. The
     // migrator user owns the tables, so it can add a trigger; the app user cannot.
     const owner = rawPool(migratorSettings());
-    await owner.query(`
-      CREATE OR REPLACE FUNCTION test_fail_owner_added() RETURNS trigger AS $$
-      BEGIN
-        IF NEW.type = 'owner_added' AND NEW.account_id = '${family.accountId}' THEN
-          RAISE EXCEPTION 'test: audit write failed';
-        END IF;
-        RETURN NEW;
-      END $$ LANGUAGE plpgsql;
-      CREATE TRIGGER test_fail_owner_added BEFORE INSERT ON audit_events
-        FOR EACH ROW EXECUTE FUNCTION test_fail_owner_added();
-    `);
     try {
-      const res = await post(
-        "/api/auth/owner/add",
-        { email: newEmail(), password: PASSWORD, pin: family.pin },
-        family.token,
-      );
-      expect(res.statusCode).toBe(500);
-      expect(sessionToken(res)).toBeUndefined();
-    } finally {
       await owner.query(`
-        DROP TRIGGER test_fail_owner_added ON audit_events;
-        DROP FUNCTION test_fail_owner_added();
+        CREATE OR REPLACE FUNCTION test_fail_owner_added() RETURNS trigger AS $$
+        BEGIN
+          IF NEW.type = 'owner_added' AND NEW.account_id = '${family.accountId}' THEN
+            RAISE EXCEPTION 'test: audit write failed';
+          END IF;
+          RETURN NEW;
+        END $$ LANGUAGE plpgsql;
+        CREATE OR REPLACE TRIGGER test_fail_owner_added BEFORE INSERT ON audit_events
+          FOR EACH ROW EXECUTE FUNCTION test_fail_owner_added();
       `);
+      try {
+        const res = await post(
+          "/api/auth/owner/add",
+          { email: newEmail(), password: PASSWORD, pin: family.pin },
+          family.token,
+        );
+        expect(res.statusCode).toBe(500);
+        expect(sessionToken(res)).toBeUndefined();
+      } finally {
+        await owner.query(`
+          DROP TRIGGER IF EXISTS test_fail_owner_added ON audit_events;
+          DROP FUNCTION IF EXISTS test_fail_owner_added();
+        `);
+      }
+    } finally {
+      // Its own finally, so the pool closes even if adding or dropping the trigger fails.
       await owner.end();
     }
     const logins = await t.raw.query(
