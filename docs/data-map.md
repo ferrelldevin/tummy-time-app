@@ -43,7 +43,7 @@ One row per signed-in phone.
 | created_at | When the phone signed in | 90-day limit | No |
 | last_seen_at | Last use | 30-day idle limit | No |
 | expires_at | When it ends | Expiry | No |
-| login_id | Which owner sign-in started this session (ADR 0014). Empty for a session started with the family code | Tell owner sessions from helper sessions; end a login's sessions after a password change or reset | No |
+| login_id | Which owner sign-in started this session (ADR 0014). Empty for a session started with the family code | Tell owner sessions from helper sessions; end a login's other sessions after a password change, and all of them after a reset | No |
 
 ### tummy_logs
 One row per tummy time.
@@ -77,7 +77,7 @@ One row per owner sign-in. At most one per family for now.
 |---|---|---|---|
 | id | Random ID made by the server | Key | No |
 | account_id | Which family this person owns (one login per family) | Ownership | No |
-| email_lookup | Keyed hash (HMAC-SHA-256) of the email address, trimmed and in lower case. Empty for an owner who signs in only with a provider | Find the login at sign-in, and check a typed address for a reset. The address cannot be read back, and a database dump does not list it | Low: an email can only be confirmed by someone who already knows it and holds the server secret |
+| email_lookup | Keyed hash (HMAC-SHA-256) of the email address, after it is trimmed, put in Unicode NFC and lower-cased, in that order. Empty for an owner who signs in only with a provider | Find the login at sign-in, and check a typed address for a reset. The address cannot be read back, and a database dump does not list it | Low: an email can only be confirmed by someone who already knows it and holds the server secret |
 | password_hash | Argon2id hash of the password. Empty with the email | Check the password. It cannot be read back | No |
 | failed_attempts | Count of wrong passwords in a row | Lockout | No |
 | locked_until | When a lockout ends | Lockout | No |

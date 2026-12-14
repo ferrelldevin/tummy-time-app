@@ -68,8 +68,12 @@ export const ownerSignUpResponseSchema = z.strictObject({ familyCode: z.string()
 /** POST /api/auth/owner/sign-in. Answers like sign-in/finish. */
 export const ownerSignInBodySchema = z.strictObject({ email, password });
 
-/** POST /api/auth/owner/add: a family with no owner gets one (from a family-code session). */
-export const ownerAddBodySchema = z.strictObject({ email, password });
+/**
+ * POST /api/auth/owner/add: a family with no owner gets one (from a family-code session). The
+ * family PIN is asked again, as it is to delete the family: the new owner can do everything, so
+ * a phone left signed in must not be enough to take the family over.
+ */
+export const ownerAddBodySchema = z.strictObject({ email, password, pin });
 export const ownerAddResponseSchema = z.strictObject({ ownerAdded: z.literal(true) });
 
 /** POST /api/auth/password/forgot. The same answer whether or not the email has a login. */

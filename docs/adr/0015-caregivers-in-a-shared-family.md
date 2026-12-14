@@ -54,7 +54,7 @@ Status: Proposed (Dec 14, 2026). Devin OK'd storing a first name or nickname on 
 
 ## Consequences
 - Good: the owner knows who is doing tummy time and who still needs the basics; every new person gets the same start; tags exist for better tips later.
-- Cost: a first name now sits on the server. Mitigations: the screen asks for a first name or nickname; 40 characters at most; deleted with the family; never in logs or study tables; the data map and threat model (7i, 7j) list it.
+- Cost: a first name now sits on the server. Mitigations: the screen asks for a first name or nickname; 40 characters at most; deleted with the family; never in logs or study tables; the data map and threat model (7j, 7k) list it.
 - A helper could pick someone else's name. Accepted: everyone with the code is trusted with the family log already; a code session cannot pick the owner.
 - Not built yet: removing or renaming one caregiver. Until it is, a caregiver's name stays on the server until the whole family is deleted (the data map says so). When it is built, entries keep their tag on a rename, and removing a caregiver sets their entries' tag to empty.
 

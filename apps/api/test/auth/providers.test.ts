@@ -12,7 +12,10 @@ import {
   authTestApp,
   cookieHeader,
   me,
+  okPin,
   sessionToken,
+  signIn,
+  signUp,
   TEST_SECRET,
   type AuthTestApp,
 } from "./helpers.js";
@@ -270,6 +273,51 @@ describe("linking a provider to an owner with a password", () => {
     expect((await meOf(owner)).ownerSignIn).toEqual({ email: true, providers: ["google"] });
     const signIn = await roundTrip(subject);
     expect(signIn.headers.location).toBe("/sign-in?signin=signed-in");
+  });
+
+  it("refuses to link when the phone that comes back is not the owner's", async () => {
+    const owner = await passwordOwner();
+    // A helper of the owner's family: the owner turns on sharing, and someone signs in with it.
+    const pin = okPin();
+    const pinSet = await t.app.inject({
+      method: "POST",
+      url: "/api/family/pin",
+      headers: { ...SAME_SITE, ...cookieHeader(owner) },
+      payload: { pin },
+    });
+    expect(pinSet.statusCode, pinSet.body).toBe(200);
+    const code = await t.app.inject({
+      method: "GET",
+      url: "/api/family/code",
+      headers: cookieHeader(owner),
+    });
+    const familyCode = code.json<{ familyCode: string }>().familyCode;
+    const helper = sessionToken(await signIn(t, familyCode, pin)) ?? "";
+    expect((await meOf(helper)).role).toBe("helper");
+    // A phone of a family with no owner at all.
+    const family = await signUp(t);
+    expect((await meOf(family.token)).role).toBe("family");
+
+    for (const other of [helper, family.token]) {
+      // The round trip is started by the owner (start refuses anyone else), but a different
+      // phone's session comes back with it.
+      const subject = randomUUID();
+      const s = await start("link", owner);
+      const issued = issuer.issue({ subject, nonce: s.nonce, codeChallenge: s.codeChallenge });
+      const res = await callback(
+        { code: issued, state: s.state },
+        { [OIDC_COOKIE]: s.oidcCookie, [SESSION_COOKIE]: other },
+      );
+      expect(res.headers.location).toBe("/account?signin=not-allowed");
+      const lookup = subjectLookup(deriveKeys(TEST_SECRET), "google", issuer.issuer, subject);
+      const { rows } = await t.raw.query(
+        "SELECT 1 FROM login_identities WHERE subject_lookup = $1",
+        [lookup],
+      );
+      expect(rows).toHaveLength(0);
+    }
+    expect((await meOf(owner)).ownerSignIn?.providers).toEqual([]);
+    expect((await meOf(family.token)).role).toBe("family");
   });
 
   it("refuses an account number already linked to another family", async () => {
