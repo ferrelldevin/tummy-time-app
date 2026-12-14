@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { contrastRatio } from "./contrast";
@@ -144,6 +144,24 @@ describe("design tokens: sizes", () => {
       expect(size).toMatch(/^[0-9.]+rem$/);
       expect(parseFloat(size)).toBeGreaterThanOrEqual(1);
     }
+  });
+
+  it("no rule in any stylesheet sets text below 1rem (the accessibility statement relies on it)", () => {
+    const srcDir = join(import.meta.dirname, "..");
+    const sheets = readdirSync(srcDir, { recursive: true, encoding: "utf8" }).filter((f) =>
+      f.endsWith(".css"),
+    );
+    expect(sheets.length).toBeGreaterThan(0);
+    const small: string[] = [];
+    for (const sheet of sheets) {
+      const text = readFileSync(join(srcDir, sheet), "utf8");
+      for (const m of text.matchAll(/(?<![-\w])font-size:\s*([^;]+);/g)) {
+        const value = (m[1] ?? "").trim();
+        if (value.startsWith("var(--font-size-") || value === "100%") continue;
+        if (!/^[0-9.]+rem$/.test(value) || parseFloat(value) < 1) small.push(`${sheet}: ${value}`);
+      }
+    }
+    expect(small).toEqual([]);
   });
 
   it("the tap target minimum is 44 px at the default font size", () => {
