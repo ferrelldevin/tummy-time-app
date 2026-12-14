@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { Lesson, LessonPhoto, LessonScreen } from "@tummy/shared";
+import { isSafetyBasics } from "@tummy/shared";
 import { Alert } from "../components/Alert";
 import { Button } from "../components/Button";
 import { Icon } from "../components/Icon";
@@ -274,16 +275,6 @@ export function ScreenPicture({
       />
     </figure>
   );
-}
-
-/**
- * The safety basics every lesson leads with (content style guide: "baby awake, always watched,
- * on a firm, flat surface"). On a learn screen it is shown as a short checked line above the
- * teaching, not as one more sentence of prose, so the screen keeps to about three sentences
- * (the client's ask). Same words, only the look changes.
- */
-export function isSafetyBasics(paragraph: string): boolean {
-  return /^Baby awake, always watched\b/.test(paragraph.trim());
 }
 
 function LearnScreen({

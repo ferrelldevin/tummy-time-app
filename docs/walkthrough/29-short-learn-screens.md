@@ -8,8 +8,8 @@ The client asked on a review call for about three sentences and one question on 
 
 | Change | Where |
 |---|---|
-| `isSafetyBasics()` finds the basics paragraph; a learn screen shows it as one checked line (`.safety-line`), not as a paragraph | `apps/web/src/pages/GuidedLesson.tsx`, `apps/web/src/styles.css` |
-| The "(Placeholder: ...)" note left the three care-team gaps | `content/lessons/when-to-begin.md`, `content/lessons/different-starting-points.md` |
+| `isSafetyBasics()` finds the basics paragraph; a learn screen shows it as one checked line (`.safety-line`), not as a paragraph | `packages/shared/src/safety-basics.ts`, `apps/web/src/pages/GuidedLesson.tsx`, `apps/web/src/styles.css` |
+| The "(Placeholder: ...)" note left the three care-team gaps in lessons 1c and 2a only | `content/lessons/when-to-begin.md`, `content/lessons/different-starting-points.md` |
 | Both lessons go from version 2 to 3, with the version record regenerated | the two lessons, `content/lesson-versions.json`, `packages/shared/src/content-index.generated.ts` |
 | New word fingerprints for the two lessons, with the reason beside each | `packages/shared/test/lesson-words.test.ts` |
 | A content test: every learn screen keeps to three sentences, the basics aside | `packages/shared/test/short-learn-screens.test.ts` |
@@ -19,7 +19,9 @@ The client asked on a review call for about three sentences and one question on 
 
 **Change the look, not the words.** The basics are required on every tummy time lesson (content style guide), and the words wait for a clinician. Cutting or rewording them would break both rules. Showing them as a short checked line keeps every word and makes the screen read as a reminder plus three sentences.
 
-**Match the exact opening.** `isSafetyBasics` looks for a paragraph that starts with "Baby awake, always watched". A paragraph that only mentions those words in the middle stays ordinary prose, so a teaching sentence can never be restyled by accident. A test checks that.
+**Match the whole paragraph.** `isSafetyBasics` matches only a paragraph that is exactly the basics, in their long or short form. A paragraph that starts with the basics and goes on to teach stays ordinary prose and still counts toward the three sentences. The app and the content test share the one check from `@tummy/shared`, so they cannot drift apart. A test covers both cases.
+
+**Count sentences honestly.** A sentence can end inside quotes ("Back to sleep, tummy to play.") or brackets. The count allows closing quotes and brackets after the full stop, and a test checks it.
 
 **The gap already says it.** A step that starts with `CARE TEAM:` renders in a dashed box labelled "Ask your baby's care team", and a placeholder lesson shows the draft banner on every screen. The extra note in brackets was a third label for the same thing, so it went. The gap and the banner stay.
 
@@ -47,7 +49,7 @@ isSafetyBasics(paragraph)
 
 ## 4. Build it yourself
 
-1. Add `isSafetyBasics(paragraph)` next to `LearnScreen` and export it so a test can reach it.
+1. Add `isSafetyBasics(paragraph)` to `packages/shared/src/safety-basics.ts` and export it from the package, so the app and the content test use the same check.
 2. In `LearnScreen`, split the text on blank lines as before and pick the checked line or a `lead` paragraph for each part.
 3. Add `.safety-line` with tokens only: `--color-teal-soft` behind, `--color-text` for the words, `--radius-1` so it still looks right if it wraps on a small phone.
 4. Edit the lesson files, raise `version:`, then run `pnpm content:versions`.
@@ -63,9 +65,10 @@ pnpm --filter @tummy/web test
 pnpm build:demo
 ```
 
-Open a lesson, tap Start, and the second screen shows the checked line above the teaching.
+Open "Why Tummy Time Matters" (1b), tap Start, and the next screen shows the checked line above the teaching. Lessons 1c and 2a show the care-team gaps without the bracketed note.
 
 ## 6. Left open
 
 - The 1a "Try it" screen keeps four sentences. The fourth tells you to move a sleepy baby to their back in their sleep space, which is a safe-sleep line we do not cut.
 - The care-team wording in 1c and 2a waits on the client's clinicians.
+- Other lessons (4e and the scrolling lessons) still carry the bracketed note in their gaps. Taking it out there is the same change, kept for its own pull request so this one stays to the two lessons asked for.

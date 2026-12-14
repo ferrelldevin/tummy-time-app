@@ -1,4 +1,5 @@
 import type { Lesson, LessonScreen, StudyEventWire } from "@tummy/shared";
+import { isSafetyBasics } from "@tummy/shared";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,14 +9,7 @@ import { fill } from "../plan/format";
 import { en } from "../strings/en";
 import { axeViolations } from "../test/axe";
 import { ActivityCheckIn, pendingActivity, resetCheckInVisit } from "./ActivityCheckIn";
-import {
-  GuidedLesson,
-  ScreenPicture,
-  checkNumber,
-  isSafetyBasics,
-  startIndex,
-  stepsBefore,
-} from "./GuidedLesson";
+import { GuidedLesson, ScreenPicture, checkNumber, startIndex, stepsBefore } from "./GuidedLesson";
 import { STUDY_DB_NAME } from "../study/outbox";
 import { setRecorderDepsForTest } from "../study/recorder";
 
@@ -350,6 +344,9 @@ describe("safety basics on a learn screen", () => {
     expect(isSafetyBasics(`  ${basics}`)).toBe(true);
     expect(isSafetyBasics("Sample teaching one.")).toBe(false);
     expect(isSafetyBasics("Keep your baby awake, always watched.")).toBe(false);
+    expect(isSafetyBasics("Baby awake, always watched.")).toBe(true);
+    // Teaching that only starts with the basics stays prose.
+    expect(isSafetyBasics(`${basics} Lay your baby down. Then smile.`)).toBe(false);
   });
 
   it("shows the basics as one checked line, word for word, and the teaching as paragraphs", async () => {
