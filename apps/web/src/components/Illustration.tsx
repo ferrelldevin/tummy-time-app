@@ -14,6 +14,8 @@ import type { ReactNode } from "react";
  * - One soft tint per scene for the background, and the same halo of window light behind the
  *   top right of every scene (Backdrop below).
  * - Light details (moon, sparkles, mattress) use --color-ill-light, which dims at night.
+ * - Cut-out shapes (the moon) are one path. Never paint the background tint over a shape to
+ *   hide part of it: the window light would show the cover as a dark patch.
  * - Faces get a touch of blush (--color-ill-blush). No other decoration.
  */
 export type Scene =
@@ -228,6 +230,48 @@ function Sparkles({ points }: { points: [number, number][] }) {
   );
 }
 
+/**
+ * A crescent moon drawn as one shape: a disc at (cx, cy) with radius r, less a bite of radius
+ * `biteR` centered at (cx + dx, cy + dy). It is a single path (an outer arc of the disc, then an
+ * inner arc of the bite), so nothing is painted over it in a background color: the window light
+ * and the scene tint show through the bite as they should. The bite must cross the disc's edge.
+ */
+function Moon({
+  cx,
+  cy,
+  r,
+  dx,
+  dy,
+  biteR,
+}: {
+  cx: number;
+  cy: number;
+  r: number;
+  dx: number;
+  dy: number;
+  biteR: number;
+}) {
+  const d = Math.hypot(dx, dy);
+  const theta = Math.atan2(dy, dx); // From the disc's center toward the bite's.
+  // Distance from the disc's center to the chord through the two points where the circles meet.
+  const a = (d * d + r * r - biteR * biteR) / (2 * d);
+  const phi = Math.acos(a / r);
+  const round = (n: number) => Math.round(n * 100) / 100;
+  const x1 = round(cx + r * Math.cos(theta + phi));
+  const y1 = round(cy + r * Math.sin(theta + phi));
+  const x2 = round(cx + r * Math.cos(theta - phi));
+  const y2 = round(cy + r * Math.sin(theta - phi));
+  // Outer arc: the long way round the disc, away from the bite. Inner arc: back along the bite's
+  // edge, the short way, turning the other way.
+  return (
+    <path
+      className="illustration__moon"
+      d={svg`M${x1} ${y1}A${r} ${r} 0 1 1 ${x2} ${y2}A${biteR} ${biteR} 0 0 0 ${x1} ${y1}Z`}
+      fill="var(--color-ill-light)"
+    />
+  );
+}
+
 /** The same window light behind every scene: two soft rings at the top right. */
 function Backdrop() {
   return (
@@ -332,8 +376,7 @@ const scenes: Record<Scene, { bg: string; draw: (tone: number) => ReactNode }> =
     bg: "var(--color-lilac-soft)",
     draw: (tone) => (
       <>
-        <circle cx={262} cy={52} r={20} fill="var(--color-ill-light)" />
-        <circle cx={272} cy={46} r={18} fill="var(--color-lilac-soft)" />
+        <Moon cx={262} cy={52} r={20} dx={10} dy={-6} biteR={18} />
         <path d="M100 200c0-44 26-70 60-70s60 26 60 70Z" fill="var(--color-ill-cloth)" />
         <Face cx={160} cy={98} r={30} tone={tone} look="front" closed />
         <g stroke="var(--color-ill-light)" strokeWidth={4} strokeLinecap="round" fill="none">
@@ -386,8 +429,7 @@ const scenes: Record<Scene, { bg: string; draw: (tone: number) => ReactNode }> =
     bg: "var(--color-lilac-soft)",
     draw: (tone) => (
       <>
-        <circle cx={262} cy={46} r={18} fill="var(--color-ill-light)" />
-        <circle cx={271} cy={40} r={16} fill="var(--color-lilac-soft)" />
+        <Moon cx={262} cy={46} r={18} dx={9} dy={-6} biteR={16} />
         <rect x={52} y={142} width={216} height={16} rx={4} fill="var(--color-ill-light)" />
         <BabyOnBack x={170} y={126} tone={tone} />
         <Sleep x={96} y={92} />
