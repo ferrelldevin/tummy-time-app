@@ -2,7 +2,7 @@
 
 The client's co-lead asked for the tummy time log to work as a plain session log, so a tired parent needs no second app: how long each session lasted, and how many sessions a day. An audit found most of it already there (each session's length, a count and total per day, a 7-day chart, the timer and "Add a time" feeding one log, delete with Undo). This chapter builds the three gaps: changing a logged time, looking at past weeks, and seeing the sessions per day on the chart. Read chapter 6 (log and sync) and chapter 17 (caregivers) first. Section 5 tells you how to run it.
 
-**Where this stands.** Machine checks only: unit tests (896 in the web app, 174 in the shared package), API tests against the real database (386), lint, types, the build and the size check. No browser test reads the text or routes that changed, so none was edited; CI runs them. Not yet seen on a real phone.
+**Where this stands.** Machine checks only: unit tests (910 in the web app, 174 in the shared package), API tests against the real database (394), lint, types, the build and the size check. No browser test reads the text or routes that changed, so none was edited; CI runs them. Not yet seen on a real phone.
 
 ## 1. What was built
 
@@ -23,11 +23,13 @@ The client's co-lead asked for the tummy time log to work as a plain session log
 
 **An edit is a PUT of the same ID.** The API's `PUT /api/logs/:id` already creates or replaces an entry, and the outbox already holds one change per entry (a newer change replaces the older one waiting). So `update` writes the changed entry and a `put` change in one IndexedDB transaction, exactly like `add` and `restore`, and it works with no connection for free.
 
+**But an edit must not undo a delete (ADR 0016).** A plain PUT also brings a deleted entry back, which is how Undo works. Review found the catch: phone A deletes an entry, phone B (not pulled yet) changes it, and B's PUT arrives second and brings the entry back everywhere. So an edit is a *conditional* PUT. The phone sends the standard header `If-Match: *` ("only if it exists"), and the server then runs one UPDATE filtered by the account, the ID and "not deleted", never an insert. No match answers 412 Precondition Failed and changes nothing. The outbox row carries `ifExists: true` so the sender knows to add the header. Two details make it safe: an entry the server has never confirmed (no `rev` yet, or its first save still waiting in the outbox) is sent as a plain PUT, or the server would refuse to create it; and on a 412 the phone removes the entry at once instead of marking it "not saved", because the pull that would carry the delete may already be behind it. Two edits on two phones are still last write wins (ADR 0005).
+
 **Who logged it never moves.** The question was whether the server overwrites `caregiverId` on a PUT. It does not: in `db/account-scope.ts` the insert half sets the tag, and the `ON CONFLICT DO UPDATE` half leaves it out, so an edit keeps the first tag. There was already an API test for "the owner edits a helper's entry". The phone side needed the same rule: `update` spreads the stored entry and changes only the start, the length and the "not saved" mark. It never reads the current caregiver, so the editor's name cannot appear even before the server answers. Every query still goes through `account`, which filters by the signed-in account.
 
 **Who may change an entry is who may delete one.** No role check guards `DELETE /api/logs/:id`, and the log's Delete buttons sit behind `SignedInAsSomeone` (signed in and said who they are). A helper can delete any entry today, so a helper may change one. The edit route sits behind the same gate. A new API test pins it: a helper changes, then deletes, an entry the owner logged, and the tag stays the owner's.
 
-**No new stored field.** An edit changes the start and the length, which are already stored. Nothing new is kept, so `docs/data-map.md` did not change.
+**No new stored field on the entry.** An edit changes the start and the length, which are already stored. The only addition is the edit mark on a waiting outbox row (`ifExists`, which says nothing about the family), and the data map's line for the outbox now names it.
 
 **Rolling weeks, stepped back.** The chart has always shown the 7 days ending today. Previous week shows the 7 days before that, then the 7 before those. Calendar weeks (Monday to Sunday) were the other choice, but then "This week" would mean something new and could hold one day on a Monday. `weekDays(entries, now, weeksBack)` is the old function with an offset; `lastSevenDays` now calls it with 0, so Home did not change.
 
@@ -39,7 +41,7 @@ The client's co-lead asked for the tummy time log to work as a plain session log
 
 **Sessions on screen, small.** At 320 px wide each day's column is about 30 px, and at 200% text "2 sessions" does not fit. "2×" does, under the weekday. A key under the chart reads "The number on top is minutes. 2× means 2 sessions." The key and the numbers are `aria-hidden`: screen readers already get one full sentence per day ("Sunday: 6 minutes 30 seconds, 2 sessions"), which the bare numbers would only repeat. An empty count keeps its height, so every bar starts on the same line.
 
-**Status after a save, focus on the heading.** Saving a change goes back to the entry screen with `replace`, so Back does not reopen the form. `Page` moves focus to the heading after a navigation, and the entry screen writes "Saved your change." into an empty live region after it appears, the same pattern the log uses after Add a time.
+**Status after a save, focus on the heading.** Saving a change goes back to the entry screen with `replace`, so Back does not reopen the form. `Page` moves focus to the heading after a navigation. The entry screen draws its `role="status"` line in every state, loading included, and writes "Saved your change." only once the entry is showing: the log's copy is read again when the screen opens, and a live region that appears with words already in it is often not read out. Same pattern as the log after Add a time.
 
 ## 3. Step by step
 
@@ -50,7 +52,8 @@ The client's co-lead asked for the tummy time log to work as a plain session log
 5. `TimeForm`, then `AddTime` on top of it (its tests did not change and still pass), then `EditTime`, the route, the link and the status line on the entry screen. Tests in `pages/caregivers/caregivers.test.tsx`, with axe.
 6. Week: `weekDays`, `loggedBefore`, `weekRangeText` with tests in `log/week.test.ts`; the buttons, range, count and key in `WeekChart`; the state in `LogPage`. Test in `pages/log/log.test.tsx`, with axe on both weeks.
 7. Strings in `strings/en.ts`: `editTime`, `caregivers.entry.change` and `saved`, and the new `week` lines.
-8. Checked the demo's pretend server: it already keeps the tag on a PUT and has a test for it, so it needed no change. Checked the browser tests: none reads a changed text or route.
+8. Checked the demo's pretend server: it already keeps the tag on a PUT and has a test for it. Checked the browser tests: none reads a changed text or route.
+9. After review: the conditional edit (ADR 0016) in `packages/shared` (`precondition_failed`, `LOG_EDIT_IF_MATCH`), the API (`logs/routes.ts`, `account-scope.ts` `edit`), the phone (`api.ts`, `log/store.ts`, `log/engine.ts`) and the demo server, each with tests; and the entry screen's status line drawn in every state, with a test that holds the screen in "loading".
 
 ## 4. Build it yourself
 

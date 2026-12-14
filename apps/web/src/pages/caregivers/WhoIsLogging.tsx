@@ -218,31 +218,47 @@ export function EntryDetail() {
   const location = useLocation();
   const navigate = useNavigate();
   const [notice, setNotice] = useState("");
+  const entry = state.ready ? state.entries.find((e) => e.id === id) : undefined;
+  const found = entry !== undefined;
 
-  // Back from "Change a time" after saving: say so in the live region (written after the screen
-  // appears, so a screen reader announces it), and forget it so a reload does not repeat it.
-  // The same pattern as the log after Add a time.
+  // Back from "Change a time" after saving: say so in the live region, and forget it so a reload
+  // does not repeat it. The same pattern as the log after Add a time: the live region is on the
+  // screen in every state (loading too), and the words go in only once the entry is showing, so
+  // a screen reader hears them change rather than finding them already there. If the entry is
+  // gone by then (deleted on another phone), there is no "saved" to say.
   const arrivedSaved = (location.state as { saved?: boolean } | null)?.saved === true;
+  const settled = state.ready || failed;
   useEffect(() => {
-    if (!arrivedSaved) return;
-    setNotice(t.entry.saved);
+    if (!arrivedSaved || !settled) return;
+    if (found) setNotice(t.entry.saved);
     void navigate(location.pathname, { replace: true, state: null });
-  }, [arrivedSaved, navigate, location.pathname]);
+  }, [arrivedSaved, settled, found, navigate, location.pathname]);
 
+  const status = <p role="status">{notice}</p>;
   if (failed) {
     return (
-      <ErrorState
-        onRetry={() => {
-          window.location.reload();
-        }}
-      />
+      <Page title={t.entry.title}>
+        {status}
+        <ErrorState
+          onRetry={() => {
+            window.location.reload();
+          }}
+        />
+      </Page>
     );
   }
-  if (!state.ready) return <LoadingState />;
-  const entry = state.entries.find((e) => e.id === id);
+  if (!state.ready) {
+    return (
+      <Page title={t.entry.title}>
+        {status}
+        <LoadingState />
+      </Page>
+    );
+  }
   if (!entry) {
     return (
       <Page title={t.entry.title}>
+        {status}
         <Alert kind="info">{t.entry.notFound}</Alert>
         <Link to="/log" appearance="primary" block>
           {t.entry.back}
@@ -252,7 +268,7 @@ export function EntryDetail() {
   }
   return (
     <Page title={t.entry.title}>
-      <p role="status">{notice}</p>
+      {status}
       <dl className="entry-detail">
         <dt>{t.entry.started}</dt>
         <dd>{whenText(entry.startedAt, new Date())}</dd>

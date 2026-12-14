@@ -256,7 +256,8 @@ describe("the log and each entry", () => {
     if (!byNana) throw new Error("no entry by Nana");
     fireEvent.click(byNana);
     await screen.findByRole("heading", { level: 1, name: c.entry.title });
-    expect(screen.getByText(c.entry.by)).toBeDefined();
+    // The heading is there while the log is still loading (with the status line), so wait.
+    expect(await screen.findByText(c.entry.by)).toBeDefined();
     expect(await screen.findByText("Nana")).toBeDefined();
     expect(await axeViolations(container)).toEqual([]);
   });
@@ -391,6 +392,39 @@ describe("Change a time", () => {
     stubApi({ signedIn: true, replies: { "GET /api/caregivers": list([]) } });
     renderAt("/log/entries/0d3e5a10-0000-4000-8000-e000000000ff/edit");
     expect(await screen.findByText(c.entry.notFound)).toBeDefined();
+  });
+
+  it("an entry that goes while the form is open (deleted elsewhere) says so at Save, with focus on the problem", async () => {
+    stubApi({
+      signedIn: true,
+      replies: {
+        "GET /api/caregivers": list([OWNER, NANA], 8),
+        "GET /api/logs?since=0": logPull(),
+      },
+    });
+    renderAt(`/log/entries/${ENTRY_ID}/edit`);
+    await screen.findByRole("heading", { level: 1, name: e.title });
+    const minutes = await screen.findByLabelText(new RegExp(`^${en.addTime.minutesLabel}`), {
+      selector: "input",
+    });
+    // The entry is gone from this phone between opening the form and tapping Save.
+    const engine = await startLogSync();
+    const update = vi.spyOn(engine, "update").mockResolvedValueOnce(undefined);
+    fireEvent.change(minutes, { target: { value: "8" } });
+    fireEvent.click(screen.getByRole("button", { name: en.addTime.submit }));
+    const summary = await screen.findByRole("alert");
+    expect(summary.textContent).toContain(c.entry.notFound);
+    // Focus on the summary that holds the alert, as for any problem found at Save.
+    const box = summary.closest(".error-summary");
+    expect(box).not.toBeNull();
+    await waitFor(() => {
+      expect(document.activeElement).toBe(box);
+    });
+    expect(update).toHaveBeenCalledTimes(1);
+    // Still on the form: nothing was saved and nothing says it was.
+    expect(screen.getByRole("heading", { level: 1, name: e.title })).toBeDefined();
+    expect(screen.queryByText(c.entry.saved)).toBeNull();
+    expect(engine.getState().pending).toBe(0);
   });
 });
 
