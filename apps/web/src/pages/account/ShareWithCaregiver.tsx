@@ -1,0 +1,337 @@
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import type { SyntheticEvent } from "react";
+import {
+  familyCodeResponseSchema,
+  familyCodeRotateResponseSchema,
+  familyPinResponseSchema,
+  formatFamilyCode,
+  normalizeFamilyCode,
+} from "@tummy/shared";
+import { apiCall } from "../../api";
+import { Alert } from "../../components/Alert";
+import { Button } from "../../components/Button";
+import { Card } from "../../components/Card";
+import { Link } from "../../components/Link";
+import { Page } from "../../components/Page";
+import { PinField } from "../../components/PinField";
+import { Spinner } from "../../components/Spinner";
+import { useSession } from "../../session";
+import { en } from "../../strings/en";
+import { useOnline } from "../../useOnline";
+import {
+  cleanPin,
+  ErrorSummary,
+  failureText,
+  NeedsConnection,
+  pinProblem,
+  useFocusAfterSubmit,
+} from "./forms";
+import { FamilyCodeDisplay } from "./YourFamilyCode";
+
+const t = en.account.share;
+
+/** For screens only the owner may use: anyone else is told so and sent back to Account. */
+export function OnlyOwner({ title, message }: { title: string; message: string }) {
+  return (
+    <Page title={title}>
+      <Alert kind="info">{message}</Alert>
+      <Link to="/account" appearance="primary" block large>
+        {t.backToAccount}
+      </Link>
+    </Page>
+  );
+}
+
+/** Whatever the API sends ("ABCD EFGH JKMN" or "ABCDEFGHJKMN"), shown as three groups of four. */
+function shown(code: string): string {
+  return formatFamilyCode(normalizeFamilyCode(code));
+}
+
+type CodeState = { kind: "loading" } | { kind: "failed" } | { kind: "ready"; code: string | null };
+
+/**
+ * "Share with a caregiver" (owner only, ADR 0014). Shows the family code, sets or changes the
+ * PIN (the code opens nothing until there is one), counts the phones signed in with the code,
+ * and makes a new code, which signs all of them out. The code is held in this screen's memory
+ * only, never stored.
+ */
+export function ShareWithCaregiver() {
+  const { role, pinSet, codePhones, refresh } = useSession();
+  if (role !== "owner") return <OnlyOwner title={t.title} message={t.onlyOwner} />;
+  return <ShareScreen pinSet={pinSet} codePhones={codePhones} refresh={refresh} />;
+}
+
+function ShareScreen({
+  pinSet,
+  codePhones,
+  refresh,
+}: {
+  pinSet: boolean;
+  codePhones: number;
+  refresh: () => Promise<void>;
+}) {
+  const online = useOnline();
+  const [code, setCode] = useState<CodeState>({ kind: "loading" });
+  const [newCodeShown, setNewCodeShown] = useState(false);
+
+  const loadCode = useCallback(async (signal?: AbortSignal) => {
+    setCode({ kind: "loading" });
+    const result = await apiCall("/api/family/code", familyCodeResponseSchema, {
+      ...(signal ? { signal } : {}),
+    });
+    if (signal?.aborted) return;
+    setCode(result.ok ? { kind: "ready", code: result.data.familyCode } : { kind: "failed" });
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void loadCode(controller.signal);
+    return () => {
+      controller.abort();
+    };
+  }, [loadCode]);
+
+  return (
+    <Page title={t.title}>
+      <p>{t.intro}</p>
+      <Card title={t.canTitle}>
+        <ul>
+          {t.can.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      </Card>
+      <Card title={t.cannotTitle}>
+        <ul>
+          {t.cannot.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      </Card>
+
+      <section className="stack" aria-labelledby="share-code">
+        <h2 id="share-code">{t.codeTitle}</h2>
+        {code.kind === "loading" ? <Spinner /> : null}
+        {code.kind === "failed" ? (
+          <>
+            <Alert kind="error">{t.codeLoadFailed}</Alert>
+            <Button variant="secondary" block onClick={() => void loadCode()}>
+              {t.tryAgain}
+            </Button>
+          </>
+        ) : null}
+        {code.kind === "ready" && code.code !== null ? (
+          <>
+            {newCodeShown ? <Alert kind="success">{t.newCodeDone}</Alert> : null}
+            <FamilyCodeDisplay code={shown(code.code)} />
+          </>
+        ) : null}
+        {code.kind === "ready" && code.code === null ? <p>{t.codeGone}</p> : null}
+      </section>
+
+      <PinSection pinSet={pinSet} refresh={refresh} online={online} />
+
+      <section className="stack" aria-labelledby="share-phones">
+        <h2 id="share-phones">{t.phonesTitle}</h2>
+        <p>
+          {codePhones === 0
+            ? t.phonesNone
+            : codePhones === 1
+              ? t.phonesOne
+              : t.phonesMany.replace("{n}", String(codePhones))}
+        </p>
+      </section>
+
+      <NewCodeSection
+        online={online}
+        onNewCode={(familyCode) => {
+          setCode({ kind: "ready", code: familyCode });
+          setNewCodeShown(true);
+          void refresh();
+        }}
+      />
+
+      <p>
+        <Link to="/account">{t.backToAccount}</Link>
+      </p>
+    </Page>
+  );
+}
+
+function PinSection({
+  pinSet,
+  refresh,
+  online,
+}: {
+  pinSet: boolean;
+  refresh: () => Promise<void>;
+  online: boolean;
+}) {
+  const summaryId = useId();
+  const [pin, setPin] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [errors, setErrors] = useState<{ pin?: string; confirm?: string }>({});
+  const [serverError, setServerError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const pinRef = useRef<HTMLInputElement>(null);
+  const confirmRef = useRef<HTMLInputElement>(null);
+  const summaryRef = useRef<HTMLDivElement>(null);
+  const offlineRef = useRef<HTMLDivElement>(null);
+  const focusAfterSubmit = useFocusAfterSubmit();
+
+  async function submit(event: SyntheticEvent) {
+    event.preventDefault();
+    setSaved(false);
+    if (!online) {
+      focusAfterSubmit(offlineRef);
+      return;
+    }
+    const next: { pin?: string; confirm?: string } = {};
+    const p = pinProblem(pin);
+    if (p) next.pin = p;
+    else if (cleanPin(confirm) !== cleanPin(pin)) next.confirm = en.account.errors.pinMismatch;
+    setErrors(next);
+    setServerError(null);
+    if (next.pin) {
+      focusAfterSubmit(pinRef);
+      return;
+    }
+    if (next.confirm) {
+      focusAfterSubmit(confirmRef);
+      return;
+    }
+    setBusy(true);
+    const result = await apiCall("/api/family/pin", familyPinResponseSchema, {
+      method: "POST",
+      body: { pin: cleanPin(pin) },
+    });
+    setBusy(false);
+    if (result.ok) {
+      setPin("");
+      setConfirm("");
+      setSaved(true);
+      await refresh();
+      return;
+    }
+    if (result.error === "weak_pin") {
+      setErrors({ pin: en.account.errors.weakPin });
+      focusAfterSubmit(pinRef);
+      return;
+    }
+    setServerError(failureText(result.error, en.account.errors.unexpected));
+    focusAfterSubmit(summaryRef);
+  }
+
+  const problems = [errors.pin, errors.confirm, serverError].filter((p): p is string => !!p);
+  return (
+    <section className="stack" aria-labelledby="share-pin">
+      <h2 id="share-pin">{t.pinTitle}</h2>
+      {pinSet ? <p>{t.pinIsSet}</p> : <Alert kind="info">{t.pinNeeded}</Alert>}
+      {online ? null : (
+        <NeedsConnection text={en.account.manage.needsConnection} ref={offlineRef} />
+      )}
+      <div role="status">{saved ? <Alert kind="success">{t.pinSaved}</Alert> : null}</div>
+      <form className="stack" noValidate onSubmit={(e) => void submit(e)}>
+        <ErrorSummary id={summaryId} problems={problems} ref={summaryRef} />
+        <PinField
+          label={t.pinLabel}
+          hint={t.pinHint}
+          {...(errors.pin ? { error: errors.pin } : {})}
+          {...(serverError ? { describedBy: summaryId } : {})}
+          value={pin}
+          onChange={setPin}
+          autoComplete="new-password"
+          ref={pinRef}
+        />
+        <PinField
+          label={t.confirmLabel}
+          {...(errors.confirm ? { error: errors.confirm } : {})}
+          value={confirm}
+          onChange={setConfirm}
+          autoComplete="new-password"
+          ref={confirmRef}
+        />
+        <Button type="submit" block disabled={busy}>
+          {busy ? t.working : pinSet ? t.changePin : t.setPin}
+        </Button>
+      </form>
+    </section>
+  );
+}
+
+function NewCodeSection({
+  online,
+  onNewCode,
+}: {
+  online: boolean;
+  onNewCode: (familyCode: string) => void;
+}) {
+  const summaryId = useId();
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const sureRef = useRef<HTMLDivElement>(null);
+  const summaryRef = useRef<HTMLDivElement>(null);
+  const offlineRef = useRef<HTMLDivElement>(null);
+  const focusAfterSubmit = useFocusAfterSubmit();
+
+  async function rotate() {
+    if (!online) {
+      focusAfterSubmit(offlineRef);
+      return;
+    }
+    setBusy(true);
+    setProblem(null);
+    const result = await apiCall("/api/family/code/rotate", familyCodeRotateResponseSchema, {
+      method: "POST",
+    });
+    setBusy(false);
+    if (result.ok) {
+      setAsking(false);
+      onNewCode(result.data.familyCode);
+      return;
+    }
+    setProblem(failureText(result.error, en.account.errors.unexpected));
+    focusAfterSubmit(summaryRef);
+  }
+
+  return (
+    <section className="stack" aria-labelledby="share-new-code">
+      <h2 id="share-new-code">{t.newCodeTitle}</h2>
+      <p>{t.newCodeBody}</p>
+      {online ? null : (
+        <NeedsConnection text={en.account.manage.needsConnection} ref={offlineRef} />
+      )}
+      <ErrorSummary id={summaryId} problems={problem ? [problem] : []} ref={summaryRef} />
+      {asking ? (
+        <div className="stack" ref={sureRef} tabIndex={-1}>
+          <Alert kind="info">{t.newCodeSure}</Alert>
+          <Button block disabled={busy} onClick={() => void rotate()}>
+            {busy ? t.working : t.newCodeYes}
+          </Button>
+          <Button
+            variant="secondary"
+            block
+            onClick={() => {
+              setAsking(false);
+            }}
+          >
+            {t.newCodeNo}
+          </Button>
+        </div>
+      ) : (
+        <Button
+          variant="secondary"
+          block
+          onClick={() => {
+            setAsking(true);
+            focusAfterSubmit(sureRef);
+          }}
+        >
+          {t.newCode}
+        </Button>
+      )}
+    </section>
+  );
+}

@@ -128,7 +128,7 @@ export function CreateAccount() {
         </Button>
       </form>
       <p>
-        {t.haveAccount} <Link to="/sign-in">{t.signInInstead}</Link>
+        {t.haveAccount} <Link to="/sign-in/family-code">{t.signInInstead}</Link>
       </p>
     </Page>
   );

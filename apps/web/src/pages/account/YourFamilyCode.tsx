@@ -14,6 +14,23 @@ function spelledOut(code: string): string {
 }
 
 /**
+ * The code, large for the eye and one character at a time for a screen reader. Also used on
+ * "Share with a caregiver".
+ */
+export function FamilyCodeDisplay({ code }: { code: string }) {
+  return (
+    <Card>
+      <p className="family-code" aria-hidden="true" data-testid="family-code">
+        {code}
+      </p>
+      <p className="visually-hidden">
+        {t.spelledOut} {spelledOut(code)}
+      </p>
+    </Card>
+  );
+}
+
+/**
  * Shown once, right after sign-up. The code lives only in the memory of the screen that made
  * the account; it is gone when this screen closes or the page reloads.
  */
@@ -21,14 +38,7 @@ export function YourFamilyCode({ code, onDone }: { code: string; onDone: () => v
   return (
     <Page title={t.title} focusHeading>
       <p>{t.lead}</p>
-      <Card>
-        <p className="family-code" aria-hidden="true" data-testid="family-code">
-          {code}
-        </p>
-        <p className="visually-hidden">
-          {t.spelledOut} {spelledOut(code)}
-        </p>
-      </Card>
+      <FamilyCodeDisplay code={code} />
       <p>
         <strong>{t.saveIt}</strong>
       </p>

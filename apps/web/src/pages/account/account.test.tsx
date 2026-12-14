@@ -41,9 +41,13 @@ describe("what needs sign-in", () => {
     stubApi({ signedIn: false });
     const { container } = renderAt("/log");
     expect(await screen.findByRole("heading", { level: 1, name: a.welcome.title })).toBeDefined();
-    expect(screen.getByRole("link", { name: a.welcome.createAccount }).getAttribute("href")).toBe(
-      "/create-account",
+    // ADR 0014: the owner's way in comes first; the code-only family stays reachable.
+    expect(screen.getByRole("link", { name: a.welcome.createFamily }).getAttribute("href")).toBe(
+      "/create-family",
     );
+    expect(
+      screen.getByRole("link", { name: a.welcome.startWithoutEmail }).getAttribute("href"),
+    ).toBe("/create-account");
     expect(await axeViolations(container)).toEqual([]);
   });
 
@@ -89,10 +93,10 @@ describe("what needs sign-in", () => {
   );
 });
 
-describe("Sign in", () => {
+describe("Sign in with a family code", () => {
   it("has labelled fields with the right types and autocomplete values", async () => {
     stubApi();
-    const { container } = renderAt("/sign-in");
+    const { container } = renderAt("/sign-in/family-code");
     await screen.findByRole("heading", { level: 1, name: a.signIn.title });
     const code = field(a.signIn.codeLabel);
     const pin = field(a.signIn.pinLabel);
@@ -107,7 +111,7 @@ describe("Sign in", () => {
 
   it("Show PIN switches the field between hidden and shown", async () => {
     stubApi();
-    renderAt("/sign-in");
+    renderAt("/sign-in/family-code");
     const pin = await screen.findByLabelText(a.signIn.pinLabel, { selector: "input" });
     const toggle = screen.getByRole("button", { name: a.pin.show });
     expect(toggle.getAttribute("aria-pressed")).toBe("false");
@@ -120,7 +124,7 @@ describe("Sign in", () => {
 
   it("an empty form shows each problem, ties it to its field, announces it, and moves focus to the first", async () => {
     stubApi();
-    const { container } = renderAt("/sign-in");
+    const { container } = renderAt("/sign-in/family-code");
     await screen.findByRole("heading", { level: 1, name: a.signIn.title });
     fireEvent.click(screen.getByRole("button", { name: a.signIn.submit }));
     const alert = await screen.findByRole("alert");
@@ -140,7 +144,7 @@ describe("Sign in", () => {
     const api = stubApi({
       replies: { "POST /api/auth/sign-in/finish": [apiError("sign_in_failed", 401)] },
     });
-    renderAt("/sign-in");
+    renderAt("/sign-in/family-code");
     await screen.findByRole("heading", { level: 1, name: a.signIn.title });
     fireEvent.change(field(a.signIn.codeLabel), { target: { value: "abcd-efgh-jkmn" } });
     fireEvent.change(field(a.signIn.pinLabel), { target: { value: "482916" } });
@@ -167,7 +171,7 @@ describe("Sign in", () => {
     ["rate_limited", 429, a.errors.rateLimited],
   ] as const)("%s has its own plain message", async (code, status, text) => {
     stubApi({ replies: { "POST /api/auth/sign-in/finish": [apiError(code, status)] } });
-    renderAt("/sign-in");
+    renderAt("/sign-in/family-code");
     await screen.findByRole("heading", { level: 1, name: a.signIn.title });
     fireEvent.change(field(a.signIn.codeLabel), { target: { value: "ABCD EFGH JKMN" } });
     fireEvent.change(field(a.signIn.pinLabel), { target: { value: "482916" } });
@@ -177,7 +181,7 @@ describe("Sign in", () => {
 
   it("a network failure says so", async () => {
     stubApi({ replies: { "POST /api/auth/sign-in/finish": ["network-error"] } });
-    renderAt("/sign-in");
+    renderAt("/sign-in/family-code");
     await screen.findByRole("heading", { level: 1, name: a.signIn.title });
     fireEvent.change(field(a.signIn.codeLabel), { target: { value: "ABCD EFGH JKMN" } });
     fireEvent.change(field(a.signIn.pinLabel), { target: { value: "482916" } });
@@ -199,7 +203,7 @@ describe("Sign in", () => {
           : fetchStub(input, init),
       ),
     );
-    renderAt("/sign-in");
+    renderAt("/sign-in/family-code");
     await screen.findByRole("heading", { level: 1, name: a.signIn.title });
     const button = screen.getByRole("button", { name: a.signIn.submit });
     expect(button.hasAttribute("disabled")).toBe(false);
@@ -376,7 +380,7 @@ describe("offline: sign-in, create account, sign out and delete need a connectio
 
   it("sign-in says so, does not try, keeps what was typed, and moves focus to the sentence", async () => {
     const api = stubApi({ signedIn: false });
-    const { container } = renderAt("/sign-in");
+    const { container } = renderAt("/sign-in/family-code");
     const note = await screen.findByText(a.signIn.needsConnection);
     fireEvent.change(field(a.signIn.codeLabel), { target: { value: "ABCD-EFGH-JKMN" } });
     fireEvent.change(field(a.signIn.pinLabel), { target: { value: "482916" } });
@@ -404,7 +408,7 @@ describe("offline: sign-in, create account, sign out and delete need a connectio
 
   it("the sentence goes away when the phone is back online", async () => {
     stubApi({ signedIn: false });
-    renderAt("/sign-in");
+    renderAt("/sign-in/family-code");
     await screen.findByText(a.signIn.needsConnection);
     online = true;
     act(() => {
