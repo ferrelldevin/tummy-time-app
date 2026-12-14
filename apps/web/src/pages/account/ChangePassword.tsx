@@ -18,7 +18,7 @@ import {
   newPasswordProblem,
   useFocusAfterSubmit,
 } from "./forms";
-import { OnlyOwner } from "./ShareWithCaregiver";
+import { OnlyOwner, RoleNotKnownYet, roleKnown } from "./ShareWithCaregiver";
 
 const t = en.account.changePassword;
 
@@ -30,7 +30,9 @@ interface Problems {
 
 /** Owner with an email sign-in only. The API signs out the owner's other phones. */
 export function ChangePassword() {
-  const { role, ownerSignIn } = useSession();
+  const session = useSession();
+  const { role, ownerSignIn } = session;
+  if (!roleKnown(session)) return <RoleNotKnownYet title={t.title} message={t.needsConnection} />;
   if (role !== "owner" || !ownerSignIn?.email) {
     return <OnlyOwner title={t.title} message={t.onlyEmail} />;
   }

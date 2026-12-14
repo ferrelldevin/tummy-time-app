@@ -817,11 +817,12 @@ describe("Change your password", () => {
 });
 
 describe("Add your own sign-in (family with no owner)", () => {
-  async function fill() {
+  async function fill(pin = "482 916") {
     await heading(a.addSignIn.title);
     fireEvent.change(field(a.addSignIn.emailLabel), { target: { value: "sam@example.test" } });
     fireEvent.change(field(a.addSignIn.passwordLabel), { target: { value: GOOD_PASSWORD } });
     fireEvent.change(field(a.addSignIn.confirmLabel), { target: { value: GOOD_PASSWORD } });
+    fireEvent.change(field(a.addSignIn.pinLabel), { target: { value: pin } });
     fireEvent.click(screen.getByRole("button", { name: a.addSignIn.submit }));
   }
 
@@ -832,8 +833,46 @@ describe("Add your own sign-in (family with no owner)", () => {
     expect(screen.getByText(a.addSignIn.helpers)).toBeDefined();
     expect(field(a.addSignIn.emailLabel).getAttribute("autocomplete")).toBe("email");
     expect(field(a.addSignIn.passwordLabel).getAttribute("autocomplete")).toBe("new-password");
+    const pin = field(a.addSignIn.pinLabel);
+    expect(pin.getAttribute("autocomplete")).toBe("current-password");
+    expect(pin.getAttribute("inputmode")).toBe("numeric");
+    expect(describedText(pin)).toContain(a.addSignIn.pinHint);
     expect(await axeViolations(container)).toEqual([]);
   });
+
+  it("asks for the PIN before sending anything", async () => {
+    const api = stubApi({ signedIn: true });
+    renderAt("/account/add-sign-in");
+    await fill("");
+    expect((await screen.findByRole("alert")).textContent).toContain(a.errors.pinMissing);
+    await waitFor(() => {
+      expect(document.activeElement).toBe(field(a.addSignIn.pinLabel));
+    });
+    expect(api.calls.some((c) => c.url === "/api/auth/owner/add")).toBe(false);
+  });
+
+  it.each([
+    ["sign_in_failed", 401, a.errors.wrongPin],
+    ["account_locked", 429, a.errors.locked],
+  ] as const)(
+    "%s goes on the PIN field, as on the other PIN screens",
+    async (code, status, text) => {
+      stubApi({
+        signedIn: true,
+        replies: { "POST /api/auth/owner/add": [apiError(code, status)] },
+      });
+      const { container } = renderAt("/account/add-sign-in");
+      await fill();
+      expect((await screen.findByRole("alert")).textContent).toContain(text);
+      const pin = field(a.addSignIn.pinLabel);
+      await waitFor(() => {
+        expect(document.activeElement).toBe(pin);
+      });
+      expect(describedText(pin)).toContain(text);
+      expect(screen.queryByText(a.addSignIn.done)).toBeNull();
+      expect(await axeViolations(container)).toEqual([]);
+    },
+  );
 
   it("adds the sign-in and offers Share with a caregiver", async () => {
     const api = stubApi({
@@ -849,6 +888,7 @@ describe("Add your own sign-in (family with no owner)", () => {
     expect(api.calls.find((c) => c.url === "/api/auth/owner/add")?.body).toEqual({
       email: "sam@example.test",
       password: GOOD_PASSWORD,
+      pin: "482916",
     });
   });
 
