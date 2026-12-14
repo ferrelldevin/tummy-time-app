@@ -1,32 +1,30 @@
 // Types for scripts/content-approvals.mjs, so the TypeScript tests can import it.
 export declare const APPROVED: "approved";
-export interface SignOff {
-  status: string | undefined;
-  approvedOn: string | undefined;
+/** What the rules read of a parsed lesson or card: its sign-off, and everything else as words. */
+export interface SignedContent {
+  status: string;
+  approvedOn?: string | undefined;
 }
-export interface ApprovalItem extends SignOff {
+export interface ApprovalItem {
   key: string;
+  status: string;
+  approvedOn: string | undefined;
   words: string;
 }
-export interface ApprovalRecord {
-  approvedOn: string | undefined;
-  sha256: string;
-}
-export declare function lessonWords(source: string): string;
-export declare function lessonSignOff(source: string): SignOff;
-export declare function cardWords(source: string): string;
-export declare function cardSignOff(source: string): SignOff;
+/** Each item's sign-off dates, each with the fingerprint of the words it covered. */
+export type ApprovalRecord = Record<string, Record<string, string>>;
+export declare function contentWords(parsed: object): string;
 export declare function approvalItems(
-  files: Record<string, string>,
-  cardSource: string,
+  lessons: readonly (SignedContent & { id: string })[],
+  card: SignedContent,
 ): ApprovalItem[];
 export declare function nextApprovals(
   items: readonly ApprovalItem[],
-  previous?: Record<string, ApprovalRecord>,
-): { next: Record<string, ApprovalRecord>; problems: string[] };
+  previous: ApprovalRecord,
+): { next: ApprovalRecord; problems: string[] };
 export declare function approvalProblems(
   items: readonly ApprovalItem[],
-  recorded: Record<string, ApprovalRecord>,
+  recorded: ApprovalRecord,
 ): string[];
 export declare function releaseBlockers(input: {
   lessons: readonly {

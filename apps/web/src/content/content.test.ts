@@ -357,20 +357,16 @@ describe("content versions", () => {
   });
 });
 
-// The clinician's sign-offs (Block 14): content/approvals.json records what each approval
-// covered, so words changed after a sign-off fail here until the item is set back to placeholder
-// or signed off again (scripts/content-approvals.mjs).
+// The clinician's sign-offs (Block 14): content/approvals.json records every sign-off date of
+// each item with what it covered, so words changed after a sign-off fail here until the item is
+// set back to placeholder or signed off again (scripts/content-approvals.mjs).
 describe("clinician sign-offs", () => {
   const recorded = JSON.parse(readFileSync(`${contentDir}approvals.json`, "utf8")) as Record<
     string,
-    { approvedOn: string | undefined; sha256: string }
+    Record<string, string>
   >;
-  const items = approvalItems(
-    Object.fromEntries(
-      lessonFiles.map((f) => [f, readFileSync(`${contentDir}lessons/${f}`, "utf8")]),
-    ),
-    readFileSync(`${contentDir}safety-card.json`, "utf8"),
-  );
+  if (!safetyCard.ok) throw new Error("the safety card does not load");
+  const items = approvalItems(lessonIndex.lessons, safetyCard.value);
 
   it("covers every lesson file and the safety card", () => {
     expect(items.map((i) => i.key)).toEqual([
@@ -379,7 +375,7 @@ describe("clinician sign-offs", () => {
     ]);
   });
 
-  it("records exactly the approved items, for the words and date they have now", () => {
+  it("records every approved item's sign-off, for the words it has now", () => {
     expect(approvalProblems(items, recorded)).toEqual([]);
   });
 });

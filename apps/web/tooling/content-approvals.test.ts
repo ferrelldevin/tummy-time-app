@@ -1,3 +1,5 @@
+import { parseSafetyCardFile, type Lesson, type SafetyCard } from "@tummy/shared";
+import { parseLessonFile } from "@tummy/shared/lesson-files";
 import { describe, expect, it } from "vitest";
 // The rules behind the clinician's sign-offs and the release gate (Block 14), in
 // scripts/content-approvals.mjs. Tested here because this is the nearest vitest project that
@@ -5,123 +7,154 @@ import { describe, expect, it } from "vitest";
 import {
   approvalItems,
   approvalProblems,
-  cardWords,
+  contentWords,
   isFinalTag,
-  lessonSignOff,
-  lessonWords,
   nextApprovals,
   releaseBlockers,
+  type ApprovalRecord,
 } from "../../../scripts/content-approvals.mjs";
 
-// Made-up lessons: only the lines these rules read.
-const placeholder = `---
-id: sample
-version: 2
-title: A Sample Lesson
-status: placeholder
----
-Some words.
-`;
-const approved = (on: string, words = "Some words.") => `---
-id: sample
-version: 3
-title: A Sample Lesson
-status: approved
-approvedBy: Sample Clinician
-approvedOn: ${on}
----
-${words}
-`;
-function card(extra: Record<string, string>, callToday = ["Item one."]): string {
-  return JSON.stringify({ emergencyLine: "Call 911.", callToday, status: "placeholder", ...extra });
+// A made-up lesson, read by the app's own parser, as the scripts read it.
+function lesson({
+  status = "approved",
+  on = "2027-01-05",
+  words = "Some words.",
+  version = 3,
+  extra = "",
+}: { status?: string; on?: string; words?: string; version?: number; extra?: string } = {}) {
+  const signOff = status === "approved" ? `approvedBy: Sample Clinician\napprovedOn: ${on}\n` : "";
+  const result = parseLessonFile(
+    "sample.md",
+    `---\nid: sample\nversion: ${String(version)}\ntitle: A Sample Lesson\ngoal: Know a sample thing.\nstatus: ${status}\n${signOff}${extra}---\n${words}\n`,
+  );
+  if (!result.ok) throw new Error(result.errors.join("; "));
+  return result.value;
 }
-/** The one lesson's item, from a file set holding only that lesson. */
-function item(source: string) {
-  const [first] = approvalItems({ "sample.md": source }, card({}));
+
+function card({ status = "placeholder", on = "2027-01-05", items = ["Item one."] } = {}) {
+  const signOff = status === "approved" ? { approvedBy: "Sample Clinician", approvedOn: on } : {};
+  const result = parseSafetyCardFile(
+    JSON.stringify({
+      emergencyLine: "Trouble breathing or turning blue: call 911.",
+      callToday: items,
+      status,
+      ...signOff,
+    }),
+  );
+  if (!result.ok) throw new Error(result.errors.join("; "));
+  return result.value;
+}
+
+/** The lesson's item, from a set holding only that lesson and a placeholder card. */
+function item(l: Lesson) {
+  const [first] = approvalItems([l], card());
   if (!first) throw new Error("no item for the sample lesson");
   return first;
 }
 
-describe("what an approval covers", () => {
-  it("is the words: recording a sign-off or raising the version does not change it", () => {
-    expect(lessonWords(approved("2027-01-05"))).toBe(lessonWords(placeholder));
-  });
+/** The record after recording these sign-offs, one after another, from nothing. */
+function recordAll(...lessons: Lesson[]): ApprovalRecord {
+  return lessons.reduce<ApprovalRecord>((record, l) => {
+    const { next, problems } = nextApprovals([item(l)], record);
+    expect(problems).toEqual([]);
+    return next;
+  }, {});
+}
 
-  it("changes when a word changes", () => {
-    expect(lessonWords(approved("2027-01-05", "Some other words."))).not.toBe(
-      lessonWords(placeholder),
+describe("what an approval covers", () => {
+  it("is everything the app shows: not the sign-off fields or the version number", () => {
+    expect(contentWords(lesson())).toBe(
+      contentWords(lesson({ status: "placeholder", version: 9 })),
     );
   });
 
-  it("reads the sign-off from the file, quoted or not", () => {
-    expect(lessonSignOff(approved("2027-01-05"))).toEqual({
-      status: "approved",
-      approvedOn: "2027-01-05",
-    });
-    expect(lessonSignOff(approved('"2027-01-05"')).approvedOn).toBe("2027-01-05");
-    expect(lessonSignOff(placeholder)).toEqual({ status: "placeholder", approvedOn: undefined });
+  it("changes when a word changes, in the text or in the settings", () => {
+    expect(contentWords(lesson({ words: "Other words." }))).not.toBe(contentWords(lesson()));
+    expect(contentWords(lesson({ extra: "minutes: 5\n" }))).not.toBe(contentWords(lesson()));
   });
 
-  it("is the card's items, not its sign-off keys or their order", () => {
-    const signed = card({
-      status: "approved",
-      approvedBy: "Sample Clinician",
-      approvedOn: "2027-01-05",
-    });
-    expect(cardWords(signed)).toBe(cardWords(card({})));
-    expect(cardWords(card({}, ["Item two."]))).not.toBe(cardWords(card({})));
+  it("covers a text line that looks like a setting", () => {
+    expect(contentWords(lesson({ words: "Words.\n\nstatus: one" }))).not.toBe(
+      contentWords(lesson({ words: "Words.\n\nstatus: two" })),
+    );
+  });
+
+  it("reads the sign-off as the app does, comments and all", () => {
+    const commented = parseLessonFile(
+      "sample.md",
+      "---\nid: sample\nversion: 3\ntitle: A Sample Lesson\ngoal: Know a sample thing.\nstatus: approved # signed\napprovedBy: Sample Clinician\napprovedOn: 2027-01-05\n---\nSome words.\n",
+    );
+    if (!commented.ok) throw new Error(commented.errors.join("; "));
+    expect(item(commented.value)).toMatchObject({ status: "approved", approvedOn: "2027-01-05" });
+    expect(item(commented.value).words).toBe(item(lesson()).words);
+  });
+
+  it("does not depend on the order of keys, at any depth", () => {
+    const a: SafetyCard = card({ items: ["One.", "Two."] });
+    const reordered = Object.fromEntries(Object.entries(a).reverse()) as SafetyCard;
+    expect(contentWords(reordered)).toBe(contentWords(a));
+    expect(contentWords({ x: { b: 1, a: 2 } })).toBe(contentWords({ x: { a: 2, b: 1 } }));
   });
 });
 
 describe("recording sign-offs", () => {
   it("records nothing for a placeholder", () => {
-    expect(nextApprovals([item(placeholder)]).next).toEqual({});
+    expect(nextApprovals([item(lesson({ status: "placeholder" }))], {}).next).toEqual({});
   });
 
-  it("records a new sign-off: its date and what it covered, never the name", () => {
-    const { next, problems } = nextApprovals([item(approved("2027-01-05"))]);
-    expect(problems).toEqual([]);
-    expect(next).toEqual({
-      "lessons/sample.md": { approvedOn: "2027-01-05", sha256: lessonWords(placeholder) },
-    });
+  it("records a sign-off's date and what it covered, never the name", () => {
+    const next = recordAll(lesson());
+    expect(next).toEqual({ "lessons/sample.md": { "2027-01-05": contentWords(lesson()) } });
     expect(JSON.stringify(next)).not.toContain("Sample Clinician");
   });
 
-  it("refuses words changed after a sign-off when the date stayed the same", () => {
-    const before = nextApprovals([item(approved("2027-01-05"))]).next;
+  it("refuses words changed after a sign-off, with the same date", () => {
     const { next, problems } = nextApprovals(
-      [item(approved("2027-01-05", "Some other words."))],
-      before,
+      [item(lesson({ words: "Other words." }))],
+      recordAll(lesson()),
     );
-    expect(next).toEqual({});
+    expect(next).toEqual(recordAll(lesson()));
     expect(problems).toHaveLength(1);
     expect(problems[0]).toContain("changed after the sign-off on 2027-01-05");
     expect(problems[0]).toContain("back to placeholder");
   });
 
-  it("records changed words with a new sign-off date as a new sign-off", () => {
-    const before = nextApprovals([item(approved("2027-01-05"))]).next;
-    const changed = item(approved("2027-02-10", "Some other words."));
-    const { next, problems } = nextApprovals([changed], before);
-    expect(problems).toEqual([]);
-    expect(next["lessons/sample.md"]).toEqual({ approvedOn: "2027-02-10", sha256: changed.words });
+  it("records changed words with a later sign-off date as a new sign-off, keeping the old one", () => {
+    const changed = lesson({ on: "2027-02-10", words: "Other words." });
+    const next = recordAll(lesson(), changed);
+    expect(next["lessons/sample.md"]).toEqual({
+      "2027-01-05": contentWords(lesson()),
+      "2027-02-10": contentWords(changed),
+    });
   });
 
-  it("drops the record when an item goes back to placeholder", () => {
-    const before = nextApprovals([item(approved("2027-01-05"))]).next;
-    expect(nextApprovals([item(placeholder)], before).next).toEqual({});
+  it("keeps every date when the item goes back to placeholder", () => {
+    const before = recordAll(lesson());
+    expect(nextApprovals([item(lesson({ status: "placeholder" }))], before).next).toEqual(before);
+  });
+
+  it("refuses the way round: back to placeholder, edit, then the old date again", () => {
+    const before = recordAll(lesson());
+    const reset = nextApprovals([item(lesson({ status: "placeholder" }))], before).next;
+    const reused = nextApprovals([item(lesson({ words: "Other words." }))], reset);
+    expect(reused.problems[0]).toContain("changed after the sign-off on 2027-01-05");
+  });
+
+  it("refuses a new date that is not after the last recorded one", () => {
+    const before = recordAll(lesson({ on: "2027-02-10" }));
+    const earlier = nextApprovals([item(lesson({ on: "2027-01-05", words: "Other." }))], before);
+    expect(earlier.problems[0]).toContain("is not after the last one recorded (2027-02-10)");
+  });
+
+  it("allows going back to words an earlier date covered, with that date", () => {
+    const first = lesson();
+    const record = recordAll(first, lesson({ on: "2027-02-10", words: "Other words." }));
+    expect(nextApprovals([item(first)], record).problems).toEqual([]);
   });
 
   it("covers the safety card the same way", () => {
-    const signed = (callToday: string[]) =>
-      approvalItems(
-        {},
-        card(
-          { status: "approved", approvedBy: "Sample Clinician", approvedOn: "2027-01-05" },
-          callToday,
-        ),
-      );
-    const before = nextApprovals(signed(["Item one."])).next;
+    const signed = (items: string[]) => approvalItems([], card({ status: "approved", items }));
+    const before = nextApprovals(signed(["Item one."]), {}).next;
     expect(Object.keys(before)).toEqual(["safety-card.json"]);
     expect(nextApprovals(signed(["Item two."]), before).problems[0]).toContain(
       "safety-card.json: its words changed after the sign-off",
@@ -129,34 +162,37 @@ describe("recording sign-offs", () => {
   });
 });
 
-describe("checking the committed sign-offs", () => {
-  const recorded = nextApprovals([item(approved("2027-01-05"))]).next;
+describe("checking the committed record", () => {
+  const recorded = recordAll(lesson());
 
-  it("passes when every approved item is recorded for its words and date", () => {
-    expect(approvalProblems([item(approved("2027-01-05"))], recorded)).toEqual([]);
-    expect(approvalProblems([item(placeholder)], {})).toEqual([]);
+  it("passes when every approved item's date is recorded for its words", () => {
+    expect(approvalProblems([item(lesson())], recorded)).toEqual([]);
+    expect(approvalProblems([item(lesson({ status: "placeholder" }))], recorded)).toEqual([]);
+    expect(approvalProblems([item(lesson({ status: "placeholder" }))], {})).toEqual([]);
   });
 
   it("fails for an approved item with no record", () => {
-    expect(approvalProblems([item(approved("2027-01-05"))], {})[0]).toContain("not recorded");
+    expect(approvalProblems([item(lesson())], {})[0]).toContain("is not recorded");
   });
 
   it("fails for words edited after the sign-off, even without running the script", () => {
-    expect(
-      approvalProblems([item(approved("2027-01-05", "Some other words."))], recorded)[0],
-    ).toContain("changed after the sign-off");
+    expect(approvalProblems([item(lesson({ words: "Other words." }))], recorded)[0]).toContain(
+      "changed after the sign-off",
+    );
   });
 
-  it("fails for a new date or a stale record until the script records it", () => {
-    expect(approvalProblems([item(approved("2027-03-01"))], recorded)[0]).toContain(
-      "sign-off date changed",
+  it("fails for a later date until the script records it, and for an earlier one always", () => {
+    expect(approvalProblems([item(lesson({ on: "2027-03-01" }))], recorded)[0]).toContain(
+      "is not recorded",
     );
-    expect(approvalProblems([item(placeholder)], recorded)[0]).toContain("is not approved");
+    expect(approvalProblems([item(lesson({ on: "2026-12-01" }))], recorded)[0]).toContain(
+      "is not after the last one recorded",
+    );
   });
 });
 
 describe("the release gate", () => {
-  const lesson = (id: string, order: number, status: string, planned = false) => ({
+  const entry = (id: string, order: number, status: string, planned = false) => ({
     id,
     title: id,
     order,
@@ -167,10 +203,10 @@ describe("the release gate", () => {
   it("lists every written lesson without a sign-off, in lesson order, and not planned ones", () => {
     const blockers = releaseBlockers({
       lessons: [
-        lesson("second", 2, "placeholder"),
-        lesson("first", 1, "placeholder"),
-        lesson("signed", 0, "approved"),
-        lesson("not-written", 3, "placeholder", true),
+        entry("second", 2, "placeholder"),
+        entry("first", 1, "placeholder"),
+        entry("signed", 0, "approved"),
+        entry("not-written", 3, "placeholder", true),
       ],
       card: { status: "approved" },
     });

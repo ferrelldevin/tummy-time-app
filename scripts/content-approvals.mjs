@@ -4,138 +4,140 @@
 // `status: approved`, with `approvedBy` and `approvedOn`. Two rules from the plan are kept here:
 //
 // 1. A content change after approval resets that item to placeholder. `pnpm content:versions`
-//    records, in content/approvals.json, a fingerprint of the words each approval covered and the
-//    date of the sign-off. If the words change and the date does not, it refuses, and a test fails,
-//    until the item is set back to placeholder or a new sign-off is recorded with its own date.
+//    records, in content/approvals.json, every sign-off date of each item with a fingerprint of the
+//    words it covered. The record only grows: going back to placeholder does not remove a date.
+//    Words that differ from what a recorded date covered are refused, and a test fails, until the
+//    item is set back to placeholder or signed off again on a later date.
 // 2. A release with any unapproved item visible to caregivers cannot be tagged as final.
 //    `releaseBlockers` lists them; scripts/check-release.mjs runs it on every `v*` tag.
 //
+// Every rule reads the content as the app reads it (the parsed lesson or card), never the raw
+// text, so a YAML comment or a different spacing cannot make the rules and the app disagree.
 // approvals.json holds dates and fingerprints only, never a name.
 import { createHash } from "node:crypto";
 
 export const APPROVED = "approved";
 
-/** The sign-off lines. They change when an approval is recorded, not when the words do. */
-const SIGN_OFF_KEYS = ["status", "approvedBy", "approvedOn"];
+/** Not part of what an approval covers: the sign-off itself, and the research version number. */
+const NOT_WORDS = new Set(["version", "status", "approvedBy", "approvedOn"]);
 
-const sha256 = (text) => createHash("sha256").update(text).digest("hex");
-
-/**
- * A fingerprint of a lesson file's words: everything but its `version:` line and its sign-off
- * lines, so recording an approval does not change what the approval covers.
- */
-export function lessonWords(source) {
-  const lines = source.replace(/\r\n/g, "\n").split("\n");
-  const kept = lines.filter((line) => !/^(version|status|approvedBy|approvedOn):/.test(line));
-  return sha256(kept.join("\n"));
-}
-
-/** The sign-off a lesson file states: its `status:` and `approvedOn:` lines. */
-export function lessonSignOff(source) {
-  const read = (key) => {
-    const match = new RegExp(`^${key}:\\s*(.*?)\\s*$`, "m").exec(source.replace(/\r\n/g, "\n"));
-    return match ? match[1].replace(/^["']|["']$/g, "") : undefined;
-  };
-  return { status: read("status"), approvedOn: read("approvedOn") };
-}
-
-/** A fingerprint of the safety card's words: the parsed file without its sign-off keys. */
-export function cardWords(source) {
-  const data = JSON.parse(source);
-  const words = Object.fromEntries(
-    Object.entries(data)
-      .filter(([key]) => !SIGN_OFF_KEYS.includes(key))
-      .sort(([a], [b]) => a.localeCompare(b)),
-  );
-  return sha256(JSON.stringify(words));
-}
-
-/** The sign-off the safety card states. */
-export function cardSignOff(source) {
-  const data = JSON.parse(source);
-  return { status: data.status, approvedOn: data.approvedOn };
+/** JSON with every object's keys sorted, at every depth, so key order never matters. */
+function canonical(value) {
+  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
+  if (value !== null && typeof value === "object") {
+    const keys = Object.keys(value)
+      .filter((key) => value[key] !== undefined)
+      .sort();
+    return `{${keys.map((key) => `${JSON.stringify(key)}:${canonical(value[key])}`).join(",")}}`;
+  }
+  return JSON.stringify(value);
 }
 
 /**
- * Each item a clinician signs off, as it is now: one per lesson file (`files` maps a file name to
- * its text) and one for the safety card. The keys are paths under content/.
+ * A fingerprint of what an approval covers: a parsed lesson or card (as the app shows it), without
+ * its version and sign-off fields. Every setting and the whole lesson text are in it.
  */
-export function approvalItems(files, cardSource) {
-  const lessons = Object.entries(files)
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([file, source]) => ({
-      key: `lessons/${file}`,
-      ...lessonSignOff(source),
-      words: lessonWords(source),
-    }));
+export function contentWords(parsed) {
+  const words = Object.fromEntries(Object.entries(parsed).filter(([key]) => !NOT_WORDS.has(key)));
+  return createHash("sha256").update(canonical(words)).digest("hex");
+}
+
+/**
+ * Each item a clinician signs off, as the app reads it now: one per parsed lesson and one for the
+ * parsed safety card. The keys are paths under content/ (a lesson's file is named after its id).
+ */
+export function approvalItems(lessons, card) {
+  const item = (key, parsed) => ({
+    key,
+    status: parsed.status,
+    approvedOn: parsed.approvedOn,
+    words: contentWords(parsed),
+  });
   return [
-    ...lessons,
-    { key: "safety-card.json", ...cardSignOff(cardSource), words: cardWords(cardSource) },
+    ...lessons
+      .map((lesson) => item(`lessons/${lesson.id}.md`, lesson))
+      .sort((a, b) => a.key.localeCompare(b.key)),
+    item("safety-card.json", card),
   ];
 }
 
+/** The latest date in an item's record (dates are written YYYY-MM-DD, so they sort as text). */
+const latest = (history) => Object.keys(history).sort().at(-1);
+
+/** The problem with an approved item against its record, or null. Shared by the script and the test. */
+function signOffProblem(item, history) {
+  const covered = history[item.approvedOn];
+  if (covered !== undefined && covered !== item.words) {
+    return (
+      `${item.key}: its words changed after the sign-off on ${item.approvedOn}. Set its status back ` +
+      `to placeholder and remove approvedBy and approvedOn until a clinician signs off on the new ` +
+      `words, then record that sign-off with its own date.`
+    );
+  }
+  const last = latest(history);
+  if (covered === undefined && last !== undefined && item.approvedOn <= last) {
+    return (
+      `${item.key}: its sign-off date ${item.approvedOn} is not after the last one recorded ` +
+      `(${last}). A new sign-off needs a later date.`
+    );
+  }
+  return null;
+}
+
 /**
- * The approvals to record, from each item as it is now and what was recorded before.
- * `items` is a list of { key, status, approvedOn, words }. Returns { next, problems }.
+ * The record to write, from each item as it is now and the record so far.
+ * `items` is a list of { key, status, approvedOn, words }; `previous` maps each key to
+ * { date: fingerprint }. Returns { next, problems }.
  *
- * - Not approved: nothing recorded.
- * - Approved, words as recorded: kept (with the file's date, if it was re-dated).
- * - Approved, words changed, same sign-off date: refused. This is the change after approval.
- * - Approved, words changed, a new sign-off date: recorded as a new sign-off.
+ * - Every date already recorded stays, whatever the item's status now.
+ * - Approved, with words its date already covers: nothing new.
+ * - Approved, with words that differ from what its date covered: refused.
+ * - Approved, with a date later than any recorded: recorded as a new sign-off.
+ * - Approved, with a new date that is not later than the last: refused.
  */
-export function nextApprovals(items, previous = {}) {
-  const next = {};
+export function nextApprovals(items, previous) {
+  const next = structuredClone(previous);
   const problems = [];
   for (const item of items) {
     if (item.status !== APPROVED) continue;
-    const before = previous[item.key];
-    if (before && before.sha256 !== item.words && before.approvedOn === item.approvedOn) {
-      problems.push(
-        `${item.key}: its words changed after the sign-off on ${item.approvedOn}. Set its status back ` +
-          `to placeholder and remove approvedBy and approvedOn until a clinician signs off on the new ` +
-          `words, then record that sign-off with its own date.`,
-      );
+    const history = next[item.key] ?? {};
+    const problem = signOffProblem(item, history);
+    if (problem) {
+      problems.push(problem);
       continue;
     }
-    next[item.key] = { approvedOn: item.approvedOn, sha256: item.words };
+    next[item.key] = { ...history, [item.approvedOn]: item.words };
   }
-  const sorted = Object.fromEntries(Object.entries(next).sort(([a], [b]) => a.localeCompare(b)));
+  const sorted = Object.fromEntries(
+    Object.entries(next)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([key, history]) => [
+        key,
+        Object.fromEntries(Object.entries(history).sort(([a], [b]) => a.localeCompare(b))),
+      ]),
+  );
   return { next: sorted, problems };
 }
 
 /**
- * What a test checks against the committed file: every approved item has a record for exactly
- * the words and date it has now, and nothing is recorded for an item that is not approved.
+ * What a test checks against the committed record: every approved item's date is recorded, for
+ * exactly the words it has now. Going back to words an earlier date covered, with that date,
+ * passes: those words were signed off.
  */
 export function approvalProblems(items, recorded) {
   const problems = [];
-  const approvedKeys = new Set();
   for (const item of items) {
     if (item.status !== APPROVED) continue;
-    approvedKeys.add(item.key);
-    const record = recorded[item.key];
-    if (!record) {
+    const history = recorded[item.key] ?? {};
+    if (history[item.approvedOn] === undefined) {
       problems.push(
-        `${item.key} is approved but its sign-off is not recorded: run pnpm content:versions`,
+        signOffProblem(item, history) ??
+          `${item.key} is approved but its sign-off on ${item.approvedOn} is not recorded: run pnpm content:versions`,
       );
-    } else if (record.sha256 !== item.words) {
-      problems.push(
-        record.approvedOn === item.approvedOn
-          ? `${item.key}: its words changed after the sign-off on ${item.approvedOn}. Set it back to placeholder until it is signed off again.`
-          : `${item.key} has a new sign-off date: run pnpm content:versions to record it.`,
-      );
-    } else if (record.approvedOn !== item.approvedOn) {
-      problems.push(
-        `${item.key}: its sign-off date changed: run pnpm content:versions to record it.`,
-      );
+      continue;
     }
-  }
-  for (const key of Object.keys(recorded)) {
-    if (!approvedKeys.has(key)) {
-      problems.push(
-        `${key} has a recorded sign-off but is not approved: run pnpm content:versions`,
-      );
-    }
+    const problem = signOffProblem(item, history);
+    if (problem) problems.push(problem);
   }
   return problems;
 }

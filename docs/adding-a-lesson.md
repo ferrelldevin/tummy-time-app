@@ -179,20 +179,26 @@ Only a clinician can approve content. When the clinician has signed off:
 
 1. Change `status` to `approved`.
 2. Add `approvedBy: ` with the clinician's name and `approvedOn: ` with the date of the sign-off, written `YYYY-MM-DD`.
-
-3. Raise `version:` by one and run `pnpm content:versions`. As well as the version, it records the sign-off in `content/approvals.json`: the date and a fingerprint of the words it covered (never the name). Commit it with the lesson.
+3. Raise `version:` by one and run `pnpm content:versions`. As well as the version, it records the sign-off in `content/approvals.json`: the date and a fingerprint of everything the lesson shows (never the name). Commit it with the lesson.
 
 The build fails if `approved` has no name or no date, or if the sign-off is not recorded.
 
 ### Changing an approved lesson
 
-A change to an approved lesson's words puts it back to placeholder until the clinician signs off on the new words:
+A change to an approved lesson puts it back to placeholder until the clinician signs off on the new words:
 
 1. Set `status` back to `placeholder` and remove `approvedBy` and `approvedOn`.
-2. Make the change, raise `version:` and run `pnpm content:versions`. The old sign-off record goes away.
-3. When the new words are signed off, approve it again with the new date.
+2. Make the change, raise `version:` and run `pnpm content:versions`.
+3. When the new words are signed off, approve it again with the date of that sign-off.
 
-If you change the words and leave the old sign-off in place, `pnpm content:versions` refuses with "its words changed after the sign-off", and the content test fails the same way. A new sign-off is recognised by its new `approvedOn` date. If the clinician signs off on new words on the same day as the old sign-off, do step 1 and record it first, then approve again.
+`content/approvals.json` only grows. Every sign-off date stays in it, with what it covered, even after a lesson goes back to placeholder. So:
+
+- Changed words under a date that is already recorded are refused, by `pnpm content:versions` and by the content test, with "its words changed after the sign-off".
+- A new sign-off needs a date later than the last one recorded for that lesson.
+- Going back to words an earlier sign-off covered, with that sign-off's date, is fine: those words were signed off.
+- A missing `approvals.json` stops `pnpm content:versions`. Restore it from git.
+
+If a clinician signs off on new words on the same day as an earlier sign-off of the same lesson, the build refuses. That rare case needs whoever approves merges to edit `approvals.json` by hand, which shows in the pull request. A pull request that removes or changes a line in that file needs a written reason.
 
 ### Before a final release
 
@@ -210,4 +216,4 @@ If you forget step 2, the check fails with "changed but its version is still N",
 
 ## The "When to call" card
 
-It lives in `content/safety-card.json`. The emergency line there must stay exactly as it is. The app shows its own fixed copy of that line, and the check fails if the file's copy is changed. The `callToday` items follow the same `status`, `approvedBy` and `approvedOn` rules, and the same sign-off record in `content/approvals.json` (record it with `pnpm content:versions`).
+It lives in `content/safety-card.json`. The emergency line there must stay exactly as it is. The app shows its own fixed copy of that line, and the check fails if the file's copy is changed. The `callToday` items follow the same `status`, `approvedBy` and `approvedOn` rules, and the same sign-off record in `content/approvals.json` (record it with `pnpm content:versions`). A change to the card's items, or a new item, is a change after its sign-off.
