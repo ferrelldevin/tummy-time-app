@@ -255,6 +255,9 @@ function sharedSection(strings: typeof en, signOff: WordListSignOffs["every-less
     line("Where a video will go, after the text", lessons.captionsSoon),
     line("Before a planned video's description", lessons.videoPlannedLabel),
     line("Under a photo ({credit} is the photo's credit)", guided.photoCredit),
+    line("Before the questions", lessons.checkIntro),
+    line("Try-it activity: button", guided.tryDid),
+    line("Try-it activity: button", guided.tryLater),
     line("After a try-it activity: question", guided.howTitle),
     ...Object.values(guided.how).map((choice, i) =>
       line(`After a try-it activity: answer ${String(i + 1)}`, choice),
@@ -262,6 +265,12 @@ function sharedSection(strings: typeof en, signOff: WordListSignOffs["every-less
     line("After a try-it activity: button", guided.howSkip),
     line("After an answer", guided.savedDone),
     line("After skipping or saving for later", guided.savedLater),
+    line("Check-in about an activity saved for later: heading", guided.checkInTitle),
+    line("Check-in: text ({activity} is the activity's name)", guided.checkInBody),
+    line("Check-in: button", guided.checkInYes),
+    line("Check-in: button", guided.checkInNotYet),
+    line("Check-in: button", guided.checkInGo),
+    line("Check-in: button", guided.checkInClose),
   ];
   return `<section class="item" id="every-lesson">
 <h2>Lines shown on every lesson</h2>

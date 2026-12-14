@@ -19,7 +19,7 @@ Chapter 23 gave lessons and the "When to call" card a sign-off record that fails
 
 ## 2. Why this way
 
-**One list of covered words, read by everyone.** A sign-off means "these exact words". If the fingerprint covered one set of words and the review pack showed another, a clinician could approve words they never saw. So `wordListWords` is the only place that says what a group covers. The fingerprint hashes what it returns. The review pack shows one row per string, and a test compares the rows with that list exactly, both ways. Checking the coach against the list found nine strings (the step counter, the breathing prompts, the buttons) that the pack did not show. The independent review then found six lesson-frame lines next to covered ones (the captions note, the planned-video label, the photo credit, the skip button and the two replies after "how did it go") that were in neither. All are in both now.
+**One list of covered words, read by everyone.** A sign-off means "these exact words". If the fingerprint covered one set of words and the review pack showed another, a clinician could approve words they never saw. So `wordListWords` is the only place that says what a group covers. The fingerprint hashes what it returns. The review pack shows one row per string, and a test compares the rows with that list exactly, both ways. Checking the coach against the list found nine strings (the step counter, the breathing prompts, the buttons) that the pack did not show. The independent review then found six lesson-frame lines next to covered ones (the captions note, the planned-video label, the photo credit, the skip button and the two replies after "how did it go") that were in neither, and a second review found eight more (the try-it buttons and the check-in that asks about a saved activity) plus the line before the quiz. All are in both now. Headings, navigation, progress marks and quiz feedback stay out on purpose; the comment in `word-list-items.ts` says so.
 
 **The words stay where the screen reads them.** The word list is typed and will be translated as a whole. Only the sign-off status moved into a JSON file, where the same schema rule as a lesson's applies: `approved` needs a name and a date.
 
@@ -60,6 +60,7 @@ To record a sign-off once a clinician has given one: set the group to `approved`
 
 - An approved lesson hides its draft label even while the every-lesson lines are unsigned. The release check still lists them, so a final release cannot pass that way.
 - Photo, video and caption files themselves are not fingerprinted. None exist yet.
+- Which lesson-frame lines count is a written judgment. No test can see the screens, so a new frame sentence has to be added to the group by hand.
 - No clinician sign-off exists for anything; the process for a clinician's changes is still open (chapter 23).
 
 Written with AI assistance. Waiting for review by Devin Ferrell.

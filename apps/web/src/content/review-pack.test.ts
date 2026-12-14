@@ -155,6 +155,7 @@ describe("clinical review pack", () => {
     "word-list group %s: its rows are exactly the words its sign-off covers",
     (group) => {
       const start = html.indexOf(`<section class="item" id="${group}">`);
+      expect(start, `no section for ${group}`).toBeGreaterThanOrEqual(0);
       const section = html.slice(start, html.indexOf("</section>", start));
       const rows = [...section.matchAll(/<span class="text">([^<]*)<\/span>/g)].map((m) =>
         visible(m[1] ?? "").trim(),
