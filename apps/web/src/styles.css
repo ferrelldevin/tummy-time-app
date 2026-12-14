@@ -151,9 +151,11 @@ strong {
   border: 1px solid var(--color-hairline);
   box-shadow: var(--shadow-1);
 }
-.app-header .app-header__link:hover {
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
+@media (hover: hover) {
+  .app-header .app-header__link:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
 }
 .app-main {
   flex: 1;
@@ -238,9 +240,11 @@ strong {
 .bar-item[aria-current="page"] .icon {
   background: var(--color-teal-soft);
 }
-.bar-item:hover .bar-item__label {
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
+@media (hover: hover) {
+  .bar-item:hover .bar-item__label {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
 }
 /* "When to call" is always one tap away, and the urgent red is used nowhere else. */
 .bar-item--call,
@@ -291,8 +295,10 @@ strong {
   line-height: var(--target-min);
   font-weight: 700;
 }
-.link:hover {
-  text-decoration-thickness: 0.15em;
+@media (hover: hover) {
+  .link:hover {
+    text-decoration-thickness: 0.15em;
+  }
 }
 .btn {
   display: inline-flex;
@@ -318,16 +324,20 @@ strong {
   color: var(--color-on-primary);
   box-shadow: var(--shadow-1);
 }
-.btn--primary:hover {
-  background: var(--color-primary-strong);
-  border-color: var(--color-primary-strong);
+@media (hover: hover) {
+  .btn--primary:hover {
+    background: var(--color-primary-strong);
+    border-color: var(--color-primary-strong);
+  }
 }
 .btn--secondary {
   background: var(--color-surface);
   color: var(--color-link);
 }
-.btn--secondary:hover {
-  background: var(--color-teal-soft);
+@media (hover: hover) {
+  .btn--secondary:hover {
+    background: var(--color-teal-soft);
+  }
 }
 .btn--block {
   display: flex;
@@ -377,8 +387,10 @@ strong {
   border-radius: var(--radius-1);
   box-shadow: inset 0 1px 2px rgb(74 52 30 / 6%);
 }
-.field__input:hover {
-  border-color: var(--color-text-muted);
+@media (hover: hover) {
+  .field__input:hover {
+    border-color: var(--color-text-muted);
+  }
 }
 .field__input:focus-visible {
   border-color: var(--color-primary);
@@ -937,8 +949,10 @@ strong {
   background: var(--color-lilac-soft);
   border: var(--border-width) solid transparent;
 }
-.calm-card:hover {
-  border-color: var(--color-border);
+@media (hover: hover) {
+  .calm-card:hover {
+    border-color: var(--color-border);
+  }
 }
 .calm-card > .icon {
   color: var(--color-text-muted);
@@ -1002,9 +1016,11 @@ strong {
   box-shadow: var(--shadow-2);
   border: var(--border-width) solid transparent;
 }
-.next-card__lesson:hover,
-.lesson-row:hover {
-  border-color: var(--color-border);
+@media (hover: hover) {
+  .next-card__lesson:hover,
+  .lesson-row:hover {
+    border-color: var(--color-border);
+  }
 }
 .next-card__lesson .illustration {
   /* At most a third of the card, so the title keeps room at 200% text on a small phone.
@@ -1214,9 +1230,11 @@ strong {
   cursor: pointer;
   font-weight: 600;
 }
-.choice:hover,
-.check__choice:hover {
-  border-color: var(--color-primary);
+@media (hover: hover) {
+  .choice:hover,
+  .check__choice:hover {
+    border-color: var(--color-primary);
+  }
 }
 .choice--on {
   border-color: var(--color-primary);
@@ -1539,8 +1557,10 @@ strong {
   text-align: left;
   cursor: pointer;
 }
-.idea:hover {
-  border-color: var(--color-primary);
+@media (hover: hover) {
+  .idea:hover {
+    border-color: var(--color-primary);
+  }
 }
 .idea__num {
   display: grid;
