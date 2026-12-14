@@ -34,3 +34,44 @@ Scope: `packages/shared/src/events.ts`, `apps/api/src/study/`, the study methods
 - **B. Refused events are not audit-logged (low until the study is on).** Add an `audit_events` type for a refused study event, which is a data map change for Devin. Planned with Block 15.
 
 Not covered here: retention, withdrawal and export of study data, which wait for the IRB plan (Block 15).
+
+## Block 11: owner sign-in and helpers
+
+Scope: `apps/api/src/auth/` (owner sign-up and sign-in, password change and reset, "sign in with" providers, the family PIN and code, helper names), `apps/api/src/logging.ts`, the `logins`, `sessions` and `caregivers` tables, and `apps/web/src/pages/account/`.
+
+Requirement wording was checked against the ASVS 5.0.0 text as given in the Japanese translation at https://coky-t.gitbook.io/owasp-asvs-ja (chapters V6, V7 and V12); the English CSV could not be fetched from this build machine. The Block 17 audit should check the IDs against the English text.
+
+**Bottom line.** The review found one medium and seven low items. Four are fixed in this block's security pull request: M1 and L1 (ADR 0018), L3, L4, L6 and L7. Two wait on Devin because each needs a new stored value or changes what a helper may do (L2, L5). Nothing here needs a real server to fix, but several things can only be checked on one (list below).
+
+| Requirement | Level | Status | How it is met, or what is missing |
+|---|---|---|---|
+| v5.0.0-6.2.1 password length | 1 | Met | 15 to 128 characters, counted the same way on the phone and the API (`passwordLength`) |
+| v5.0.0-6.2.3 change needs the current password | 1 | Met | Password change sends `currentPassword` and checks it before anything changes |
+| v5.0.0-6.2.4 common passwords refused | 1 | Met | `common-passwords.ts`, every entry of 15 or more characters from a list of a million common passwords (credit in `CREDITS.md`) |
+| v5.0.0-6.2.8 password checked exactly as typed | 1 | Met (L7) | No cut-off or lower-casing. Passwords and PINs are now both put in one Unicode form (NFC) before hashing and checking, so the same word typed on two keyboards matches (`normalizeSecret` in `pin-hash.ts`, tested) |
+| v5.0.0-6.3.1 brute force | 1 | Met | Five wrong tries lock the sign-in for 15 minutes; the API rate limit covers every auth route. Wrong passwords sent to confirm an owner action count toward the same lock (tested) |
+| v5.0.0-7.5.1 re-authenticate before changing ways in | 2 | Met (M1, L1) | A new PIN, a new family code and linking a provider now need the password, or a sign-in in the last 10 minutes (ADR 0018). Deleting the family already did |
+| v5.0.0-12.3.1 encrypted connections, no fallback | 2 | Met (L6) | Mail always asks the server to switch to encryption (`requireTLS`), and an `SMTP_URL` that turns encryption off is refused at start-up (tested) |
+| v5.0.0-16.3.2 failed authorization logged | 2 | **Open (L2)** | A helper's refused owner action (403) is answered but not written to `audit_events` |
+
+### Items
+
+- **M1. Linking a provider needed no second check (medium). Fixed.** A phone left signed in, or a stolen owner cookie, could link the thief's Google or Microsoft account to the owner's sign-in, and that way in would survive a password change. Linking now starts with `POST /api/auth/providers/:provider/link`, which confirms the owner first; the old plain address always answers "not allowed" (ADR 0018).
+- **L1. A new PIN or family code needed no second check (low). Fixed** the same way (ADR 0018).
+- **L2. Audit detail (low). Open, needs a data map change.** Auth events do not say which way someone signed in (password, Google, Microsoft, family code), and refused owner actions are not recorded. Both need new values in `audit_events`, which is Devin's call.
+- **L3. Log redaction (low). Fixed.** `currentPassword`, `newPassword`, `email` and `name` are now redacted at any depth. A test runs a real sign-up, wrong sign-in, password change, PIN set, helper name, reset request and reset at trace level and checks that no email, password, name, PIN, code or token reaches any log line. Side effect: an error's `name` is redacted too; its `type` still shows the error class.
+- **L4. The account-scope guard missed one table (low). Fixed.** `caregivers` is now in the guard test's list, so a query on it that does not filter by account fails the build.
+- **L5. Helpers can edit and delete log entries (low). Open, Devin's call.** ADR 0014 says a helper can read and add. The API lets any family member edit and delete entries. Either the ADR or the API should change.
+- **L6. Mail encryption (low). Fixed** (see 12.3.1 above; `docs/runbook.md` lists the refused settings).
+- **L7. Unicode forms (low). Fixed** (see 6.2.8 above).
+
+### Still to check on a real server (Block 17)
+
+- Cookie flags and HSTS as the browser sees them behind the real proxy.
+- The rate limit and lockout with the real client address behind the proxy.
+- Real Google and Microsoft round trips, including linking.
+- Answer times for a known and an unknown email, and Argon2 time under load.
+- Mail actually switching to encryption with ODU's mail server.
+- The expired-session cleanup timer, and container logs (no secrets, no personal data).
+
+Not covered here: removing a linked provider. It needs a new audit type and a route; both wait on the data map.

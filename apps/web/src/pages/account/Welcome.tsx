@@ -29,7 +29,6 @@ export function Welcome() {
       </Link>
       <ProviderButtons
         providers={options?.providers ?? []}
-        mode="sign-in"
         label={en.account.providers.signInWith}
       />
       <section className="stack" aria-labelledby="welcome-code">

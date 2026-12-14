@@ -4,6 +4,7 @@ import { z } from "zod";
 import {
   authOptionsResponseSchema,
   familyCodeResponseSchema,
+  familyCodeRotateBodySchema,
   familyCodeRotateResponseSchema,
   familyPinBodySchema,
   familyPinResponseSchema,
@@ -19,6 +20,8 @@ import {
   passwordForgotResponseSchema,
   passwordResetBodySchema,
   passwordResetResponseSchema,
+  providerLinkBodySchema,
+  providerLinkResponseSchema,
   providerParamsSchema,
   providerStartQuerySchema,
   signInFinishResponseSchema,
@@ -34,7 +37,7 @@ import { decryptCode, emailLookup, encryptCode, subjectLookup } from "./keys.js"
 import { OIDC_COOKIE, OIDC_COOKIE_ATTRIBUTES, OIDC_COOKIE_MAX_AGE_MS } from "./oidc.js";
 import { isWeakPassword } from "./password-rules.js";
 import { isCommonPin } from "./pin-rules.js";
-import { startSession, type AuthDeps } from "./routes.js";
+import { RECENT_SIGN_IN_MS, startSession, type AuthDeps } from "./routes.js";
 import { sessionCookie, type ActiveSession } from "./sessions.js";
 
 /**
@@ -94,6 +97,33 @@ export function registerOwnerRoutes(app: FastifyInstance, deps: AuthDeps): void 
     if ((await deps.sessions.role(session)) !== "owner") {
       throw new ApiError(403, "forbidden");
     }
+  }
+
+  /**
+   * ADR 0018: a change to the family's ways in (a new PIN, a new family code, a provider added
+   * to the owner's login) needs the owner now, not only a phone that was left signed in. Within
+   * 10 minutes of signing in, the sign-in is that proof. After that, the owner types their
+   * password (a wrong one counts toward the lockout, like any sign-in); an owner with no password
+   * signs in again.
+   */
+  async function confirmOwner(
+    account: AccountScope,
+    session: ActiveSession,
+    body: { password?: string | undefined },
+  ): Promise<{ loginId: string }> {
+    await requireOwner(session);
+    const owner = await account.owner.get();
+    if (owner === null) throw new ApiError(403, "forbidden");
+    if (body.password !== undefined) {
+      if (!owner.hasPassword) throw new ApiError(400, "bad_request");
+      const check = await deps.checkPassword({ loginId: owner.loginId }, body.password);
+      if (check.outcome === "failed") throw new ApiError(401, "sign_in_failed");
+      if (check.outcome === "locked") throw new ApiError(429, "account_locked");
+      return owner;
+    }
+    const age = deps.clock.now().getTime() - session.createdAt.getTime();
+    if (age <= RECENT_SIGN_IN_MS) return owner;
+    throw new ApiError(403, owner.hasPassword ? "password_needed" : "sign_in_again");
   }
 
   /** A fresh family code for this account, stored as its lookup and encrypted. */
@@ -363,7 +393,7 @@ export function registerOwnerRoutes(app: FastifyInstance, deps: AuthDeps): void 
     response: familyPinResponseSchema,
     rateLimit: deps.rateLimits.signIn,
     handler: async ({ body, account, session }) => {
-      await requireOwner(session);
+      await confirmOwner(account, session, body);
       if (isCommonPin(body.pin)) {
         throw new ApiError(400, "weak_pin");
       }
@@ -378,10 +408,11 @@ export function registerOwnerRoutes(app: FastifyInstance, deps: AuthDeps): void 
   defineAccountRoute(app, guard, {
     method: "POST",
     url: "/api/family/code/rotate",
+    body: familyCodeRotateBodySchema,
     response: familyCodeRotateResponseSchema,
     rateLimit: deps.rateLimits.signIn,
-    handler: async ({ account, session }) => {
-      await requireOwner(session);
+    handler: async ({ body, account, session }) => {
+      await confirmOwner(account, session, body);
       const code = await newCode(account);
       await account.sessions.deleteCodeSessions();
       await account.audit.record("code_rotated");
@@ -400,18 +431,16 @@ export function registerOwnerRoutes(app: FastifyInstance, deps: AuthDeps): void 
     response: redirectResponse(),
     redirect: true,
     rateLimit: deps.rateLimits.signIn,
-    handler: async ({ params, query, request, reply }) => {
+    handler: async ({ params, query, reply }) => {
       const { provider } = params;
       const mode = query.mode;
       if (!deps.oidc.providers.includes(provider)) {
         return { location: resultPage(mode, "not-allowed") };
       }
       if (mode === "link") {
-        // Linking adds a way in to the owner's own login: only the owner can start it.
-        const session = await deps.sessions.resolve(sessionCookie(request));
-        if (session === null || (await deps.sessions.role(session)) !== "owner") {
-          return { location: resultPage(mode, "not-allowed") };
-        }
+        // Linking adds a way in to the owner's login, so it starts with the owner confirming it
+        // is them (POST .../link below, ADR 0018), never from a plain address.
+        return { location: resultPage(mode, "not-allowed") };
       }
       try {
         const started = await deps.oidc.start(provider, mode);
@@ -424,6 +453,32 @@ export function registerOwnerRoutes(app: FastifyInstance, deps: AuthDeps): void 
         deps.log?.(`${provider} could not be reached to start a sign-in`);
         return { location: resultPage(mode, "failed") };
       }
+    },
+  });
+
+  defineAccountRoute(app, guard, {
+    method: "POST",
+    url: "/api/auth/providers/:provider/link",
+    params: providerParamsSchema,
+    body: providerLinkBodySchema,
+    response: providerLinkResponseSchema,
+    rateLimit: deps.rateLimits.signIn,
+    handler: async ({ params, body, account, session, reply }) => {
+      const { provider } = params;
+      if (!deps.oidc.providers.includes(provider)) throw new ApiError(404, "not_available");
+      await confirmOwner(account, session, body);
+      let started: { url: string; cookie: string };
+      try {
+        started = await deps.oidc.start(provider, "link");
+      } catch {
+        deps.log?.(`${provider} could not be reached to start linking`);
+        throw new ApiError(503, "not_available");
+      }
+      void reply.setCookie(OIDC_COOKIE, started.cookie, {
+        ...OIDC_COOKIE_ATTRIBUTES,
+        maxAge: OIDC_COOKIE_MAX_AGE_MS / 1000,
+      });
+      return { location: started.url };
     },
   });
 

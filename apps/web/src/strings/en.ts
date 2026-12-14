@@ -684,6 +684,14 @@ export const en = {
         "Add an email and password to manage this family. Then you can share it, change the code and PIN, and see the code again.",
       addSignIn: "Add your own sign-in",
     },
+    /** Confirming it is the owner before changing a way in (ADR 0018). */
+    confirm: {
+      needed: "For your safety, please type your password to make this change.",
+      label: "Your password, to confirm",
+      empty: "Please type your password.",
+      signInAgain:
+        "For your safety, please sign in again to make this change. Then come back here.",
+    },
     share: {
       title: "Share with a caregiver",
       intro:

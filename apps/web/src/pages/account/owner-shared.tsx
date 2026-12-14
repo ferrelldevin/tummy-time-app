@@ -43,9 +43,12 @@ export function providerName(provider: SignInProvider): string {
   return en.account.providers[provider];
 }
 
-/** The start of a "sign in with" round trip. A full page load, never fetch (the API redirects). */
-export function providerStartUrl(provider: SignInProvider, mode: "sign-in" | "link"): string {
-  return `/api/auth/providers/${provider}/start?mode=${mode}`;
+/**
+ * The start of a "sign in with" round trip. A full page load, never fetch (the API redirects).
+ * Adding a provider to the owner's sign-in starts differently (LinkProviders, ADR 0018).
+ */
+export function providerStartUrl(provider: SignInProvider): string {
+  return `/api/auth/providers/${provider}/start?mode=sign-in`;
 }
 
 /**
@@ -55,12 +58,10 @@ export function providerStartUrl(provider: SignInProvider, mode: "sign-in" | "li
  */
 export function ProviderButtons({
   providers,
-  mode,
   label,
   sameFamily = false,
 }: {
   providers: readonly SignInProvider[];
-  mode: "sign-in" | "link";
   /** A template with {provider}, such as "Sign in with {provider}". */
   label: string;
   /**
@@ -71,7 +72,7 @@ export function ProviderButtons({
 }) {
   if (providers.length === 0) return null;
   function go(event: MouseEvent<HTMLAnchorElement>, href: string) {
-    if (mode !== "sign-in" || sameFamily) return;
+    if (sameFamily) return;
     event.preventDefault();
     void wipeLocalData()
       .catch(() => undefined)
@@ -82,7 +83,7 @@ export function ProviderButtons({
   return (
     <div className="stack">
       {providers.map((provider) => {
-        const href = providerStartUrl(provider, mode);
+        const href = providerStartUrl(provider);
         return (
           <a
             key={provider}

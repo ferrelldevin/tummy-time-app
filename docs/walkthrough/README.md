@@ -35,6 +35,7 @@ A study guide for the project, written for a CS student. One chapter per build b
 | Lesson flow | [Short lesson screens and an unblocked path](21-lesson-flow.md) | Written. Branch for review; unit tests with axe, lint, types, builds and size check; browser tests updated, not run here; not yet on a real phone |
 | Coach | [The crying coach from a running timer](22-coach-from-timer.md) | Written. Branch for review; unit tests with axe, lint, types, build and size check; browser tests run in CI; not yet on a real phone |
 | 14 | [Sign-offs that stay honest, and the release gate](23-sign-offs-and-release-gate.md) | Written. Branch for review; unit tests for the rules, the content test on the real files, lint, types; release script run by hand; the GitHub workflow has not run on a tag yet |
+| 11 review | [Checking the owner sign-in: the Block 11 security review](24-security-review-block-11.md) | Written. Branch for review; API, shared and app unit tests with axe, lint, types; not yet on a real server or phone |
 
 ## Open the project on your own computer
 

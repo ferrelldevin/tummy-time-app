@@ -59,14 +59,32 @@ interface Started {
   nonce: string;
   codeChallenge: string;
 }
-async function start(mode?: "sign-in" | "link", sessionToken?: string): Promise<Started> {
-  const res = await t.app.inject({
+/** Linking starts with a POST from the owner's signed-in app (ADR 0018), a sign-in with a GET. */
+function startRequest(
+  mode: "sign-in" | "link" | undefined,
+  sessionToken?: string,
+  password?: string,
+) {
+  if (mode === "link") {
+    return t.app.inject({
+      method: "POST",
+      url: "/api/auth/providers/google/link",
+      headers: { ...SAME_SITE, ...(sessionToken ? cookieHeader(sessionToken) : {}) },
+      payload: password === undefined ? {} : { password },
+    });
+  }
+  return t.app.inject({
     method: "GET",
     url: `/api/auth/providers/google/start${mode ? `?mode=${mode}` : ""}`,
     headers: sessionToken ? cookieHeader(sessionToken) : {},
   });
-  expect(res.statusCode, res.body).toBe(303);
-  const location = new URL(String(res.headers.location));
+}
+async function start(mode?: "sign-in" | "link", sessionToken?: string): Promise<Started> {
+  const res = await startRequest(mode, sessionToken);
+  expect(res.statusCode, res.body).toBe(mode === "link" ? 200 : 303);
+  const location = new URL(
+    mode === "link" ? res.json<{ location: string }>().location : String(res.headers.location),
+  );
   const oidcCookie = cookieValue(res, OIDC_COOKIE);
   if (oidcCookie === undefined) throw new Error("no round-trip cookie");
   const param = (name: string) => location.searchParams.get(name) ?? "";
@@ -141,12 +159,27 @@ describe("starting a sign-in", () => {
     expect(cookieValue(res, OIDC_COOKIE)).toBeUndefined();
   });
 
-  it("only lets an owner start linking", async () => {
-    const res = await t.app.inject({
-      method: "GET",
-      url: "/api/auth/providers/google/start?mode=link",
-    });
-    expect(res.headers.location).toBe("/account?signin=not-allowed");
+  it("never starts linking from a plain address, even for the owner", async () => {
+    const subject = randomUUID();
+    const owner = sessionToken(await roundTrip(subject)) ?? "";
+    await remember(subject);
+    for (const headers of [{}, cookieHeader(owner)]) {
+      const res = await t.app.inject({
+        method: "GET",
+        url: "/api/auth/providers/google/start?mode=link",
+        headers,
+      });
+      expect(res.headers.location).toBe("/account?signin=not-allowed");
+      expect(cookieValue(res, OIDC_COOKIE)).toBeUndefined();
+    }
+  });
+
+  it("only lets the signed-in owner start linking", async () => {
+    expect((await startRequest("link")).statusCode).toBe(401);
+    const family = await signUp(t);
+    const refused = await startRequest("link", family.token);
+    expect(refused.statusCode).toBe(403);
+    expect(cookieValue(refused, OIDC_COOKIE)).toBeUndefined();
   });
 });
 
@@ -354,5 +387,65 @@ describe("deleting a family whose owner signs in only with a provider", () => {
     const fresh = sessionToken(await roundTrip(subject)) ?? "";
     expect((await deleteMe(fresh, {})).statusCode).toBe(200);
     expect((await me(t, token)).statusCode).toBe(401);
+  });
+});
+
+describe("confirming it is the owner before linking (ADR 0018)", () => {
+  const password = "quiet harbor lantern ninety";
+  async function passwordOwner(): Promise<string> {
+    const res = await t.app.inject({
+      method: "POST",
+      url: "/api/auth/owner/sign-up",
+      headers: SAME_SITE,
+      payload: { email: `confirm-${randomUUID()}@example.test`, password },
+    });
+    expect(res.statusCode, res.body).toBe(201);
+    const accountId = await accountIdFor(t.raw, res.json<{ familyCode: string }>().familyCode);
+    if (accountId !== undefined) t.made.push(accountId);
+    return sessionToken(res) ?? "";
+  }
+  const code = (res: LightMyRequestResponse) => res.json<{ error: { code: string } }>().error.code;
+
+  it("asks for the password once the sign-in is more than 10 minutes old, and links with it", async () => {
+    const owner = await passwordOwner();
+    t.clock.advance(10 * 60 * 1000 + 1000);
+    const stale = await startRequest("link", owner);
+    expect(stale.statusCode).toBe(403);
+    expect(code(stale)).toBe("password_needed");
+    expect(cookieValue(stale, OIDC_COOKIE)).toBeUndefined();
+
+    const wrong = await startRequest("link", owner, "not the right password at all");
+    expect(wrong.statusCode).toBe(401);
+    expect(code(wrong)).toBe("sign_in_failed");
+
+    const confirmed = await startRequest("link", owner, password);
+    expect(confirmed.statusCode, confirmed.body).toBe(200);
+    expect(cookieValue(confirmed, OIDC_COOKIE)).toBeDefined();
+    expect(new URL(confirmed.json<{ location: string }>().location).origin).toBe(issuer.issuer);
+  });
+
+  it("asks an owner with no password to sign in again, and refuses a password from them", async () => {
+    const subject = randomUUID();
+    const owner = sessionToken(await roundTrip(subject)) ?? "";
+    await remember(subject);
+    // Linking the same provider again is refused later, at the callback; starting it is allowed.
+    expect((await startRequest("link", owner)).statusCode).toBe(200);
+    expect((await startRequest("link", owner, password)).statusCode).toBe(400);
+    t.clock.advance(10 * 60 * 1000 + 1000);
+    const stale = await startRequest("link", owner);
+    expect(stale.statusCode).toBe(403);
+    expect(code(stale)).toBe("sign_in_again");
+  });
+
+  it("says a provider that is not set up is not available", async () => {
+    const owner = await passwordOwner();
+    const res = await t.app.inject({
+      method: "POST",
+      url: "/api/auth/providers/microsoft/link",
+      headers: { ...SAME_SITE, ...cookieHeader(owner) },
+      payload: {},
+    });
+    expect(res.statusCode).toBe(404);
+    expect(code(res)).toBe("not_available");
   });
 });

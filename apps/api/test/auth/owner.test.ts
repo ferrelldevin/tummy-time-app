@@ -246,7 +246,7 @@ describe("sharing the family code", () => {
     const refused = [
       await get("/api/family/code", helper),
       await post("/api/family/pin", { pin: okPin() }, helper),
-      await post("/api/family/code/rotate", undefined, helper),
+      await post("/api/family/code/rotate", {}, helper),
       await post(
         "/api/me/password",
         { currentPassword: PASSWORD, newPassword: OTHER_PASSWORD },
@@ -271,7 +271,7 @@ describe("sharing the family code", () => {
     const owner = await ownerSignUp();
     const pin = await setPin(owner);
     const helper = await helperSignIn(owner.familyCode, pin);
-    const res = await post("/api/family/code/rotate", undefined, owner.token);
+    const res = await post("/api/family/code/rotate", {}, owner.token);
     expect(res.statusCode, res.body).toBe(200);
     const newCode = res.json<{ familyCode: string }>().familyCode;
     expect(newCode).not.toBe(owner.familyCode);
@@ -281,6 +281,44 @@ describe("sharing the family code", () => {
     expect((await signIn(t, newCode, pin)).statusCode).toBe(200);
     expect((await get("/api/family/code", owner.token)).json()).toEqual({ familyCode: newCode });
     expect(await auditTypes(t.raw, owner.accountId)).toContain("code_rotated");
+  });
+
+  it("a new PIN or code needs the owner's password once the sign-in is 10 minutes old (ADR 0018)", async () => {
+    const owner = await ownerSignUp();
+    t.clock.advance(10 * 60 * 1000 + 1000);
+    const pin = okPin();
+    for (const [url, body] of [
+      ["/api/family/pin", { pin }],
+      ["/api/family/code/rotate", {}],
+    ] as const) {
+      const stale = await post(url, body, owner.token);
+      expect(stale.statusCode, url).toBe(403);
+      expect(errorCode(stale)).toBe("password_needed");
+      const wrong = await post(url, { ...body, password: OTHER_PASSWORD }, owner.token);
+      expect(wrong.statusCode, url).toBe(401);
+      expect(errorCode(wrong)).toBe("sign_in_failed");
+      const confirmed = await post(url, { ...body, password: PASSWORD }, owner.token);
+      expect(confirmed.statusCode, confirmed.body).toBe(200);
+    }
+    // Nothing changed on the refused tries: one PIN set, one code made.
+    const events = await auditTypes(t.raw, owner.accountId);
+    expect(events.filter((e) => e === "pin_set")).toHaveLength(1);
+    expect(events.filter((e) => e === "code_rotated")).toHaveLength(1);
+    // A fresh sign-in counts as confirming again.
+    const again = await ownerSignIn(owner.email, PASSWORD);
+    const fresh = sessionToken(again) ?? "";
+    expect((await post("/api/family/code/rotate", {}, fresh)).statusCode).toBe(200);
+  });
+
+  it("wrong passwords to confirm count toward the lockout", async () => {
+    const owner = await ownerSignUp();
+    t.clock.advance(10 * 60 * 1000 + 1000);
+    for (let i = 0; i < MAX_FAILED_ATTEMPTS; i += 1) {
+      await post("/api/family/code/rotate", { password: OTHER_PASSWORD }, owner.token);
+    }
+    const locked = await post("/api/family/code/rotate", { password: PASSWORD }, owner.token);
+    expect(locked.statusCode).toBe(429);
+    expect(errorCode(locked)).toBe("account_locked");
   });
 
   it("a new PIN signs every helper out too", async () => {
