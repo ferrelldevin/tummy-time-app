@@ -264,6 +264,65 @@ describe("the log", () => {
     expect(await axeViolations(container)).toEqual([]);
   });
 
+  it("the week chart shows sessions per day and steps back and forth a week at a time", async () => {
+    // Sunday 15 March 2026, midday: two times today, one 9 days ago (the week before).
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 2, 15, 12, 0));
+    stubApi({ signedIn: true });
+    logWritesFail();
+    await addEntry(9 * 24 * 60, 600);
+    await addEntry(30, 90);
+    await addEntry(10, 300);
+    const { container } = renderAt("/log");
+    const chart = within(
+      (await screen.findByRole("heading", { level: 2, name: en.week.title })).closest("section") ??
+        document.body,
+    );
+    expect(chart.getByText("March 9 to March 15")).toBeDefined();
+    expect(chart.getByText("6 minutes 30 seconds this week, 2 sessions")).toBeDefined();
+    // The count is on screen under today's bar, not only in the screen reader text.
+    const today = chart.getAllByRole("listitem").at(-1);
+    if (!today) throw new Error("no today");
+    expect(today.className).toContain("week-chart__day--today");
+    expect(within(today).getByText("2×")).toBeDefined();
+    expect(within(today).getByText("Sunday: 6 minutes 30 seconds, 2 sessions")).toBeDefined();
+    expect(chart.getByText(en.week.key).getAttribute("aria-hidden")).toBe("true");
+
+    const previous = chart.getByRole("button", { name: en.week.previous });
+    const next = chart.getByRole("button", { name: en.week.next });
+    // This week is the newest: Next stays focusable but does nothing.
+    expect(next.getAttribute("aria-disabled")).toBe("true");
+    expect(previous.getAttribute("aria-disabled")).toBe("false");
+    fireEvent.click(next);
+    expect(chart.getByText("March 9 to March 15")).toBeDefined();
+    expect(await axeViolations(container)).toEqual([]);
+
+    fireEvent.click(previous);
+    expect(
+      await chart.findByRole("heading", { level: 2, name: en.week.titleEarlier }),
+    ).toBeDefined();
+    expect(chart.getByText("March 2 to March 8")).toBeDefined();
+    expect(chart.getByText("10 minutes that week, 1 session")).toBeDefined();
+    // Screen readers hear which week it is now.
+    const status = chart.getByText("March 2 to March 8. 10 minutes that week, 1 session");
+    expect(status.getAttribute("role")).toBe("status");
+    // Nothing is logged before it, and no day in it is marked as today.
+    expect(previous.getAttribute("aria-disabled")).toBe("true");
+    expect(next.getAttribute("aria-disabled")).toBe("false");
+    expect(container.querySelector(".week-chart__day--today")).toBeNull();
+    // The same buttons stay, so keyboard focus is never dropped.
+    expect(chart.getByRole("button", { name: en.week.previous })).toBe(previous);
+    // The list below is still the whole log.
+    expect(screen.getByRole("heading", { level: 2, name: en.log.today })).toBeDefined();
+    expect(await axeViolations(container)).toEqual([]);
+
+    fireEvent.click(next);
+    expect(await chart.findByRole("heading", { level: 2, name: en.week.title })).toBeDefined();
+    expect(
+      chart.getByText("March 9 to March 15. 6 minutes 30 seconds this week, 2 sessions"),
+    ).toBeDefined();
+  });
+
   it("delete moves focus to an Undo that stays, and Undo puts the entry back", async () => {
     stubApi({ signedIn: true });
     logWritesFail();

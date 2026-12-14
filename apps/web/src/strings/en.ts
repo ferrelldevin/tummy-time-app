@@ -870,8 +870,24 @@ export const en = {
   },
   week: {
     title: "This week",
+    // The chart's heading when it shows an earlier week (Previous week on the Log screen).
+    titleEarlier: "An earlier week",
+    // The days the chart covers. {start} and {end} are days such as "December 8".
+    range: "{start} to {end}",
     // {time} is a length such as "25 minutes", {sessions} a count such as "9 sessions".
     total: "{time} this week, {sessions}",
+    // The same, for an earlier week.
+    totalEarlier: "{time} that week, {sessions}",
+    previous: "Previous week",
+    next: "Next week",
+    // Said by screen readers after Previous week or Next week. {range} is the days, {total} the
+    // total line.
+    shown: "{range}. {total}",
+    // Under each bar: how many tummy times that day. {n} is a number of 1 or more.
+    count: "{n}×",
+    // Under the chart, so the two numbers by each bar are clear. Screen readers get each day
+    // in words instead.
+    key: "The number on top is minutes. 2× means 2 sessions.",
     // Screen reader text for one bar. {day} is a weekday, {time} a length, {sessions} a count.
     bar: "{day}: {time}, {sessions}",
     // Screen reader text for a day with nothing logged. {day} is a weekday.
