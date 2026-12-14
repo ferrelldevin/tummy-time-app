@@ -774,7 +774,7 @@ export const en = {
       failed: "That sign-in did not work. Please try again.",
       alreadyLinked: "That sign-in is already linked to a family.",
       notAllowed: "That sign-in cannot be used here.",
-      signedInAgain: "You are signed in again. You can make the change now.",
+      signedInAgain: "You are signed in again. Please go back and try that again.",
       otherAccount:
         "That is not the account that manages this family, so nothing changed. Please sign in again with the same account.",
       goToLog: "Go to the log",

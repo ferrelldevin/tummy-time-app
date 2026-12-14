@@ -471,9 +471,48 @@ describe("signing in again as the owner already on this phone (ADR 0018)", () =>
     await expect(oidc.start("google", "link")).rejects.toThrow(/bound/);
   });
 
-  it("only starts for the owner of a family, never for a family code or no one", async () => {
+  it("lets a provider-only owner delete after signing in again, once the old sign-in is stale", async () => {
+    const subject = randomUUID();
+    const owner = sessionToken(await roundTrip(subject)) ?? "";
+    await remember(subject);
+    t.clock.advance(10 * 60 * 1000 + 1000);
+    const deleteWith = (token: string) =>
+      t.app.inject({
+        method: "DELETE",
+        url: "/api/me",
+        headers: { ...SAME_SITE, ...cookieHeader(token) },
+        payload: {},
+      });
+    expect((await deleteWith(owner)).statusCode).toBe(403);
+    const again = await roundTrip(subject, { mode: "again", session: owner });
+    expect(again.headers.location).toBe("/account?signin=signed-in-again");
+    const renewed = sessionToken(again) ?? "";
+    expect((await deleteWith(renewed)).statusCode).toBe(200);
+    expect((await me(t, owner)).statusCode).toBe(401);
+  });
+
+  it("only starts for the owner of a family, never for a helper, a family code or no one", async () => {
+    const subject = randomUUID();
+    const owner = sessionToken(await roundTrip(subject)) ?? "";
+    await remember(subject);
+    const pin = okPin();
+    const pinSet = await t.app.inject({
+      method: "POST",
+      url: "/api/family/pin",
+      headers: { ...SAME_SITE, ...cookieHeader(owner) },
+      payload: { pin },
+    });
+    expect(pinSet.statusCode, pinSet.body).toBe(200);
+    const code = await t.app.inject({
+      method: "GET",
+      url: "/api/family/code",
+      headers: cookieHeader(owner),
+    });
+    const helper =
+      sessionToken(await signIn(t, code.json<{ familyCode: string }>().familyCode, pin)) ?? "";
+    expect((await meOf(helper)).role).toBe("helper");
     const family = await signUp(t);
-    for (const token of [undefined, family.token]) {
+    for (const token of [undefined, family.token, helper]) {
       const res = await startRequest("again", token);
       expect(res.headers.location).toBe("/account?signin=not-allowed");
       expect(cookieValue(res, OIDC_COOKIE)).toBeUndefined();
