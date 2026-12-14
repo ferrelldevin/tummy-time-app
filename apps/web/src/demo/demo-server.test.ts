@@ -611,7 +611,8 @@ describe("demo server: who is using the family (ADR 0015)", () => {
     // Written the way a build from before caregivers saved it: no caregiver list on the family,
     // and no caregiverId on any entry. Built from the sample week rather than from loadState(),
     // so the test does not depend on what today's build would save.
-    const entries = sampleWeek(new Date()).map((e, i) => ({
+    const now = new Date();
+    const entries = sampleWeek(now).map((e, i) => ({
       id: e.id,
       startedAt: e.startedAt,
       durationSeconds: e.durationSeconds,
@@ -621,6 +622,8 @@ describe("demo server: who is using the family (ADR 0015)", () => {
     const saved = {
       accounts: { [DEMO_FAMILY_CODE]: { pin: DEMO_PIN, rev: entries.length, entries } },
       session: null,
+      // Today's local day, as the old build saved it, so the sample week is not moved.
+      sampleDay: `${String(now.getFullYear())}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`,
     };
     localStorage.setItem("tummy-demo-server", JSON.stringify(saved));
     const loaded = loadState().accounts[DEMO_FAMILY_CODE];
