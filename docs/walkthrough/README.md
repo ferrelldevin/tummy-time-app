@@ -31,6 +31,7 @@ A study guide for the project, written for a CS student. One chapter per build b
 | 11 | [The owner sign-in screens](16-owner-sign-in-screens.md) | Written. Branch for review; unit tests with axe and demo server tests; browser tests updated but not run; checked against the API's shapes, not run against it or on a real phone |
 | 11 | [Who is using the family code](17-caregivers.md) | Written. Draft pull request after the ADR 0015 one; API tests against the real database, unit tests with axe, demo server tests; browser tests pass in CI; not yet on a real phone |
 | Polish | [Polish before showing the client](18-polish.md) | Written. Draft pull request after the caregivers one; demo browser tests and the screen tour run in CI; screenshots not yet looked through by a person |
+| Polish | [Real phones and screen readers](19-phone-and-screen-reader.md) | Written. Branch for review; unit tests, lint, types, build and size check; browser tests updated, not run here; the manual phone and screen reader pass has not been done by a person yet |
 
 ## Open the project on your own computer
 
