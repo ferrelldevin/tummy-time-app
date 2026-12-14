@@ -404,8 +404,12 @@ export function forAccount(db: Queryable, accountId: AccountId) {
         return rows.length;
       },
 
-      /** Makes this session an owner session (a family-code phone that just added an owner). */
-      async promoteToOwner(idHash: string, loginId: string): Promise<void> {
+      /**
+       * A family-code phone just added an owner: the caregiver this phone had picked becomes the
+       * owner's row (ADR 0015). Call it before the phone's code session is replaced by the new
+       * owner session, which finds its caregiver through caregivers.login_id.
+       */
+      async handCaregiverToOwner(idHash: string, loginId: string): Promise<void> {
         await db.transaction(async (tx) => {
           const before = await tx
             .select({ caregiverId: sessions.caregiverId })
@@ -413,17 +417,15 @@ export function forAccount(db: Queryable, accountId: AccountId) {
             .where(ownSession(eq(sessions.idHash, idHash)))
             .limit(1);
           const caregiverId = before[0]?.caregiverId ?? null;
-          // The caregiver this phone had picked becomes the owner's row (ADR 0015), so the new
-          // owner is not asked "Who is using this phone?" again. Owner sessions find their
-          // caregiver through caregivers.login_id, so the session's own pointer is cleared.
+          // So the new owner is not asked "Who is using this phone?" again.
           if (caregiverId !== null) {
             const taken = await tx
               .select({ id: caregivers.id })
               .from(caregivers)
-              .where(eq(caregivers.loginId, loginId))
+              .where(and(eq(caregivers.accountId, accountId), eq(caregivers.loginId, loginId)))
               .limit(1);
             if (taken.length === 0) {
-              await tx
+              const promoted = await tx
                 .update(caregivers)
                 .set({ loginId })
                 .where(
@@ -432,13 +434,18 @@ export function forAccount(db: Queryable, accountId: AccountId) {
                     eq(caregivers.id, caregiverId),
                     isNull(caregivers.loginId),
                   ),
-                );
+                )
+                .returning({ id: caregivers.id });
+              // A code session can never be the owner's row. Any other family-code phone that
+              // had picked this person lets go of it, so it asks "Who is using this phone?" again.
+              if (promoted.length > 0) {
+                await tx
+                  .update(sessions)
+                  .set({ caregiverId: null })
+                  .where(ownSession(eq(sessions.caregiverId, caregiverId)));
+              }
             }
           }
-          await tx
-            .update(sessions)
-            .set({ loginId, caregiverId: null })
-            .where(ownSession(eq(sessions.idHash, idHash)));
         });
       },
 
@@ -734,6 +741,8 @@ export function forAccount(db: Queryable, accountId: AccountId) {
             and(
               ownSession(eq(sessions.idHash, session.idHash)),
               eq(caregivers.accountId, accountId),
+              // A code session can never be the owner's row (ADR 0015).
+              isNull(caregivers.loginId),
             ),
           )
           .limit(1);
@@ -743,7 +752,7 @@ export function forAccount(db: Queryable, accountId: AccountId) {
       /**
        * "I'm new here": a new caregiver, tied to this session. An owner gets one row only, tied to
        * their login; a family-code phone may add a new person at any time (the phone changed
-       * hands). At most CAREGIVERS_MAX per family. Under the account lock, so two phones adding at
+       * hands). At most CAREGIVERS_MAX helpers per family, plus the owner. Under the account lock, so two phones adding at
        * once cannot pass the limit.
        */
       async add(
@@ -761,11 +770,15 @@ export function forAccount(db: Queryable, accountId: AccountId) {
               .limit(1);
             if (mine.length > 0) return { outcome: "already_chosen" };
           }
-          const counted = await tx
-            .select({ n: count() })
-            .from(caregivers)
-            .where(eq(caregivers.accountId, accountId));
-          if ((counted[0]?.n ?? 0) >= CAREGIVERS_MAX) return { outcome: "too_many" };
+          if (session.loginId === null) {
+            // The limit counts helpers only, so a full family never locks its owner out of the
+            // log: the owner's one row is always allowed (checked above).
+            const counted = await tx
+              .select({ n: count() })
+              .from(caregivers)
+              .where(and(eq(caregivers.accountId, accountId), isNull(caregivers.loginId)));
+            if ((counted[0]?.n ?? 0) >= CAREGIVERS_MAX) return { outcome: "too_many" };
+          }
           const [row] = await tx
             .insert(caregivers)
             .values({

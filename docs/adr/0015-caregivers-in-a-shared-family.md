@@ -13,9 +13,11 @@ Status: Proposed (Dec 14, 2026). Devin OK'd storing a first name or nickname on 
 
 ### One caregiver row per person using the family
 - A new table, `caregivers`: an ID, the family, a **first name or nickname** (1 to 40 characters, as typed), **who they are to the baby** (one fixed choice), when they finished the basics, and when the row was made. Nothing else: no last name, no contact details, no age.
+- A family can have at most **20 helper caregivers**. The owner's own row does not count toward that limit. Adding a 21st helper is refused.
 - Who they are to the baby uses the same six choices as the study's consent screen (`relationshipChoices`: mother, father, other parent, grandparent, other family, other caregiver), so the two can never drift apart. On screen: Mom, Dad, Other parent, Grandparent, Other family, Sitter or other caregiver.
 - The owner has a row too, tied to their sign-in (`caregivers.login_id`), so the owner is asked once, not on every phone.
 - A family-code session points at its caregiver (`sessions.caregiver_id`). Each phone is asked once; a new code or PIN signs helpers out, and they pick themselves again.
+- **When a phone adds an owner** (ADR 0014, a family that had none), the caregiver that phone had picked becomes the owner's row. Every other phone that had picked that same person is asked "Who is using this phone?" again, because a code session can never be the owner's row.
 
 ### First use of the code
 - A signed-in session with no caregiver yet gets one screen before the log: "Who is using this phone?"
@@ -32,6 +34,7 @@ Status: Proposed (Dec 14, 2026). Devin OK'd storing a first name or nickname on 
 
 ### The owner's view: "Who is logging"
 - For the owner, and for everyone in a family with no owner (they all hold the code equally). Not for helpers.
+- Who has finished the basics follows the same rule: the owner (or anyone, in a family with no owner) sees it for everyone; a helper phone sees only its own caregiver's "basics done" fact.
 - One line per caregiver: name, who they are to the baby, whether they finished the basics, how many tummy times this week, and the last one. Below, the family's tummy times with who logged each, filterable by caregiver; any entry opens on its own screen (who, when, how long).
 - This reads the family's own log on the phone. No new server data.
 
@@ -51,9 +54,14 @@ Status: Proposed (Dec 14, 2026). Devin OK'd storing a first name or nickname on 
 
 ## Consequences
 - Good: the owner knows who is doing tummy time and who still needs the basics; every new person gets the same start; tags exist for better tips later.
-- Cost: a first name now sits on the server. Mitigations: the screen asks for a first name or nickname; 40 characters at most; deleted with the family; never in logs or study tables; the data map and threat model (7i, 7j) list it.
+- Cost: a first name now sits on the server. Mitigations: the screen asks for a first name or nickname; 40 characters at most; deleted with the family; never in logs or study tables; the data map and threat model (7j, 7k) list it.
 - A helper could pick someone else's name. Accepted: everyone with the code is trusted with the family log already; a code session cannot pick the owner.
-- Not built yet: the owner renaming or removing a caregiver. Entries keep their tag; removing a caregiver later sets their entries' tag to empty.
+- Not built yet: removing or renaming one caregiver. Until it is, a caregiver's name stays on the server until the whole family is deleted (the data map says so). When it is built, entries keep their tag on a rename, and removing a caregiver sets their entries' tag to empty.
+
+## Reopen if
+- Someone asks for one caregiver's name to be removed, or a name needs correcting: build "remove or rename one caregiver" (owner only).
+- A family needs more than 20 helpers.
+- The IRB rules on using caregiver tags for research (Block 15).
 
 ## As built (Dec 14, 2026)
 Built in the pull request after the one that adds this record, on top of it. Where the build differs from the text above:
@@ -62,5 +70,8 @@ Built in the pull request after the one that adds this record, on top of it. Whe
 - **The owner's view lists people in the order they joined,** never by how much they logged.
 - **Offline, nobody is stopped.** The "Who is using this phone?" screen shows only once the server has confirmed the session. Offline, the log works as before and new entries carry the caregiver this phone already picked, or none.
 - **Names stay off the phone's storage.** IndexedDB keeps each entry's caregiver ID; names are fetched and held in memory only.
+- **The server keeps the owner's view to the owner.** In a family with an owner, a helper phone is told whether someone had the basics for its own caregiver only.
+- **The owner is never locked out by a full family.** The limit of 20 counts helpers only; the owner's own row is always allowed.
+- **Adding an owner hands over the caregiver.** The caregiver the phone had picked becomes the owner's row, and every other phone that had picked that person is asked "Who is using this phone?" again, so no code session points at the owner.
 
-Where it lives: `packages/shared/src/caregivers.ts` (limits and schemas), `apps/api/src/caregivers/routes.ts` and migration `0003_caregivers`, `apps/web/src/pages/caregivers/` (the screens), `apps/web/src/demo/demo-server.ts` (the demo's copy of the rules). Tests: 11 API tests, 7 demo server tests, 12 screen tests with axe, and the demo flow test that walks a helper from the code to the log. Walkthrough chapter 17.
+Where it lives: `packages/shared/src/caregivers.ts` (limits and schemas), `apps/api/src/caregivers/routes.ts` and migration `0003_caregivers`, `apps/web/src/pages/caregivers/` (the screens), `apps/web/src/demo/demo-server.ts` (the demo's copy of the rules). Tests: API tests, demo server tests, screen tests with axe, and the demo flow test that walks a helper from the code to the log. Walkthrough chapter 17.

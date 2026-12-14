@@ -43,7 +43,7 @@ One row per signed-in phone.
 | created_at | When the phone signed in | 90-day limit | No |
 | last_seen_at | Last use | 30-day idle limit | No |
 | expires_at | When it ends | Expiry | No |
-| login_id | Which owner sign-in started this session (ADR 0014). Empty for a session started with the family code | Tell owner sessions from helper sessions; end a login's sessions after a password change or reset | No |
+| login_id | Which owner sign-in started this session (ADR 0014). Empty for a session started with the family code | Tell owner sessions from helper sessions; end a login's other sessions after a password change, and all of them after a reset | No |
 | caregiver_id | Which caregiver is using this family-code phone. Empty until they pick or add themselves, and always empty for owner sessions (they use caregivers.login_id) | Tag what this phone logs | No |
 
 ### tummy_logs
@@ -79,7 +79,7 @@ One row per owner sign-in. At most one per family for now.
 |---|---|---|---|
 | id | Random ID made by the server | Key | No |
 | account_id | Which family this person owns (one login per family) | Ownership | No |
-| email_lookup | Keyed hash (HMAC-SHA-256) of the email address, trimmed and in lower case. Empty for an owner who signs in only with a provider | Find the login at sign-in, and check a typed address for a reset. The address cannot be read back, and a database dump does not list it | Low: an email can only be confirmed by someone who already knows it and holds the server secret |
+| email_lookup | Keyed hash (HMAC-SHA-256) of the email address, after it is trimmed, put in Unicode NFC and lower-cased, in that order. Empty for an owner who signs in only with a provider | Find the login at sign-in, and check a typed address for a reset. The address cannot be read back, and a database dump does not list it | Low: an email can only be confirmed by someone who already knows it and holds the server secret |
 | password_hash | Argon2id hash of the password. Empty with the email | Check the password. It cannot be read back | No |
 | failed_attempts | Count of wrong passwords in a row | Lockout | No |
 | locked_until | When a lockout ends | Lockout | No |
@@ -146,7 +146,7 @@ Switched off with the table above. Each event's fields go into these columns; th
 Not in any study table: names, free-text notes, exact dates of birth or due dates, device IDs, network addresses. A separate contact list for future contact, if the IRB allows one, is never joined to these tables.
 
 ### caregivers
-One row per person who uses the family: the owner, and each helper who used the family code.
+One row per person who uses the family: the owner, and each helper who used the family code. A family can have at most 20 helper caregivers; the owner's own row does not count toward that limit.
 
 | Field | What it is | Why we need it | Personal? |
 |---|---|---|---|
@@ -166,25 +166,13 @@ One row per person who uses the family: the owner, and each helper who used the 
 Using these tags for research (comparing caregivers, linking a caregiver to a study participant, exporting logs by caregiver) waits for the IRB, like every study field. `caregivers` is never joined to `study_participants` or `study_events`. The app itself never compares or ranks caregivers.
 
 ### Who can read what
-Everyone signed in to the family sees its caregivers' first names or nicknames and who they are to the baby (a helper needs the list to pick themselves on a new phone). The owner's view "Who is logging" is for the owner, or anyone in a family with no owner; not for helpers.
+Everyone signed in to the family sees its caregivers' first names or nicknames and who they are to the baby (a helper needs the list to pick themselves on a new phone). The owner's view "Who is logging" is for the owner, or anyone in a family with no owner; not for helpers. The server holds to this, not only the screen: a helper in a family with an owner is told whether someone had the basics for their own row only.
 
 ### Kept until
-Deleted with the family, with its tummy times.
+Deleted with the family, with its tummy times. One caregiver's name cannot be removed on its own yet: only deleting the family removes it.
 
-## On the phone
-
-| Where | What | Why | Cleared when |
-|---|---|---|---|
-| Cookie `__Host-tummy_oidc` | Only during a "sign in with" round trip: the provider, a random state value, a nonce and the PKCE verifier, signed by the server (HttpOnly) | Check that the answer from Google or Microsoft belongs to the sign-in this phone started | When the round trip ends, or after 10 minutes |
-
-### Not stored, on purpose
-- The email address in readable form. A reset mail goes to the address the person types, if its hash matches.
-- Anything the provider could tell us besides its account number: email, name, picture, contacts.
-- Names or sign-ins for helpers.
-
-### Kept until
-- Logins and linked providers: deleted with the family.
-- Reset links: removed by the daily cleanup once they have run out or been used.
+### How many
+At most 20 helpers per family (a limit that stops a script from filling the table), plus the owner's own row, which is always allowed.
 
 ## On the phone
 
@@ -194,6 +182,15 @@ Deleted with the family, with its tummy times.
 | Cookie `__Host-tummy_oidc` | Only during a "sign in with" round trip: the provider, a random state value, a nonce and the PKCE verifier, signed by the server (HttpOnly) (ADR 0014) | Check that the answer from Google or Microsoft belongs to the sign-in this phone started | When the round trip ends, or after 10 minutes |
 | IndexedDB | This account's tummy logs (the same fields as the server, including the caregiver ID that says who logged each one, plus a "could not be saved" mark; caregivers' names are never stored here, only held in memory while the app is open), the outbox of unsent changes (which entry, save or delete, and its order in line), the last `rev` seen | Work offline, sync | Sign-out here or everywhere, account deletion, the server saying this phone is no longer signed in, and before a new sign-in or sign-up |
 | Cache storage | The app's own built files only: page, scripts (lessons and When to call are compiled into them), styles, manifest, icons. Never an answer from the API; a build check and a browser test enforce that | Open without signal | Replaced as a whole when the app updates. Kept on sign-out, because it holds no account data |
+
+### Not stored, on purpose
+- The email address in readable form. A reset mail goes to the address the person types, if its hash matches.
+- Anything the provider could tell us besides its account number: email, name, picture, contacts.
+- A sign-in for each helper. Helpers still use the family code and PIN, with no sign-in of their own. Their first names or nicknames are stored on the server, in `caregivers` above (ADR 0015), and never on the phone.
+
+### Kept until
+- Logins and linked providers: deleted with the family.
+- Reset links: removed by the daily cleanup once they have run out or been used.
 
 ### Phone-only plan data (approved by Devin: Getting started and lessons done on 29 Nov 2026, lesson activities on 3 Dec 2026, display name on 4 Dec 2026)
 
@@ -229,7 +226,7 @@ Request method, path, status, duration, a random request ID. Never: PIN, family 
 | Deleted log entries (marked) | The plan is 90 days after deletion, then erased. **They are not erased yet**: a phone offline longer than that would never hear of the delete (ADR 0005, "Known gap"). They stay until that is solved |
 | Audit events | 180 days, removed by the daily cleanup once it is scheduled on the server |
 | Owner sign-in and linked providers (ADR 0014) | Deleted with the family |
-| Caregivers' first names and who logged each entry (ADR 0015) | Deleted with the family |
+| Caregivers: first name or nickname, who they are to the baby, basics done (ADR 0015) | Deleted with the family. One caregiver cannot be removed or renamed on their own yet |
 | Password reset links (ADR 0014) | Removed by the daily cleanup once they have run out (30 minutes) or been used |
 | Backups | In a private folder on the server's disk. 30 days, then the backup script deletes them (to confirm with whoever runs the server). Unencrypted until that is decided |
 

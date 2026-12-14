@@ -3,6 +3,7 @@ import {
   caregiverResponseSchema,
   caregiversResponseSchema,
   type Caregiver,
+  type CaregiverListItem,
   type CaregiverRelationship,
 } from "@tummy/shared";
 import { apiCall, type ApiResult } from "../api";
@@ -22,14 +23,14 @@ export function relationshipText(relationship: CaregiverRelationship): string {
 }
 
 /** "Nana (Grandparent)". */
-export function nameWithRelationship(caregiver: Caregiver): string {
+export function nameWithRelationship(caregiver: Pick<Caregiver, "name" | "relationship">): string {
   return fill(t.nameWithRelationship, {
     name: caregiver.name,
     relationship: relationshipText(caregiver.relationship),
   });
 }
 
-export function listCaregivers(): Promise<ApiResult<{ caregivers: Caregiver[] }>> {
+export function listCaregivers(): Promise<ApiResult<{ caregivers: CaregiverListItem[] }>> {
   return apiCall("/api/caregivers", caregiversResponseSchema);
 }
 
@@ -53,7 +54,7 @@ export function markBasicsDone() {
 export type CaregiverList =
   | { state: "loading" }
   | { state: "failed"; offline: boolean }
-  | { state: "ready"; caregivers: Caregiver[]; byId: Map<string, Caregiver> };
+  | { state: "ready"; caregivers: CaregiverListItem[]; byId: Map<string, CaregiverListItem> };
 
 /** The family's caregivers, asked once when the screen opens. */
 export function useCaregivers(): CaregiverList {

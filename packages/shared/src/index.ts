@@ -133,6 +133,7 @@ export {
   CAREGIVER_NAME_MAX,
   addCaregiverBodySchema,
   caregiverIdSchema,
+  caregiverListItemSchema,
   caregiverNameLength,
   caregiverNameSchema,
   caregiverParamsSchema,
@@ -142,6 +143,7 @@ export {
   caregiversResponseSchema,
   isAllowedCaregiverName,
   type Caregiver,
+  type CaregiverListItem,
   type CaregiverRelationship,
   type CaregiversResponse,
 } from "./caregivers.js";

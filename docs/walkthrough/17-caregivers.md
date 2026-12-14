@@ -20,7 +20,7 @@ On the server:
 
 | Piece | Where |
 |---|---|
-| Limits and request shapes (40 characters, 20 people, the fixed relationship list) | `packages/shared/src/caregivers.ts` |
+| Limits and request shapes (40 characters, 20 helpers plus the owner, the fixed relationship list) | `packages/shared/src/caregivers.ts` |
 | The `caregivers` table, `sessions.caregiver_id`, `tummy_logs.caregiver_id` | `apps/api/src/db/schema.ts`, migration `0003_caregivers` |
 | List, add yourself, pick yourself, basics done | `apps/api/src/caregivers/routes.ts` |
 | Tagging each entry on first save | the log routes, from the session |
@@ -39,7 +39,7 @@ On the phone:
 ## 2. Why this way
 
 - **The server tags the entry, not the phone.** The phone never sends who logged something; the request schema refuses a `caregiverId` field. The server reads it from the session on the first save and never changes it after. If the phone could send it, a bug or a curious helper could put an entry under someone else's name.
-- **A first name, not a full name.** The client asked for no personal information. A role alone ("Grandparent") cannot tell two grandparents apart, so the screen asks for a first name or nickname and says not to use a full name. 40 characters at most, and characters that can disguise text (like right-to-left marks) are refused.
+- **A first name, not a full name.** The client asked for no personal information. A role alone ("Grandparent") cannot tell two grandparents apart, so the screen asks for a first name or nickname and says not to use a full name. 40 characters at most, and characters that can disguise text (like right-to-left marks) are refused. The zero-width joiner and non-joiner are allowed, because names in Persian and Indic scripts need them.
 - **Fixed choices for "who are you to the baby".** Free text invites things we should not store. The six choices are the same list the study consent screen will use, read from one place, so they cannot drift apart.
 - **The owner is never on the pick list for a code phone.** Otherwise anyone with the code could log as the owner. The server checks this; the screen just does not offer it.
 - **Skip is always there.** Someone holding a crying baby needs the timer now, not a lesson. The log shows "Finish the basics" until they do, and the owner sees who has.
@@ -52,7 +52,7 @@ On the phone:
 1. **The record and the data map first.** ADR 0015 and the data map rows went up in their own pull request, because a new stored field needs Devin's OK before it is built.
 2. **Shared limits.** `caregivers.ts` in the shared package: the 40 and 20 limits, the name check, and the Zod schemas for every request and answer. The log entry and `/api/me` schemas gain `caregiverId` and `caregiver`.
 3. **The database.** A `caregivers` table and two new columns, in one migration. Every query goes through the account scope, so a family only ever sees its own caregivers.
-4. **The routes,** each with tests: list, add yourself (refused past 20), pick yourself (refused for the owner row and for another family's ID), basics done (refused before you have said who you are). Making a family owned moves this phone's caregiver onto the owner's sign-in.
+4. **The routes,** each with tests: list (a helper in a family with an owner is told who had the basics for their own row only, because that is the owner's view), add yourself (a helper is refused past 20 helpers; the owner's own row never counts, so a full family cannot lock the owner out), pick yourself (refused for the owner row and for another family's ID), basics done (refused before you have said who you are). Making a family owned moves this phone's caregiver onto the owner's sign-in, and any other code phone that had picked that person lets go of it and is asked again: a code session can never be the owner's row.
 5. **Tag on first save.** The log's save route sets `caregiver_id` from the session only when the row is new. A test saves, edits, and checks that the tag did not move; another sends a forged ID and gets a 400.
 6. **The phone's session.** `session.tsx` keeps `caregiver` from `/api/me`, and tells the log engine which caregiver is using the phone, so an entry saved offline shows the right name before it syncs.
 7. **The screens,** with the same form pattern as chapter 4: words for each problem, a summary at the top, focus on the first problem. Then the gate, the short start, the "By {name}" line on the log, the entry screen and the owner's view.

@@ -17,7 +17,13 @@ import {
   passwordLength,
   putLogBodySchema,
 } from "@tummy/shared";
-import type { Caregiver, CaregiverRelationship, FamilyRole, LogEntry } from "@tummy/shared";
+import type {
+  Caregiver,
+  CaregiverListItem,
+  CaregiverRelationship,
+  FamilyRole,
+  LogEntry,
+} from "@tummy/shared";
 import { SAMPLE_CAREGIVERS, sampleWeek } from "./sample-data";
 
 /**
@@ -330,6 +336,13 @@ function wireCaregiver(c: DemoCaregiver): Caregiver {
   };
 }
 
+/** One row of the family list: a helper sees the basics for their own row only (as the API). */
+function wireListItem(account: DemoAccount, c: DemoCaregiver): CaregiverListItem {
+  const wire = wireCaregiver(c);
+  const showBasics = roleOf(account) !== "helper" || c.id === currentCaregiver(account)?.id;
+  return showBasics ? wire : { ...wire, basicsDone: null };
+}
+
 /** Answers one request the way apps/api would. Exported for its unit test. */
 export function handle(method: string, url: URL, init?: RequestInit): Response {
   const path = url.pathname.replace(/^.*?\/api\//, "/api/");
@@ -458,16 +471,19 @@ export function handle(method: string, url: URL, init?: RequestInit): Response {
   if (path === "/api/auth/owner/add" && method === "POST") {
     if (!account) return fail("unauthorized", 401, "Please sign in.");
     if (roleOf(account) !== "family") return fail("forbidden", 403, "This family has an owner.");
-    const b = body as { email?: unknown; password?: unknown } | undefined;
+    const b = body as { email?: unknown; password?: unknown; pin?: unknown } | undefined;
     const email = normalEmail(b?.email);
-    if (!email) return fail("bad_request", 400, "Bad request.");
-    if (!passwordOk(b?.password, email))
-      return fail("weak_password", 400, "Pick another password.");
+    if (!email || typeof b?.pin !== "string" || !PIN_PATTERN.test(b.pin)) {
+      return fail("bad_request", 400, "Bad request.");
+    }
+    // The family PIN again, as the real API asks (and as deleting does), before anything changes.
+    if (b.pin !== account.pin) return fail("sign_in_failed", 401, "That PIN is not right.");
+    if (!passwordOk(b.password, email)) return fail("weak_password", 400, "Pick another password.");
     if (emailTaken(email)) return fail("email_taken", 409, "That email already has a sign-in.");
     account.owner = { email };
     passwords.set(email, b.password);
     // The person who added the sign-in is its owner from now on, on this phone too, and the
-    // caregiver this phone picked becomes the owner's caregiver (as the API's promoteToOwner).
+    // caregiver this phone picked becomes the owner's caregiver (as the API's handCaregiverToOwner).
     const me = currentCaregiver(account);
     if (me && !(account.caregivers ?? []).some((c) => c.isOwner)) me.isOwner = true;
     state.ownerSession = true;
@@ -527,7 +543,7 @@ export function handle(method: string, url: URL, init?: RequestInit): Response {
     if (!account) return fail("unauthorized", 401, "Please sign in.");
     const list = (account.caregivers ??= []);
     if (path === "/api/caregivers" && method === "GET") {
-      return json({ caregivers: list.map(wireCaregiver) });
+      return json({ caregivers: list.map((c) => wireListItem(account, c)) });
     }
     if (path === "/api/caregivers" && method === "POST") {
       const parsed = addCaregiverBodySchema.safeParse(body);
@@ -535,7 +551,8 @@ export function handle(method: string, url: URL, init?: RequestInit): Response {
       if (state.ownerSession && list.some((c) => c.isOwner)) {
         return fail("bad_request", 400, "Bad request.");
       }
-      if (list.length >= CAREGIVERS_MAX) {
+      // The limit counts helpers only: the owner can always add their own row.
+      if (!state.ownerSession && list.filter((c) => !c.isOwner).length >= CAREGIVERS_MAX) {
         return fail(
           "too_many_caregivers",
           400,

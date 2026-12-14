@@ -5,6 +5,7 @@ import {
   caregiverResponseSchema,
   caregiversResponseSchema,
   type Caregiver,
+  type CaregiverListItem,
 } from "@tummy/shared";
 import type { Clock } from "../auth/clock.js";
 import { defineAccountRoute, type GuardDeps } from "../auth/guard.js";
@@ -17,7 +18,9 @@ import { ApiError } from "../http/api-rules.js";
  *
  * - GET /api/caregivers lists the family's caregivers: first name or nickname, who they are to
  *   the baby, whether they are the owner, and whether they finished the basics. Every signed-in
- *   member of the family may read it, so a helper can find their own name.
+ *   member of the family may read it, so a helper can find their own name. Whether someone had
+ *   the basics is part of the owner's view ("Who is logging", docs/data-map.md): a helper in a
+ *   family with an owner gets it for their own row only.
  * - POST /api/caregivers adds the person using this phone ("I'm new here") and ties this
  *   session to them. An owner gets one row only.
  * - POST /api/caregivers/:id/choose ties a family-code phone to a caregiver who used the code
@@ -42,6 +45,15 @@ export function toWireCaregiver(row: CaregiverRow): Caregiver {
   };
 }
 
+/**
+ * One row of the family list. `showBasics` false hides whether this person had the basics: that
+ * is the owner's view, and a helper sees it only for themselves.
+ */
+export function toWireListItem(row: CaregiverRow, showBasics: boolean): CaregiverListItem {
+  const wire = toWireCaregiver(row);
+  return showBasics ? wire : { ...wire, basicsDone: null };
+}
+
 /** The caregiver using this session, or null if they have not picked or added themselves. */
 export async function currentCaregiver(
   account: AccountScope,
@@ -57,9 +69,16 @@ export function registerCaregiverRoutes(app: FastifyInstance, deps: CaregiverRou
     method: "GET",
     url: "/api/caregivers",
     response: caregiversResponseSchema,
-    handler: async ({ account }) => ({
-      caregivers: (await account.caregivers.list()).map(toWireCaregiver),
-    }),
+    handler: async ({ account, session }) => {
+      const rows = await account.caregivers.list();
+      // The owner, or anyone in a family with no owner (whoever uses the code runs it), sees the
+      // whole view. A helper sees the basics for their own row only.
+      if ((await deps.sessions.role(session)) !== "helper") {
+        return { caregivers: rows.map((row) => toWireListItem(row, true)) };
+      }
+      const me = await currentCaregiver(account, session);
+      return { caregivers: rows.map((row) => toWireListItem(row, row.id === me?.id)) };
+    },
   });
 
   defineAccountRoute(app, guard, {

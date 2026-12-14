@@ -1,4 +1,4 @@
-import { FAMILY_CODE_ALPHABET } from "@tummy/shared";
+import { CAREGIVERS_MAX, FAMILY_CODE_ALPHABET } from "@tummy/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   DEMO_FAMILY_CODE,
@@ -328,7 +328,9 @@ describe("demo server: the owner sign-in and family sharing (ADR 0014)", () => {
     }
     expect((await call("POST", "/api/family/pin", { pin: "111111" })).status).toBe(403);
     expect((await call("DELETE", "/api/me", { pin: "482916" })).status).toBe(403);
-    expect((await call("POST", "/api/auth/owner/add", OWNER)).status).toBe(403);
+    expect((await call("POST", "/api/auth/owner/add", { ...OWNER, pin: "482916" })).status).toBe(
+      403,
+    );
     expect((await call("POST", "/api/auth/sign-out-everywhere")).status).toBe(403);
     // A helper still reads and adds tummy times.
     expect((await call("GET", "/api/logs?since=0")).status).toBe(200);
@@ -338,7 +340,13 @@ describe("demo server: the owner sign-in and family sharing (ADR 0014)", () => {
     await call("POST", "/api/auth/sign-in/finish", { familyCode: DEMO_FAMILY_CODE, pin: DEMO_PIN });
     expect((await call("GET", "/api/me")).body).toMatchObject({ role: "family", pinSet: true });
     expect((await call("GET", "/api/family/code")).status).toBe(403);
-    const added = await call("POST", "/api/auth/owner/add", OWNER);
+    // The family PIN is asked again, as by the real API: none, or a wrong one, adds nothing.
+    expect((await call("POST", "/api/auth/owner/add", OWNER)).status).toBe(400);
+    const wrong = await call("POST", "/api/auth/owner/add", { ...OWNER, pin: "135790" });
+    expect(wrong.status).toBe(401);
+    expect((wrong.body.error as { code: string }).code).toBe("sign_in_failed");
+    expect((await call("GET", "/api/me")).body.role).toBe("family");
+    const added = await call("POST", "/api/auth/owner/add", { ...OWNER, pin: DEMO_PIN });
     expect(added.body).toEqual({ ownerAdded: true });
     expect((await call("GET", "/api/me")).body.role).toBe("owner");
     // From now on the code signs in helpers.
@@ -534,10 +542,65 @@ describe("demo server: who is using the family (ADR 0015)", () => {
     expect((await call("POST", `/api/caregivers/${String(me.body.id)}/choose`)).status).toBe(404);
   });
 
+  /** An owner family with a PIN; this browser ends signed in with its code, as a helper. */
+  async function ownerFamilyAsHelper(): Promise<void> {
+    await call("POST", "/api/auth/owner/sign-up", OWNER);
+    await call("POST", "/api/family/pin", { pin: "482916" });
+    const code = (await call("GET", "/api/family/code")).body.familyCode as string;
+    await call("POST", "/api/auth/sign-out");
+    await call("POST", "/api/auth/sign-in/finish", { familyCode: code, pin: "482916" });
+  }
+
+  it("a helper sees who had the basics for their own row only, as the API", async () => {
+    await call("POST", "/api/auth/owner/sign-up", OWNER);
+    await call("POST", "/api/caregivers", { name: "Sam", relationship: "father" });
+    await call("POST", "/api/caregivers/me/basics-done");
+    await call("POST", "/api/family/pin", { pin: "482916" });
+    const code = (await call("GET", "/api/family/code")).body.familyCode as string;
+    await call("POST", "/api/auth/sign-out");
+    await call("POST", "/api/auth/sign-in/finish", { familyCode: code, pin: "482916" });
+    await call("POST", "/api/caregivers", { name: "Kai", relationship: "other-caregiver" });
+    const seen = (await call("GET", "/api/caregivers")).body.caregivers as {
+      name: string;
+      basicsDone: boolean | null;
+    }[];
+    expect(seen.map((c) => [c.name, c.basicsDone])).toEqual([
+      ["Sam", null],
+      ["Kai", false],
+    ]);
+    await call("POST", "/api/auth/owner/sign-in", OWNER);
+    const owner = (await call("GET", "/api/caregivers")).body.caregivers as {
+      basicsDone: boolean | null;
+    }[];
+    expect(owner.map((c) => c.basicsDone)).toEqual([true, false]);
+  });
+
+  it(`${String(CAREGIVERS_MAX)} helpers never lock the owner out; a helper's next one is refused`, async () => {
+    await ownerFamilyAsHelper();
+    for (let i = 0; i < CAREGIVERS_MAX; i += 1) {
+      const res = await call("POST", "/api/caregivers", {
+        name: `Helper ${String(i)}`,
+        relationship: "other-family",
+      });
+      expect(res.status).toBe(200);
+    }
+    const over = await call("POST", "/api/caregivers", {
+      name: "More",
+      relationship: "other-family",
+    });
+    expect(over.status).toBe(400);
+    await call("POST", "/api/auth/owner/sign-in", OWNER);
+    const mine = await call("POST", "/api/caregivers", { name: "Sam", relationship: "father" });
+    expect(mine.status).toBe(200);
+    expect(mine.body.isOwner).toBe(true);
+  });
+
   it("adding an owner sign-in makes this phone's caregiver the owner", async () => {
     await signInWithCode();
     await call("POST", `/api/caregivers/${JORDAN}/choose`);
-    await call("POST", "/api/auth/owner/add", OWNER);
+    expect((await call("POST", "/api/auth/owner/add", { ...OWNER, pin: DEMO_PIN })).status).toBe(
+      200,
+    );
     expect((await call("GET", "/api/me")).body.caregiver).toMatchObject({
       name: "Jordan",
       isOwner: true,

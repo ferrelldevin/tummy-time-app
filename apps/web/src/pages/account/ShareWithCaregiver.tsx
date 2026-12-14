@@ -16,6 +16,7 @@ import { Page } from "../../components/Page";
 import { PinField } from "../../components/PinField";
 import { Spinner } from "../../components/Spinner";
 import { useSession } from "../../session";
+import type { SessionState } from "../../session";
 import { en } from "../../strings/en";
 import { useOnline } from "../../useOnline";
 import { useSubmitOnce } from "../../useSubmitOnce";
@@ -43,6 +44,26 @@ export function OnlyOwner({ title, message }: { title: string; message: string }
   );
 }
 
+/**
+ * Whether the server has said what this phone's session may do. Opened with no signal,
+ * RequireSignIn lets an account screen open from the phone's copy of the log (signed in, not
+ * confirmed), but the role comes only from /api/me, so it is null until the server answers.
+ * "Not known yet" is not "the wrong role": a screen for one role must not tell the real owner
+ * that only the owner can, or tell a family with no manager that it has one.
+ */
+export function roleKnown(session: Pick<SessionState, "role" | "confirmed">): boolean {
+  return session.confirmed && session.role !== null;
+}
+
+/**
+ * Shown by a screen for one role while the role is not known yet: the screen's own "you need a
+ * connection" sentence. When the phone is back online the session asks the server again, and the
+ * screen shows itself or the wrong-role note.
+ */
+export function RoleNotKnownYet({ title, message }: { title: string; message: string }) {
+  return <OnlyOwner title={title} message={message} />;
+}
+
 /** Whatever the API sends ("ABCD EFGH JKMN" or "ABCDEFGHJKMN"), shown as three groups of four. */
 function shown(code: string): string {
   return formatFamilyCode(normalizeFamilyCode(code));
@@ -57,7 +78,9 @@ type CodeState = { kind: "loading" } | { kind: "failed" } | { kind: "ready"; cod
  * only, never stored.
  */
 export function ShareWithCaregiver() {
-  const { role, pinSet, codePhones, refresh } = useSession();
+  const session = useSession();
+  const { role, pinSet, codePhones, refresh } = session;
+  if (!roleKnown(session)) return <RoleNotKnownYet title={t.title} message={t.needsConnection} />;
   if (role !== "owner") return <OnlyOwner title={t.title} message={t.onlyOwner} />;
   return <ShareScreen pinSet={pinSet} codePhones={codePhones} refresh={refresh} />;
 }

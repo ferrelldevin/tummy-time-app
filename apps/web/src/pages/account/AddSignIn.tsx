@@ -6,20 +6,23 @@ import { Button } from "../../components/Button";
 import { Link } from "../../components/Link";
 import { Page } from "../../components/Page";
 import { PasswordField } from "../../components/PasswordField";
+import { PinField } from "../../components/PinField";
 import { TextField } from "../../components/TextField";
 import { useSession } from "../../session";
 import { en } from "../../strings/en";
 import { useOnline } from "../../useOnline";
 import { useSubmitOnce } from "../../useSubmitOnce";
 import {
+  cleanPin,
   emailProblem,
   ErrorSummary,
   failureText,
   NeedsConnection,
   newPasswordProblem,
+  pinProblem,
   useFocusAfterSubmit,
 } from "./forms";
-import { OnlyOwner } from "./ShareWithCaregiver";
+import { OnlyOwner, RoleNotKnownYet, roleKnown } from "./ShareWithCaregiver";
 
 const t = en.account.addSignIn;
 
@@ -27,15 +30,18 @@ interface Problems {
   email?: string;
   password?: string;
   confirm?: string;
+  pin?: string;
 }
 
 /**
  * A family with no owner yet (every family made with the code alone) gets one: the person on
- * this phone adds an email and password and from then on manages the family. Phones signed in
- * with the code keep working, as helpers (ADR 0014).
+ * this phone adds an email and password and from then on manages the family. The family PIN is
+ * typed again, as it is to delete the family, because the new owner can do everything. Phones
+ * signed in with the code keep working, as helpers (ADR 0014).
  */
 export function AddSignIn() {
-  const { role } = useSession();
+  const session = useSession();
+  const { role } = session;
   const [done, setDone] = useState(false);
   if (done) {
     return (
@@ -50,6 +56,7 @@ export function AddSignIn() {
       </Page>
     );
   }
+  if (!roleKnown(session)) return <RoleNotKnownYet title={t.title} message={t.needsConnection} />;
   if (role !== "family") return <OnlyOwner title={t.title} message={t.notNeeded} />;
   return (
     <AddSignInForm
@@ -67,12 +74,14 @@ function AddSignInForm({ onDone }: { onDone: () => void }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
+  const [pin, setPin] = useState("");
   const [errors, setErrors] = useState<Problems>({});
   const [serverError, setServerError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const emailRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
   const confirmRef = useRef<HTMLInputElement>(null);
+  const pinRef = useRef<HTMLInputElement>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
   const offlineRef = useRef<HTMLDivElement>(null);
   const focusAfterSubmit = useFocusAfterSubmit();
@@ -89,6 +98,8 @@ function AddSignInForm({ onDone }: { onDone: () => void }) {
     if (e) found.email = e;
     if (p) found.password = p;
     else if (confirm !== password) found.confirm = en.account.errors.passwordMismatch;
+    const n = pinProblem(pin);
+    if (n) found.pin = n;
     setErrors(found);
     setServerError(null);
     if (found.email) {
@@ -103,15 +114,20 @@ function AddSignInForm({ onDone }: { onDone: () => void }) {
       focusAfterSubmit(confirmRef);
       return;
     }
+    if (found.pin) {
+      focusAfterSubmit(pinRef);
+      return;
+    }
     setBusy(true);
     const result = await apiCall("/api/auth/owner/add", ownerAddResponseSchema, {
       method: "POST",
-      body: { email: email.trim(), password },
+      body: { email: email.trim(), password, pin: cleanPin(pin) },
     });
     setBusy(false);
     if (result.ok) {
       setPassword("");
       setConfirm("");
+      setPin("");
       // Done first: once the session says "owner", this form is no longer the screen to show.
       onDone();
       void refresh();
@@ -120,6 +136,12 @@ function AddSignInForm({ onDone }: { onDone: () => void }) {
     if (result.error === "weak_password") {
       setErrors({ password: en.account.errors.weakPassword });
       focusAfterSubmit(passwordRef);
+      return;
+    }
+    if (result.error === "sign_in_failed" || result.error === "account_locked") {
+      // A wrong PIN, or too many wrong tries: the same words as the other PIN screens.
+      setErrors({ pin: failureText(result.error, en.account.errors.wrongPin) });
+      focusAfterSubmit(pinRef);
       return;
     }
     if (result.error === "email_taken") {
@@ -135,7 +157,7 @@ function AddSignInForm({ onDone }: { onDone: () => void }) {
     focusAfterSubmit(summaryRef);
   }
 
-  const problems = [errors.email, errors.password, errors.confirm, serverError].filter(
+  const problems = [errors.email, errors.password, errors.confirm, errors.pin, serverError].filter(
     (p): p is string => !!p,
   );
   return (
@@ -188,6 +210,16 @@ function AddSignInForm({ onDone }: { onDone: () => void }) {
           onChange={setConfirm}
           autoComplete="new-password"
           ref={confirmRef}
+        />
+        <PinField
+          label={t.pinLabel}
+          hint={t.pinHint}
+          {...(errors.pin ? { error: errors.pin } : {})}
+          {...(serverError ? { describedBy: summaryId } : {})}
+          value={pin}
+          onChange={setPin}
+          autoComplete="current-password"
+          ref={pinRef}
         />
         <Button type="submit" block large busy={busy}>
           {busy ? t.submitting : t.submit}
