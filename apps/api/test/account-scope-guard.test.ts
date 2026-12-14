@@ -25,6 +25,10 @@ export const GUARDED_TABLES: Record<string, string> = {
   // Block 10: research data. Only the one door may touch them.
   studyParticipants: "study_participants",
   studyEvents: "study_events",
+  // Block 11 (ADR 0014): the owner sign-in.
+  logins: "logins",
+  loginIdentities: "login_identities",
+  passwordResets: "password_resets",
 };
 
 /** File (relative to src/) -> tables it may use directly, and why. Changing this is reviewed. */
@@ -41,36 +45,49 @@ export const ALLOWLIST = new Map<string, { tables: string[]; why: string }>(
         "accounts",
         "studyParticipants",
         "studyEvents",
+        // logins and login_identities: only rows whose login belongs to this account (ADR 0014).
+        "logins",
+        "loginIdentities",
       ],
       why: "the one door: adds the account filter to every query",
     },
     // Block 8: the daily cleanup. Not scoped to one account by nature. Kept tiny on purpose: one
     // function, takes only the clock's "now", deletes, returns two counts. Security-reviewed.
     "db/maintenance.ts": {
-      tables: ["sessions", "auditEvents"],
+      tables: ["sessions", "auditEvents", "passwordResets"],
       why:
-        "the daily cleanup deletes ended sessions and audit events past their retention for " +
-        "every account at once; it takes no ID, returns only counts, and never touches " +
-        "tummy_logs or accounts",
+        "the daily cleanup deletes ended sessions, audit events past their retention and " +
+        "reset links that are used or out of time, for every account at once; it takes no ID, " +
+        "returns only counts, and never touches tummy_logs or accounts",
     },
     "db/seed.ts": { tables: ["accounts"], why: "creates the made-up sample accounts" },
     // Block 4 (ADR 0008): the queries that run before anyone is signed in, so no session can
     // vouch for an account ID yet. No tummyLogs: nothing before sign-in may read a log.
     "auth/credential-store.ts": {
-      tables: ["accounts", "sessions", "auditEvents"],
+      tables: [
+        "accounts",
+        "sessions",
+        "auditEvents",
+        "logins",
+        "loginIdentities",
+        "passwordResets",
+      ],
       why:
         "before sign-in: find an account by its code's keyed hash, count and clear PIN attempts, " +
         "create an account, find, refresh or end a session by its token's hash, and record a " +
-        "failed sign-in that matches no account",
+        "failed sign-in that matches no account; from ADR 0014 the same for an owner: make a " +
+        "family with its login, find a login by its email's or provider's keyed hash, count and " +
+        "clear password attempts, and store and use a reset link by its hash",
     },
   }),
 );
 
 /** A guarded table named right after an SQL keyword. Quotes and "public." are removed first. */
 const SQL_AFTER_KEYWORD =
-  /\b(?:from|join|into|update|table|truncate|on)\s+(tummy_logs|sessions|audit_events|accounts|study_participants|study_events)\b/i;
-/** Two table names that can only mean a table, wherever they appear. */
-const SQL_ONLY_TABLE = /\b(tummy_logs|audit_events|study_participants|study_events)\b/i;
+  /\b(?:from|join|into|update|table|truncate|on)\s+(tummy_logs|sessions|audit_events|accounts|study_participants|study_events|logins|login_identities|password_resets)\b/i;
+/** Table names that can only mean a table, wherever they appear. */
+const SQL_ONLY_TABLE =
+  /\b(tummy_logs|audit_events|study_participants|study_events|login_identities|password_resets)\b/i;
 
 function sqlTableName(text: string): string | undefined {
   const plain = text.replaceAll('"', "").replace(/\bpublic\s*\./gi, "");

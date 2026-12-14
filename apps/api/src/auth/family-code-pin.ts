@@ -1,8 +1,10 @@
+import { randomUUID } from "node:crypto";
 import { formatFamilyCode, signInFinishBodySchema, signUpFinishBodySchema } from "@tummy/shared";
 import { forAccount } from "../db/account-scope.js";
 import type { Db } from "../db/client.js";
 import { credentialStore } from "./credential-store.js";
 import { codeLookup, generateFamilyCode, readFamilyCode } from "./family-code.js";
+import { encryptCode, type DerivedKeys } from "./keys.js";
 import type { PinHasher } from "./pin-hash.js";
 import type { CheckPin } from "./pin-check.js";
 import { isCommonPin } from "./pin-rules.js";
@@ -16,6 +18,8 @@ import type { AuthProvider, SignInResult, SignUpResult } from "./provider.js";
 export interface PinProviderDeps {
   db: Db;
   secret: Buffer;
+  /** Keys made from the secret: the family code is kept encrypted for a future owner. */
+  keys: DerivedKeys;
   hasher: PinHasher;
   checkPin: CheckPin;
   /** When false (dev-fake only), common PINs are allowed. */
@@ -35,9 +39,11 @@ export async function createAccountWithPin(
   const pinHash = await deps.hasher.hash(pin);
   for (let i = 0; i < CREATE_TRIES; i += 1) {
     const code = generateFamilyCode();
+    const id = randomUUID();
     const accountId = await credentialStore(deps.db).createAccount(
       codeLookup(deps.secret, code),
       pinHash,
+      { id, codeEncrypted: encryptCode(deps.keys, id, code) },
     );
     if (accountId !== null) {
       await forAccount(deps.db, accountId).audit.record("sign_up");

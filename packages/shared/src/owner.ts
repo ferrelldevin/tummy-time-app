@@ -126,18 +126,17 @@ export type MeResponse = z.infer<typeof meResponseSchema>;
 /**
  * DELETE /api/me. The owner gives their password; an owner with no password (provider only)
  * sends an empty body and must have signed in within the last 10 minutes; a family with no owner
- * gives the PIN, as before. Helpers cannot delete the family.
+ * gives the PIN, as before. Helpers cannot delete the family. One object with two optional
+ * fields, because every route body is one strict object (apps/api/src/http/api-rules.ts).
  */
-export const deleteMeBodySchema = z.union([
-  z.strictObject({ pin }),
-  z.strictObject({
-    password: z
-      .string()
-      .min(1)
-      .max(PASSWORD_MAX_LENGTH * 4),
-  }),
-  z.strictObject({}),
-]);
+export const deleteMeBodySchema = z.strictObject({
+  pin: pin.optional(),
+  password: z
+    .string()
+    .min(1)
+    .max(PASSWORD_MAX_LENGTH * 4)
+    .optional(),
+});
 export const deleteMeResponseSchema = z.strictObject({ deleted: z.literal(true) });
 
 /** "Sign in with" round trip: GET /api/auth/providers/:provider/start?mode=… */

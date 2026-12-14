@@ -9,7 +9,9 @@ Status: Proposed for the walking skeleton (Blocks 3 to 7). All data is made-up s
 ## What we deliberately do not store
 
 - Names of caregivers or babies on the server. An optional display name may stay on the phone only (below)
-- Email addresses in readable form, phone numbers, home addresses (ADR 0014 proposes a keyed hash of an owner's email, below)
+- Email addresses in readable form, phone numbers, home addresses. An owner's email is kept only as a keyed hash (ADR 0014); a reset mail goes to the address the person types, if its hash matches
+- Anything a "sign in with" provider could tell us besides its account number: email, name, picture, contacts
+- Names or sign-ins for helpers who use the family code
 - Birth dates (if age is ever needed, it is asked as a range)
 - Free-text notes (people type names and health details into notes)
 - Network (IP) addresses, device IDs, location
@@ -25,7 +27,8 @@ One row per family account.
 |---|---|---|---|
 | id | Random ID made by the server | Links sessions and logs to an account | No |
 | code_lookup | Keyed hash of the family code | Find the account at sign-in. The code itself cannot be read back | No |
-| pin_hash | Argon2id hash of the PIN | Check the PIN. The PIN cannot be read back | No |
+| pin_hash | Argon2id hash of the PIN. Empty for a family made by an owner until the owner turns on sharing (ADR 0014) | Check the PIN. The PIN cannot be read back. The code opens nothing while it is empty | No |
+| code_encrypted | The family code, encrypted (AES-256-GCM, key derived from the server secret, the family ID bound in). Empty for families made before ADR 0014 | Let the owner see and share the code again. Only an owner session can read it | No: it opens nothing without the PIN |
 | failed_attempts | Count of wrong PINs in a row | Lockout | No |
 | locked_until | When a lockout ends | Lockout | No |
 | created_at | When the account was made | Support and cleanup | No |
@@ -40,6 +43,7 @@ One row per signed-in phone.
 | created_at | When the phone signed in | 90-day limit | No |
 | last_seen_at | Last use | 30-day idle limit | No |
 | expires_at | When it ends | Expiry | No |
+| login_id | Which owner sign-in started this session (ADR 0014). Empty for a session started with the family code | Tell owner sessions from helper sessions; end a login's sessions after a password change or reset | No |
 
 ### tummy_logs
 One row per tummy time.
@@ -60,9 +64,47 @@ A security record of account events.
 | Field | What it is | Why we need it | Personal? |
 |---|---|---|---|
 | id | Random ID | Key | No |
-| type | One of: sign_up, sign_in, sign_in_failed, lockout, sign_out, account_deleted | Spot attacks, answer "what happened" | No |
+| type | One of: sign_up, sign_in, sign_in_failed, lockout, sign_out, account_deleted, owner_added, password_changed, password_reset, code_rotated, pin_set, identity_linked | Spot attacks, answer "what happened" | No |
 | account_id | Which account, if known | Same | No |
 | created_at | When | Same | No |
+
+The next three tables hold the owner sign-in (ADR 0014). Nothing in them is stored for families who keep using the family code alone.
+
+### logins
+One row per owner sign-in. At most one per family for now.
+
+| Field | What it is | Why we need it | Personal? |
+|---|---|---|---|
+| id | Random ID made by the server | Key | No |
+| account_id | Which family this person owns (one login per family) | Ownership | No |
+| email_lookup | Keyed hash (HMAC-SHA-256) of the email address, trimmed and in lower case. Empty for an owner who signs in only with a provider | Find the login at sign-in, and check a typed address for a reset. The address cannot be read back, and a database dump does not list it | Low: an email can only be confirmed by someone who already knows it and holds the server secret |
+| password_hash | Argon2id hash of the password. Empty with the email | Check the password. It cannot be read back | No |
+| failed_attempts | Count of wrong passwords in a row | Lockout | No |
+| locked_until | When a lockout ends | Lockout | No |
+| created_at | When the login was made | Support | No |
+
+### login_identities
+One row per "sign in with" provider linked to a login.
+
+| Field | What it is | Why we need it | Personal? |
+|---|---|---|---|
+| id | Random ID | Key | No |
+| login_id | Which login | Ownership | No |
+| provider | One of: google, microsoft | Which provider to ask | No |
+| subject_lookup | Keyed hash of the provider's account number for this person. Never the provider's email, name or picture, which we do not ask for | Find the login when the provider says who signed in | Low: the provider's own number, hashed |
+| created_at | When it was linked | Support | No |
+
+### password_resets
+One row per reset link sent. Only used once a mail service is configured.
+
+| Field | What it is | Why we need it | Personal? |
+|---|---|---|---|
+| id | Random ID | Key | No |
+| login_id | Which login | Know whose password to change | No |
+| token_hash | SHA-256 hash of the 256-bit token in the link | Check the link. A database leak does not leak working links | No |
+| expires_at | 30 minutes after it was made | Expiry | No |
+| used_at | When the link was used | Single use | No |
+| created_at | When it was made | Support; the link must run out after it was made | No |
 
 ### study_participants
 
@@ -101,64 +143,7 @@ Switched off with the table above. Each event's fields go into these columns; th
 
 Not in any study table: names, free-text notes, exact dates of birth or due dates, device IDs, network addresses. A separate contact list for future contact, if the IRB allows one, is never joined to these tables.
 
-## Proposed: an owner sign-in and the shared family code (ADR 0014)
-
-**Waiting for Devin's OK in this pull request.** Nothing below is in the database yet, so these rows sit outside "On the server (database)" and the data-map test does not read them. The pull request that builds the owner sign-in moves them into that section, together with the migration, so the test then checks them like every other row. Nothing here is stored for families who keep using the family code alone.
-
-### accounts (changes)
-
-| Field | What it is | Why we need it | Personal? |
-|---|---|---|---|
-| pin_hash | Becomes optional. Empty for a family made by an owner until the owner turns on sharing | The code opens nothing until the owner chooses a PIN | No |
-| code_encrypted | The family code, encrypted (AES-256-GCM, key derived from the server secret, the family ID bound in). Empty for families made before this change | Let the owner see and share the code again. Only an owner session can read it | No: it opens nothing without the PIN |
-
-### sessions (changes)
-
-| Field | What it is | Why we need it | Personal? |
-|---|---|---|---|
-| login_id | Which owner sign-in started this session. Empty for a session started with the family code | Tell owner sessions from helper sessions; end a login's sessions after a password change or reset | No |
-
-### logins
-One row per owner sign-in. At most one per family for now.
-
-| Field | What it is | Why we need it | Personal? |
-|---|---|---|---|
-| id | Random ID made by the server | Key | No |
-| account_id | Which family this person owns (one login per family) | Ownership | No |
-| email_lookup | Keyed hash (HMAC-SHA-256) of the email address, trimmed and in lower case. Empty for an owner who signs in only with a provider | Find the login at sign-in, and check a typed address for a reset. The address cannot be read back, and a database dump does not list it | Low: an email can only be confirmed by someone who already knows it and holds the server secret |
-| password_hash | Argon2id hash of the password. Empty with the email | Check the password. It cannot be read back | No |
-| failed_attempts | Count of wrong passwords in a row | Lockout | No |
-| locked_until | When a lockout ends | Lockout | No |
-| created_at | When the login was made | Support | No |
-
-### login_identities
-One row per "sign in with" provider linked to a login.
-
-| Field | What it is | Why we need it | Personal? |
-|---|---|---|---|
-| id | Random ID | Key | No |
-| login_id | Which login | Ownership | No |
-| provider | One of: google, microsoft | Which provider to ask | No |
-| subject_lookup | Keyed hash of the provider's account number for this person. Never the provider's email, name or picture, which we do not ask for | Find the login when the provider says who signed in | Low: the provider's own number, hashed |
-| created_at | When it was linked | Support | No |
-
-### password_resets
-One row per reset link sent. Only used once a mail service is configured.
-
-| Field | What it is | Why we need it | Personal? |
-|---|---|---|---|
-| id | Random ID | Key | No |
-| login_id | Which login | Know whose password to change | No |
-| token_hash | SHA-256 hash of the 256-bit token in the link | Check the link. A database leak does not leak working links | No |
-| expires_at | 30 minutes after it was made | Expiry | No |
-| used_at | When the link was used | Single use | No |
-| created_at | When it was made | Limit how often links are sent | No |
-
-### audit_events (changes)
-
-`type` gains: owner_added, password_changed, password_reset, code_rotated, pin_set, identity_linked.
-
-### On the phone (addition)
+## On the phone
 
 | Where | What | Why | Cleared when |
 |---|---|---|---|
@@ -171,13 +156,14 @@ One row per reset link sent. Only used once a mail service is configured.
 
 ### Kept until
 - Logins and linked providers: deleted with the family.
-- Reset links: removed by the daily cleanup a day after they expire or are used.
+- Reset links: removed by the daily cleanup once they have run out or been used.
 
 ## On the phone
 
 | Where | What | Why | Cleared when |
 |---|---|---|---|
 | Cookie | Session token (HttpOnly, so page scripts cannot read it) | Stay signed in | Sign-out, expiry |
+| Cookie `__Host-tummy_oidc` | Only during a "sign in with" round trip: the provider, a random state value, a nonce and the PKCE verifier, signed by the server (HttpOnly) (ADR 0014) | Check that the answer from Google or Microsoft belongs to the sign-in this phone started | When the round trip ends, or after 10 minutes |
 | IndexedDB | This account's tummy logs (the same fields as the server, plus a "could not be saved" mark), the outbox of unsent changes (which entry, save or delete, and its order in line), the last `rev` seen | Work offline, sync | Sign-out here or everywhere, account deletion, the server saying this phone is no longer signed in, and before a new sign-in or sign-up |
 | Cache storage | The app's own built files only: page, scripts (lessons and When to call are compiled into them), styles, manifest, icons. Never an answer from the API; a build check and a browser test enforce that | Open without signal | Replaced as a whole when the app updates. Kept on sign-out, because it holds no account data |
 
@@ -201,6 +187,7 @@ Request method, path, status, duration, a random request ID. Never: PIN, family 
 | Who | Can read |
 |---|---|
 | A signed-in phone | Only its own account's rows |
+| A helper (signed in with the family code, in a family that has an owner) | The family's logs. Not the family code, the PIN or the owner's sign-in, and cannot delete the family (ADR 0014) |
 | The app's database user | Rows in these tables. Cannot change the tables themselves |
 | The migration database user | Table structure. Used only during deploys |
 | Whoever administers the server | Everything in the database. This is why nothing here identifies a person |
@@ -213,6 +200,8 @@ Request method, path, status, duration, a random request ID. Never: PIN, family 
 | Sessions | Expiry. An ended session is refused and removed the next time it is presented. The daily cleanup (`pnpm db:cleanup`) removes the rest, once it is scheduled on the server |
 | Deleted log entries (marked) | The plan is 90 days after deletion, then erased. **They are not erased yet**: a phone offline longer than that would never hear of the delete (ADR 0005, "Known gap"). They stay until that is solved |
 | Audit events | 180 days, removed by the daily cleanup once it is scheduled on the server |
+| Owner sign-in and linked providers (ADR 0014) | Deleted with the family |
+| Password reset links (ADR 0014) | Removed by the daily cleanup once they have run out (30 minutes) or been used |
 | Backups | In a private folder on the server's disk. 30 days, then the backup script deletes them (to confirm with whoever runs the server). Unencrypted until that is decided |
 
 Retention periods are proposals. The client and Dr. Gupta confirm them in Block 9.

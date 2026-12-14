@@ -118,10 +118,13 @@ describe("the live database matches docs/data-map.md", () => {
   // eslint-disable-next-line security/detect-non-literal-fs-filename -- docs/data-map.md, a path fixed in this file; no outside input reaches it.
   const { tables: map, auditTypes } = parseDataMap(readFileSync(dataMapPath, "utf8"));
 
-  it("the map names the four skeleton tables and the two study tables (Block 10)", () => {
+  it("the map names the skeleton tables, the two study tables (Block 10) and the owner sign-in tables (Block 11)", () => {
     expect([...map.keys()].sort()).toEqual([
       "accounts",
       "audit_events",
+      "login_identities",
+      "logins",
+      "password_resets",
       "sessions",
       "study_events",
       "study_participants",

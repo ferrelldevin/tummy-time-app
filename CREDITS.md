@@ -38,7 +38,9 @@ Runtime libraries
 - @fastify/rate-limit 11.2.1 (general request limit, counted in memory), with its dependencies toad-cache, ip-address and @lukeed/ms. MIT.
 - argon2 (node-argon2) 0.45.1 by Ranieri Althoff (hashes and checks PINs with Argon2id; we write no hashing code ourselves). MIT. It binds the Argon2 reference C implementation by Daniel Dinu, Dmitry Khovratovich, Jean-Philippe Aumasson and Samuel Neves, which it ships inside the package: CC0 1.0 or Apache-2.0, at our option. Its dependencies: @phc/format 1.0.0, node-gyp-build 4.8.4, node-addon-api 8.9.2, cross-env 10.1.0 (with @epic-web/invariant and cross-spawn). All MIT. The package ships prebuilt binaries for Linux, macOS and Windows; pnpm does not run its install script, and none is needed.
 - @fastify/cookie 11.1.3 (reads and writes the session cookie), with its dependencies cookie 2.0.2 and fastify-plugin 6.0.1. MIT.
-- Node.js's built-in `node:crypto` (random bytes, HMAC-SHA-256, SHA-256, constant-time compare). MIT.
+- Node.js's built-in `node:crypto` (random bytes, HMAC-SHA-256, SHA-256, constant-time compare; from ADR 0014 also HKDF-SHA-256 to derive separate keys from the one server secret, and AES-256-GCM to keep the family code readable by its owner). MIT. We call these functions; we write no cryptography ourselves.
+- openid-client 6.9.1 by Filip Skokan ("sign in with Google or Microsoft", ADR 0014: discovery, PKCE, state, nonce and ID token checks; we write none of these checks ourselves). MIT. Its dependencies oauth4webapi 3.8.9 and jose 6.3.1, both by Filip Skokan. MIT.
+- Nodemailer 10.6.7 by Andris Reinman (sends the password reset email through the mail service set in SMTP_URL; off when none is set). MIT-0. No dependencies.
 - idb 8.0.4 by Jake Archibald (a small promise wrapper around the browser's IndexedDB, for the phone's copy of the log, its outbox and the last rev seen). ISC. No dependencies.
 - Workbox 7.4.1 by Google: workbox-core, workbox-precaching and workbox-routing are built into the service worker (`sw.js` and `workbox-*.js` in the build) by vite-plugin-pwa. They keep the app's own files on the phone and answer from them offline. MIT. No other library runs in the browser for offline or install; the page registers the worker with its own code (`apps/web/src/update/`).
 
@@ -49,6 +51,8 @@ Build and test tools
 - tsx (runs the API in development). MIT.
 - drizzle-kit 0.31.11 (writes SQL migration files from the schema; never connects to a database). MIT. Its old helper pulls in esbuild 0.18, which has a moderate advisory for development servers (GHSA-67mh-4wv8-2f99); `pnpm.overrides` in the root `package.json` moves that one copy to esbuild 0.25.12, the fixed line. Remove the override once drizzle-kit drops the helper.
 - @types/pg (type definitions). MIT.
+- @types/nodemailer 8.0.2 (type definitions). MIT.
+- jose 6.3.1 by Filip Skokan, also as a direct test tool: the API tests sign ID tokens with it for a stand-in sign-in provider on 127.0.0.1 (`apps/api/test/auth/fake-issuer.ts`). MIT.
 - Vitest (unit and API tests). MIT.
 - jsdom (browser stand-in for unit tests). MIT.
 - fake-indexeddb 6.2.6 by Jeremy Scheff (an in-memory IndexedDB for the web app's unit tests, which run in jsdom). Apache-2.0. No dependencies.
@@ -84,5 +88,8 @@ Images
 - Line icons (`apps/web/src/components/Icon.tsx`) and the brand mark (`BrandMark.tsx`): drawn for this repo as SVG paths. No icon library.
 - Video: none. Lessons show a marked "video goes here" slot (`videoPlanned` in the lesson file) until the client supplies or approves real video.
 - App icons (`apps/web/public/icons/`): a PLACEHOLDER, drawn for this repo as a plain SVG in the design token colors, and rendered to PNG by `scripts/render-icons.mjs` with Playwright's Chromium. No third-party art, no fonts. Not the client's logo; replace it when the client supplies one.
+
+Data
+- List of common long passwords refused at owner sign-up (`apps/api/src/auth/common-passwords.ts`, ADR 0014): the entries of 15 or more characters from SecLists, `Passwords/Common-Credentials/Pwdb_top-1000000.txt`, by Daniel Miessler, Jason Haddix and contributors (https://github.com/danielmiessler/SecLists). MIT, Copyright (c) 2018 Daniel Miessler. Filtered and lower-cased by `scripts/make-common-passwords.mjs`; the list holds no names, emails or other personal data of ours.
 
 Licenses are as published by each project; confirm before any release.

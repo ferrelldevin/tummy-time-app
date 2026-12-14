@@ -26,6 +26,7 @@ A study guide for the project, written for a CS student. One chapter per build b
 | 10 | [Research events: a spine that records nothing until it may](11-research-events.md) | Written. Pull request; unit, API and browser tests; switched off, nothing recorded |
 | Plan step 3 and 4 | [Session log and the demo lesson path](12-session-log-and-lesson-path.md) | Written. Draft pull request; unit tests and demo browser tests at two phone sizes; not yet on a real phone |
 | Client lesson map | [The lesson path from the client's lesson map](13-client-lesson-map.md) | Written. Pull request into the chapter 12 branch; unit tests and demo browser tests; not yet on a real phone |
+| 11 | [Owner sign-in on the server](15-owner-sign-in-server.md) | Written. Draft pull request; API tests against the real database and a stand-in Google; Google, Microsoft and mail are off until configured |
 
 ## Open the project on your own computer
 
