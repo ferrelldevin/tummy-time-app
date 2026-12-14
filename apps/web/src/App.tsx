@@ -6,6 +6,8 @@ import { LoadingState } from "./components/StateViews";
 import { WhenToCallRoute } from "./pages/WhenToCallRoute";
 import { Account } from "./pages/account/Account";
 import { CreateAccount } from "./pages/account/CreateAccount";
+import { CreateFamily } from "./pages/account/CreateFamily";
+import { OwnerSignIn } from "./pages/account/OwnerSignIn";
 import { RequireSignIn } from "./pages/account/RequireSignIn";
 import { SignedOut } from "./pages/account/SignedOut";
 import { SignIn } from "./pages/account/SignIn";
@@ -48,6 +50,23 @@ const TryTummyTimeRoute = lazy(() =>
 const LogRoute = lazy(() => import("./pages/log/LogRoutes").then((m) => ({ default: m.LogPage })));
 const AddTimeRoute = lazy(() =>
   import("./pages/log/LogRoutes").then((m) => ({ default: m.AddTime })),
+);
+
+// Owner screens a family opens rarely (ADR 0014) load as their own files, to keep first load small.
+const ForgotPassword = lazy(() =>
+  import("./pages/account/ForgotPassword").then((m) => ({ default: m.ForgotPassword })),
+);
+const ResetPassword = lazy(() =>
+  import("./pages/account/ResetPassword").then((m) => ({ default: m.ResetPassword })),
+);
+const ShareWithCaregiver = lazy(() =>
+  import("./pages/account/ShareWithCaregiver").then((m) => ({ default: m.ShareWithCaregiver })),
+);
+const ChangePassword = lazy(() =>
+  import("./pages/account/ChangePassword").then((m) => ({ default: m.ChangePassword })),
+);
+const AddSignIn = lazy(() =>
+  import("./pages/account/AddSignIn").then((m) => ({ default: m.AddSignIn })),
 );
 
 function SignedInLazy({ children }: { children: ReactNode }) {
@@ -145,8 +164,28 @@ function AppRoutes() {
         />
         <Route path="add-to-home-screen" element={<AddToHomeScreen />} />
         <Route path="welcome" element={<Welcome />} />
+        {/* The owner's way in (ADR 0014). */}
+        <Route path="create-family" element={<CreateFamily />} />
+        <Route path="sign-in" element={<OwnerSignIn />} />
+        <Route
+          path="forgot-password"
+          element={
+            <Suspense fallback={<LoadingState />}>
+              <ForgotPassword />
+            </Suspense>
+          }
+        />
+        <Route
+          path="reset-password"
+          element={
+            <Suspense fallback={<LoadingState />}>
+              <ResetPassword />
+            </Suspense>
+          }
+        />
+        {/* The family code: helpers, and families who want no email. */}
+        <Route path="sign-in/family-code" element={<SignIn />} />
         <Route path="create-account" element={<CreateAccount />} />
-        <Route path="sign-in" element={<SignIn />} />
         <Route path="signed-out" element={<SignedOut />} />
         <Route
           path="account"
@@ -154,6 +193,30 @@ function AppRoutes() {
             <RequireSignIn>
               <Account />
             </RequireSignIn>
+          }
+        />
+        <Route
+          path="account/share"
+          element={
+            <SignedInLazy>
+              <ShareWithCaregiver />
+            </SignedInLazy>
+          }
+        />
+        <Route
+          path="account/password"
+          element={
+            <SignedInLazy>
+              <ChangePassword />
+            </SignedInLazy>
+          }
+        />
+        <Route
+          path="account/add-sign-in"
+          element={
+            <SignedInLazy>
+              <AddSignIn />
+            </SignedInLazy>
           }
         />
         {Styleguide ? (

@@ -160,7 +160,7 @@ test("the whole demo click path works, passes axe on every screen, with no error
 
   // Sign in as the sample family; the log shows the made-up week; start and stop the timer.
   await nav(page).getByRole("link", { name: "Log" }).click();
-  await page.getByRole("link", { name: "Sign in" }).first().click();
+  await page.getByRole("link", { name: "Sign in with a family code" }).click();
   await page.getByLabel("Family code").fill("DEMQ 2345 TEST");
   await page.getByLabel("PIN", { exact: true }).fill("246810");
   await page.getByRole("button", { name: "Sign in" }).click();
@@ -245,9 +245,9 @@ test("nothing sticks out at 200% text size on a lesson, the timer and the signed
   await expect(page.getByRole("heading", { level: 2, name: "Your next lesson" })).toBeVisible();
   await fits("Home with a plan");
   await nav(page).getByRole("link", { name: "Log" }).click();
-  await page.getByRole("link", { name: "Sign in" }).first().click();
-  await expect(h1).toHaveText("Sign in");
-  await fits("Sign in");
+  await page.getByRole("link", { name: "Sign in with a family code" }).click();
+  await expect(h1).toHaveText("Sign in with a family code");
+  await fits("Sign in with a family code");
   await page.getByLabel("Family code").fill("DEMQ 2345 TEST");
   await page.getByLabel("PIN", { exact: true }).fill("246810");
   await page.getByRole("button", { name: "Sign in" }).click();

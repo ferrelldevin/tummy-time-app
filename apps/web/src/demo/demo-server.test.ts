@@ -206,3 +206,247 @@ describe("demo server", () => {
     expect(day3.accounts[DEMO_FAMILY_CODE]?.rev).toBe(entries.length * 3);
   });
 });
+
+describe("demo server: the owner sign-in and family sharing (ADR 0014)", () => {
+  const OWNER = { email: "Sam@Example.test", password: "green boats sing at noon" };
+
+  beforeEach(() => {
+    localStorage.clear();
+    resetDemoServer();
+  });
+
+  async function ownerFamily() {
+    const made = await call("POST", "/api/auth/owner/sign-up", OWNER);
+    expect(made.status).toBe(201);
+    return made.body.familyCode as string;
+  }
+
+  it("offers email and password only: no providers and no reset mail", async () => {
+    expect((await call("GET", "/api/auth/options")).body).toEqual({
+      emailPassword: true,
+      providers: [],
+      passwordReset: false,
+    });
+    expect((await call("POST", "/api/auth/password/forgot", { email: OWNER.email })).body).toEqual({
+      error: { code: "not_available", message: expect.any(String) as string },
+    });
+    const reset = await call("POST", "/api/auth/password/reset", {
+      token: "A".repeat(43),
+      password: OWNER.password,
+    });
+    expect(reset.status).toBe(400);
+    expect((reset.body.error as { code: string }).code).toBe("invalid_link");
+  });
+
+  it("owner sign-up makes a family with no PIN, answers the code in groups, and signs in as owner", async () => {
+    const code = await ownerFamily();
+    expect(code).toMatch(/^[2-9A-HJKMNP-Z]{4} [2-9A-HJKMNP-Z]{4} [2-9A-HJKMNP-Z]{4}$/);
+    expect((await call("GET", "/api/me")).body).toEqual({
+      signedIn: true,
+      phonesSignedIn: 1,
+      role: "owner",
+      codePhones: 0,
+      pinSet: false,
+      ownerSignIn: { email: true, providers: [] },
+    });
+    expect((await call("GET", "/api/family/code")).body).toEqual({ familyCode: code });
+  });
+
+  it("refuses a short password, one with the app's name or the email in it, and a taken email", async () => {
+    const short = await call("POST", "/api/auth/owner/sign-up", {
+      ...OWNER,
+      password: "too short",
+    });
+    expect((short.body.error as { code: string }).code).toBe("weak_password");
+    const named = await call("POST", "/api/auth/owner/sign-up", {
+      ...OWNER,
+      password: "my teletummy password",
+    });
+    expect((named.body.error as { code: string }).code).toBe("weak_password");
+    const withEmail = await call("POST", "/api/auth/owner/sign-up", {
+      ...OWNER,
+      password: "sam@example.test is me",
+    });
+    expect((withEmail.body.error as { code: string }).code).toBe("weak_password");
+    await ownerFamily();
+    const again = await call("POST", "/api/auth/owner/sign-up", {
+      email: " sam@EXAMPLE.test ",
+      password: "another long phrase here",
+    });
+    expect(again.status).toBe(409);
+    expect((again.body.error as { code: string }).code).toBe("email_taken");
+  });
+
+  it("owner sign-in: a wrong password is refused, the right one signs in as owner", async () => {
+    await ownerFamily();
+    await call("POST", "/api/auth/sign-out");
+    const wrong = await call("POST", "/api/auth/owner/sign-in", { ...OWNER, password: "wrong" });
+    expect(wrong.status).toBe(401);
+    const right = await call("POST", "/api/auth/owner/sign-in", {
+      email: "sam@example.test",
+      password: OWNER.password,
+    });
+    expect(right.body).toEqual({ signedIn: true });
+    expect((await call("GET", "/api/me")).body.role).toBe("owner");
+  });
+
+  it("the code opens nothing until the owner sets a PIN; then it signs in a helper who cannot manage", async () => {
+    const code = await ownerFamily();
+    await call("POST", "/api/auth/sign-out");
+    const before = await call("POST", "/api/auth/sign-in/finish", {
+      familyCode: code,
+      pin: "482916",
+    });
+    expect(before.status).toBe(401);
+
+    await call("POST", "/api/auth/owner/sign-in", OWNER);
+    expect((await call("POST", "/api/family/pin", { pin: "12345" })).status).toBe(400);
+    expect((await call("POST", "/api/family/pin", { pin: "482916" })).body).toEqual({
+      pinSet: true,
+    });
+    await call("POST", "/api/auth/sign-out");
+
+    const helper = await call("POST", "/api/auth/sign-in/finish", {
+      familyCode: code,
+      pin: "482916",
+    });
+    expect(helper.body).toEqual({ signedIn: true });
+    expect((await call("GET", "/api/me")).body).toMatchObject({
+      role: "helper",
+      codePhones: 1,
+      pinSet: true,
+      ownerSignIn: null,
+    });
+    for (const [method, path] of [
+      ["GET", "/api/family/code"],
+      ["POST", "/api/family/code/rotate"],
+      ["POST", "/api/me/password"],
+    ] as const) {
+      expect((await call(method, path, {})).status, path).toBe(403);
+    }
+    expect((await call("POST", "/api/family/pin", { pin: "111111" })).status).toBe(403);
+    expect((await call("DELETE", "/api/me", { pin: "482916" })).status).toBe(403);
+    expect((await call("POST", "/api/auth/owner/add", { ...OWNER, pin: "482916" })).status).toBe(
+      403,
+    );
+    expect((await call("POST", "/api/auth/sign-out-everywhere")).status).toBe(403);
+    // A helper still reads and adds tummy times.
+    expect((await call("GET", "/api/logs?since=0")).status).toBe(200);
+  });
+
+  it("a family with no owner can add one; that phone is then the owner's", async () => {
+    await call("POST", "/api/auth/sign-in/finish", { familyCode: DEMO_FAMILY_CODE, pin: DEMO_PIN });
+    expect((await call("GET", "/api/me")).body).toMatchObject({ role: "family", pinSet: true });
+    expect((await call("GET", "/api/family/code")).status).toBe(403);
+    // The family PIN is asked again, as by the real API: none, or a wrong one, adds nothing.
+    expect((await call("POST", "/api/auth/owner/add", OWNER)).status).toBe(400);
+    const wrong = await call("POST", "/api/auth/owner/add", { ...OWNER, pin: "135790" });
+    expect(wrong.status).toBe(401);
+    expect((wrong.body.error as { code: string }).code).toBe("sign_in_failed");
+    expect((await call("GET", "/api/me")).body.role).toBe("family");
+    const added = await call("POST", "/api/auth/owner/add", { ...OWNER, pin: DEMO_PIN });
+    expect(added.body).toEqual({ ownerAdded: true });
+    expect((await call("GET", "/api/me")).body.role).toBe("owner");
+    // From now on the code signs in helpers.
+    await call("POST", "/api/auth/sign-out");
+    await call("POST", "/api/auth/sign-in/finish", { familyCode: DEMO_FAMILY_CODE, pin: DEMO_PIN });
+    expect((await call("GET", "/api/me")).body.role).toBe("helper");
+  });
+
+  it("changes the password only with the current one", async () => {
+    await ownerFamily();
+    const wrong = await call("POST", "/api/me/password", {
+      currentPassword: "nope",
+      newPassword: "a brand new long phrase",
+    });
+    expect(wrong.status).toBe(401);
+    const weak = await call("POST", "/api/me/password", {
+      currentPassword: OWNER.password,
+      newPassword: "short",
+    });
+    expect((weak.body.error as { code: string }).code).toBe("weak_password");
+    const ok = await call("POST", "/api/me/password", {
+      currentPassword: OWNER.password,
+      newPassword: "a brand new long phrase",
+    });
+    expect(ok.body).toEqual({ changed: true });
+    await call("POST", "/api/auth/sign-out");
+    expect((await call("POST", "/api/auth/owner/sign-in", OWNER)).status).toBe(401);
+    expect(
+      (
+        await call("POST", "/api/auth/owner/sign-in", {
+          email: OWNER.email,
+          password: "a brand new long phrase",
+        })
+      ).status,
+    ).toBe(200);
+  });
+
+  it("a new code replaces the old one: the old code opens nothing, the new one works", async () => {
+    const old = await ownerFamily();
+    await call("POST", "/api/family/pin", { pin: "482916" });
+    const id = "11111111-2222-4333-8444-555555555555";
+    await call("PUT", `/api/logs/${id}`, {
+      startedAt: new Date().toISOString(),
+      durationSeconds: 60,
+    });
+    const rotated = await call("POST", "/api/family/code/rotate");
+    const fresh = rotated.body.familyCode as string;
+    expect(fresh).not.toBe(old);
+    // The owner stays signed in, with the same log.
+    expect((await call("GET", "/api/family/code")).body).toEqual({ familyCode: fresh });
+    expect(((await call("GET", "/api/logs?since=0")).body.entries as unknown[]).length).toBe(1);
+    await call("POST", "/api/auth/sign-out");
+    expect(
+      (await call("POST", "/api/auth/sign-in/finish", { familyCode: old, pin: "482916" })).status,
+    ).toBe(401);
+    expect(
+      (await call("POST", "/api/auth/sign-in/finish", { familyCode: fresh, pin: "482916" })).body,
+    ).toEqual({ signedIn: true });
+  });
+
+  it("the owner deletes the family with the password, not the PIN", async () => {
+    await ownerFamily();
+    await call("POST", "/api/family/pin", { pin: "482916" });
+    expect((await call("DELETE", "/api/me", { pin: "482916" })).status).toBe(401);
+    expect((await call("DELETE", "/api/me", {})).status).toBe(401);
+    expect((await call("DELETE", "/api/me", { password: OWNER.password })).body).toEqual({
+      deleted: true,
+    });
+    expect((await call("GET", "/api/me")).status).toBe(401);
+    expect((await call("POST", "/api/auth/owner/sign-in", OWNER)).status).toBe(401);
+  });
+  it("never writes a password to this browser's storage", async () => {
+    const stored = () => localStorage.getItem("tummy-demo-server") ?? "";
+    await call("POST", "/api/auth/owner/sign-up", OWNER);
+    expect(stored()).toContain("sam@example.test");
+    expect(stored()).not.toContain(OWNER.password);
+    const newPassword = "quiet rivers hum all night";
+    expect(
+      (await call("POST", "/api/me/password", { currentPassword: OWNER.password, newPassword }))
+        .status,
+    ).toBe(200);
+    expect(stored()).not.toContain(newPassword);
+    expect(stored()).not.toContain("password");
+  });
+
+  it("drops a password left in demo data saved by an earlier build", () => {
+    const old = loadState();
+    const withPassword = {
+      ...old,
+      accounts: {
+        ...old.accounts,
+        ABCDEFGHJKMN: {
+          pin: null,
+          rev: 0,
+          entries: [],
+          owner: { email: "old@example.test", password: OWNER.password },
+        },
+      },
+    };
+    localStorage.setItem("tummy-demo-server", JSON.stringify(withPassword));
+    const loaded = loadState();
+    expect(loaded.accounts.ABCDEFGHJKMN?.owner).toEqual({ email: "old@example.test" });
+    expect(localStorage.getItem("tummy-demo-server")).not.toContain(OWNER.password);
+  });
+});

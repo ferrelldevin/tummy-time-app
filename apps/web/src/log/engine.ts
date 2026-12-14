@@ -2,6 +2,7 @@ import { logEntrySchema, logsPageSchema, type LogEntry, type PutLogBody } from "
 import { apiCall, type ApiFailure, type ApiResult } from "../api";
 import { openLogStore, type LocalEntry, type LogStore, type OutboxChange } from "./store";
 import { recordEvent } from "../study/recorder";
+import { REQUEST_TIMEOUT_MS, retryDelay } from "./retry";
 
 /**
  * SYNC (ADR 0005, ADR 0009). The server is the source of truth; this phone keeps a copy.
@@ -12,7 +13,8 @@ import { recordEvent } from "../study/recorder";
  *   random so many phones do not all come back at once; and at once when the browser says it is
  *   online again or the app comes back to the front.
  * - A change the server refuses for good (400, 404) leaves the outbox, and its entry is marked
- *   "not saved". A 401 stops everything: the session layer wipes this phone's copy.
+ *   "not saved". A 401 stops this engine for good and tells the session layer, which asks
+ *   GET /api/me: only a 401 there wipes this phone's copy; a 200 starts a new engine over it.
  * - The phone pulls "everything after the last rev seen" when sync starts, when the app comes
  *   back to the front, and each time the outbox empties, asking again while the server says
  *   there is more.
@@ -64,19 +66,8 @@ export interface SyncDeps {
   events?: { window: EventTarget; document: Document };
 }
 
-export const FIRST_RETRY_MS = 2000;
-export const MAX_RETRY_MS = 5 * 60 * 1000;
-/** A sync request that has not answered after this long counts as "can't reach the server". */
-export const REQUEST_TIMEOUT_MS = 20_000;
-
-/**
- * The wait before retry number `failures` (1, 2, 3 ...): 2 s doubled each time, capped at
- * 5 minutes, then shortened by up to a quarter at random. Never longer than the cap.
- */
-export function retryDelay(failures: number, random: () => number): number {
-  const base = Math.min(MAX_RETRY_MS, FIRST_RETRY_MS * 2 ** Math.min(failures - 1, 30));
-  return Math.round(base * (0.75 + 0.25 * random()));
-}
+// The waits between tries live in retry.ts, shared with the session layer.
+export { FIRST_RETRY_MS, MAX_RETRY_MS, REQUEST_TIMEOUT_MS, retryDelay } from "./retry";
 
 /** Failures that will never succeed if sent again. */
 function isPermanent(error: ApiFailure): boolean {

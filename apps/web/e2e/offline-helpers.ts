@@ -61,7 +61,7 @@ export async function signUp(page: Page, pin: string): Promise<string> {
   await page.goto("/create-account");
   await page.getByLabel("PIN", { exact: true }).fill(pin);
   await page.getByLabel("Type the PIN again", { exact: true }).fill(pin);
-  await page.getByRole("button", { name: "Create account" }).click();
+  await page.getByRole("button", { name: "Make my family code" }).click();
   const code = (await page.getByTestId("family-code").innerText()).trim();
   await page.getByRole("button", { name: "I saved my code" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Log" })).toBeVisible();
@@ -69,7 +69,7 @@ export async function signUp(page: Page, pin: string): Promise<string> {
 }
 
 export async function signIn(page: Page, code: string, pin: string): Promise<void> {
-  await page.goto("/sign-in");
+  await page.goto("/sign-in/family-code");
   await page.getByLabel("Family code", { exact: true }).fill(code);
   await page.getByLabel("PIN", { exact: true }).fill(pin);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();

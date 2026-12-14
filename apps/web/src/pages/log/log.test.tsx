@@ -351,6 +351,148 @@ describe("this phone's copy is deleted when it is no longer signed in (threat mo
     });
   });
 
+  it("not when a sync 401 came from a cookie just replaced: /api/me says signed in, so nothing goes", async () => {
+    // Adding an owner ends the old token and sets a new cookie. A log write already on its way
+    // with the old cookie gets 401, but the phone is still signed in.
+    const api = stubApi({ signedIn: true });
+    renderAt("/log");
+    await screen.findByText(en.log.emptyTitle);
+    const puts = logWritesFailWith401Once();
+    const first = await startLogSync();
+    await addEntry(10, 300);
+    // The 401 was checked with /api/me, and the same unsent change was sent again and saved.
+    await waitFor(() => {
+      expect(puts).toHaveLength(2);
+    });
+    expect(puts[1]).toEqual(puts[0]);
+    expect(api.calls.filter((c) => c.url === "/api/me").length).toBeGreaterThanOrEqual(2);
+    const again = await startLogSync();
+    expect(again).not.toBe(first);
+    await waitFor(() => {
+      expect(again.getState().pending).toBe(0);
+    });
+    expect(again.getState().entries).toHaveLength(1);
+    // The log screen follows the new sync engine: the entry shows as sent, not as still waiting
+    // on this phone (which is what the stopped engine last said). Nobody was signed out.
+    expect(await screen.findByText("5 minutes")).toBeDefined();
+    await waitFor(() => {
+      expect(screen.queryByText(en.log.sync.local)).toBeNull();
+    });
+    expect(screen.getByText(en.log.sync.saved)).toBeDefined();
+    expect(screen.queryByText(en.account.signedOut.plain)).toBeNull();
+    expect(await databaseNames()).toContain(LOCAL_DB_NAME);
+  });
+
+  it("not while /api/me cannot answer after a sync 401: the unsent change waits", async () => {
+    const api = stubApi({ signedIn: true });
+    renderAt("/log");
+    await screen.findByText(en.log.emptyTitle);
+    logWritesFailWith401();
+    meFailsWithNoNetwork();
+    await addEntry(10, 300);
+    await waitFor(() => {
+      expect(api.calls.filter((c) => c.url === "/api/me").length).toBeGreaterThanOrEqual(1);
+    });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByText(en.account.signedOut.plain)).toBeNull();
+    expect(await databaseNames()).toContain(LOCAL_DB_NAME);
+  });
+
+  it("asks /api/me again on a timer while it cannot tell: a 401 then deletes, with no online or focus event", async () => {
+    // A phone left open and online: no "online" or "back in front" event will come.
+    const api = stubApi({ signedIn: true });
+    renderAt("/log");
+    await screen.findByText(en.log.emptyTitle);
+    logWritesFailWith401();
+    let me: MeMode = "no-network";
+    meAnswersBy(() => me);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    await addEntry(10, 300);
+    await settleUntil(() => meCalls(api) === 2); // on opening, then after the 401
+    expect(screen.queryByText(en.account.signedOut.plain)).toBeNull();
+    expect(await databaseNames()).toContain(LOCAL_DB_NAME);
+
+    // Still no answer at the first timed ask: still nothing deleted.
+    await advance(9_000);
+    expect(meCalls(api)).toBe(3);
+    expect(await databaseNames()).toContain(LOCAL_DB_NAME);
+
+    // The session really ended, and the server can be reached again. Only the timer asks.
+    api.setSignedIn(false);
+    me = "server";
+    await advance(17_000);
+    expect(meCalls(api)).toBe(4);
+    expect(screen.getByText(en.account.signedOut.plain)).toBeDefined();
+    await settleUntil(async () => !(await databaseNames()).includes(LOCAL_DB_NAME));
+    expect(await databaseNames()).not.toContain(LOCAL_DB_NAME);
+
+    // Signed out: the timer has stopped.
+    await advance(10 * 60_000);
+    expect(meCalls(api)).toBe(4);
+  });
+
+  it("counts an /api/me that never answers as 'could not tell', and asks again on the timer", async () => {
+    const api = stubApi({ signedIn: true });
+    renderAt("/log");
+    await screen.findByText(en.log.emptyTitle);
+    logWritesFailWith401();
+    let me: MeMode = "no-answer";
+    meAnswersBy(() => me);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    await addEntry(10, 300);
+    await settleUntil(() => meCalls(api) === 2);
+    // Without a limit on the wait, this one ask would hold back every later one for good.
+    api.setSignedIn(false);
+    me = "server";
+    await advance(20_000); // the ask is cut off: could not tell, nothing deleted
+    expect(meCalls(api)).toBe(2);
+    expect(await databaseNames()).toContain(LOCAL_DB_NAME);
+    await advance(9_000); // the timed ask gets the 401
+    expect(meCalls(api)).toBe(3);
+    expect(screen.getByText(en.account.signedOut.plain)).toBeDefined();
+  });
+
+  it("stops the timed asks when the app closes", async () => {
+    const api = stubApi({ signedIn: true });
+    const { unmount } = renderAt("/log");
+    await screen.findByText(en.log.emptyTitle);
+    logWritesFailWith401();
+    meAnswersBy(() => "no-network");
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    await addEntry(10, 300);
+    await settleUntil(() => meCalls(api) === 2);
+    unmount();
+    await advance(10 * 60_000);
+    expect(meCalls(api)).toBe(2);
+  });
+
+  it("repeated 401s from sync while /api/me keeps saying signed in wait longer each time, never a tight loop", async () => {
+    // The server disagreeing with itself: every log request says 401, /api/me says 200.
+    const api = stubApi({ signedIn: true });
+    renderAt("/log");
+    await screen.findByText(en.log.emptyTitle);
+    const before = meCalls(api);
+    allLogRequestsFailWith401();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    await addEntry(10, 300);
+    await settleUntil(() => meCalls(api) > before);
+    // One minute of fake time, a second at a time. The first unconfirmed 401 starts sync again
+    // at once (a cookie that was only replaced); the next waits about 8 s (6 s at the
+    // shortest), then about 16 s, then about 32 s. So at most 5 asks in the minute, where
+    // without the waits there would be hundreds.
+    for (let second = 0; second < 60; second += 1) await advance(1000);
+    const asks = meCalls(api) - before;
+    expect(asks).toBeGreaterThanOrEqual(3); // it keeps trying, slowly
+    expect(asks).toBeLessThanOrEqual(5);
+    // Each new sync engine sent one request, got its 401 and stopped (the first pull came
+    // before any of this).
+    const logRequests = api.calls.filter((c) => c.url.startsWith("/api/logs")).length;
+    expect(logRequests - 1).toBeLessThanOrEqual(asks);
+    // Nobody was signed out and nothing was deleted: /api/me said signed in every time.
+    expect(screen.queryByText(en.account.signedOut.plain)).toBeNull();
+    expect(await databaseNames()).toContain(LOCAL_DB_NAME);
+  });
+
   it("when the app opens and the server says this phone is signed out", async () => {
     stubApi({ signedIn: true });
     await withData();
@@ -403,4 +545,126 @@ function logWritesFailWith401(): void {
     }
     return inner(input, init);
   });
+}
+
+/**
+ * The first log write answers 401 (its cookie was just replaced); later ones succeed, as the real
+ * API does with the new cookie. Answers the bodies of the writes, in order.
+ */
+function logWritesFailWith401Once(): unknown[] {
+  const inner = globalThis.fetch;
+  const bodies: unknown[] = [];
+  vi.stubGlobal("fetch", (input: RequestInfo | URL, init: RequestInit = {}) => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    if (url.startsWith("/api/logs/") && init.method === "PUT") {
+      const body = JSON.parse(typeof init.body === "string" ? init.body : "{}") as {
+        startedAt: string;
+        durationSeconds: number;
+      };
+      bodies.push(body);
+      if (bodies.length === 1) {
+        return Promise.resolve(
+          Response.json(
+            { error: { code: "unauthorized", message: "Please sign in." } },
+            { status: 401 },
+          ),
+        );
+      }
+      const id = url.slice("/api/logs/".length);
+      return Promise.resolve(Response.json({ id, ...body, rev: 1, deletedAt: null }));
+    }
+    return inner(input, init);
+  });
+  return bodies;
+}
+
+/** Every GET /api/me from now on fails as if there were no network. */
+function meFailsWithNoNetwork(): void {
+  const inner = globalThis.fetch;
+  vi.stubGlobal("fetch", (input: RequestInfo | URL, init: RequestInit = {}) => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    if (url === "/api/me") {
+      // Recorded by the stub underneath, then failed.
+      void inner(input, init);
+      return Promise.reject(new TypeError("Failed to fetch"));
+    }
+    return inner(input, init);
+  });
+}
+
+type MeMode = "no-network" | "no-answer" | "server";
+
+/**
+ * GET /api/me answers as `mode()` says at the time of each ask: no network, no answer at all
+ * (until the request is cut off), or the stub's own answer. Every ask is recorded.
+ */
+function meAnswersBy(mode: () => MeMode): void {
+  const inner = globalThis.fetch;
+  vi.stubGlobal("fetch", (input: RequestInfo | URL, init: RequestInit = {}) => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    const how = url === "/api/me" ? mode() : "server";
+    if (how === "no-network") {
+      void inner(input, init);
+      return Promise.reject(new TypeError("Failed to fetch"));
+    }
+    if (how === "no-answer") {
+      void inner(input, init);
+      return new Promise((_resolve, reject) => {
+        init.signal?.addEventListener("abort", () => {
+          reject(new DOMException("The operation was aborted.", "AbortError"));
+        });
+      });
+    }
+    return inner(input, init);
+  });
+}
+
+/** Every log request, writes and pulls, answers 401. */
+function allLogRequestsFailWith401(): void {
+  const inner = globalThis.fetch;
+  vi.stubGlobal("fetch", (input: RequestInfo | URL, init: RequestInit = {}) => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    if (url.startsWith("/api/logs")) {
+      void inner(input, init); // recorded
+      return Promise.resolve(
+        Response.json(
+          { error: { code: "unauthorized", message: "Please sign in." } },
+          { status: 401 },
+        ),
+      );
+    }
+    return inner(input, init);
+  });
+}
+
+function meCalls(api: { calls: { url: string }[] }): number {
+  return api.calls.filter((c) => c.url === "/api/me").length;
+}
+
+/**
+ * Lets the in-memory IndexedDB, fetches and React finish what they started. They run on
+ * setImmediate, which the fake timers in these tests leave alone.
+ */
+async function settle(rounds = 40): Promise<void> {
+  await act(async () => {
+    for (let i = 0; i < rounds; i += 1) {
+      await new Promise((resolve) => setImmediate(resolve));
+    }
+  });
+}
+
+async function settleUntil(check: () => boolean | Promise<boolean>): Promise<void> {
+  for (let i = 0; i < 50; i += 1) {
+    if (await check()) return;
+    await settle(10);
+  }
+  throw new Error("settleUntil: the condition never became true");
+}
+
+/** Moves fake time on, then lets whatever that started finish. */
+async function advance(ms: number): Promise<void> {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
+  await settle();
 }

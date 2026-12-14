@@ -134,7 +134,7 @@ export function SignIn() {
         </Button>
       </form>
       <p>
-        {t.noAccount} <Link to="/create-account">{t.createInstead}</Link>
+        {t.noAccount} <Link to="/welcome">{t.createInstead}</Link>
       </p>
     </Page>
   );

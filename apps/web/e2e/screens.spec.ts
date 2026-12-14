@@ -17,7 +17,11 @@ const screens = [
   { path: "/log", title: "Welcome", draft: false },
   { path: "/welcome", title: "Welcome", draft: false },
   { path: "/sign-in", title: "Sign in", draft: false },
-  { path: "/create-account", title: "Create account", draft: false },
+  { path: "/sign-in/family-code", title: "Sign in with a family code", draft: false },
+  { path: "/create-family", title: "Create a family", draft: false },
+  { path: "/forgot-password", title: "Forgot your password?", draft: false },
+  { path: "/reset-password", title: "This link does not work", draft: false },
+  { path: "/create-account", title: "Start without an email", draft: false },
   { path: "/signed-out", title: "Signed out", draft: false },
   { path: "/no-such-page", title: "Page not found", draft: false },
 ];
