@@ -1,5 +1,11 @@
 /*
- * Design tokens: the one place for colors, type, spacing and radius.
+ * Design tokens: the one place for colors, type, spacing, radius, depth and motion.
+ * The full reference, with usage rules, is docs/design/README.md.
+ *
+ * The feeling: a calm, warm nursery at night. Warm paper, a deep night-teal for actions, one
+ * clay accent, and soft sage and lilac tints used sparingly. The urgent red belongs to
+ * "When to call" alone, so it keeps its meaning.
+ *
  * Two themes: day (below) and night (the dark block after it), which follows the phone's own
  * dark mode setting. Parents use this app at 3 AM; a bright white screen in a dark nursery is
  * hard on them and wakes the baby. Contrast of every text pair, in both themes, is checked in
@@ -9,64 +15,81 @@
  */
 :root {
   color-scheme: light;
-  /* Color: surfaces. A cool, slightly green neutral, so the soft tints below read as calm. */
-  --color-bg: #f5f6f3;
-  --color-surface: #ffffff;
-  --color-info-bg: #e6f1f4;
-  --color-success-bg: #e6f3e8;
-  --color-danger-bg: #fdecec;
-  /* Soft tints for cards and illustrations. Text on them is --color-text. */
-  --color-teal-soft: #dcefee;
-  --color-sun-soft: #fdecd6;
-  --color-sage-soft: #e3efe0;
-  --color-lilac-soft: #ebe7f5;
+  /* Color: surfaces. Warm paper, not white: easier on the eyes, and it lets white cards lift. */
+  --color-bg: #f7f2ea;
+  --color-surface: #fffcf7;
+  /* A sunken well: tracks, bar chart rails, the inside of a progress bar. */
+  --color-surface-sunk: #efe7da;
+  --color-info-bg: #e2eeec;
+  --color-success-bg: #e3eedc;
+  --color-danger-bg: #fae6e1;
+  /* Soft tints for cards and illustrations. Text on them is --color-text.
+     teal: the app's own tint. sun: the clay accent's tint (warm peach). sage and lilac: sparing. */
+  --color-teal-soft: #dceae6;
+  --color-sun-soft: #f8e4d4;
+  --color-sage-soft: #e4ebd9;
+  --color-lilac-soft: #ebe5f0;
 
   /* Color: text */
-  --color-text: #1c2b33;
-  --color-text-muted: #465862;
-  --color-link: #0a5a6a;
-  --color-danger: #9b1c1c;
-  --color-success: #1d5c2e;
+  --color-text: #1a2a2e;
+  --color-text-muted: #4e5b5c;
+  --color-link: #0c5660;
+  --color-danger: #a3202b;
+  --color-success: #2b6538;
 
-  /* Color: actions */
-  --color-primary: #0a5a6a;
-  --color-primary-strong: #07434f;
-  --color-on-primary: #ffffff;
-  --color-accent: #9b1c1c;
-  --color-on-accent: #ffffff;
+  /* Color: actions. Night-teal is the one action color. */
+  --color-primary: #0c5660;
+  --color-primary-strong: #08414a;
+  --color-on-primary: #fffcf7;
+  /* Clay: the one warm accent. Small marks only (the next lesson, a kicker, a chart's today).
+     Never a button fill, so it is never mistaken for the urgent red. */
+  --color-accent: #9c4f1e;
+  --color-on-accent: #fffcf7;
+  /* Urgent: "When to call" only. Crimson, a different hue from clay, and used nowhere else. */
+  --color-urgent: #b0172f;
+  --color-on-urgent: #fffcf7;
 
   /* Color: lines and focus (non-text, need 3:1) */
-  --color-border: #5b6b75;
-  --color-hairline: #d5dcdc;
+  --color-border: #727c79;
+  --color-hairline: #e3d9ca;
   --color-focus: #1d4ed8;
 
-  /* Color: illustrations (decorative only, never carry meaning) */
-  --color-ill-skin-1: #8d5524;
-  --color-ill-skin-2: #c68642;
-  --color-ill-skin-3: #f1c27d;
-  --color-ill-hair: #2f2219;
-  --color-ill-mat: #f6b78c;
-  --color-ill-cloth: #7fb7b2;
-  /* Week chart bars: 3.15:1 on --color-bg, so each bar is seen (WCAG 1.4.11). */
-  --color-chart-bar: #5a9590;
-  --color-ill-cloth-2: #b9a6e0;
+  /* Color: illustrations (decorative only, never carry meaning). Three skin tones, always. */
+  --color-ill-skin-1: #7f4f33;
+  --color-ill-skin-2: #c08757;
+  --color-ill-skin-3: #f0c9a2;
+  --color-ill-hair: #2b211c;
+  --color-ill-blush: #e79a83;
+  --color-ill-mat: #eeb08f;
+  --color-ill-cloth: #7eaba3;
+  --color-ill-cloth-2: #b6a6d4;
+  --color-ill-leaf: #9db58c;
+  --color-ill-light: #fffcf7;
+  /* Week chart bars: at least 3:1 on the card, the page and the sunken rail, so each bar is seen (WCAG 1.4.11). */
+  --color-chart-bar: #5b8c84;
 
   /* Type. Atkinson Hyperlegible Next was drawn by the Braille Institute for readers with low
-     vision. It ships with the app (design/fonts), never from another server. */
+     vision; it sets every word a caregiver reads or taps. Fraunces, a soft old-style serif, sets
+     page and section headings only, for warmth. Both ship with the app (design/fonts), never
+     from another server. */
   --font-family:
     "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
     Arial, sans-serif;
+  --font-display:
+    "Fraunces", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
   --font-size-small: 1rem;
   --font-size-body: 1.0625rem;
   --font-size-lead: 1.1875rem;
   --font-size-h3: 1.25rem;
-  --font-size-h2: 1.5rem;
-  --font-size-h1: 2rem;
-  --font-size-display: 2.5rem;
+  --font-size-h2: 1.5625rem;
+  --font-size-h1: 2.125rem;
+  --font-size-display: 2.75rem;
   --line-height-body: 1.55;
-  --line-height-heading: 1.2;
+  --line-height-heading: 1.18;
+  --tracking-display: -0.015em;
+  --weight-display: 560;
 
-  /* Spacing (rem) */
+  /* Spacing (rem), on a 4 px rhythm: 4, 8, 12, 16, 24, 32, 48 */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
@@ -75,65 +98,88 @@
   --space-6: 2rem;
   --space-7: 3rem;
 
-  /* Radius, depth and sizes */
+  /* Radius: one scale. 8 small parts, 12 controls, 20 cards, 28 hero art, pill buttons. */
+  --radius-0: 0.5rem;
   --radius-1: 0.75rem;
   --radius-2: 1.25rem;
+  --radius-3: 1.75rem;
   --radius-pill: 999rem;
-  --shadow-1: 0 1px 2px rgb(16 42 51 / 8%), 0 2px 8px rgb(16 42 51 / 6%);
-  --shadow-2: 0 2px 4px rgb(16 42 51 / 8%), 0 10px 28px rgb(16 42 51 / 10%);
-  /* 45 px at the default font size: 1 px over the 44 px minimum, so a target that lands on a
-     fractional pixel position never measures 43.99 px. */
+
+  /* Elevation: one scale, warm-tinted, never grey. 1 rests on the page, 2 lifts (the main
+     action, a pressed card), 3 floats (a dialog). */
+  --shadow-1: 0 1px 1px rgb(74 52 30 / 5%), 0 2px 8px rgb(74 52 30 / 6%);
+  --shadow-2: 0 1px 2px rgb(74 52 30 / 6%), 0 8px 24px rgb(74 52 30 / 10%);
+  --shadow-3: 0 2px 6px rgb(74 52 30 / 8%), 0 24px 56px rgb(74 52 30 / 18%);
+
+  /* Sizes. 45 px at the default font size: 1 px over the 44 px minimum, so a target that lands
+     on a fractional pixel position never measures 43.99 px. */
   --target-min: 2.8125rem;
   --focus-width: 0.1875rem;
   --border-width: 0.125rem;
+  --measure: 40rem;
 
   /* Motion. Every animation is wrapped in prefers-reduced-motion: no-preference. */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --duration-1: 160ms;
   --duration-2: 320ms;
+  --duration-3: 560ms;
 }
 
 /*
- * Night theme. Only colors change, never sizes. Same token names, so every component follows.
- * Surfaces are a deep blue-green, not black, and text is off-white, which is easier on eyes that
- * have adjusted to the dark. tokens.test.ts checks every pair here as well.
+ * Night theme. Only colors and shadows change, never sizes. Same token names, so every component
+ * follows. Surfaces are a deep blue-green, not black, and text is a warm off-white, like paper
+ * under a lamp, which is easier on eyes that have adjusted to the dark. tokens.test.ts checks
+ * every pair here as well.
  */
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --color-bg: #0f181b;
-    --color-surface: #172327;
-    --color-info-bg: #122f38;
-    --color-success-bg: #14301d;
-    --color-danger-bg: #3b1818;
-    --color-teal-soft: #16373a;
-    --color-sun-soft: #3a2d18;
-    --color-sage-soft: #1e3420;
-    --color-lilac-soft: #2b2642;
+    --color-bg: #0e1d21;
+    --color-surface: #15292d;
+    --color-surface-sunk: #0a171a;
+    --color-info-bg: #14323a;
+    --color-success-bg: #163222;
+    --color-danger-bg: #3d1b1d;
+    --color-teal-soft: #173a3c;
+    --color-sun-soft: #3b2a20;
+    --color-sage-soft: #1f3527;
+    --color-lilac-soft: #2a2a42;
 
-    --color-text: #e9eff0;
-    --color-text-muted: #aebdc2;
-    --color-link: #7fd3de;
-    --color-danger: #ffa4a4;
-    --color-success: #94dba6;
+    --color-text: #efe8dc;
+    --color-text-muted: #b7bdb4;
+    --color-link: #8dd2cd;
+    --color-danger: #ffa198;
+    --color-success: #9fd8a8;
 
-    --color-primary: #6fc8d3;
-    --color-primary-strong: #97dde6;
-    --color-on-primary: #06272d;
-    --color-accent: #b42828;
-    --color-on-accent: #ffffff;
+    --color-primary: #83cdc8;
+    --color-primary-strong: #a8e0dc;
+    --color-on-primary: #0a2427;
+    --color-accent: #e9a46b;
+    --color-on-accent: #2a1209;
+    --color-urgent: #c42f3c;
+    --color-on-urgent: #ffffff;
 
-    --color-border: #7d9097;
-    --color-hairline: #2c3b40;
-    --color-focus: #8fb6ff;
+    --color-border: #84948f;
+    --color-hairline: #24393d;
+    --color-focus: #9dbcff;
 
-    --color-ill-mat: #c98f6b;
-    --color-ill-cloth: #5f9893;
-    --color-chart-bar: #5f9893;
-    --color-ill-cloth-2: #8f7fbf;
+    /* The drawings dim a little at night, so they never glow brighter than the text. */
+    --color-ill-skin-1: #6f4630;
+    --color-ill-skin-2: #a8774f;
+    --color-ill-skin-3: #d6b190;
+    --color-ill-hair: #1b1512;
+    --color-ill-blush: #c07a68;
+    --color-ill-mat: #c48d71;
+    --color-ill-cloth: #5f8f88;
+    --color-ill-cloth-2: #8d7fb3;
+    --color-ill-leaf: #78906a;
+    --color-ill-light: #c9c1b2;
+    --color-chart-bar: #5f8f88;
 
-    --shadow-1: 0 1px 2px rgb(0 0 0 / 40%), 0 2px 8px rgb(0 0 0 / 30%);
-    --shadow-2: 0 2px 4px rgb(0 0 0 / 40%), 0 10px 28px rgb(0 0 0 / 45%);
+    --shadow-1: 0 1px 1px rgb(0 0 0 / 30%), 0 2px 8px rgb(0 0 0 / 24%);
+    --shadow-2: 0 1px 2px rgb(0 0 0 / 34%), 0 8px 24px rgb(0 0 0 / 36%);
+    --shadow-3: 0 2px 6px rgb(0 0 0 / 40%), 0 24px 56px rgb(0 0 0 / 55%);
   }
 }
 
@@ -157,4 +203,14 @@
   font-weight: 800;
   font-display: swap;
   src: url("./fonts/atkinson-hyperlegible-next-latin-800-normal.woff2") format("woff2");
+}
+/* Fraunces, cut down for this app (docs/design/README.md says how): latin only, weights
+   400 to 700, optical size 14 to 96 (the browser picks it from the text size), the Soft axis
+   fixed at 50 and Wonky off, for a gentle, steady letter. One variable file, about 60 KB. */
+@font-face {
+  font-family: "Fraunces";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("./fonts/fraunces-latin-soft50-wght400-700-opsz14-96.woff2") format("woff2");
 }

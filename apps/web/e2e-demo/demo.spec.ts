@@ -289,7 +289,7 @@ test("the night theme follows the phone's dark mode and passes axe, contrast inc
   // There is no server in the demo, so Home says what is true instead of "Server is reachable".
   await expect(page.getByText(/^Demo with sample data\./)).toBeVisible();
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  expect(bg).toBe("rgb(15, 24, 27)");
+  expect(bg).toBe("rgb(14, 29, 33)");
   await noViolations(page);
   // Signed out, Log opens Welcome.
   for (const [name, heading] of [
