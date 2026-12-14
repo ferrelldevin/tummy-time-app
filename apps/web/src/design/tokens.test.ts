@@ -76,6 +76,8 @@ const textPairs: [string, string][] = [
   ["--color-accent", "--color-bg"],
   ["--color-accent", "--color-surface"],
   ["--color-accent", "--color-sun-soft"],
+  ["--color-accent", "--color-teal-soft"],
+  ["--color-primary", "--color-lilac-soft"],
   ["--color-on-urgent", "--color-urgent"],
   ["--color-primary", "--color-bg"],
   ["--color-primary", "--color-surface"],
