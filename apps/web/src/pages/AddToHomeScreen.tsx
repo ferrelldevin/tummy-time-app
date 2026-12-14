@@ -28,13 +28,13 @@ export function AddToHomeScreen() {
         </div>
       ) : null}
       <h2>{t.iphoneTitle}</h2>
-      <ol className="steps">
+      <ol className="steps" role="list">
         {t.iphoneSteps.map((step) => (
           <li key={step}>{step}</li>
         ))}
       </ol>
       <h2>{t.androidTitle}</h2>
-      <ol className="steps">
+      <ol className="steps" role="list">
         {t.androidSteps.map((step) => (
           <li key={step}>{step}</li>
         ))}

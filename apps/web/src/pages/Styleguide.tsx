@@ -92,7 +92,7 @@ export default function Styleguide() {
         {colorGroups.map(([group, names]) => (
           <div key={group} className="stack">
             <h3>{group}</h3>
-            <ul className="sg-swatches">
+            <ul className="sg-swatches" role="list">
               {names.map((name) => (
                 <li key={name} className="sg-swatch">
                   <div className="sg-swatch__chip" style={{ background: `var(${name})` }} />
@@ -127,7 +127,7 @@ export default function Styleguide() {
       <section className="stack" aria-labelledby="sg-shape">
         <h2 id="sg-shape">{t.shape}</h2>
         <h3>{t.radius}</h3>
-        <ul className="sg-shapes">
+        <ul className="sg-shapes" role="list">
           {["--radius-0", "--radius-1", "--radius-2", "--radius-3"].map((r) => (
             <li key={r} className="sg-shape" style={{ borderRadius: `var(${r})` }}>
               <code>{r}</code>
@@ -135,7 +135,7 @@ export default function Styleguide() {
           ))}
         </ul>
         <h3>{t.elevation}</h3>
-        <ul className="sg-shapes">
+        <ul className="sg-shapes" role="list">
           {["--shadow-1", "--shadow-2", "--shadow-3"].map((e) => (
             <li key={e} className="sg-shape" style={{ boxShadow: `var(${e})` }}>
               <code>{e}</code>
@@ -175,7 +175,7 @@ export default function Styleguide() {
       <section className="stack" aria-labelledby="sg-illustrations">
         <h2 id="sg-illustrations">{t.illustrations}</h2>
         <p className="fine-print">{t.illustrationsNote}</p>
-        <ul className="sg-scenes">
+        <ul className="sg-scenes" role="list">
           {scenes.map((scene, i) => (
             <li key={scene}>
               <Illustration scene={scene} tone={i} className="sg-scene" />
