@@ -20,13 +20,15 @@ Block 17 step 5 asks for a privacy notice that families can read, written from t
 
 **The data map is the source.** The data map is the complete list of what the app may store, and a test already compares it with the live database. The privacy page describes the same facts for families, so it is written from the map line by line: every server table, every phone storage place, the "do not store" list, who can read what, and how data is removed.
 
-**A test keeps the two in step.** A privacy page that falls behind the code is worse than none, because families act on it. While drafting this one, the About screen still said "No names", which stopped being true when caregivers' first names were added (ADR 0015). So `privacy-coverage.ts` maps each `### table` under "On the server" and each storage place under "On the phone" to the page line that explains it. The test reads the map's headings and table rows and fails if either side has one the other lacks. A table that only fills while research is on maps to `null`, because the "Research" section covers it.
+**A test keeps the two in step.** A privacy page that falls behind the code is worse than none, because families act on it. While drafting this one, the About screen still said "No names", which stopped being true when caregivers' first names were added (ADR 0015). So `privacy-coverage.ts` maps each `### table` under "On the server" and each row of the tables under "On the phone", in order, to the page line that explains it. The test reads the map's headings and table rows and fails if either side has one the other lacks. Rows are counted, not just places, because one place (`tummy-plan`) has two rows. A new field inside an existing table is out of scope and noted in the code. A table that only fills while research is on maps to `null`, because the "Research" section covers it.
 
 **Plain words, checked.** The words live in the word list, so the existing reading-level test checks each sentence of five or more words at 8th grade or lower. Several first drafts scored 8.3 to 9.4 and were split into shorter sentences.
 
 **No dates or time frames.** The map's retention periods (180 days for the security record, 30 days for backups) are proposals that the client and Dr. Gupta still confirm, and the project rules keep time frames out of client-facing work. The page says the plan is to keep these "for a while only". The daily cleanup is not yet scheduled on a server, so the page does not claim it already happens. When the periods are agreed and the cleanup runs, they can go in.
 
-**Honest about the server.** The page says the people who run the server can see what is saved there, because the map's "Who can read what" says so. That is the reason nothing on the server names a family.
+**Honest about the server.** The page says the people who run the server can see what is saved there, because the map's "Who can read what" says so. That row also says "nothing here identifies a person", which was written before first names were stored (ADR 0015). The page says first names are there but never contact details. The map's sentence needs the same fix; map changes go through Devin, so the PR lists it for him.
+
+**Only what the code can promise.** The independent review caught lines that promised more than the code enforces. A first name is typed freely, so the page cannot promise "no full names"; it says we ask only for a first name or nickname. A deleted tummy time stays on the server, marked deleted (ADR 0005), so the page says so. Signing out clears answers and progress as well as the log copy, so the page says that too.
 
 ## 3. Steps in order
 
@@ -36,7 +38,8 @@ Block 17 step 5 asks for a privacy notice that families can read, written from t
 4. Added the `/privacy` route and links from About and the account screen. Fixed About's "No names" line.
 5. Wrote `privacy-coverage.ts` and the test that compares it with the map.
 6. Shortened sentences until the reading-level test passed.
-7. Broke each guarded thing on purpose and watched a test fail: a new table in the map, a renamed phone storage place, the About link pointing elsewhere, a table mapped to the wrong line.
+7. Broke each guarded thing on purpose and watched a test fail: a new table in the map, a renamed phone storage place, a second row under an existing place, the About link pointing elsewhere, a table mapped to the wrong line.
+8. Fixed the independent review's findings (section 2, "Only what the code can promise").
 
 ## 4. Build it yourself
 
@@ -60,5 +63,8 @@ Open the app, go to About, and tap "Read what we keep and who can see it".
 - A Spanish version waits for the translation work.
 - Retention periods are not shown until they are confirmed.
 - A deleted tummy time stays on the server, marked deleted, until the offline gap in ADR 0005 is solved. The page says so.
+- The data map's "Who can read what" row still says nothing on the server identifies a person. Fixing it waits on Devin.
+- Network addresses: the map says server error logs may show a visitor's address on a real server, not yet checked. The page makes no claim about network addresses until then.
+- When the optional display names on the phone are built, the "Your baby's name" line must change (comment in `privacy-coverage.ts`).
 
 Written with AI assistance. Waiting for review by Devin Ferrell.

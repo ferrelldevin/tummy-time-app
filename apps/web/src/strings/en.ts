@@ -888,7 +888,7 @@ export const en = {
     barNone: "{day}: no tummy time",
   },
   // The plain-language privacy notice (Block 17, step 5). Every line must match docs/data-map.md;
-  // apps/web/src/content/privacy-coverage.ts lists which line covers which stored table. It is a
+  // apps/web/src/privacy/privacy-coverage.ts lists which line covers which stored table. It is a
   // draft until the study team approves it.
   privacy: {
     title: "Your privacy",
@@ -921,11 +921,12 @@ export const en = {
     },
     neverTitle: "What we never keep",
     never: {
-      names: "Full names, or your baby's name.",
+      names:
+        "Your baby's name. We ask each person only for a first name or nickname, not a full name.",
       dates: "Birth dates or due dates.",
       contact: "Your email, phone number or home address in a form we can read.",
       notes: "Notes you type.",
-      where: "Where you are, or which phone or network you use.",
+      where: "Where you are, or an ID for your phone.",
       media: "Photos, sound or video of you or your baby.",
     },
     whoTitle: "Who can see it",
@@ -936,7 +937,7 @@ export const en = {
         'Some families are set up by one person who signs in. Only that person sees the family code and the "Who is logging" page.',
       others: "No one in any other family can see what is yours.",
       server:
-        "The people who run the server can see what is saved there. That is why nothing there says who you are.",
+        "The people who run the server can see what is saved there. That includes first names, but never contact details.",
     },
     researchTitle: "Research",
     research:
@@ -944,13 +945,14 @@ export const en = {
     removeTitle: "Removing what we keep",
     remove: {
       account:
-        "The person who set up the family can delete it on the Your account screen. That removes its log, names and sign-ins for good.",
+        "On the Your account screen, the person who set up the family can delete it. In a family set up with just a code, anyone with the PIN can. This removes its log, names and sign-ins for good.",
       backups:
-        "Backup copies and the security record are meant to be kept for a while only. Then we wipe them.",
+        "We keep backup copies and a security record. The plan is to wipe them after a while.",
       oneEntry:
-        "When you delete one tummy time, the server keeps it marked as deleted. That way your other phones delete it too.",
+        "When you delete one tummy time, the server keeps it marked as deleted, so your other phones delete it too. It stays until the family is deleted.",
       oneName: "One person's name cannot be removed on its own yet.",
-      signOut: "Signing out removes the copy of the log from this phone.",
+      signOut:
+        "Signing out removes the copy of the log, your answers and your progress from this phone.",
       phone: '"Start over on this phone" on the About screen clears your answers and progress.',
     },
     contactTitle: "Questions",
@@ -966,7 +968,7 @@ export const en = {
     notAdvice: "This app does not replace advice from your baby's care team.",
     privacyTitle: "What this app keeps",
     privacyBody:
-      "No full names or birth dates. Your tummy time log and the first names of the people who use your family are saved with your family. Your answers and lesson progress stay on this phone.",
+      "No full names or birth dates. Your tummy time log and the first names of the people who log for your baby are saved with your family. Your answers and lesson progress stay on this phone.",
     privacyLink: "Read what we keep and who can see it",
     startOver: "Start over on this phone",
     startOverDone: "Your answers and progress on this phone are cleared.",

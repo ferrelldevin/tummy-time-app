@@ -31,7 +31,9 @@ function Section({ id, title, children }: { id: string; title: string; children:
 export function PrivacyNotice() {
   return (
     <Page title={t.title}>
-      <Alert kind="info">{t.draft}</Alert>
+      <Alert kind="info" live={false}>
+        {t.draft}
+      </Alert>
       <p>{t.intro}</p>
       <Section id="privacy-saved" title={t.savedTitle}>
         <List items={t.saved} />

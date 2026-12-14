@@ -4,7 +4,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../App";
-import { PHONE_PLACES, SERVER_TABLES } from "../privacy/privacy-coverage";
+import { PHONE_ROWS, SERVER_TABLES } from "../privacy/privacy-coverage";
 import { en } from "../strings/en";
 import { stubApi } from "../test/api-stub";
 import { axeViolations } from "../test/axe";
@@ -47,17 +47,17 @@ describe("the privacy notice matches the data map", () => {
     expect([...tables].sort()).toEqual(Object.keys(SERVER_TABLES).sort());
   });
 
-  it("names a line for every place on the phone, and none that is not in the map", () => {
+  it("names a line for every row of the phone tables, in the map's order", () => {
     const rows = [...part("On the phone").matchAll(/^\| ([^|]+?) \|/gm)]
       .map((m) => m[1] ?? "")
       .filter((where) => where !== "Where" && !/^-+$/.test(where));
-    expect(new Set(rows)).toEqual(new Set(Object.keys(PHONE_PLACES)));
+    expect(rows).toEqual(PHONE_ROWS.map(([where]) => where));
   });
 
   it("every line it points to exists, and every saved line is pointed to", () => {
     const pointed = new Set(Object.values(SERVER_TABLES).flatMap((keys) => keys ?? []));
     expect(pointed).toEqual(new Set(Object.keys(t.saved)));
-    const onPhone = new Set(Object.values(PHONE_PLACES).flatMap((keys) => keys ?? []));
+    const onPhone = new Set(PHONE_ROWS.flatMap(([, keys]) => keys ?? []));
     expect(onPhone).toEqual(new Set(Object.keys(t.phone)));
   });
 
