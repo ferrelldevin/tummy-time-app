@@ -1,5 +1,5 @@
-import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { axeViolations } from "../test/axe";
 import { TextField } from "./TextField";
 
@@ -45,5 +45,48 @@ describe("TextField", () => {
       </>,
     );
     expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("with enterKeyHint next, Enter moves to the next typed field, skipping buttons", () => {
+    const onSubmit = vi.fn((e: { preventDefault: () => void }) => {
+      e.preventDefault();
+    });
+    render(
+      <form onSubmit={onSubmit}>
+        <TextField label="One" enterKeyHint="next" />
+        <button type="button">Show</button>
+        <TextField label="Two" type="password" enterKeyHint="done" />
+      </form>,
+    );
+    const one = screen.getByLabelText("One");
+    const two = screen.getByLabelText("Two");
+    one.focus();
+    expect(fireEvent.keyDown(one, { key: "Enter" })).toBe(false);
+    expect(document.activeElement).toBe(two);
+    // Any other key, or Enter on a field that is not "next", is left alone.
+    expect(fireEvent.keyDown(one, { key: "a" })).toBe(true);
+    expect(fireEvent.keyDown(two, { key: "Enter" })).toBe(true);
+  });
+
+  it("leaves Enter alone on a next field with nothing after it", () => {
+    render(
+      <form>
+        <TextField label="Only" enterKeyHint="next" />
+      </form>,
+    );
+    expect(fireEvent.keyDown(screen.getByLabelText("Only"), { key: "Enter" })).toBe(true);
+  });
+
+  it("leaves Enter alone while a word is still being put together (an input method)", () => {
+    render(
+      <form>
+        <TextField label="One" enterKeyHint="next" />
+        <TextField label="Two" />
+      </form>,
+    );
+    const one = screen.getByLabelText("One");
+    one.focus();
+    expect(fireEvent.keyDown(one, { key: "Enter", isComposing: true })).toBe(true);
+    expect(document.activeElement).toBe(one);
   });
 });

@@ -14,6 +14,8 @@ export interface PinFieldProps {
   /** "new-password" when choosing a PIN, "current-password" when typing it, so a password manager can help. */
   autoComplete: "new-password" | "current-password";
   ref?: Ref<HTMLInputElement>;
+  /** The phone keyboard's Enter key: "next" when another field follows (see TextField). */
+  enterKeyHint?: "next" | "go" | "done" | "send";
 }
 
 /**
@@ -29,6 +31,7 @@ export function PinField({
   onChange,
   autoComplete,
   ref,
+  enterKeyHint,
 }: PinFieldProps) {
   const [shown, setShown] = useState(false);
   return (
@@ -38,6 +41,7 @@ export function PinField({
       {...(error ? { error } : {})}
       {...(describedBy ? { describedBy } : {})}
       ref={ref}
+      {...(enterKeyHint ? { enterKeyHint } : {})}
       type={shown ? "text" : "password"}
       inputMode="numeric"
       autoComplete={autoComplete}

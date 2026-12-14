@@ -301,6 +301,26 @@ describe("the log", () => {
 });
 
 describe("Add a time", () => {
+  it("names the phone keyboard's Enter key on each field: Next, Next, then Done", async () => {
+    stubApi({ signedIn: true });
+    renderAt("/log/add");
+    const minutes = await screen.findByLabelText(new RegExp(`^${en.addTime.minutesLabel}`), {
+      selector: "input",
+    });
+    const day = screen.getByLabelText(new RegExp(`^${en.addTime.dayLabel}`), { selector: "input" });
+    const time = screen.getByLabelText(new RegExp(`^${en.addTime.timeLabel}`), {
+      selector: "input",
+    });
+    expect([day, time, minutes].map((f) => f.getAttribute("enterkeyhint"))).toEqual([
+      "next",
+      "next",
+      "done",
+    ]);
+    time.focus();
+    fireEvent.keyDown(time, { key: "Enter" });
+    expect(document.activeElement).toBe(minutes);
+  });
+
   it("shows errors in words, tied to the fields, and moves focus to the first one", async () => {
     stubApi({ signedIn: true });
     const { container } = renderAt("/log/add");

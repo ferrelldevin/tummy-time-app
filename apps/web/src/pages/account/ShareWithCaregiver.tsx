@@ -272,6 +272,7 @@ function PinSection({
       >
         <ErrorSummary id={summaryId} problems={problems} ref={summaryRef} />
         <PinField
+          enterKeyHint="next"
           label={t.pinLabel}
           hint={t.pinHint}
           {...(errors.pin ? { error: errors.pin } : {})}
@@ -282,6 +283,7 @@ function PinSection({
           ref={pinRef}
         />
         <PinField
+          enterKeyHint="done"
           label={t.confirmLabel}
           {...(errors.confirm ? { error: errors.confirm } : {})}
           value={confirm}

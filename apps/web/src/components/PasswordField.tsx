@@ -14,6 +14,8 @@ export interface PasswordFieldProps {
   /** "new-password" when choosing one, "current-password" when typing it, so a password manager can help. */
   autoComplete: "new-password" | "current-password";
   ref?: Ref<HTMLInputElement>;
+  /** The phone keyboard's Enter key: "next" when another field follows (see TextField). */
+  enterKeyHint?: "next" | "go" | "done" | "send";
 }
 
 /**
@@ -30,6 +32,7 @@ export function PasswordField({
   onChange,
   autoComplete,
   ref,
+  enterKeyHint,
 }: PasswordFieldProps) {
   const [shown, setShown] = useState(false);
   return (
@@ -39,6 +42,7 @@ export function PasswordField({
       {...(error ? { error } : {})}
       {...(describedBy ? { describedBy } : {})}
       ref={ref}
+      {...(enterKeyHint ? { enterKeyHint } : {})}
       type={shown ? "text" : "password"}
       autoComplete={autoComplete}
       autoCapitalize="none"

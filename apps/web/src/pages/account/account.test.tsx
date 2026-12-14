@@ -109,6 +109,24 @@ describe("Sign in with a family code", () => {
     expect(await axeViolations(container)).toEqual([]);
   });
 
+  it("names the phone keyboard's Enter key: Next on the code, which moves to the PIN; Go on the PIN", async () => {
+    const api = stubApi();
+    renderAt("/sign-in/family-code");
+    await screen.findByRole("heading", { level: 1, name: a.signIn.title });
+    const code = field(a.signIn.codeLabel);
+    const pin = field(a.signIn.pinLabel);
+    expect(code.getAttribute("enterkeyhint")).toBe("next");
+    expect(pin.getAttribute("enterkeyhint")).toBe("go");
+    code.focus();
+    // On an iPhone the "next" key sends Enter: it must move on, not send a half-filled form.
+    expect(fireEvent.keyDown(code, { key: "Enter" })).toBe(false);
+    expect(document.activeElement).toBe(pin);
+    expect(screen.queryByRole("alert")).toBeNull();
+    // On the last field Enter is left to the form, which sends it.
+    expect(fireEvent.keyDown(pin, { key: "Enter" })).toBe(true);
+    expect(api.calls.some((c) => c.url.startsWith("/api/auth/sign-in"))).toBe(false);
+  });
+
   it("Show PIN switches the field between hidden and shown", async () => {
     stubApi();
     renderAt("/sign-in/family-code");
