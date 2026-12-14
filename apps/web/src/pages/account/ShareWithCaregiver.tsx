@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import type { SyntheticEvent } from "react";
+import type { RefObject, SyntheticEvent } from "react";
 import {
   familyCodeResponseSchema,
   familyCodeRotateResponseSchema,
@@ -71,6 +71,7 @@ function ShareScreen({
   refresh: () => Promise<void>;
 }) {
   const online = useOnline();
+  const offlineRef = useRef<HTMLDivElement>(null);
   const [code, setCode] = useState<CodeState>({ kind: "loading" });
   const [newCodeShown, setNewCodeShown] = useState(false);
 
@@ -93,6 +94,7 @@ function ShareScreen({
 
   return (
     <Page title={t.title}>
+      {online ? null : <NeedsConnection text={t.needsConnection} ref={offlineRef} />}
       <p>{t.intro}</p>
       <Card title={t.canTitle}>
         <ul>
@@ -129,7 +131,7 @@ function ShareScreen({
         {code.kind === "ready" && code.code === null ? <p>{t.codeGone}</p> : null}
       </section>
 
-      <PinSection pinSet={pinSet} refresh={refresh} online={online} />
+      <PinSection pinSet={pinSet} refresh={refresh} online={online} offlineRef={offlineRef} />
 
       <section className="stack" aria-labelledby="share-phones">
         <h2 id="share-phones">{t.phonesTitle}</h2>
@@ -144,6 +146,7 @@ function ShareScreen({
 
       <NewCodeSection
         online={online}
+        offlineRef={offlineRef}
         onNewCode={(familyCode) => {
           setCode({ kind: "ready", code: familyCode });
           setNewCodeShown(true);
@@ -162,10 +165,12 @@ function PinSection({
   pinSet,
   refresh,
   online,
+  offlineRef,
 }: {
   pinSet: boolean;
   refresh: () => Promise<void>;
   online: boolean;
+  offlineRef: RefObject<HTMLDivElement | null>;
 }) {
   const summaryId = useId();
   const [pin, setPin] = useState("");
@@ -177,7 +182,6 @@ function PinSection({
   const pinRef = useRef<HTMLInputElement>(null);
   const confirmRef = useRef<HTMLInputElement>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
-  const offlineRef = useRef<HTMLDivElement>(null);
   const focusAfterSubmit = useFocusAfterSubmit();
 
   async function submit(event: SyntheticEvent) {
@@ -228,9 +232,6 @@ function PinSection({
     <section className="stack" aria-labelledby="share-pin">
       <h2 id="share-pin">{t.pinTitle}</h2>
       {pinSet ? <p>{t.pinIsSet}</p> : <Alert kind="info">{t.pinNeeded}</Alert>}
-      {online ? null : (
-        <NeedsConnection text={en.account.manage.needsConnection} ref={offlineRef} />
-      )}
       <div role="status">{saved ? <Alert kind="success">{t.pinSaved}</Alert> : null}</div>
       <form className="stack" noValidate onSubmit={(e) => void submit(e)}>
         <ErrorSummary id={summaryId} problems={problems} ref={summaryRef} />
@@ -262,9 +263,11 @@ function PinSection({
 
 function NewCodeSection({
   online,
+  offlineRef,
   onNewCode,
 }: {
   online: boolean;
+  offlineRef: RefObject<HTMLDivElement | null>;
   onNewCode: (familyCode: string) => void;
 }) {
   const summaryId = useId();
@@ -273,7 +276,6 @@ function NewCodeSection({
   const [problem, setProblem] = useState<string | null>(null);
   const sureRef = useRef<HTMLDivElement>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
-  const offlineRef = useRef<HTMLDivElement>(null);
   const focusAfterSubmit = useFocusAfterSubmit();
 
   async function rotate() {
@@ -300,9 +302,6 @@ function NewCodeSection({
     <section className="stack" aria-labelledby="share-new-code">
       <h2 id="share-new-code">{t.newCodeTitle}</h2>
       <p>{t.newCodeBody}</p>
-      {online ? null : (
-        <NeedsConnection text={en.account.manage.needsConnection} ref={offlineRef} />
-      )}
       <ErrorSummary id={summaryId} problems={problem ? [problem] : []} ref={summaryRef} />
       {asking ? (
         <div className="stack" ref={sureRef} tabIndex={-1}>

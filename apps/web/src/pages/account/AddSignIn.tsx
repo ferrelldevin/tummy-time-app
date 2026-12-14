@@ -142,9 +142,7 @@ function AddSignInForm({ onDone }: { onDone: () => void }) {
     <Page title={t.title}>
       <p>{t.intro}</p>
       <p>{t.helpers}</p>
-      {online ? null : (
-        <NeedsConnection text={en.account.manage.needsConnection} ref={offlineRef} />
-      )}
+      {online ? null : <NeedsConnection text={t.needsConnection} ref={offlineRef} />}
       <form className="stack" noValidate onSubmit={(e) => void submit(e)}>
         <ErrorSummary id={summaryId} problems={problems} ref={summaryRef} />
         <TextField

@@ -588,6 +588,8 @@ export const en = {
       newCodeNo: "Cancel",
       newCodeDone: "Here is your new code. Phones that used the old code are signed out.",
       onlyOwner: "Only the person who manages this family can share it.",
+      needsConnection:
+        "You need a connection to change the PIN or the code. Try again when you are back online.",
       backToAccount: "Back to your account",
       working: "Please wait...",
     },
@@ -601,6 +603,8 @@ export const en = {
       submitting: "Saving...",
       done: "Your password is changed. Other phones signed in with your email are signed out.",
       onlyEmail: "This is only for people who sign in with an email and password.",
+      needsConnection:
+        "You need a connection to change your password. Try again when you are back online.",
       backToAccount: "Back to your account",
     },
     addSignIn: {
@@ -616,6 +620,8 @@ export const en = {
       done: "Done. You now manage this family.",
       share: "Share with a caregiver",
       notNeeded: "This family has a manager now. Ask them for help.",
+      needsConnection:
+        "You need a connection to add a sign-in. Try again when you are back online.",
       backToAccount: "Back to your account",
     },
     // What happened on a "sign in with" round trip (?signin= on /sign-in and /account).

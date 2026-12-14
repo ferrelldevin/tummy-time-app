@@ -873,6 +873,49 @@ describe("Add your own sign-in (family with no owner)", () => {
   });
 });
 
+describe("offline: the owner screens say they need a connection and do not try", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it.each([
+    ["/create-family", a.createFamily.needsConnection, a.createFamily.submit],
+    ["/sign-in", a.ownerSignIn.needsConnection, a.ownerSignIn.submit],
+  ] as const)("%s", async (path, text, button) => {
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    const api = stubApi();
+    const { container } = renderAt(path);
+    const note = await screen.findByText(text);
+    fireEvent.click(screen.getByRole("button", { name: button }));
+    await waitFor(() => {
+      expect(note.closest(".needs-connection")).toBe(document.activeElement);
+    });
+    expect(api.calls.some((c) => c.method === "POST")).toBe(false);
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("Share with a caregiver: one note, and Set a PIN does not try", async () => {
+    const api = stubApi({
+      signedIn: true,
+      me: ownerMe,
+      replies: {
+        "GET /api/family/code": [{ status: 200, body: { familyCode: "ABCD EFGH JKMN" } }],
+      },
+    });
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    renderAt("/account/share");
+    const notes = await screen.findAllByText(a.share.needsConnection);
+    expect(notes).toHaveLength(1);
+    fireEvent.change(field(a.share.pinLabel), { target: { value: "482916" } });
+    fireEvent.change(field(a.share.confirmLabel), { target: { value: "482916" } });
+    fireEvent.click(screen.getByRole("button", { name: a.share.setPin }));
+    await waitFor(() => {
+      expect(notes[0]?.closest(".needs-connection")).toBe(document.activeElement);
+    });
+    expect(api.calls.some((c) => c.url === "/api/family/pin")).toBe(false);
+  });
+});
+
 describe("new screens keep When to call one tap away", () => {
   it.each(["/create-family", "/forgot-password", "/reset-password", "/sign-in/family-code"])(
     "%s",
