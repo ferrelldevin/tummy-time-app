@@ -145,18 +145,36 @@ The built manifest, old -> new:
 // old: dist-demo/manifest.webmanifest, copied as is
 "id": "/",
 "start_url": "/",
+"scope": "/",
 "icons": [{ "src": "/icons/icon-192.png", ... }]
 
 // new: rewritten by relativeManifest() in scripts/demo-manifest.mjs
 "start_url": "./",
+"scope": "./",
 "icons": [{ "src": "./icons/icon-192.png", ... }]
 ```
 
 Three details matter:
 
-1. `relativeManifest()` rewrites each member that holds an address: `start_url`, `scope`, icons, and also shortcuts, screenshots and the share and file handlers, in case they are added later.
+1. `relativeManifest()` rewrites each member that holds an address: `start_url`, `scope`, icons, and also shortcuts, screenshots and the share, file and protocol handlers, in case they are added later.
 2. `id` is dropped, not rewritten. The manifest standard reads `id` from the host's root, so `"./"` would still mean the whole `github.io` host. With no `id`, the browser uses `start_url`, which is the demo's folder.
 3. `rootAddresses()` does not reuse that list. It walks every value in the file, so a member nobody listed still stops the build. `//host/x` names another host, so it is not counted as a root address and is not rewritten.
+
+The rule itself is short (from `scripts/demo-manifest.mjs`):
+
+```js
+// "/x" starts at the host's root; "//host/x" names another host
+const atRoot = (value) => typeof value === "string" && /^\/(?!\/)/.test(value);
+const fix = (url) => (atRoot(url) ? `.${url}` : url);
+
+// the build's check: look at every value, not a list of known members
+const walk = (value) => {
+  if (atRoot(value)) found.push(value);
+  else if (value && typeof value === "object") Object.values(value).forEach(walk); // lists too
+};
+```
+
+The check cannot tell an address from other text, so any text that starts with one slash stops the build. That is on purpose: it is better to stop and look than to publish a broken demo.
 
 To check it yourself, from the repo root:
 

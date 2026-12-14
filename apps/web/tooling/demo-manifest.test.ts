@@ -12,7 +12,15 @@ const real = JSON.parse(
 
 describe("the demo's manifest", () => {
   it("the real manifest starts at the root, which a demo in a folder cannot use", () => {
-    expect(rootAddresses(real).length).toBeGreaterThan(0);
+    expect(rootAddresses(real)).toEqual([
+      "id",
+      "/",
+      "/",
+      "/",
+      "/icons/icon-192.png",
+      "/icons/icon-512.png",
+      "/icons/icon-maskable-512.png",
+    ]);
   });
 
   it("after the demo build's rewrite, no address starts at the root", () => {
@@ -57,6 +65,12 @@ describe("the demo's manifest", () => {
   it("the build's check finds a root address in a member the rewrite does not know", () => {
     const demo = relativeManifest({ start_url: "/", related: { help: "/help" } });
     expect(rootAddresses(demo)).toEqual(["/help"]);
+    expect(rootAddresses({ extra: [{ src: "/a.png" }] })).toEqual(["/a.png"]);
+  });
+
+  it("stops on any text that starts with one slash, even one that is not an address", () => {
+    // On purpose: the check cannot tell an address from other text, so it fails closed.
+    expect(rootAddresses({ description: "/r/preemies group" })).toEqual(["/r/preemies group"]);
   });
 
   it("leaves relative, absolute and other-host addresses alone", () => {

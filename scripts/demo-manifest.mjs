@@ -44,13 +44,14 @@ export function relativeManifest(manifest) {
  * Every text value anywhere in the manifest that still starts at the root, plus `id` if it is
  * there. This walks the whole file on its own, not the list above, so a member that
  * relativeManifest() does not know about stops the build instead of slipping through.
+ * It cannot tell an address from other text, so any text value that starts with one slash
+ * stops the build too. That is on purpose: a confusing stop is better than a broken demo.
  */
 export function rootAddresses(manifest) {
   const found = manifest && typeof manifest === "object" && "id" in manifest ? ["id"] : [];
   const walk = (value) => {
     if (atRoot(value)) found.push(value);
-    else if (Array.isArray(value)) value.forEach(walk);
-    else if (value && typeof value === "object") Object.values(value).forEach(walk);
+    else if (value && typeof value === "object") Object.values(value).forEach(walk); // lists too
   };
   walk(manifest);
   return found;
