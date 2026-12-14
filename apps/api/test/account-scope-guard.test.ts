@@ -29,6 +29,8 @@ export const GUARDED_TABLES: Record<string, string> = {
   logins: "logins",
   loginIdentities: "login_identities",
   passwordResets: "password_resets",
+  // ADR 0015: who is using the family code.
+  caregivers: "caregivers",
 };
 
 /** File (relative to src/) -> tables it may use directly, and why. Changing this is reviewed. */
@@ -48,6 +50,8 @@ export const ALLOWLIST = new Map<string, { tables: string[]; why: string }>(
         // logins and login_identities: only rows whose login belongs to this account (ADR 0014).
         "logins",
         "loginIdentities",
+        // caregivers: only this account's rows (ADR 0015).
+        "caregivers",
       ],
       why: "the one door: adds the account filter to every query",
     },

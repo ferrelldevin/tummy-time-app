@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  CAREGIVER_NAME_MAX,
   bornEarlyBands,
   childrenCountChoices,
   firstChildChoices,
@@ -101,6 +102,11 @@ export const sessions = pgTable(
     expiresAt: timestamptz("expires_at").notNull(),
     // The owner sign-in that started this session; empty for a family-code session (ADR 0014).
     loginId: uuid("login_id").references((): AnyPgColumn => logins.id, { onDelete: "cascade" }),
+    // Which caregiver is using this family-code phone (ADR 0015). Empty until they pick or add
+    // themselves; owner sessions use caregivers.login_id instead.
+    caregiverId: uuid("caregiver_id").references((): AnyPgColumn => caregivers.id, {
+      onDelete: "set null",
+    }),
   },
   (t) => [
     index("sessions_account_id_idx").on(t.accountId),
@@ -128,6 +134,10 @@ export const tummyLogs = pgTable(
       .default(sql`nextval('tummy_logs_rev_seq')`),
     updatedAt: timestamptz("updated_at").notNull().defaultNow(),
     deletedAt: timestamptz("deleted_at"),
+    // Who logged it (ADR 0015). Set by the server from the session on the first save only.
+    caregiverId: uuid("caregiver_id").references((): AnyPgColumn => caregivers.id, {
+      onDelete: "set null",
+    }),
   },
   (t) => [
     // "Everything for this account after rev N": the one query sync runs on every pull.
@@ -237,6 +247,38 @@ export const passwordResets = pgTable(
 /** A check that a text column holds one of a fixed list (or is null). */
 const oneOf = (values: readonly string[]) =>
   sql.raw(`(${values.map((v) => `'${v.replace(/'/g, "''")}'`).join(", ")})`);
+
+/**
+ * Caregivers in a family (ADR 0015): the owner, and each helper who used the family code. A first
+ * name or nickname and who they are to the baby, nothing else.
+ */
+export const caregivers = pgTable(
+  "caregivers",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    accountId: uuid("account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    displayName: text("display_name").notNull(),
+    relationship: text("relationship").$type<(typeof relationshipChoices)[number]>().notNull(),
+    loginId: uuid("login_id").references((): AnyPgColumn => logins.id, { onDelete: "set null" }),
+    basicsDoneAt: timestamptz("basics_done_at"),
+    createdAt: timestamptz("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("caregivers_account_id_idx").on(t.accountId),
+    // One caregiver row per owner sign-in.
+    uniqueIndex("caregivers_login_id_key").on(t.loginId),
+    check(
+      "caregivers_display_name_length",
+      sql`char_length(${t.displayName}) BETWEEN 1 AND ${sql.raw(String(CAREGIVER_NAME_MAX))}`,
+    ),
+    // One line, no control or invisible formatting characters (the API checks the same).
+    check("caregivers_display_name_one_line", sql`${t.displayName} !~ '[[:cntrl:]]'`),
+    check("caregivers_display_name_trimmed", sql`${t.displayName} = btrim(${t.displayName})`),
+    check("caregivers_relationship", sql`${t.relationship} IN ${oneOf(relationshipChoices)}`),
+  ],
+);
 
 /**
  * Research tables (Block 10, ADR 0012, docs/data-map.md). Nothing is written to them unless the

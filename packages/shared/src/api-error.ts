@@ -24,6 +24,8 @@ export const apiErrorCodes = [
   "invalid_link",
   "not_available",
   "sign_in_again",
+  // ADR 0015: caregivers in a shared family.
+  "too_many_caregivers",
 ] as const;
 
 export type ApiErrorCode = (typeof apiErrorCodes)[number];

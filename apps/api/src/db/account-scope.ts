@@ -12,10 +12,12 @@ import {
   type SQL,
 } from "drizzle-orm";
 import { z } from "zod";
+import { CAREGIVERS_MAX, type CaregiverRelationship } from "@tummy/shared";
 import type { Queryable } from "./client.js";
 import {
   accounts,
   auditEvents,
+  caregivers,
   loginIdentities,
   logins,
   sessions,
@@ -63,6 +65,11 @@ export interface NewTummyLog {
   id: string;
   startedAt: Date;
   durationSeconds: number;
+  /**
+   * Who logged it (ADR 0015), from the session, never from the phone. Stored on the first save
+   * only: replacing or bringing back an entry keeps the caregiver it already has.
+   */
+  caregiverId?: string | null;
 }
 export interface TummyLogChanges {
   startedAt?: Date;
@@ -77,6 +84,19 @@ export type NewStudyParticipant = Omit<typeof studyParticipants.$inferInsert, "i
 /** A new event row, before the server adds its own time. */
 export type NewStudyEvent = Omit<typeof studyEvents.$inferInsert, "serverTime">;
 export type AuditEvent = typeof auditEvents.$inferSelect;
+export type CaregiverRow = typeof caregivers.$inferSelect;
+
+/** Which session is asking, as the caregiver methods need it (ADR 0015). */
+export interface CaregiverSession {
+  idHash: string;
+  /** The owner login that started it, or null for a family-code session. */
+  loginId: string | null;
+}
+
+export type AddCaregiverResult =
+  | { outcome: "added"; caregiver: CaregiverRow }
+  | { outcome: "too_many" }
+  | { outcome: "already_chosen" };
 
 /** The next number from the one rev counter (ADR 0005). Only ever taken under the account lock. */
 const nextRev = sql<number>`nextval('tummy_logs_rev_seq')`;
@@ -215,6 +235,7 @@ export function forAccount(db: Queryable, accountId: AccountId) {
               id: values.id,
               startedAt: values.startedAt,
               durationSeconds: values.durationSeconds,
+              caregiverId: values.caregiverId ?? null,
               accountId,
               rev: nextRev,
             })
@@ -245,6 +266,8 @@ export function forAccount(db: Queryable, accountId: AccountId) {
               accountId,
               startedAt: values.startedAt,
               durationSeconds: values.durationSeconds,
+              // Only used when the entry is new: the UPDATE half below leaves it as it was.
+              caregiverId: values.caregiverId ?? null,
               rev: nextRev,
               updatedAt: now,
               deletedAt: null,
@@ -383,10 +406,40 @@ export function forAccount(db: Queryable, accountId: AccountId) {
 
       /** Makes this session an owner session (a family-code phone that just added an owner). */
       async promoteToOwner(idHash: string, loginId: string): Promise<void> {
-        await db
-          .update(sessions)
-          .set({ loginId })
-          .where(ownSession(eq(sessions.idHash, idHash)));
+        await db.transaction(async (tx) => {
+          const before = await tx
+            .select({ caregiverId: sessions.caregiverId })
+            .from(sessions)
+            .where(ownSession(eq(sessions.idHash, idHash)))
+            .limit(1);
+          const caregiverId = before[0]?.caregiverId ?? null;
+          // The caregiver this phone had picked becomes the owner's row (ADR 0015), so the new
+          // owner is not asked "Who is using this phone?" again. Owner sessions find their
+          // caregiver through caregivers.login_id, so the session's own pointer is cleared.
+          if (caregiverId !== null) {
+            const taken = await tx
+              .select({ id: caregivers.id })
+              .from(caregivers)
+              .where(eq(caregivers.loginId, loginId))
+              .limit(1);
+            if (taken.length === 0) {
+              await tx
+                .update(caregivers)
+                .set({ loginId })
+                .where(
+                  and(
+                    eq(caregivers.accountId, accountId),
+                    eq(caregivers.id, caregiverId),
+                    isNull(caregivers.loginId),
+                  ),
+                );
+            }
+          }
+          await tx
+            .update(sessions)
+            .set({ loginId, caregiverId: null })
+            .where(ownSession(eq(sessions.idHash, idHash)));
+        });
       },
 
       /** Sessions that are still good: not past their end, and used since `seenAfter`. */
@@ -546,6 +599,8 @@ export function forAccount(db: Queryable, accountId: AccountId) {
         // Keeping study data after an account is deleted is an IRB decision for Block 15.
         await tx.delete(studyParticipants).where(eq(studyParticipants.accountId, accountId));
         await tx.delete(sessions).where(eq(sessions.accountId, accountId));
+        // Its caregivers' first names (ADR 0015). The account's foreign key would cascade too.
+        await tx.delete(caregivers).where(eq(caregivers.accountId, accountId));
         // Its owner login, and with it the login's providers and reset links (the foreign keys
         // cascade). Deleting the account would cascade too; this says so out loud.
         await tx.delete(logins).where(eq(logins.accountId, accountId));
@@ -641,6 +696,144 @@ export function forAccount(db: Queryable, accountId: AccountId) {
           .innerJoin(studyParticipants, eq(studyEvents.participantId, studyParticipants.id))
           .where(eq(studyParticipants.accountId, accountId))
           .orderBy(asc(studyEvents.phoneTime), asc(studyEvents.id));
+      },
+    },
+
+    /**
+     * Caregivers in this family (ADR 0015): the owner, and each helper who used the family code.
+     * Every query filters on caregivers.account_id = this account. A session is tied to its
+     * caregiver through caregivers.login_id (owner) or sessions.caregiver_id (family code).
+     */
+    caregivers: {
+      /** Everyone in the family, oldest first. */
+      list(): Promise<CaregiverRow[]> {
+        return db
+          .select()
+          .from(caregivers)
+          .where(eq(caregivers.accountId, accountId))
+          .orderBy(asc(caregivers.createdAt), asc(caregivers.id));
+      },
+
+      /** The caregiver using this session, if they have picked or added themselves. */
+      async current(session: CaregiverSession): Promise<CaregiverRow | undefined> {
+        if (session.loginId !== null) {
+          const rows = await db
+            .select()
+            .from(caregivers)
+            .where(
+              and(eq(caregivers.accountId, accountId), eq(caregivers.loginId, session.loginId)),
+            )
+            .limit(1);
+          return rows[0];
+        }
+        const rows = await db
+          .select({ caregiver: caregivers })
+          .from(sessions)
+          .innerJoin(caregivers, eq(caregivers.id, sessions.caregiverId))
+          .where(
+            and(
+              ownSession(eq(sessions.idHash, session.idHash)),
+              eq(caregivers.accountId, accountId),
+            ),
+          )
+          .limit(1);
+        return rows[0]?.caregiver;
+      },
+
+      /**
+       * "I'm new here": a new caregiver, tied to this session. An owner gets one row only, tied to
+       * their login; a family-code phone may add a new person at any time (the phone changed
+       * hands). At most CAREGIVERS_MAX per family. Under the account lock, so two phones adding at
+       * once cannot pass the limit.
+       */
+      async add(
+        session: CaregiverSession,
+        values: { displayName: string; relationship: CaregiverRelationship },
+      ): Promise<AddCaregiverResult> {
+        const result = await lockedLogWrite(async (tx): Promise<AddCaregiverResult> => {
+          if (session.loginId !== null) {
+            const mine = await tx
+              .select({ id: caregivers.id })
+              .from(caregivers)
+              .where(
+                and(eq(caregivers.accountId, accountId), eq(caregivers.loginId, session.loginId)),
+              )
+              .limit(1);
+            if (mine.length > 0) return { outcome: "already_chosen" };
+          }
+          const counted = await tx
+            .select({ n: count() })
+            .from(caregivers)
+            .where(eq(caregivers.accountId, accountId));
+          if ((counted[0]?.n ?? 0) >= CAREGIVERS_MAX) return { outcome: "too_many" };
+          const [row] = await tx
+            .insert(caregivers)
+            .values({
+              accountId,
+              displayName: values.displayName,
+              relationship: values.relationship,
+              loginId: session.loginId,
+            })
+            .returning();
+          if (!row) throw new Error("insert returned no row");
+          if (session.loginId === null) {
+            await tx
+              .update(sessions)
+              .set({ caregiverId: row.id })
+              .where(ownSession(eq(sessions.idHash, session.idHash)));
+          }
+          return { outcome: "added", caregiver: row };
+        });
+        if (result === NO_ACCOUNT) throw new Error("The account is gone.");
+        return result;
+      },
+
+      /**
+       * "That's me": a family-code phone picks a caregiver who used the code before. Never the
+       * owner's row. Answers undefined when the ID is not one of this family's helpers.
+       */
+      async choose(session: CaregiverSession, id: string): Promise<CaregiverRow | undefined> {
+        if (session.loginId !== null) return undefined;
+        const rows = await db
+          .select()
+          .from(caregivers)
+          .where(
+            and(
+              eq(caregivers.accountId, accountId),
+              eq(caregivers.id, id),
+              isNull(caregivers.loginId),
+            ),
+          )
+          .limit(1);
+        const row = rows[0];
+        if (!row) return undefined;
+        await db
+          .update(sessions)
+          .set({ caregiverId: row.id })
+          .where(ownSession(eq(sessions.idHash, session.idHash)));
+        return row;
+      },
+
+      /** This caregiver finished the short start. The first time counts; later calls change nothing. */
+      async markBasicsDone(id: string, now: Date): Promise<CaregiverRow | undefined> {
+        const updated = await db
+          .update(caregivers)
+          .set({ basicsDoneAt: now })
+          .where(
+            and(
+              eq(caregivers.accountId, accountId),
+              eq(caregivers.id, id),
+              isNull(caregivers.basicsDoneAt),
+            ),
+          )
+          .returning();
+        if (updated[0]) return updated[0];
+        const rows = await db
+          .select()
+          .from(caregivers)
+          .where(and(eq(caregivers.accountId, accountId), eq(caregivers.id, id)))
+          .limit(1);
+        return rows[0];
       },
     },
 

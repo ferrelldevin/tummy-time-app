@@ -74,6 +74,11 @@ export const logEntrySchema = z.strictObject({
   durationSeconds: z.number().int().min(LOG_MIN_DURATION_SECONDS).max(LOG_MAX_DURATION_SECONDS),
   rev: z.number().int().min(1),
   deletedAt: isoTime.nullable(),
+  /**
+   * Who logged it (ADR 0015): set by the server from the session when the entry was first saved,
+   * never from the phone. Null for entries saved before that, or before the person picked.
+   */
+  caregiverId: z.uuid().nullable(),
 });
 export type LogEntry = z.infer<typeof logEntrySchema>;
 

@@ -1,5 +1,6 @@
 import { z } from "./zod.js";
 import { PIN_PATTERN } from "./family-code.js";
+import { caregiverSchema } from "./caregivers.js";
 
 /**
  * The owner sign-in and the shared family code (ADR 0014, Block 11). The API checks every request
@@ -120,6 +121,11 @@ export const meResponseSchema = z.strictObject({
       providers: z.array(z.enum(signInProviders)),
     })
     .nullable(),
+  /**
+   * Who is using this phone (ADR 0015). Null until they pick or add themselves, and then the app
+   * asks "Who is using this phone?" before the log.
+   */
+  caregiver: caregiverSchema.nullable(),
 });
 export type MeResponse = z.infer<typeof meResponseSchema>;
 

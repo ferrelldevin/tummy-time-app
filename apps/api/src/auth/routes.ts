@@ -17,6 +17,7 @@ import type { CheckPassword } from "./password-check.js";
 import type { PinHasher } from "./pin-hash.js";
 import type { AccountId } from "../db/account-scope.js";
 import type { Db } from "../db/client.js";
+import { currentCaregiver, toWireCaregiver } from "../caregivers/routes.js";
 import { ApiError, defineRoute } from "../http/api-rules.js";
 import type { AuthRateLimits } from "../http/security.js";
 import type { Clock } from "./clock.js";
@@ -191,6 +192,9 @@ export function registerAuthRoutes(app: FastifyInstance, deps: AuthDeps): void {
         codePhones: await deps.sessions.countCodePhones(session.accountId),
         pinSet: family?.pinSet ?? false,
         ownerSignIn: owner ? { email: owner.hasPassword, providers: owner.providers } : null,
+        caregiver: await currentCaregiver(account, session).then((row) =>
+          row ? toWireCaregiver(row) : null,
+        ),
       };
     },
   });

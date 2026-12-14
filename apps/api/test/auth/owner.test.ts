@@ -122,6 +122,7 @@ describe("owner sign-up", () => {
       codePhones: 0,
       pinSet: false,
       ownerSignIn: { email: true, providers: [] },
+      caregiver: null,
     });
     expect(await auditTypes(t.raw, owner.accountId)).toEqual(["sign_up"]);
   });

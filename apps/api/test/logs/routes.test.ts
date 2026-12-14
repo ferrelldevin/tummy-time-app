@@ -51,10 +51,12 @@ describe("create, edit, delete, undo", () => {
     expect(entry).toMatchObject({ id, durationSeconds: 300, deletedAt: null });
     expect(new Date(entry.startedAt).getTime()).toBe(new Date(body.startedAt).getTime());
     expect(entry.rev).toBeGreaterThan(0);
-    // Only the five sync fields leave the server: no account ID, no updated_at.
+    // Only the sync fields and who logged it leave the server: no account ID, no updated_at.
     expect(Object.keys(res.json<object>()).sort()).toEqual(
-      ["deletedAt", "durationSeconds", "id", "rev", "startedAt"].sort(),
+      ["caregiverId", "deletedAt", "durationSeconds", "id", "rev", "startedAt"].sort(),
     );
+    // Nobody on this phone has said who they are yet, so the entry has no caregiver.
+    expect(entry.caregiverId).toBeNull();
   });
 
   it("PUT on an existing entry replaces it with a new rev", async () => {

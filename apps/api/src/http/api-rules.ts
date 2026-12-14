@@ -65,6 +65,8 @@ function messageFor(code: ApiErrorCode): string {
       return "That is not switched on for this app yet.";
     case "sign_in_again":
       return "Please sign in again first.";
+    case "too_many_caregivers":
+      return "This family already has as many caregivers as it can hold.";
   }
 }
 
