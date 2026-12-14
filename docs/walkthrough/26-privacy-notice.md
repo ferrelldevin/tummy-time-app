@@ -44,7 +44,7 @@ Block 17 step 5 asks for a privacy notice that families can read, written from t
 ## 4. Build it yourself
 
 - Start from the data, not the page. List what is stored, where, who reads it and when it goes. The page is a translation of that list.
-- To compare a Markdown document with code, slice the document between two `## ` headings, then match `^### (\S+)$` for table names or `^\| ([^|]+?) \|` for the first cell of each table row. Drop the header row and the `|---|` row.
+- To compare a Markdown document with code, slice the document between two `## ` headings, then match `^### (.+)$` for table names (any heading, so one with a space in it cannot slip past) or `^\| ([^|]+?) \|` for the first cell of each table row. Drop the header row and the `|---|` row.
 - Compare as sets both ways (`toEqual`), not "contains". A one-way check passes when the map gains a table.
 
 ## 5. Run it

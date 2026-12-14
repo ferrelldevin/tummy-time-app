@@ -926,13 +926,13 @@ export const en = {
       dates: "Birth dates or due dates.",
       contact: "Your email, phone number or home address in a form we can read.",
       notes: "Notes you type.",
-      where: "Your exact location, or an ID for your phone.",
+      where: "Your exact location, or the number built into your phone.",
       media: "Photos, sound or video of you or your baby.",
     },
     whoTitle: "Who can see it",
     who: {
       family:
-        "Everyone in your family sees the tummy time log and who logged each one. They also see each first name, who each person is to the baby, and who signs in.",
+        "Everyone in your family sees the tummy time log and who logged each one. They also see each first name, who each person is to the baby, and who signs in with an email, Google or Microsoft.",
       owner:
         'Some families have one person who signs in with an email, Google or Microsoft. Then only that person sees the code and the "Who is logging" page.',
       others: "No one in any other family can see what is yours.",
@@ -945,7 +945,7 @@ export const en = {
     removeTitle: "Removing what we keep",
     remove: {
       account:
-        "You can delete the family on the Your account screen. If one person signs in with an email, Google or Microsoft, only they can. If not, anyone with the PIN can. This removes the log, names and sign-ins for good.",
+        "You can delete the family on the Your account screen. If one person signs in with an email, Google or Microsoft, only they can. If not, anyone with the PIN can. This removes the log, names and sign-ins from the app.",
       backups:
         "We keep backup copies and a security record. The plan is to wipe them after a while.",
       oneEntry:
@@ -957,7 +957,7 @@ export const en = {
     },
     // Shown only in the demo build, where a pretend server on this phone keeps made-up details.
     demoNote:
-      "This is a demo. Its pretend server lives on this phone and keeps made-up details in plain form.",
+      "This is a demo. The rest of this page is about the real app. The demo keeps what you type, like your PIN, names and email, in plain form on this phone. Please use made-up details.",
     contactTitle: "Questions",
     // GAP: the study team names who families contact about privacy. Until then the line says so.
     contact: "STUDY TEAM TO ADD: who to ask about privacy.",
@@ -971,7 +971,7 @@ export const en = {
     notAdvice: "This app does not replace advice from your baby's care team.",
     privacyTitle: "What this app keeps",
     privacyBody:
-      "No birth dates, and we ask only for first names. Your tummy time log and the first names of the people who log for your baby are saved with your family. Your answers and lesson progress stay on this phone.",
+      "No birth dates. For names, we ask only for a first name or nickname. Your tummy time log and the first names of the people who log for your baby are saved with your family. Your answers and lesson progress stay on this phone.",
     privacyLink: "Read what we keep and who can see it",
     startOver: "Start over on this phone",
     startOverDone: "Your answers and progress on this phone are cleared.",
