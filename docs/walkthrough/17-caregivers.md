@@ -2,7 +2,7 @@
 
 This chapter covers ADR 0015: what happens when a grandparent, a sitter or the other parent signs in with the family code. They are told it is a shared family log, they say who they are, they get a short start, and every tummy time they save says who saved it. The owner can see who is logging and open any entry. Read ADR 0014 and chapters 15 and 16 first: this builds on the owner, helper and family roles. Section 5 tells you how to run it.
 
-**Where this stands.** Built in a branch on top of the ADR's own pull request, and unmerged until Devin approves storing a first name or nickname on the server. Checked by API tests against a real Postgres database, by unit tests with axe on every new screen, and by tests of the demo's pretend server. The browser tests were updated for the new first screen but not run, because no browser could be installed where this was built. Not yet checked on a real phone or with a screen reader by a person.
+**Where this stands.** Built in a branch on top of the ADR's own pull request, and unmerged until Devin approves storing a first name or nickname on the server. Checked by API tests against a real Postgres database, by unit tests with axe on every new screen, and by tests of the demo's pretend server. The browser tests were updated for the new first screen; they pass in CI, and the demo ones run there from chapter 18 on. Not yet checked on a real phone or with a screen reader by a person.
 
 ## 1. What was built
 

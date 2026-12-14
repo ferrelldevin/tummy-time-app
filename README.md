@@ -59,8 +59,10 @@ Open http://127.0.0.1:5173 (that exact address, not `localhost`: sign-in is acce
 | Unit and API tests (Vitest; the API tests need the database) | `pnpm test` |
 | Database: migrate, add sample data, start again from empty | `pnpm db:migrate`, `pnpm db:seed`, `NODE_ENV=development pnpm db:reset` |
 | Phone-sized end-to-end test with the axe accessibility scan (Playwright) | `pnpm test:e2e` |
+| The client demo build on three phone sizes, with a screenshot of every screen day and night (saved in `apps/web/tour-shots/`) and axe, sideways-scroll and 44 px tap-target checks on each | `pnpm test:e2e:demo` |
 | Production build | `pnpm build` |
 | First-load size budget, no style guide in the build, and the service worker's caching rules (run after `pnpm build`) | `pnpm check:size` |
+| Every package's license is on the allowed list (`scripts/check-licenses.mjs`) | `pnpm check:licenses` |
 | Draw the app icons again from `apps/web/public/icons/icon.svg` (then commit the PNGs) | `pnpm icons` |
 
 The service worker (offline use and "Update available") exists only in the production build, never in `pnpm dev`. To try it, run `pnpm build`, then `pnpm --filter @tummy/web exec vite preview` with the API running, and open http://127.0.0.1:4173.

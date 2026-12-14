@@ -16,7 +16,7 @@ DEMO=1 pnpm --filter @tummy/web exec vite preview --port 4175
 
 Open http://127.0.0.1:4175 on your computer, or the same port on your computer's network address from a phone on the same Wi-Fi.
 
-Check it like a user would (two phone sizes, axe on every screen, no security-policy errors):
+Check it like a user would (three phone sizes, axe on every screen, a screenshot of every screen day and night, no security-policy errors):
 
 ```bash
 pnpm test:e2e:demo     # set PW_CHROMIUM_PATH if Chromium is installed somewhere else
