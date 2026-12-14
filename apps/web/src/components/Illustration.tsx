@@ -6,7 +6,15 @@ import type { ReactNode } from "react";
  * the real app uses it, and the client may replace them with their own art.
  *
  * `tone` picks one of three skin tones, so the families shown are not all the same.
- * Colors come from the --color-ill-* tokens (design/tokens.css).
+ * Colors come from the --color-ill-* tokens and the soft tints (design/tokens.css).
+ *
+ * House rules, so every scene looks like one set (docs/design/README.md, "Illustrations"):
+ * - Flat fills, no outlines. Strokes only for small features (hair, eyes, mouth, "z" marks),
+ *   round-capped, in --color-ill-hair, 2 to 2.5 units wide (4 for a hair tuft).
+ * - One soft tint per scene for the background, and the same halo of window light behind the
+ *   top right of every scene (Backdrop below).
+ * - Light details (moon, sparkles, mattress) use --color-ill-light, which dims at night.
+ * - Faces get a touch of blush (--color-ill-blush). No other decoration.
  */
 export type Scene =
   | "welcome"
@@ -74,6 +82,14 @@ function Baby({
       ) : (
         <circle cx={x + 66} cy={y - 12 - lift} r={2.2} fill="var(--color-ill-hair)" />
       )}
+      <ellipse
+        cx={x + 59}
+        cy={y - 4 - lift}
+        rx={4}
+        ry={2.6}
+        fill="var(--color-ill-blush)"
+        opacity={0.6}
+      />
       <path
         d={svg`M${x + 63} ${y - 3 - lift}q4 3 8 0`}
         stroke="var(--color-ill-hair)"
@@ -130,6 +146,22 @@ function Face({
           <circle cx={cx + dx + gap} cy={eyeY} r={2.4} fill="var(--color-ill-hair)" />
         </>
       )}
+      <ellipse
+        cx={cx + dx - r * 0.55}
+        cy={cy + r * 0.22}
+        rx={r * 0.16}
+        ry={r * 0.1}
+        fill="var(--color-ill-blush)"
+        opacity={0.6}
+      />
+      <ellipse
+        cx={cx + dx + r * 0.55}
+        cy={cy + r * 0.22}
+        rx={r * 0.16}
+        ry={r * 0.1}
+        fill="var(--color-ill-blush)"
+        opacity={0.6}
+      />
       <path
         d={svg`M${cx + dx - 6} ${cy + r * 0.4}q6 5 12 0`}
         stroke="var(--color-ill-hair)"
@@ -162,6 +194,7 @@ function BabyOnBack({ x, y, tone }: { x: number; y: number; tone: number }) {
         strokeLinecap="round"
         fill="none"
       />
+      <ellipse cx={x - 46} cy={y + 2} rx={4} ry={2.6} fill="var(--color-ill-blush)" opacity={0.6} />
       <ellipse cx={x} cy={y} rx={42} ry={17} fill="var(--color-ill-cloth)" />
       <ellipse cx={x - 26} cy={y - 12} rx={9} ry={6} fill={s} />
     </g>
@@ -184,13 +217,23 @@ function Sleep({ x, y }: { x: number; y: number }) {
 
 function Sparkles({ points }: { points: [number, number][] }) {
   return (
-    <g fill="var(--color-surface)">
+    <g fill="var(--color-ill-light)">
       {points.map(([x, y], i) => (
         <path
           key={i}
           d={svg`M${x} ${y - 6}l1.8 4.2 4.2 1.8-4.2 1.8-1.8 4.2-1.8-4.2-4.2-1.8 4.2-1.8Z`}
         />
       ))}
+    </g>
+  );
+}
+
+/** The same window light behind every scene: two soft rings at the top right. */
+function Backdrop() {
+  return (
+    <g fill="var(--color-ill-light)">
+      <circle cx={272} cy={40} r={96} opacity={0.22} />
+      <circle cx={272} cy={40} r={60} opacity={0.3} />
     </g>
   );
 }
@@ -289,11 +332,11 @@ const scenes: Record<Scene, { bg: string; draw: (tone: number) => ReactNode }> =
     bg: "var(--color-lilac-soft)",
     draw: (tone) => (
       <>
-        <circle cx={262} cy={52} r={20} fill="var(--color-surface)" />
+        <circle cx={262} cy={52} r={20} fill="var(--color-ill-light)" />
         <circle cx={272} cy={46} r={18} fill="var(--color-lilac-soft)" />
         <path d="M100 200c0-44 26-70 60-70s60 26 60 70Z" fill="var(--color-ill-cloth)" />
         <Face cx={160} cy={98} r={30} tone={tone} look="front" closed />
-        <g stroke="var(--color-surface)" strokeWidth={4} strokeLinecap="round" fill="none">
+        <g stroke="var(--color-ill-light)" strokeWidth={4} strokeLinecap="round" fill="none">
           <path d="M40 92q20-14 40 0t40 0" />
           <path d="M200 132q20-14 40 0t40 0" />
         </g>
@@ -312,7 +355,7 @@ const scenes: Record<Scene, { bg: string; draw: (tone: number) => ReactNode }> =
       <>
         <path
           d="M30 170c60-10 70-60 130-60s70-50 130-60"
-          stroke="var(--color-surface)"
+          stroke="var(--color-ill-light)"
           strokeWidth={18}
           strokeLinecap="round"
           fill="none"
@@ -343,9 +386,9 @@ const scenes: Record<Scene, { bg: string; draw: (tone: number) => ReactNode }> =
     bg: "var(--color-lilac-soft)",
     draw: (tone) => (
       <>
-        <circle cx={262} cy={46} r={18} fill="var(--color-surface)" />
+        <circle cx={262} cy={46} r={18} fill="var(--color-ill-light)" />
         <circle cx={271} cy={40} r={16} fill="var(--color-lilac-soft)" />
-        <rect x={52} y={142} width={216} height={16} rx={4} fill="var(--color-surface)" />
+        <rect x={52} y={142} width={216} height={16} rx={4} fill="var(--color-ill-light)" />
         <BabyOnBack x={170} y={126} tone={tone} />
         <Sleep x={96} y={92} />
         <g fill="var(--color-ill-mat)">
@@ -403,20 +446,20 @@ const scenes: Record<Scene, { bg: string; draw: (tone: number) => ReactNode }> =
     draw: () => (
       <>
         <ellipse cx={160} cy={176} rx={110} ry={14} fill="var(--color-ill-mat)" opacity={0.45} />
-        <ellipse cx={108} cy={168} rx={18} ry={11} fill="var(--color-sage-soft)" />
-        <ellipse cx={206} cy={168} rx={18} ry={11} fill="var(--color-sage-soft)" />
+        <ellipse cx={108} cy={168} rx={18} ry={11} fill="var(--color-ill-leaf)" />
+        <ellipse cx={206} cy={168} rx={18} ry={11} fill="var(--color-ill-leaf)" />
         <path d="M76 160c0-52 38-86 84-86s84 34 84 86Z" fill="var(--color-ill-cloth-2)" />
         <path
           d="M108 160c0-28 22-52 52-52s52 24 52 52M160 74v34M118 96l20 20M202 96l-20 20"
-          stroke="var(--color-surface)"
+          stroke="var(--color-ill-light)"
           strokeWidth={5}
           strokeLinecap="round"
           fill="none"
           opacity={0.8}
         />
         <rect x={70} y={152} width={180} height={14} rx={7} fill="var(--color-ill-cloth)" />
-        <circle cx={262} cy={122} r={30} fill="var(--color-sage-soft)" />
-        <path d="M244 140c6 10 24 14 34 2" fill="var(--color-sage-soft)" />
+        <circle cx={262} cy={122} r={30} fill="var(--color-ill-leaf)" />
+        <path d="M244 140c6 10 24 14 34 2" fill="var(--color-ill-leaf)" />
         <circle cx={270} cy={114} r={4} fill="var(--color-ill-hair)" />
         <path
           d="M262 132q8 6 16 0"
@@ -439,7 +482,7 @@ const scenes: Record<Scene, { bg: string; draw: (tone: number) => ReactNode }> =
     bg: "var(--color-sun-soft)",
     draw: () => (
       <>
-        <circle cx={160} cy={92} r={46} fill="var(--color-surface)" />
+        <circle cx={160} cy={92} r={46} fill="var(--color-ill-light)" />
         <path
           d="M160 62a26 26 0 0 0-14 48v10h28v-10a26 26 0 0 0-14-48Z"
           fill="var(--color-ill-mat)"
@@ -480,6 +523,7 @@ export function Illustration({ scene, tone = 0, alt = "", className }: Illustrat
       focusable="false"
     >
       <rect width={320} height={200} fill={s.bg} />
+      <Backdrop />
       {s.draw(tone)}
     </svg>
   );

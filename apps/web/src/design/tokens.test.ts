@@ -69,11 +69,24 @@ const textPairs: [string, string][] = [
   ["--color-link", "--color-sage-soft"],
   ["--color-link", "--color-lilac-soft"],
   ["--color-primary", "--color-teal-soft"],
+  // Added with the design pass: the sunken well, the clay accent (small marks such as a kicker)
+  // and the urgent red, which now has its own pair instead of borrowing --color-accent.
+  ["--color-text", "--color-surface-sunk"],
+  ["--color-text-muted", "--color-surface-sunk"],
+  ["--color-accent", "--color-bg"],
+  ["--color-accent", "--color-surface"],
+  ["--color-accent", "--color-sun-soft"],
+  ["--color-accent", "--color-teal-soft"],
+  ["--color-primary", "--color-lilac-soft"],
+  ["--color-on-urgent", "--color-urgent"],
+  ["--color-primary", "--color-bg"],
+  ["--color-primary", "--color-surface"],
+  ["--color-link", "--color-info-bg"],
 ];
 
 // Lines and focus rings are not text, so WCAG asks for 3:1 against what is next to them.
 const lineBackgrounds = ["--color-bg", "--color-surface"];
-const lineColors = ["--color-border", "--color-focus", "--color-primary"];
+const lineColors = ["--color-border", "--color-focus", "--color-primary", "--color-accent"];
 
 describe.each(["day", "night"] as const)("design tokens: contrast, %s theme", (which) => {
   beforeEach(() => {

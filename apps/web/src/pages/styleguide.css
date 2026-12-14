@@ -1,5 +1,7 @@
-/* Styleguide (development only) */
-.sg-swatches {
+/* Styleguide (development only). Imported by Styleguide.tsx alone, so it never ships. */
+.sg-swatches,
+.sg-shapes,
+.sg-scenes {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
   gap: var(--space-3);
@@ -8,14 +10,51 @@
   margin: 0;
 }
 .sg-swatch {
-  border: var(--border-width) solid var(--color-border);
+  border: 1px solid var(--color-hairline);
   border-radius: var(--radius-1);
   padding: var(--space-2);
   background: var(--color-surface);
+  overflow-wrap: anywhere;
 }
 .sg-swatch__chip {
-  height: 2rem;
+  height: 2.5rem;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-1);
+  border-radius: var(--radius-0);
   margin-bottom: var(--space-2);
+}
+.sg-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.sg-brand .brand__mark {
+  width: 4rem;
+  height: 4rem;
+}
+.sg-type-display {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  letter-spacing: var(--tracking-display);
+  line-height: var(--line-height-heading);
+}
+.sg-type-display code {
+  font-size: var(--font-size-small);
+}
+.sg-shape {
+  display: grid;
+  place-items: center;
+  min-height: 5rem;
+  padding: var(--space-2);
+  background: var(--color-surface);
+  border: 1px solid var(--color-hairline);
+  overflow-wrap: anywhere;
+}
+.sg-scenes {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr));
+}
+.sg-scene {
+  border-radius: var(--radius-1);
+  aspect-ratio: 16 / 10;
+  margin-bottom: var(--space-1);
 }
