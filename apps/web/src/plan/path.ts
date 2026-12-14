@@ -32,6 +32,10 @@ function waitingFor(
     if (done.includes(id) || seen.has(id)) continue;
     seen.add(id);
     const before = all.find((l) => l.id === id);
+    // A planned lesson that waits for nothing adds nothing here, so the lesson behind it can
+    // open as if it were done. That is the ADR 0017 rule, on purpose: no written lesson stands
+    // in the way, and nobody can finish a lesson that is not written. (A planned lesson still
+    // never opens itself, and is never counted as done.)
     if (before?.planned) out.push(...waitingFor(before, all, done, seen));
     else out.push(id);
   }

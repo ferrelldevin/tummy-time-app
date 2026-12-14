@@ -82,9 +82,15 @@ describe("lesson order", () => {
   });
 
   it("a lesson that waits only for planned lessons with nothing before them is open", () => {
+    // On purpose (ADR 0017): no written lesson stands in the way, so it opens. The planned
+    // lesson itself still never opens, and is not counted as done.
     const first = lesson("first", { planned: true });
     const after = lesson("after", { opensAfter: ["first"] });
     expect(isOpen(after, [], [first, after])).toBe(true);
+    expect(lessonState(after, [first, after], [])).toEqual({ kind: "open" });
+    expect(nextLesson([first, after], [], [first, after])).toBe(after);
+    expect(lessonState(first, [first, after], [])).toEqual({ kind: "planned" });
+    expect(progress([first, after], [])).toEqual({ done: 0, total: 1 });
   });
 
   it("an ID that names no lesson still keeps a lesson locked, and a loop does not hang", () => {
