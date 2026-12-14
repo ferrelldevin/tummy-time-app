@@ -5,7 +5,7 @@ Status: Proposed (Dec 14, 2026). Accepted when the pull request that adds this r
 ## Context
 - ADR 0014 lets the owner set or change the PIN, make a new family code, and link a "sign in with" provider to their sign-in. Each one checked only that the phone held an owner session.
 - The Block 11 security review (`docs/security-review-stage-b.md`, "Block 11") found that a phone left signed in, or a session cookie taken from one, was enough to do all three. Each one changes who can get in: a new PIN or code hands the family to whoever learns it, and a linked provider is a new way in to the owner's own sign-in that outlives a password change. ASVS v5.0.0-7.5.1 (Level 2) asks for full re-authentication before changing account details that affect how someone signs in.
-- Deleting the family already asked again: the password, or a sign-in in the last 10 minutes for an owner with no password (ADR 0014).
+- Deleting the family already asked again: always the password for an owner who has one, or a sign-in in the last 10 minutes for an owner with no password (ADR 0014).
 - Linking started with a plain address (`GET /api/auth/providers/:provider/start?mode=link`). A password cannot go in an address (logs, history, Referer), so asking for one there was not possible.
 
 ## Decision
@@ -15,16 +15,18 @@ Status: Proposed (Dec 14, 2026). Accepted when the pull request that adds this r
 - **Without it, the API answers `password_needed` (403).** The app then shows a "Your password, to confirm" field on the same screen and sends it on the next try. Nothing changes on a refused try.
 - **An owner with no password** (provider only) gets `sign_in_again` (403) instead and signs in again, as for deleting. A password sent by such an owner is refused (400).
 - **Linking starts with `POST /api/auth/providers/:provider/link`.** It confirms the owner, starts the round trip, sets the round-trip cookie and answers `{ location }`; the app sends the phone there. The old `GET .../start?mode=link` always answers "not allowed" now, for everyone.
+- **The round trip is tied to the session that confirmed it.** The signed round-trip cookie holds that session's ID hash, and the callback links only when the same session comes back. Without this, someone could start linking from a fresh family of their own (no password asked), then finish the round trip with a stolen owner cookie in its place and add their own Google account to that owner's sign-in. The PR review found this; a test covers it.
 - **Not changed:** linking does not sign out other phones. It adds a way in and takes none away; a password change still signs out every other owner phone (ADR 0014).
 
 ## Considered
-- **Always ask for the password**, even right after sign-in. Safer by a few minutes, but the first set-up would ask for the password twice in a row (sign-up, then the PIN). The 10-minute rule already stands for deleting, which is worse to get wrong.
-- **Tie the round trip to the session that started it** (put the session's ID hash in the round-trip cookie). The cookie is already signed, single-use, short-lived, set only in this browser by a confirmed owner request, and checked against PKCE and the state; the callback also needs that browser's owner session. A second person would need the same browser, signed in as an owner, inside the cookie's few minutes. Not worth a new moving part now.
+- **Always ask for the password**, even right after sign-in, as deleting does for an owner with a password. Safer by a few minutes, but the first set-up would ask for the password twice in a row (sign-up, then the PIN). Deleting cannot be undone; a new PIN or code can be changed back, so the 10-minute rule is kept for these three.
 - **A one-time code by email** instead of the password. Needs the mail service, which is still off.
 
 ## Consequences
 - A stolen or borrowed owner session older than 10 minutes can no longer change the PIN or code or add a provider without the password.
 - One more error code (`password_needed`) and three request bodies gain an optional `password`. Old app builds that send no body to "Make a new code" get a 400 until they update; there are no installed builds outside the team.
+- For an owner with no password, "sign in again" can be one tap if the phone's browser is still signed in to Google or Microsoft, so the 10 minutes it gives are weaker proof than a password. Fixing it means either asking the provider for a fresh sign-in on every "sign in with" (more typing for everyone) or a stored mark on sessions started by a fresh sign-in (a data map change). Devin's call; the same gap already applied to deleting.
+- Passwords and PINs are now put in one Unicode form (NFC) before hashing. A password saved earlier from text in another form would no longer match. No real passwords are stored yet (no server is running outside the team), so nothing needs moving.
 - Removing a linked provider, and audit events that say which way someone signed in, are still open; both need new stored values, so they wait on a data-map change (see the security review's open items).
 
 ## As built

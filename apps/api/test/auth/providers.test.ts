@@ -353,6 +353,28 @@ describe("linking a provider to an owner with a password", () => {
     expect((await meOf(family.token)).role).toBe("family");
   });
 
+  it("finishes linking only with the session that started it, never another owner's (ADR 0018)", async () => {
+    // Someone with a fresh family of their own starts linking (no password needed yet), then
+    // finishes the round trip with a stolen owner cookie in its place.
+    const attacker = await passwordOwner();
+    const victim = await passwordOwner();
+    const subject = randomUUID();
+    const s = await start("link", attacker);
+    const issued = issuer.issue({ subject, nonce: s.nonce, codeChallenge: s.codeChallenge });
+    const res = await callback(
+      { code: issued, state: s.state },
+      { [OIDC_COOKIE]: s.oidcCookie, [SESSION_COOKIE]: victim },
+    );
+    expect(res.headers.location).toBe("/account?signin=not-allowed");
+    expect((await meOf(victim)).ownerSignIn?.providers).toEqual([]);
+    expect((await meOf(attacker)).ownerSignIn?.providers).toEqual([]);
+    const lookup = subjectLookup(deriveKeys(TEST_SECRET), "google", issuer.issuer, subject);
+    const { rows } = await t.raw.query("SELECT 1 FROM login_identities WHERE subject_lookup = $1", [
+      lookup,
+    ]);
+    expect(rows).toHaveLength(0);
+  });
+
   it("refuses an account number already linked to another family", async () => {
     const subject = randomUUID();
     await roundTrip(subject);

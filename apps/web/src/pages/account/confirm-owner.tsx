@@ -4,7 +4,9 @@ import type { ApiFailure } from "../../api";
 import { Alert } from "../../components/Alert";
 import { PasswordField } from "../../components/PasswordField";
 import { en } from "../../strings/en";
+import { useSession } from "../../session";
 import { failureText } from "./forms";
+import { ProviderButtons } from "./owner-shared";
 
 const t = en.account.confirm;
 
@@ -16,6 +18,8 @@ const t = en.account.confirm;
  */
 export interface OwnerConfirm {
   needed: boolean;
+  /** The API said to sign in again (an owner with no password): show their provider buttons. */
+  again: boolean;
   password: string;
   setPassword: (value: string) => void;
   error: string | undefined;
@@ -34,17 +38,19 @@ export interface OwnerConfirm {
   handle: (error: ApiFailure) => RefObject<HTMLInputElement | null> | null;
   /** The words for any other refused answer. */
   message: (error: ApiFailure) => string;
-  /** After a success: the field goes away again. */
+  /** After a success, or when the person cancels: the field and its words go away again. */
   done: () => void;
 }
 
 export function useOwnerConfirm(): OwnerConfirm {
   const [needed, setNeeded] = useState(false);
+  const [again, setAgain] = useState(false);
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | undefined>(undefined);
   const ref = useRef<HTMLInputElement>(null);
   return {
     needed,
+    again,
     password,
     setPassword,
     error,
@@ -59,6 +65,7 @@ export function useOwnerConfirm(): OwnerConfirm {
       return null;
     },
     handle(failure) {
+      setAgain(failure === "sign_in_again");
       if (failure === "password_needed") {
         setNeeded(true);
         setError(undefined);
@@ -76,13 +83,18 @@ export function useOwnerConfirm(): OwnerConfirm {
         : failureText(failure, en.account.errors.unexpected),
     done() {
       setNeeded(false);
+      setAgain(false);
       setPassword("");
       setError(undefined);
     },
   };
 }
 
-/** The password field, shown only once the API asked for it. */
+/**
+ * The password field, shown only once the API asked for it. When the API asked an owner with no
+ * password to sign in again, their own provider buttons instead; the phone's copy of the log is
+ * kept, as for deleting (Account.tsx), since it is the same family.
+ */
 export function ConfirmPasswordField({
   confirm,
   enterKeyHint = "done",
@@ -90,6 +102,16 @@ export function ConfirmPasswordField({
   confirm: OwnerConfirm;
   enterKeyHint?: "next" | "go" | "done" | "send";
 }) {
+  const providers = useSession().ownerSignIn?.providers ?? [];
+  if (confirm.again) {
+    return (
+      <ProviderButtons
+        providers={providers}
+        sameFamily
+        label={en.account.providers.signInAgainWith}
+      />
+    );
+  }
   if (!confirm.needed) return null;
   return (
     <div className="stack">

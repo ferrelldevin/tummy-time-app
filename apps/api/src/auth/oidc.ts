@@ -47,16 +47,29 @@ interface CookiePayload {
   c: string;
   /** When the round trip started, in ms. */
   t: number;
+  /**
+   * For linking: the session that confirmed it is the owner (its ID hash, already a one-way
+   * hash of the token). The callback links only for that same session (ADR 0018).
+   */
+  b?: string;
 }
 
 export type OidcFinish =
-  | { ok: true; mode: OidcMode; issuer: string; subject: string }
+  | { ok: true; mode: OidcMode; issuer: string; subject: string; boundTo: string | null }
   | { ok: false; mode: OidcMode | null };
 
 export interface OidcService {
   /** The providers switched on, in a fixed order. */
   readonly providers: SignInProvider[];
-  start(provider: SignInProvider, mode: OidcMode): Promise<{ url: string; cookie: string }>;
+  /**
+   * Starts a round trip. Linking must name the session that confirmed the owner (`boundTo`, its
+   * ID hash); the callback checks the same session comes back.
+   */
+  start(
+    provider: SignInProvider,
+    mode: OidcMode,
+    boundTo?: string,
+  ): Promise<{ url: string; cookie: string }>;
   finish(
     provider: SignInProvider,
     cookie: string | undefined,
@@ -135,7 +148,8 @@ export function oidcService(options: {
   return {
     providers,
 
-    async start(provider, mode) {
+    async start(provider, mode, boundTo) {
+      if (mode === "link" && !boundTo) throw new Error("linking must be bound to a session");
       const config = await configFor(provider);
       const verifier = client.randomPKCECodeVerifier();
       const payload: CookiePayload = {
@@ -146,6 +160,7 @@ export function oidcService(options: {
         n: client.randomNonce(),
         c: verifier,
         t: clock.now().getTime(),
+        ...(mode === "link" && boundTo ? { b: boundTo } : {}),
       };
       const url = client.buildAuthorizationUrl(config, {
         redirect_uri: redirectUri(appOrigin, provider),
@@ -189,7 +204,13 @@ export function oidcService(options: {
           options.log?.("no subject in the ID token");
           return { ok: false, mode: payload.m };
         }
-        return { ok: true, mode: payload.m, issuer: claims.iss, subject: claims.sub };
+        return {
+          ok: true,
+          mode: payload.m,
+          issuer: claims.iss,
+          subject: claims.sub,
+          boundTo: typeof payload.b === "string" ? payload.b : null,
+        };
       } catch (error) {
         // The library's own error name and code only: never the response, which holds tokens.
         const e = error as { name?: unknown; code?: unknown };

@@ -20,11 +20,13 @@ Block 11 added the owner's sign-in (email and password, or "sign in with" Google
 
 ## 2. Why this way
 
-**Check again only when it has been a while.** Deleting the family already asked for the password unless the owner had signed in within 10 minutes. The three new checks use the same rule. Right after sign-up the owner sets a PIN at once, and asking for the password a second time in one minute would only teach people to ignore the question. After 10 minutes, a phone left on a table is the risk, so the password is asked.
+**Check again only when it has been a while.** Deleting the family always asks an owner with a password for it, and asks an owner with no password to have signed in within 10 minutes. The three new checks use the 10-minute rule for everyone, because, unlike deleting, they can be changed back. Right after sign-up the owner sets a PIN at once, and asking for the password a second time in one minute would only teach people to ignore the question. After 10 minutes, a phone left on a table is the risk, so the password is asked.
 
 **Ask on the same screen, after the server says so.** The app does not guess whether the sign-in is old. It sends the request; if the server answers `password_needed`, the screen shows the password field, moves focus to it, and the next try sends it. The server is the one place that knows the sign-in time, so the phone cannot get it wrong.
 
 **A password never goes in an address.** Linking used to start with a link (`GET .../start?mode=link`). Addresses end up in server logs, browser history and the Referer header, so a password cannot go there. Linking became a button that sends a POST with the password in the body; the server answers with the provider's address and the app goes there. The old address now always answers "not allowed", so a page that still links to it cannot skip the check.
+
+**The round trip belongs to the session that started it.** The first version checked the password, then trusted whichever owner cookie came back from Google. The independent review showed the hole: start linking from your own fresh family (no password needed), then swap in a stolen owner cookie before coming back, and your Google account is linked to someone else's sign-in. Now the signed round-trip cookie carries the starting session's ID hash, and the callback compares it. Checking at the start is not enough when the end can be finished by someone else.
 
 **Wrong confirm passwords count toward the lockout.** Otherwise the confirm field would be a way to guess the password without ever being locked out.
 
@@ -35,10 +37,11 @@ Block 11 added the owner's sign-in (email and password, or "sign in with" Google
 ## 3. Steps in order
 
 1. Read each Block 11 route and screen against the ASVS chapters on passwords (V6), sessions (V7), communication (V12) and logging (V16). Wrote down each gap with a level.
-2. Small fixes first, each with a test that fails without it: NFC (two tests fail if it is taken out), mail encryption (four fail if the start-up check is taken out), log redaction (a test runs a real sign-up to reset at trace level and looks for every secret in every line), the guard table.
+2. Small fixes first, each with a test: NFC (two tests fail if it is taken out), mail settings (the start-up check refuses every setting but a short allowed list), log redaction (a test logs the owner's email, name and passwords on purpose and checks they are hidden, with a canary that shows them when redaction is off; another runs a real sign-up to reset at trace level and looks for every secret in every line), the guard table.
 3. The re-check: tests first in the API for the three actions (fresh sign-in passes, old sign-in gets `password_needed`, a wrong password gets 401 and counts toward the lockout, a provider-only owner gets `sign_in_again`), then `confirmOwner` and the new link route.
 4. The screens: `useOwnerConfirm` and `ConfirmPasswordField`, used by the PIN form, Make a new code and Link. App tests check the field appears, takes focus, passes axe, shows the empty and wrong-password errors, and sends the right body.
 5. ADR 0018 records the decision and what was not done.
+6. Two independent reviews (code and security) of the change. They found the round trip could be finished with another session (fixed, with a test that fails when the check is taken out), the mail list should allow rather than refuse, the cancel button kept the password field, two Link buttons could start two round trips, and an owner with no password was told to sign in again with no button to do it. All fixed with tests. One was left for Devin: for an owner with no password, a fresh provider sign-in can be one tap.
 
 ## 4. Build it yourself
 
@@ -55,6 +58,7 @@ cd ../web && npx vitest run src/pages/account
 
 ## 6. What is not done
 
+- For an owner with no password, "sign in again" can be one tap when the browser is still signed in to Google or Microsoft (M2). Devin decides between asking the provider for a fresh sign-in every time or a stored mark on fresh sign-ins.
 - Removing a linked provider. It needs a route and a new audit type, which is a data map change for Devin.
 - Audit events do not say which way someone signed in, and refused owner actions are not recorded (L2, same reason).
 - Helpers can edit and delete log entries, but ADR 0014 says read and add (L5). Devin decides which one changes.

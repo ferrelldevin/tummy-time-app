@@ -376,6 +376,32 @@ describe("a real owner sign-up, sign-in, password change, reset and helper leave
     }
   });
 
+  it("hides the owner's secrets and personal details when a route logs them on purpose", async () => {
+    const owner = {
+      email: "zephyrine-logs@example.test",
+      name: "Zephyrine",
+      currentPassword: "OLD-quiet harbor lantern",
+      newPassword: "NEW-quiet harbor lantern",
+    };
+    async function logWith(redact?: string[]): Promise<string> {
+      const { lines, stream } = capture();
+      const options = loggerOptions({ level: "info", stream });
+      const app = Fastify({ logger: redact ? { ...(options as object), redact } : options });
+      await app.ready();
+      app.log.info({ ...owner, body: { ...owner } }, "owner probe");
+      await app.close();
+      return lines.join("");
+    }
+    const safe = await logWith();
+    expect(safe).toContain('"msg":"owner probe"');
+    for (const [field, value] of Object.entries(owner)) {
+      expect(safe, `${field} reached the log`).not.toContain(value);
+    }
+    // Canary: with redaction off the same line does carry them, so the check above can fail.
+    const unsafe = await logWith([]);
+    for (const value of Object.values(owner)) expect(unsafe).toContain(value);
+  });
+
   it("the redaction list names the owner's secrets and personal details", () => {
     for (const path of ["password", "currentPassword", "newPassword", "email", "name", "token"]) {
       expect(REDACT_PATHS).toContain(path);

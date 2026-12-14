@@ -469,7 +469,8 @@ export function registerOwnerRoutes(app: FastifyInstance, deps: AuthDeps): void 
       await confirmOwner(account, session, body);
       let started: { url: string; cookie: string };
       try {
-        started = await deps.oidc.start(provider, "link");
+        // Bound to this session, so the round trip cannot be finished with another one.
+        started = await deps.oidc.start(provider, "link", session.idHash);
       } catch {
         deps.log?.(`${provider} could not be reached to start linking`);
         throw new ApiError(503, "not_available");
@@ -506,7 +507,10 @@ export function registerOwnerRoutes(app: FastifyInstance, deps: AuthDeps): void 
 
       if (finished.mode === "link") {
         const session = await deps.sessions.resolve(sessionCookie(request));
-        if (!session?.loginId) {
+        // Only the session that confirmed it is the owner may finish linking (ADR 0018). Without
+        // this, someone could start linking from their own fresh family, then finish the round
+        // trip with a stolen owner cookie and add their own provider to that owner's sign-in.
+        if (!session?.loginId || finished.boundTo === null || finished.boundTo !== session.idHash) {
           return { location: resultPage("link", "not-allowed") };
         }
         const account = forAccount(deps.db, session.accountId);

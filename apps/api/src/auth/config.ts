@@ -103,6 +103,17 @@ const httpsUrl = z.string().refine((value) => {
   }
 }, "must be an https address");
 
+/** Settings an SMTP_URL may carry (`?pool=true`); anything else is refused at start-up. */
+export const SMTP_URL_SETTINGS: ReadonlySet<string> = new Set([
+  "pool",
+  "maxConnections",
+  "maxMessages",
+  "connectionTimeout",
+  "greetingTimeout",
+  "socketTimeout",
+  "name",
+]);
+
 const smtpUrl = z
   .string()
   .refine((value) => {
@@ -112,18 +123,19 @@ const smtpUrl = z
       return false;
     }
   }, "must start with smtp:// or smtps://")
-  .refine((value) => {
-    try {
-      // Settings in the address would win over the mailer's "encryption always on" (mail.ts).
-      // nodemailer reads these keys, and any "tls." key into its TLS options.
-      const blocked = new Set(["ignoreTLS", "requireTLS", "secure", "opportunisticTLS", "tls"]);
-      return [...new URL(value).searchParams.keys()].every(
-        (key) => !blocked.has(key) && !key.startsWith("tls."),
-      );
-    } catch {
-      return false;
-    }
-  }, "must not turn off encryption (no ignoreTLS, requireTLS, secure or tls settings in it)");
+  .refine(
+    (value) => {
+      try {
+        // Settings in the address win over the mailer's own options (mail.ts), and some would turn
+        // encryption off, send mail somewhere else (service, proxy), run a program (sendmail) or
+        // quietly drop it (jsonTransport). So only these harmless ones are allowed.
+        return [...new URL(value).searchParams.keys()].every((key) => SMTP_URL_SETTINGS.has(key));
+      } catch {
+        return false;
+      }
+    },
+    `may only hold these settings: ${[...SMTP_URL_SETTINGS].join(", ")} (encryption cannot be turned off)`,
+  );
 
 const authSchema = z.object({
   NODE_ENV: z.string().optional(),

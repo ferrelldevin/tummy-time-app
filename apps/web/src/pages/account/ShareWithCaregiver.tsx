@@ -379,6 +379,8 @@ function NewCodeSection({
             block
             onClick={() => {
               setAsking(false);
+              setProblem(null);
+              owner.done();
             }}
           >
             {t.newCodeNo}

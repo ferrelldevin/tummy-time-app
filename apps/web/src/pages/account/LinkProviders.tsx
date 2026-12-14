@@ -18,17 +18,21 @@ export function LinkProviders({ providers }: { providers: readonly SignInProvide
   const [busy, setBusy] = useState<SignInProvider | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
+  const sending = useRef(false);
   const focusAfterSubmit = useFocusAfterSubmit();
   const owner = useOwnerConfirm();
   if (providers.length === 0) return null;
 
   async function link(provider: SignInProvider) {
+    // One round trip at a time: a second start would replace the first one's cookie.
+    if (sending.current) return;
     setProblem(null);
     const passwordMissing = owner.check();
     if (passwordMissing) {
       focusAfterSubmit(passwordMissing);
       return;
     }
+    sending.current = true;
     setBusy(provider);
     const result = await apiCall(
       `/api/auth/providers/${provider}/link`,
@@ -43,6 +47,7 @@ export function LinkProviders({ providers }: { providers: readonly SignInProvide
       window.location.assign(result.data.location);
       return;
     }
+    sending.current = false;
     setBusy(null);
     const passwordField = owner.handle(result.error);
     if (passwordField) {
@@ -68,6 +73,7 @@ export function LinkProviders({ providers }: { providers: readonly SignInProvide
           block
           large
           busy={busy === provider}
+          {...(busy !== null && busy !== provider ? { "aria-disabled": true } : {})}
           onClick={() => void link(provider)}
         >
           {en.account.providers.linkWith.replace("{provider}", providerName(provider))}
