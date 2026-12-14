@@ -1,5 +1,4 @@
 import { useId, useRef, useState } from "react";
-import type { SyntheticEvent } from "react";
 import { EMAIL_MAX_LENGTH, ownerAddResponseSchema } from "@tummy/shared";
 import { apiCall } from "../../api";
 import { Alert } from "../../components/Alert";
@@ -11,6 +10,7 @@ import { TextField } from "../../components/TextField";
 import { useSession } from "../../session";
 import { en } from "../../strings/en";
 import { useOnline } from "../../useOnline";
+import { useSubmitOnce } from "../../useSubmitOnce";
 import {
   emailProblem,
   ErrorSummary,
@@ -76,9 +76,9 @@ function AddSignInForm({ onDone }: { onDone: () => void }) {
   const summaryRef = useRef<HTMLDivElement>(null);
   const offlineRef = useRef<HTMLDivElement>(null);
   const focusAfterSubmit = useFocusAfterSubmit();
+  const submitOnce = useSubmitOnce();
 
-  async function submit(event: SyntheticEvent) {
-    event.preventDefault();
+  async function submit() {
     if (!online) {
       focusAfterSubmit(offlineRef);
       return;
@@ -144,7 +144,13 @@ function AddSignInForm({ onDone }: { onDone: () => void }) {
       {__DEMO__ ? <Alert>{en.account.demoMadeUp}</Alert> : null}
       <p>{t.helpers}</p>
       {online ? null : <NeedsConnection text={t.needsConnection} ref={offlineRef} />}
-      <form className="stack" noValidate onSubmit={(e) => void submit(e)}>
+      <form
+        className="stack"
+        noValidate
+        onSubmit={(e) => {
+          submitOnce(e, submit);
+        }}
+      >
         <ErrorSummary id={summaryId} problems={problems} ref={summaryRef} />
         <TextField
           label={t.emailLabel}

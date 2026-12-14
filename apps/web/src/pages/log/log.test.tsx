@@ -295,6 +295,33 @@ describe("Add a time", () => {
     expect(await screen.findByText(en.log.savedFlash)).toBeDefined();
     expect(await screen.findByText("7 minutes")).toBeDefined();
   });
+
+  it("two submits back to back (a fast double Enter) save one time, not two", async () => {
+    stubApi({ signedIn: true });
+    logWritesFail();
+    renderAt("/log/add");
+    await screen.findByRole("heading", { level: 1, name: en.addTime.title });
+    const earlier = new Date(Date.now() - 60 * 60_000);
+    fireEvent.change(screen.getByLabelText(en.addTime.dayLabel), {
+      target: {
+        value: `${String(earlier.getFullYear())}-${String(earlier.getMonth() + 1).padStart(2, "0")}-${String(earlier.getDate()).padStart(2, "0")}`,
+      },
+    });
+    fireEvent.change(screen.getByLabelText(en.addTime.timeLabel), {
+      target: {
+        value: `${String(earlier.getHours()).padStart(2, "0")}:${String(earlier.getMinutes()).padStart(2, "0")}`,
+      },
+    });
+    fireEvent.change(screen.getByLabelText(en.addTime.minutesLabel), { target: { value: "7" } });
+    // Submit events on the form itself, not clicks on the busy button: this is the path an
+    // Enter key takes, which the button's own guard does not cover.
+    const form = screen.getByRole("button", { name: en.addTime.submit }).closest("form");
+    if (!form) throw new Error("no form");
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+    expect(await screen.findByRole("heading", { level: 1, name: en.log.title })).toBeDefined();
+    expect((await startLogSync()).getState().entries.map((e) => e.durationSeconds)).toEqual([420]);
+  });
 });
 
 describe("this phone's copy is deleted when it is no longer signed in (threat model #13)", () => {

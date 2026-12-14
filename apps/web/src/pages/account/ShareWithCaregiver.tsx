@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import type { RefObject, SyntheticEvent } from "react";
+import type { RefObject } from "react";
 import {
   familyCodeResponseSchema,
   familyCodeRotateResponseSchema,
@@ -18,6 +18,7 @@ import { Spinner } from "../../components/Spinner";
 import { useSession } from "../../session";
 import { en } from "../../strings/en";
 import { useOnline } from "../../useOnline";
+import { useSubmitOnce } from "../../useSubmitOnce";
 import {
   cleanPin,
   ErrorSummary,
@@ -183,9 +184,9 @@ function PinSection({
   const confirmRef = useRef<HTMLInputElement>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
   const focusAfterSubmit = useFocusAfterSubmit();
+  const submitOnce = useSubmitOnce();
 
-  async function submit(event: SyntheticEvent) {
-    event.preventDefault();
+  async function submit() {
     setSaved(false);
     if (!online) {
       focusAfterSubmit(offlineRef);
@@ -239,7 +240,13 @@ function PinSection({
           </Alert>
         ) : null}
       </div>
-      <form className="stack" noValidate onSubmit={(e) => void submit(e)}>
+      <form
+        className="stack"
+        noValidate
+        onSubmit={(e) => {
+          submitOnce(e, submit);
+        }}
+      >
         <ErrorSummary id={summaryId} problems={problems} ref={summaryRef} />
         <PinField
           label={t.pinLabel}
