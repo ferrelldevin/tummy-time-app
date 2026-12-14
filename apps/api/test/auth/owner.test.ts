@@ -249,7 +249,7 @@ describe("sharing the family code", () => {
         { currentPassword: PASSWORD, newPassword: OTHER_PASSWORD },
         helper,
       ),
-      await post("/api/auth/owner/add", { email: newEmail(), password: PASSWORD }, helper),
+      await post("/api/auth/owner/add", { email: newEmail(), password: PASSWORD, pin }, helper),
       await post("/api/auth/sign-out-everywhere", undefined, helper),
       await t.app.inject({
         method: "DELETE",
@@ -291,11 +291,11 @@ describe("sharing the family code", () => {
     const family = await signUp(t);
     const added = await post(
       "/api/auth/owner/add",
-      { email: newEmail(), password: PASSWORD },
+      { email: newEmail(), password: PASSWORD, pin: family.pin },
       family.token,
     );
     expect(added.statusCode).toBe(200);
-    expect((await get("/api/family/code", family.token)).json()).toEqual({
+    expect((await get("/api/family/code", sessionToken(added) ?? "")).json()).toEqual({
       familyCode: family.familyCode,
     });
 
@@ -303,11 +303,15 @@ describe("sharing the family code", () => {
     // Families made before this change have no encrypted code stored.
     await t.raw.query("UPDATE accounts SET code_encrypted = NULL WHERE id = $1", [older.accountId]);
     const owner = newEmail();
-    expect(
-      (await post("/api/auth/owner/add", { email: owner, password: PASSWORD }, older.token))
-        .statusCode,
-    ).toBe(200);
-    expect((await get("/api/family/code", older.token)).json()).toEqual({ familyCode: null });
+    const olderAdded = await post(
+      "/api/auth/owner/add",
+      { email: owner, password: PASSWORD, pin: older.pin },
+      older.token,
+    );
+    expect(olderAdded.statusCode).toBe(200);
+    expect((await get("/api/family/code", sessionToken(olderAdded) ?? "")).json()).toEqual({
+      familyCode: null,
+    });
   });
 });
 
@@ -318,10 +322,16 @@ describe("adding an owner to a family made with the code alone", () => {
     expect((await meOf(other)).role).toBe("family");
 
     const email = newEmail();
-    const res = await post("/api/auth/owner/add", { email, password: PASSWORD }, family.token);
+    const res = await post(
+      "/api/auth/owner/add",
+      { email, password: PASSWORD, pin: family.pin },
+      family.token,
+    );
     expect(res.statusCode, res.body).toBe(200);
     expect(res.json()).toEqual({ ownerAdded: true });
-    expect((await meOf(family.token)).role).toBe("owner");
+    const ownerToken = sessionToken(res);
+    if (ownerToken === undefined) throw new Error("no owner session");
+    expect((await meOf(ownerToken)).role).toBe("owner");
     expect((await meOf(other)).role).toBe("helper");
     expect((await ownerSignIn(email, PASSWORD)).statusCode).toBe(200);
     expect(await auditTypes(t.raw, family.accountId)).toContain("owner_added");
@@ -329,10 +339,83 @@ describe("adding an owner to a family made with the code alone", () => {
     // A family has one owner.
     const again = await post(
       "/api/auth/owner/add",
-      { email: newEmail(), password: PASSWORD },
-      family.token,
+      { email: newEmail(), password: PASSWORD, pin: family.pin },
+      ownerToken,
     );
     expect(again.statusCode).toBe(403);
+  });
+
+  it("gives this phone a new token: the code session's token stops working", async () => {
+    const family = await signUp(t);
+    const res = await post(
+      "/api/auth/owner/add",
+      { email: newEmail(), password: PASSWORD, pin: family.pin },
+      family.token,
+    );
+    expect(res.statusCode, res.body).toBe(200);
+    const ownerToken = sessionToken(res);
+    expect(ownerToken).toBeDefined();
+    expect(ownerToken).not.toBe(family.token);
+    expect((await me(t, family.token)).statusCode).toBe(401);
+    const owner = await meOf(ownerToken ?? "");
+    expect(owner.role).toBe("owner");
+    expect(owner.ownerSignIn).toEqual({ email: true, providers: [] });
+    // One phone, not two: the old session was ended, not left beside the new one.
+    expect(owner.phonesSignedIn).toBe(1);
+    expect(owner.codePhones).toBe(0);
+  });
+
+  it("needs the family PIN: none is a bad request, and a wrong one adds no sign-in", async () => {
+    const family = await signUp(t);
+    const email = newEmail();
+
+    const missing = await post("/api/auth/owner/add", { email, password: PASSWORD }, family.token);
+    expect(missing.statusCode).toBe(400);
+    expect(errorCode(missing)).toBe("bad_request");
+
+    const wrongPin = family.pin === "482916" ? "730518" : "482916";
+    const wrong = await post(
+      "/api/auth/owner/add",
+      { email, password: PASSWORD, pin: wrongPin },
+      family.token,
+    );
+    expect(wrong.statusCode).toBe(401);
+    expect(errorCode(wrong)).toBe("sign_in_failed");
+    expect(sessionToken(wrong)).toBeUndefined();
+
+    // Nothing was written: no login, the phone is still the family's, the email still free.
+    const { rows } = await t.raw.query("SELECT 1 FROM logins WHERE account_id = $1", [
+      family.accountId,
+    ]);
+    expect(rows).toHaveLength(0);
+    expect((await meOf(family.token)).role).toBe("family");
+    expect((await ownerSignIn(email, PASSWORD)).statusCode).toBe(401);
+    expect(await auditTypes(t.raw, family.accountId)).not.toContain("owner_added");
+  });
+
+  it("counts wrong PINs with sign-in and delete, and is refused while locked", async () => {
+    const family = await signUp(t);
+    const wrongPin = family.pin === "482916" ? "730518" : "482916";
+    const body = (pin: string) => ({ email: newEmail(), password: PASSWORD, pin });
+
+    // One wrong PIN at sign-in counts toward the same limit.
+    expect((await signIn(t, family.familyCode, wrongPin)).statusCode).toBe(401);
+    for (let i = 1; i < MAX_FAILED_ATTEMPTS; i += 1) {
+      const res = await post("/api/auth/owner/add", body(wrongPin), family.token);
+      expect(res.statusCode).toBe(401);
+    }
+    const locked = await post("/api/auth/owner/add", body(family.pin), family.token);
+    expect(locked.statusCode).toBe(429);
+    expect(errorCode(locked)).toBe("account_locked");
+    expect(sessionToken(locked)).toBeUndefined();
+    expect((await meOf(family.token)).role).toBe("family");
+    expect(await auditTypes(t.raw, family.accountId)).toContain("lockout");
+
+    // After the lock, the right PIN works, and that clears the count.
+    t.clock.advance(LOCK_DURATION_MS + 1000);
+    const ok = await post("/api/auth/owner/add", body(family.pin), family.token);
+    expect(ok.statusCode, ok.body).toBe(200);
+    expect((await meOf(sessionToken(ok) ?? "")).role).toBe("owner");
   });
 
   it("refuses an email that another family's owner uses", async () => {
@@ -340,7 +423,7 @@ describe("adding an owner to a family made with the code alone", () => {
     const family = await signUp(t);
     const res = await post(
       "/api/auth/owner/add",
-      { email: owner.email, password: PASSWORD },
+      { email: owner.email, password: PASSWORD, pin: family.pin },
       family.token,
     );
     expect(res.statusCode).toBe(409);
@@ -357,6 +440,28 @@ describe("forgot password and reset", () => {
     return fromLink;
   }
   const flush = () => new Promise((resolve) => setImmediate(resolve));
+  function sentTo(to: string): number {
+    return mailer.sent.filter((m) => m.to.toLowerCase() === to.toLowerCase()).length;
+  }
+  /** Waits until `to` has more than `count` messages, or fails after a few seconds. */
+  async function mailArrives(to: string, count: number): Promise<void> {
+    const deadline = Date.now() + 5000;
+    while (sentTo(to) <= count) {
+      if (Date.now() > deadline) throw new Error("no reset email arrived");
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+  }
+  /**
+   * Asks for a reset link and waits for its email. The route answers before the link is stored
+   * and sent (threat model 7b), so the email comes a moment after the answer.
+   */
+  async function forgot(email: string): Promise<void> {
+    const before = sentTo(email);
+    const res = await post("/api/auth/password/forgot", { email });
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.json()).toEqual({ sent: true });
+    await mailArrives(email, before);
+  }
 
   it("says the same for an unknown email, and sends nothing", async () => {
     const before = mailer.sent.length;
@@ -365,6 +470,49 @@ describe("forgot password and reset", () => {
     expect(res.json()).toEqual({ sent: true });
     await flush();
     expect(mailer.sent.length).toBe(before);
+  });
+
+  it("answers without waiting for the reset link to be stored, the same as for an unknown email", async () => {
+    const owner = await ownerSignUp();
+    const unknown = await post("/api/auth/password/forgot", { email: newEmail() });
+    // Hold every write to the reset table: if the route waited for its write, it could not answer.
+    const blocker = await t.raw.connect();
+    let held = true;
+    try {
+      await blocker.query("BEGIN");
+      await blocker.query("LOCK TABLE password_resets IN ACCESS EXCLUSIVE MODE");
+      const before = sentTo(owner.email);
+      const known = await Promise.race([
+        post("/api/auth/password/forgot", { email: owner.email }),
+        new Promise<never>((_resolve, reject) =>
+          setTimeout(() => {
+            reject(new Error("the answer waited for the reset row"));
+          }, 3000),
+        ),
+      ]);
+      expect(known.statusCode).toBe(unknown.statusCode);
+      expect(known.json()).toEqual(unknown.json());
+      // The link is not stored yet, so no email has gone either.
+      expect(sentTo(owner.email)).toBe(before);
+
+      await blocker.query("COMMIT");
+      held = false;
+      await mailArrives(owner.email, before);
+    } finally {
+      if (held) await blocker.query("ROLLBACK");
+      blocker.release();
+    }
+    // The link was stored after all, and works.
+    const { rows } = await t.raw.query(
+      "SELECT 1 FROM password_resets r JOIN logins l ON l.id = r.login_id WHERE l.account_id = $1",
+      [owner.accountId],
+    );
+    expect(rows).toHaveLength(1);
+    const res = await post("/api/auth/password/reset", {
+      token: lastLink(owner.email),
+      password: OTHER_PASSWORD,
+    });
+    expect(res.statusCode, res.body).toBe(200);
   });
 
   it("is not offered without a mail service", async () => {
@@ -386,8 +534,7 @@ describe("forgot password and reset", () => {
   it("sends a link in the address's fragment that works once, ends sessions and clears a lockout", async () => {
     const owner = await ownerSignUp();
     for (let i = 0; i < MAX_FAILED_ATTEMPTS; i += 1) await ownerSignIn(owner.email, OTHER_PASSWORD);
-    await post("/api/auth/password/forgot", { email: owner.email });
-    await flush();
+    await forgot(owner.email);
     const message = mailer.sent.at(-1);
     expect(message?.subject).toBe("Reset your TeleTummy password");
     expect(message?.text).toContain("/reset-password#token=");
@@ -408,11 +555,9 @@ describe("forgot password and reset", () => {
 
   it("a link stops working after 30 minutes, and a newer link replaces an older one", async () => {
     const owner = await ownerSignUp();
-    await post("/api/auth/password/forgot", { email: owner.email });
-    await flush();
+    await forgot(owner.email);
     const first = lastLink(owner.email);
-    await post("/api/auth/password/forgot", { email: owner.email });
-    await flush();
+    await forgot(owner.email);
     const second = lastLink(owner.email);
     expect(second).not.toBe(first);
     expect(
@@ -431,8 +576,7 @@ describe("forgot password and reset", () => {
 
   it("refuses a weak new password before it uses the link", async () => {
     const owner = await ownerSignUp();
-    await post("/api/auth/password/forgot", { email: owner.email });
-    await flush();
+    await forgot(owner.email);
     const token = lastLink(owner.email);
     const weak = await post("/api/auth/password/reset", {
       token,

@@ -14,7 +14,7 @@ Status: Proposed (Dec 14, 2026). Waiting for Devin's OK in the pull request that
 ### Two kinds of people in a family
 - **The owner** signs in with their own sign-in: an email and password, or a "sign in with" provider (Google or Microsoft). One owner per family for now. The owner manages the family: shares the code, sets or changes the PIN, makes a new code, deletes the family.
 - **Helpers** sign in with the family code and PIN, exactly as today (ADR 0003). They read and add tummy times and use the lessons. They cannot change the code, the PIN or the owner's sign-in, and cannot delete the family.
-- **A family with no owner** (every family made before this change, and any family made with the code alone) works exactly as today: a code session can do everything, with the PIN asked again to delete. From such a session a caregiver can add an owner sign-in, and from then on code sessions are helpers.
+- **A family with no owner** (every family made before this change, and any family made with the code alone) works exactly as today: a code session can do everything, with the PIN asked again to delete. From such a session a caregiver can add an owner sign-in, with the PIN asked again (the same check and lockout as deleting, since the owner can delete), and from then on code sessions are helpers. That phone gets a new session token as the owner, as at any sign-in.
 - The session row records which kind it is by whether it carries the owner's login (`sessions.login_id`). Rights are worked out on the server for each request, never sent from the phone.
 
 ### Owner sign-in: email and password
