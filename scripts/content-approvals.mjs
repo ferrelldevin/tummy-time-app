@@ -15,6 +15,11 @@
 // Every rule reads the content as the app reads it (the parsed lesson or card), never the raw
 // text, so a YAML comment or a different spacing cannot make the rules and the app disagree.
 // approvals.json holds dates and fingerprints only, never a name.
+//
+// Words that live in the app's word list, not in a content file, are signed off the same way
+// (ADR 0019): the "Baby crying?" coach and the lines shown on every lesson have their status in
+// content/word-list-signoffs.json, and a lesson's fingerprint includes the word-list descriptions
+// of the photos it shows.
 import { createHash } from "node:crypto";
 
 export const APPROVED = "approved";
@@ -52,22 +57,66 @@ export function contentWords(parsed) {
   return createHash("sha256").update(canonical(words)).digest("hex");
 }
 
+/** The word-list names of every photo a lesson shows, wherever on its screens it sits. */
+function photoNames(value, names = new Set()) {
+  if (Array.isArray(value)) {
+    for (const entry of value) photoNames(entry, names);
+  } else if (value !== null && typeof value === "object") {
+    for (const [key, entry] of Object.entries(value)) {
+      if (key === "photo" && entry !== null && typeof entry === "object") {
+        if (typeof entry.alt === "string") names.add(entry.alt);
+      } else {
+        photoNames(entry, names);
+      }
+    }
+  }
+  return names;
+}
+
+/** The word-list groups signed off in content/word-list-signoffs.json, in a fixed order. */
+export const WORD_LIST_TITLES = {
+  "baby-crying": '"Baby crying?" coach',
+  "every-lesson": "Lines shown on every lesson",
+};
+
 /**
- * Each item a clinician signs off, as the app reads it now: one per parsed lesson and one for the
- * parsed safety card. The keys are paths under content/ (a lesson's file is named after its id).
+ * Each item a clinician signs off, as the app reads it now: one per parsed lesson, one for the
+ * parsed safety card, and one per word-list group. The keys are paths under content/ (a lesson's
+ * file is named after its id) or `word-list/<group>`.
+ *
+ * `wordList` (ADR 0019) has the word-list sign-offs (the parsed word-list-signoffs.json), the
+ * words each group covers, and the photo descriptions. A lesson that shows a photo is
+ * fingerprinted with that photo's description, so changing the description in the word list
+ * counts as changing the lesson. Without `wordList`, only lessons and the card are listed.
  */
-export function approvalItems(lessons, card) {
+export function approvalItems(lessons, card, wordList) {
   const item = (key, parsed) => ({
     key,
     status: parsed.status,
     approvedOn: parsed.approvedOn,
     words: contentWords(parsed),
   });
+  const photoAlt = wordList?.photoAlt ?? {};
+  const withPhotos = (lesson) => {
+    const names = [...photoNames(lesson)].sort();
+    if (names.length === 0) return lesson;
+    // A missing description is a failing content test; here it fingerprints as null.
+    return { ...lesson, photoAlt: Object.fromEntries(names.map((n) => [n, photoAlt[n] ?? null])) };
+  };
+  const groups = wordList
+    ? Object.keys(WORD_LIST_TITLES).map((group) => {
+        const signOff = wordList.signOffs[group];
+        const words = wordList.words[group];
+        if (!signOff || !words) throw new Error(`content-approvals: no word-list group ${group}`);
+        return item(`word-list/${group}`, { ...signOff, words });
+      })
+    : [];
   return [
     ...lessons
-      .map((lesson) => item(`lessons/${lesson.id}.md`, lesson))
+      .map((lesson) => item(`lessons/${lesson.id}.md`, withPhotos(lesson)))
       .sort((a, b) => a.key.localeCompare(b.key)),
     item("safety-card.json", card),
+    ...groups,
   ];
 }
 
@@ -207,10 +256,10 @@ export function approvalProblems(items, recorded) {
 /**
  * Every item caregivers can see that has no sign-off. A final release needs this list empty.
  * Lessons not written yet ("planned") show no lesson words, so they are not on it, as in the
- * review pack. The coach and the lines shown on every lesson live in the word list, which has no
- * way to record a sign-off yet, so they stay on the list until it does.
+ * review pack. The coach and the lines shown on every lesson are signed off in
+ * content/word-list-signoffs.json (ADR 0019); without that file they always count as unsigned.
  */
-export function releaseBlockers({ lessons, card }) {
+export function releaseBlockers({ lessons, card, wordList = {} }) {
   const blockers = lessons
     .filter((lesson) => !lesson.planned && lesson.status !== APPROVED)
     .sort((a, b) => a.order - b.order || a.id.localeCompare(b.id))
@@ -219,12 +268,11 @@ export function releaseBlockers({ lessons, card }) {
         `Lesson ${lesson.code ? `${lesson.code} ` : ""}"${lesson.title}" (content/lessons/${lesson.id}.md)`,
     );
   if (card.status !== APPROVED) blockers.push(`"When to call" card (content/safety-card.json)`);
-  blockers.push(
-    `"Baby crying?" coach (word list: babyCrying; no sign-off record exists for it yet)`,
-  );
-  blockers.push(
-    `Lines shown on every lesson (word list: guided.how; no sign-off record exists for them yet)`,
-  );
+  for (const [group, title] of Object.entries(WORD_LIST_TITLES)) {
+    if (wordList[group]?.status !== APPROVED) {
+      blockers.push(`${title} (content/word-list-signoffs.json, "${group}")`);
+    }
+  }
   return blockers;
 }
 

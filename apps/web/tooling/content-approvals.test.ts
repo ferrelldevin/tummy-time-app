@@ -17,6 +17,7 @@ import {
   releaseBlockers,
   releasePasses,
   type ApprovalRecord,
+  type WordListInput,
 } from "../../../scripts/content-approvals.mjs";
 
 // A made-up lesson, read by the app's own parser, as the scripts read it.
@@ -271,6 +272,82 @@ describe("recording sign-offs", () => {
   });
 });
 
+describe("words in the word list (ADR 0019)", () => {
+  function wordList({
+    status = "placeholder",
+    on = "2027-01-05",
+    coach = "Breathe in.",
+    alt = "A parent holds a baby on their chest.",
+  } = {}): WordListInput {
+    const signOff = status === "approved" ? { approvedBy: "Sample Clinician", approvedOn: on } : {};
+    return {
+      signOffs: {
+        "baby-crying": { status, ...signOff },
+        "every-lesson": { status: "placeholder" },
+      },
+      words: { "baby-crying": { breatheIn: coach }, "every-lesson": { draftLabel: "Draft." } },
+      photoAlt: { "chest-hold": alt },
+    };
+  }
+  const withPhoto = {
+    ...lesson(),
+    screens: [{ type: "intro", photo: { src: "/p.jpg", alt: "chest-hold", credit: "Sample" } }],
+  };
+  const byKey = (items: { key: string; words: string }[], key: string) => {
+    const found = items.find((i) => i.key === key);
+    if (!found) throw new Error(`no item ${key}`);
+    return found;
+  };
+
+  it("lists one item per group after the card, with its sign-off", () => {
+    const items = approvalItems([lesson()], card(), wordList({ status: "approved" }));
+    expect(items.map((i) => i.key)).toEqual([
+      "lessons/sample.md",
+      "safety-card.json",
+      "word-list/baby-crying",
+      "word-list/every-lesson",
+    ]);
+    expect(items[2]).toMatchObject({ status: "approved", approvedOn: "2027-01-05" });
+    expect(items[3]).toMatchObject({ status: "placeholder", approvedOn: undefined });
+  });
+
+  it("changes a group's fingerprint when one of its words changes, not when the sign-off does", () => {
+    const words = (w: WordListInput) =>
+      byKey(approvalItems([], card(), w), "word-list/baby-crying").words;
+    expect(words(wordList({ coach: "Breathe out." }))).not.toBe(words(wordList()));
+    expect(words(wordList({ status: "approved" }))).toBe(words(wordList()));
+  });
+
+  it("counts a changed photo description as a change to the lesson that shows it", () => {
+    const fp = (l: typeof withPhoto | Lesson, w: WordListInput) =>
+      byKey(approvalItems([l], card(), w), "lessons/sample.md").words;
+    expect(fp(withPhoto, wordList({ alt: "Another description." }))).not.toBe(
+      fp(withPhoto, wordList()),
+    );
+    expect(fp(lesson(), wordList({ alt: "Another description." }))).toBe(fp(lesson(), wordList()));
+    // A lesson without photos keeps the fingerprint it had before word-list sign-offs existed.
+    expect(fp(lesson(), wordList())).toBe(item(lesson()).words);
+  });
+
+  it("records a group's sign-off only when SIGN_OFF names it, and refuses edits after it", () => {
+    const items = (w: WordListInput) => approvalItems([], card(), w);
+    const unnamed = nextApprovals(items(wordList({ status: "approved" })), {});
+    expect(unnamed.problems.join(" ")).toContain("word-list/baby-crying");
+    const { next, problems } = nextApprovals(
+      items(wordList({ status: "approved" })),
+      {},
+      {
+        signOff: ["word-list/baby-crying"],
+      },
+    );
+    expect(problems).toEqual([]);
+    expect(Object.keys(next)).toEqual(["word-list/baby-crying"]);
+    expect(
+      approvalProblems(items(wordList({ status: "approved", coach: "Changed." })), next)[0],
+    ).toContain("word-list/baby-crying: its words changed after the sign-off");
+  });
+});
+
 describe("checking the committed record", () => {
   const recorded = recordAll(lesson());
 
@@ -335,11 +412,23 @@ describe("the release gate", () => {
     expect(list("approved").some((b) => b.includes("When to call"))).toBe(false);
   });
 
-  it("keeps the coach and the every-lesson lines on the list: they have no sign-off record yet", () => {
-    const blockers = releaseBlockers({ lessons: [], card: { status: "approved" } });
-    expect(blockers).toHaveLength(2);
-    expect(blockers[0]).toContain("Baby crying?");
-    expect(blockers[1]).toContain("every lesson");
+  it("lists the coach and the every-lesson lines until each is signed off", () => {
+    const list = (coach: string, everyLesson: string) =>
+      releaseBlockers({
+        lessons: [],
+        card: { status: "approved" },
+        wordList: { "baby-crying": { status: coach }, "every-lesson": { status: everyLesson } },
+      });
+    const both = list("placeholder", "placeholder");
+    expect(both).toHaveLength(2);
+    expect(both[0]).toContain("Baby crying?");
+    expect(both[1]).toContain("every lesson");
+    expect(list("approved", "placeholder")).toEqual([both[1]]);
+    expect(list("approved", "approved")).toEqual([]);
+  });
+
+  it("counts both word-list groups as unsigned when no sign-off file was read", () => {
+    expect(releaseBlockers({ lessons: [], card: { status: "approved" } })).toHaveLength(2);
   });
 
   it("passes a pre-release with items on the list, and a final release only with none", () => {

@@ -1,9 +1,10 @@
-import type { LessonPhoto } from "@tummy/shared";
+import type { LessonPhoto, WordListSignOffs } from "@tummy/shared";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { en } from "../strings/en";
 import { lessonIndex } from "./lessons";
 import { reviewPackHtml } from "./review-pack";
 import { safetyCard as parsedCard } from "./safety-card";
+import { wordListWords } from "./word-list-items";
 
 /**
  * The clinical review pack (Block 14). A clinician signs off what this page shows, so anything a
@@ -13,8 +14,20 @@ import { safetyCard as parsedCard } from "./safety-card";
 if (!parsedCard.ok) throw new Error(parsedCard.errors.join("; "));
 const safetyCard = parsedCard.value;
 
-const pack = (lessons = lessonIndex.lessons, card = safetyCard) =>
-  reviewPackHtml({ lessons, card, strings: en });
+const placeholders: WordListSignOffs = {
+  "baby-crying": { status: "placeholder" },
+  "every-lesson": { status: "placeholder" },
+};
+const pack = (lessons = lessonIndex.lessons, card = safetyCard, wordList = placeholders) =>
+  reviewPackHtml({ lessons, card, strings: en, wordList });
+
+/** Every string inside a word-list group, at any depth. */
+const leaves = (value: unknown): string[] =>
+  typeof value === "string"
+    ? [value]
+    : value !== null && typeof value === "object"
+      ? Object.values(value).flatMap(leaves)
+      : [];
 
 /** The pack's text as a reader sees it: tags out, entities back to characters. */
 const visible = (html: string) =>
@@ -133,6 +146,32 @@ describe("clinical review pack", () => {
     ]) {
       expect(shared).toContain(piece);
     }
+  });
+
+  // A sign-off covers exactly the words in wordListWords (ADR 0019), so the clinician must see
+  // every one of them in the pack, or an approved group could hide words nobody reviewed.
+  it.each([
+    ["baby-crying", "baby-crying"],
+    ["every-lesson", "every-lesson"],
+  ] as const)("word-list group %s: every word its sign-off covers is in the pack", (group, id) => {
+    const own = sectionText(html, id);
+    for (const piece of leaves(wordListWords(en)[group])) expect(own).toContain(flat(piece));
+  });
+
+  it("says where each word-list group is signed off, and its status", () => {
+    const signed = pack(lessonIndex.lessons, safetyCard, {
+      "baby-crying": {
+        status: "approved",
+        approvedBy: "Sample Clinician",
+        approvedOn: "2027-01-05",
+      },
+      "every-lesson": { status: "placeholder" },
+    });
+    const coach = sectionText(signed, "baby-crying");
+    expect(coach).toContain("word-list-signoffs.json");
+    expect(coach).toContain("2027-01-05");
+    expect(sectionText(signed, "every-lesson")).toContain("word-list-signoffs.json");
+    expect(sectionText(html, "baby-crying")).not.toContain("2027-01-05");
   });
 
   it("lists lessons not written yet, without anything to sign", () => {

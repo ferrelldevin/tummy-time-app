@@ -16,6 +16,7 @@ import {
   releaseBlockers,
   releasePasses,
 } from "./content-approvals.mjs";
+import { loadWordList } from "./word-list-input.mjs";
 
 // RELEASE_CHECK_CONTENT points at another content folder; only the tests use it.
 const contentDir = resolve(
@@ -32,7 +33,8 @@ const files = Object.fromEntries(
 );
 const index = buildLessonIndex(files);
 const card = parseSafetyCardFile(readFileSync(resolve(contentDir, "safety-card.json"), "utf8"));
-if (index.problems.length > 0 || !card.ok) {
+const wordList = await loadWordList(contentDir);
+if (index.problems.length > 0 || !card.ok || !wordList.ok) {
   console.error(
     "release check: some content files do not pass the schema. Run pnpm test to see why.",
   );
@@ -49,8 +51,15 @@ try {
   console.error("release check: content/approvals.json is missing or unreadable.");
   process.exit(1);
 }
-const recordProblems = approvalProblems(approvalItems(index.lessons, card.value), recorded);
-const blockers = releaseBlockers({ lessons: index.lessons, card: card.value });
+const recordProblems = approvalProblems(
+  approvalItems(index.lessons, card.value, wordList.value),
+  recorded,
+);
+const blockers = releaseBlockers({
+  lessons: index.lessons,
+  card: card.value,
+  wordList: wordList.value.signOffs,
+});
 if (recordProblems.length > 0) {
   console.error(
     "release check: the sign-off record does not match the content, so no tag can pass, a pre-release included:",

@@ -7,7 +7,8 @@
 //   pnpm content:versions
 //   SIGN_OFF=lessons/<id>.md pnpm content:versions   # also records that item's new sign-off
 //
-// SIGN_OFF takes keys separated by commas (lessons/<id>.md or safety-card.json).
+// SIGN_OFF takes keys separated by commas (lessons/<id>.md, safety-card.json, or
+// word-list/baby-crying and word-list/every-lesson for the word list, ADR 0019).
 //
 // It refuses to record a changed lesson whose version was not raised, so the lock can never
 // be "fixed" by re-running this script without bumping the version.
@@ -15,6 +16,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { approvalItems, nextApprovals } from "./content-approvals.mjs";
+import { loadWordList } from "./word-list-input.mjs";
 
 const dir = resolve(import.meta.dirname, "../content/lessons");
 const lockPath = resolve(dir, "../lesson-versions.json");
@@ -111,9 +113,11 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     await import("../packages/shared/dist/content-index.generated.js");
   const built = buildLessonIndex(sources);
   const card = parseSafetyCardFile(readFileSync(cardPath, "utf8"));
-  if (built.problems.length > 0 || !card.ok) {
+  const wordList = await loadWordList(resolve(dir, ".."));
+  if (built.problems.length > 0 || !card.ok || !wordList.ok) {
     for (const p of built.problems) problems.push(`${p.file}: ${p.errors.join("; ")}`);
     if (!card.ok) problems.push(`safety-card.json: ${card.errors.join("; ")}`);
+    if (!wordList.ok) problems.push(...wordList.errors);
     console.error(`Not recorded:\n  - ${problems.join("\n  - ")}`);
     process.exit(1);
   }
@@ -129,7 +133,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     );
   }
   const approvals = recordedApprovals
-    ? nextApprovals(approvalItems(built.lessons, card.value), recordedApprovals, {
+    ? nextApprovals(approvalItems(built.lessons, card.value, wordList.value), recordedApprovals, {
         // UTC, which is never earlier than the date where the lab is, so today's sign-off passes.
         today: new Date().toISOString().slice(0, 10),
         signOff: (process.env.SIGN_OFF ?? "")

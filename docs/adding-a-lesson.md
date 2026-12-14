@@ -184,7 +184,7 @@ Only a clinician can approve content. When the clinician has signed off:
    SIGN_OFF=lessons/<id>.md pnpm content:versions
    ```
    In PowerShell: `$env:SIGN_OFF="lessons/<id>.md"; pnpm content:versions`, then `Remove-Item Env:SIGN_OFF`.
-   As well as the version, it records the sign-off in `content/approvals.json`: the date and a fingerprint of the lesson as the app reads it: every setting and all of its text (never the name). Photo, video and caption files, and photo descriptions in the word list, are not in that fingerprint yet. Commit it with the lesson. Several items signed off together can be named at once, separated by commas.
+   As well as the version, it records the sign-off in `content/approvals.json`: the date and a fingerprint of the lesson as the app reads it: every setting and all of its text (never the name). Photo descriptions in the word list (`photoAlt`) are in it, so changing one counts as changing the lesson (ADR 0019). Photo, video and caption files are not in it yet. Commit it with the lesson. Several items signed off together can be named at once, separated by commas.
 
 Naming the item is you saying "the clinician signed off on these exact words on this date". A plain `pnpm content:versions` never records a new sign-off, so a file copied from an approved one, still saying `approved`, is refused until someone names it or sets it back to placeholder. The record cannot prove a sign-off happened: whoever approves merges checks each new line in `approvals.json` against the clinician's sign-off.
 
@@ -227,3 +227,7 @@ If you forget step 2, the check fails with "changed but its version is still N",
 ## The "When to call" card
 
 It lives in `content/safety-card.json`. The emergency line there must stay exactly as it is. The app shows its own fixed copy of that line, and the check fails if the file's copy is changed. The `callToday` items follow the same `status`, `approvedBy` and `approvedOn` rules, and the same sign-off record in `content/approvals.json` (record it with `SIGN_OFF=safety-card.json pnpm content:versions`). A change to the card's items, or a new item, is a change after its sign-off.
+
+## The "Baby crying?" coach and the lines on every lesson
+
+These words live in the app's word list (`apps/web/src/strings/en.ts`), and their sign-off lives in `content/word-list-signoffs.json` (ADR 0019): one entry each for `baby-crying` and `every-lesson`, with the same `status`, `approvedBy` and `approvedOn` rules. Record a sign-off with `SIGN_OFF=word-list/baby-crying pnpm content:versions` (or `word-list/every-lesson`). Which words each sign-off covers is set in `apps/web/src/content/word-list-items.ts`, and the review pack shows all of them. Changing one of those words after a sign-off is refused, as for a lesson.

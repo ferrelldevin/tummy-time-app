@@ -7,6 +7,7 @@ import { Page } from "../components/Page";
 import { Alert } from "../components/Alert";
 import { timer } from "../log/timer";
 import { fill } from "../plan/format";
+import { wordListApproved } from "../content/word-list-signoffs";
 import { en } from "../strings/en";
 
 const t = en.babyCrying;
@@ -78,7 +79,8 @@ export function BabyCrying() {
                 </li>
               ))}
             </ul>
-            <p className="fine-print">{t.ideasDraft}</p>
+            {/* Until a clinician signs off the coach (ADR 0019), the ideas say they are drafts. */}
+            {wordListApproved("baby-crying") ? null : <p className="fine-print">{t.ideasDraft}</p>}
           </div>
         ) : null}
         {step === "how" ? (

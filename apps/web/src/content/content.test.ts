@@ -1,7 +1,12 @@
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
-import { parseSafetyCardFile, studyContentIndex, type Lesson } from "@tummy/shared";
+import {
+  parseSafetyCardFile,
+  parseWordListSignOffsFile,
+  studyContentIndex,
+  type Lesson,
+} from "@tummy/shared";
 import { parseLessonFile } from "@tummy/shared/lesson-files";
 import { describe, expect, it } from "vitest";
 import { approvalItems, approvalProblems } from "../../../../scripts/content-approvals.mjs";
@@ -9,6 +14,7 @@ import { en } from "../strings/en";
 import { gradeLevel } from "../strings/readability";
 import { lessonIndex } from "./lessons";
 import { safetyCard } from "./safety-card";
+import { wordListWords } from "./word-list-items";
 
 // Reading level of the content files, and proof the app's glob finds every lesson file.
 const contentDir = `${resolve(import.meta.dirname, "../../../../content")}/`;
@@ -366,12 +372,23 @@ describe("clinician sign-offs", () => {
     Record<string, string>
   >;
   if (!safetyCard.ok) throw new Error("the safety card does not load");
-  const items = approvalItems(lessonIndex.lessons, safetyCard.value);
+  const signOffs = parseWordListSignOffsFile(
+    readFileSync(`${contentDir}word-list-signoffs.json`, "utf8"),
+  );
+  if (!signOffs.ok) throw new Error(signOffs.errors.join("; "));
+  // The same input the scripts build (scripts/word-list-input.mjs), from the same word list.
+  const items = approvalItems(lessonIndex.lessons, safetyCard.value, {
+    signOffs: signOffs.value,
+    words: wordListWords(en),
+    photoAlt: en.photoAlt,
+  });
 
-  it("covers every lesson file and the safety card", () => {
+  it("covers every lesson file, the safety card and both word-list groups", () => {
     expect(items.map((i) => i.key)).toEqual([
       ...[...lessonFiles].sort().map((f) => `lessons/${f}`),
       "safety-card.json",
+      "word-list/baby-crying",
+      "word-list/every-lesson",
     ]);
   });
 
