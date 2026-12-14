@@ -82,9 +82,9 @@ export function WhoIsUsing({ changing = false }: { changing?: boolean }) {
   const summaryId = useId();
   const summaryRef = useRef<HTMLDivElement>(null);
   const offlineRef = useRef<HTMLDivElement>(null);
-  const pickRef = useRef<HTMLLegendElement>(null);
+  const pickRef = useRef<HTMLInputElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
-  const relationshipRef = useRef<HTMLLegendElement>(null);
+  const relationshipRef = useRef<HTMLInputElement>(null);
   const focusAfterSubmit = useFocusAfterSubmit();
   const submitOnce = useSubmitOnce();
 
@@ -181,12 +181,13 @@ export function WhoIsUsing({ changing = false }: { changing?: boolean }) {
             className="choice-group"
             {...(problems.pick ? { "aria-describedby": summaryId } : {})}
           >
-            <legend ref={pickRef} tabIndex={-1} className="question__title">
-              {t.pickLegend}
-            </legend>
-            {others.map((c) => (
+            <legend className="question__title">{t.pickLegend}</legend>
+            {others.map((c, i) => (
               <Choice
                 key={c.id}
+                // Focus lands on the first choice after a missed pick; each choice names the error.
+                {...(i === 0 ? { ref: pickRef } : {})}
+                {...(problems.pick ? { describedBy: summaryId } : {})}
                 type="radio"
                 name="caregiver"
                 label={nameWithRelationship(c)}
@@ -198,6 +199,7 @@ export function WhoIsUsing({ changing = false }: { changing?: boolean }) {
               />
             ))}
             <Choice
+              {...(problems.pick ? { describedBy: summaryId } : {})}
               type="radio"
               name="caregiver"
               label={t.someoneNew}
@@ -228,18 +230,25 @@ export function WhoIsUsing({ changing = false }: { changing?: boolean }) {
               className="choice-group"
               {...(problems.relationship ? { "aria-describedby": summaryId } : {})}
             >
-              <legend ref={relationshipRef} tabIndex={-1} className="question__title">
-                {t.relationshipLegend}
-              </legend>
-              {caregiverRelationships.map((r) => (
+              <legend className="question__title">{t.relationshipLegend}</legend>
+              {caregiverRelationships.map((r, i) => (
                 <Choice
                   key={r}
+                  {...(i === 0 ? { ref: relationshipRef } : {})}
+                  {...(problems.relationship ? { describedBy: summaryId } : {})}
                   type="radio"
                   name="relationship"
                   label={relationshipText(r)}
                   checked={relationship === r}
                   onChange={() => {
                     setRelationship(r);
+                    // The answer is given, so its error goes, like the pick list's. A name
+                    // problem, if any, stays until the next submit.
+                    setProblems((p) => {
+                      const rest = { ...p };
+                      delete rest.relationship;
+                      return rest;
+                    });
                   }}
                 />
               ))}

@@ -1,7 +1,8 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { contrastRatio } from "./contrast";
+import { rules } from "../test/css-rules";
 
 const css = readFileSync(join(import.meta.dirname, "tokens.css"), "utf8");
 
@@ -144,6 +145,47 @@ describe("design tokens: sizes", () => {
       expect(size).toMatch(/^[0-9.]+rem$/);
       expect(parseFloat(size)).toBeGreaterThanOrEqual(1);
     }
+  });
+
+  it("no rule in any stylesheet sets text below 1rem (the accessibility statement relies on it)", () => {
+    const srcDir = join(import.meta.dirname, "..");
+    const sheets = readdirSync(srcDir, { recursive: true, encoding: "utf8" }).filter((f) =>
+      f.endsWith(".css"),
+    );
+    expect(sheets.length).toBeGreaterThan(0);
+    const small: string[] = [];
+    // A size is fine if it is a --font-size token (each is 1rem or more, tested above), 100%,
+    // inherit, or 1rem or more. Read through rules(), which drops comments.
+    const ok = (size: string) =>
+      size.startsWith("var(--font-size-") ||
+      size === "100%" ||
+      size === "inherit" ||
+      (/^[0-9.]+rem$/.test(size) && parseFloat(size) >= 1);
+    for (const sheet of sheets) {
+      for (const rule of rules(readFileSync(join(srcDir, sheet), "utf8"), sheet)) {
+        for (const decl of rule.body.split(";")) {
+          const colon = decl.indexOf(":");
+          if (colon === -1) continue;
+          const prop = decl.slice(0, colon).trim();
+          const value = decl.slice(colon + 1).trim();
+          if (prop === "font-size" && !ok(value)) small.push(`${sheet}: ${rule.prelude} ${value}`);
+          // The size tokens are set in tokens.css only, where a test checks each one. A rule
+          // elsewhere that sets one again would get past both checks.
+          if (prop.startsWith("--font-size-") && sheet !== join("design", "tokens.css")) {
+            small.push(`${sheet}: ${rule.prelude} sets ${prop}`);
+          }
+          // The shorthand: "inherit", or a value whose size word (before any "/line-height") is fine.
+          if (prop === "font" && value !== "inherit") {
+            const size = value
+              .split(/\s+/)
+              .map((w) => w.split("/")[0] ?? "")
+              .find((w) => /^(var\(--font-size-|[0-9.]+(rem|em|px|%)$)/.test(w));
+            if (!size || !ok(size)) small.push(`${sheet}: ${rule.prelude} font: ${value}`);
+          }
+        }
+      }
+    }
+    expect(small).toEqual([]);
   });
 
   it("the tap target minimum is 44 px at the default font size", () => {

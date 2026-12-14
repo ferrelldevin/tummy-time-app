@@ -11,6 +11,7 @@ import type { Going, Topic } from "../../plan/store";
 import { en } from "../../strings/en";
 import { tagsFor } from "../../plan/pathways";
 import { recordEvent } from "../../study/recorder";
+import { useFocusAfterSubmit } from "../account/forms";
 
 const t = en.start;
 const TOTAL = 4;
@@ -34,7 +35,9 @@ export function GettingStarted() {
   const [going, setGoing] = useState<Going | null>(saved?.going ?? null);
   const [missing, setMissing] = useState(false);
   const legend = useRef<HTMLLegendElement>(null);
+  const firstChoice = useRef<HTMLInputElement>(null);
   const firstRender = useRef(true);
+  const focusAfterSubmit = useFocusAfterSubmit();
 
   useEffect(() => {
     // Each new question gets focus, so a screen reader reads it. Not on the first one.
@@ -48,11 +51,20 @@ export function GettingStarted() {
     legend.current?.focus({ preventScroll: Boolean(scroller) });
   }, [step]);
 
+  // While the error shows, every choice names it (see Choice).
+  const errorLink = missing ? { describedBy: "choice-missing" } : {};
+  // The first choice of each question holds the ref that focus moves to after Next with no
+  // answer, and names the error like the rest.
+  const choiceExtras = (i: number) => ({ ...(i === 0 ? { ref: firstChoice } : {}), ...errorLink });
+
   const answered = [age, born, topics, going][step - 1] !== null;
 
   function next() {
     if (!answered) {
       setMissing(true);
+      // Focus goes to the first choice, which a screen reader reads with the error, the same
+      // way the account and log forms send focus to the first field with a problem.
+      focusAfterSubmit(firstChoice);
       return;
     }
     setMissing(false);
@@ -105,9 +117,10 @@ export function GettingStarted() {
               <legend ref={legend} tabIndex={-1} className="question__title">
                 {t.age.question}
               </legend>
-              {ageChoices.map((c) => (
+              {ageChoices.map((c, i) => (
                 <Choice
                   key={c}
+                  {...choiceExtras(i)}
                   type="radio"
                   name="age"
                   label={t.age.choices[c]}
@@ -128,9 +141,10 @@ export function GettingStarted() {
               <p id="question-hint" className="question__hint">
                 {t.born.hint}
               </p>
-              {bornChoices.map((c) => (
+              {bornChoices.map((c, i) => (
                 <Choice
                   key={c}
+                  {...choiceExtras(i)}
                   type="radio"
                   name="born"
                   label={t.born.choices[c]}
@@ -151,9 +165,10 @@ export function GettingStarted() {
               <p id="question-hint" className="question__hint">
                 {t.topics.hint}
               </p>
-              {topicChoices.map((c) => (
+              {topicChoices.map((c, i) => (
                 <Choice
                   key={c}
+                  {...choiceExtras(i)}
                   type="checkbox"
                   name="topics"
                   label={t.topics.choices[c]}
@@ -169,6 +184,7 @@ export function GettingStarted() {
                 />
               ))}
               <Choice
+                {...errorLink}
                 type="checkbox"
                 name="topics-none"
                 label={t.topics.none}
@@ -185,9 +201,10 @@ export function GettingStarted() {
               <legend ref={legend} tabIndex={-1} className="question__title">
                 {t.going.question}
               </legend>
-              {goingChoices.map((c) => (
+              {goingChoices.map((c, i) => (
                 <Choice
                   key={c}
+                  {...choiceExtras(i)}
                   type="radio"
                   name="going"
                   label={t.going.choices[c]}

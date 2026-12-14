@@ -117,6 +117,13 @@ describe("Who is using this phone?", () => {
     fireEvent.click(screen.getByRole("button", { name: c.submit }));
     expect(await screen.findByText(c.errors.pickMissing, { exact: false })).toBeDefined();
     expect(screen.queryByLabelText(c.nameLabel, { exact: false })).toBeNull();
+    // Focus is on the first choice, and every choice names the error itself.
+    const radios = screen.getAllByRole("radio");
+    expect(document.activeElement).toBe(radios[0]);
+    for (const radio of radios) {
+      const id = radio.getAttribute("aria-describedby") ?? "";
+      expect(document.getElementById(id)?.textContent).toContain(c.errors.pickMissing);
+    }
   });
 
   it("someone who used the code before picks their name and goes on (basics already done)", async () => {
@@ -181,9 +188,25 @@ describe("Who is using this phone?", () => {
       0,
     );
 
-    // A full family is told so in words.
+    // With a good name but no answer to who they are, focus goes to the first of those choices,
+    // which names the error.
     fireEvent.change(name, { target: { value: "Kai" } });
+    fireEvent.click(screen.getByRole("button", { name: c.submit }));
+    await waitFor(() => {
+      expect(document.activeElement).toBe(screen.getAllByRole("radio")[0]);
+    });
+    const firstRelationship = screen.getAllByRole("radio")[0];
+    const errorId = firstRelationship?.getAttribute("aria-describedby") ?? "";
+    expect(document.getElementById(errorId)?.textContent).toContain(c.errors.relationshipMissing);
+
+    // Picking one clears that error, so no choice still names it.
     fireEvent.click(screen.getByRole("radio", { name: c.relationships.grandparent }));
+    expect(screen.queryAllByText(c.errors.relationshipMissing, { exact: false })).toHaveLength(0);
+    for (const radio of screen.getAllByRole("radio")) {
+      expect(radio.getAttribute("aria-describedby")).toBeNull();
+    }
+
+    // A full family is told so in words.
     fireEvent.click(screen.getByRole("button", { name: c.submit }));
     expect(await screen.findByText(c.errors.tooMany, { exact: false })).toBeDefined();
   });
