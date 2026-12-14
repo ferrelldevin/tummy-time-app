@@ -17,11 +17,14 @@ export interface PhotoSlotProps {
 /**
  * A frame for a photo the client will send later. Until then, and whenever the photo fails to
  * load, it shows the matching drawing in the same frame, so the layout never jumps and a
- * screen never shows a broken image. The frame (shape, corner, inner hairline) is the same
- * either way, so photos and drawings sit together as one set.
+ * screen never shows a broken image. A drawing standing in for a photo carries the photo's alt
+ * text, so a screen reader still hears what the picture means. The frame (shape, corner, inner
+ * hairline) is the same either way, so photos and drawings sit together as one set.
  */
 export function PhotoSlot({ scene, tone = 0, photo, className }: PhotoSlotProps) {
-  const [failed, setFailed] = useState(false);
+  // Which photo failed to load, not just whether one did, so a new photo gets its own try.
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const failed = failedSrc !== null && failedSrc === photo?.src;
   const classes = ["photo-slot", className].filter(Boolean).join(" ");
   return (
     <div className={classes}>
@@ -33,11 +36,12 @@ export function PhotoSlot({ scene, tone = 0, photo, className }: PhotoSlotProps)
           loading="lazy"
           decoding="async"
           onError={() => {
-            setFailed(true);
+            setFailedSrc(photo.src);
           }}
         />
       ) : (
-        <Illustration scene={scene} tone={tone} />
+        // A photo that cannot be loaded keeps its meaning: the drawing takes its alt text.
+        <Illustration scene={scene} tone={tone} alt={photo?.alt ?? ""} />
       )}
     </div>
   );

@@ -17,13 +17,49 @@ describe("PhotoSlot", () => {
     expect(screen.getByRole("img", { name: "Sample photo" })).toBeDefined();
   });
 
-  it("falls back to the drawing if the photo cannot be loaded", () => {
+  it("falls back to the drawing, keeping the photo's alt text, if the photo cannot be loaded", () => {
     const { container } = render(
       <PhotoSlot scene="mat" photo={{ src: "/media/missing.jpg", alt: "Sample photo" }} />,
     );
     fireEvent.error(screen.getByRole("img", { name: "Sample photo" }));
+    expect(container.querySelector("img")).toBeNull();
+    const drawing = container.querySelector("svg.illustration");
+    expect(drawing).not.toBeNull();
+    // The drawing now stands for the photo, so a screen reader still hears what it shows.
+    expect(screen.getByRole("img", { name: "Sample photo" })).toBe(drawing);
+  });
+
+  it("keeps a decorative photo's fallback drawing hidden from screen readers", () => {
+    const { container } = render(
+      <PhotoSlot scene="mat" photo={{ src: "/media/missing.jpg", alt: "" }} />,
+    );
+    const img = container.querySelector("img");
+    if (!img) throw new Error("no img");
+    fireEvent.error(img);
     expect(screen.queryByRole("img")).toBeNull();
-    expect(container.querySelector("svg.illustration")).not.toBeNull();
+    expect(container.querySelector("svg.illustration")?.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("tries again when a new photo replaces one that failed", () => {
+    const { container, rerender } = render(
+      <PhotoSlot scene="mat" photo={{ src: "/media/missing.jpg", alt: "Sample photo" }} />,
+    );
+    fireEvent.error(screen.getByRole("img", { name: "Sample photo" }));
+    expect(container.querySelector("img")).toBeNull();
+    rerender(<PhotoSlot scene="mat" photo={{ src: "/media/other.jpg", alt: "Other photo" }} />);
+    const img = container.querySelector("img");
+    expect(img?.getAttribute("src")).toBe("/media/other.jpg");
+    expect(screen.getByRole("img", { name: "Other photo" })).toBe(img);
+  });
+
+  it("has no axe violations after a photo fails to load", async () => {
+    const { container } = render(
+      <main>
+        <PhotoSlot scene="lap" photo={{ src: "/media/missing.jpg", alt: "Sample photo" }} />
+      </main>,
+    );
+    fireEvent.error(screen.getByRole("img", { name: "Sample photo" }));
+    expect(await axeViolations(container)).toEqual([]);
   });
 
   it("has no axe violations, with and without a photo", async () => {
