@@ -790,7 +790,7 @@ export const en = {
   },
   update: {
     // Shown at the top of every screen when a new version of the app is on this phone.
-    title: "Update available",
+    title: "Update available.",
     body: "Update now to get the newest version of the app and its lessons.",
     button: "Update now",
     updating: "Updating...",

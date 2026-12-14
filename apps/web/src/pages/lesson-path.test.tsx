@@ -13,7 +13,7 @@ import { axeViolations } from "../test/axe";
 /**
  * The lesson path from the client's lesson map (ADR 0013), with the real lesson files. A lesson
  * opens when ALL the lessons it waits for are done. Lessons in her map that are not written yet
- * say "Coming soon". The demo slice: 1a and 1b open at the start, 1c and 3a open after 1a, 2c
+ * say "Not written yet". The demo slice: 1a and 1b open at the start, 1c and 3a open after 1a, 2c
  * opens after both 1a and 1c, and 4b opens after 2c.
  */
 

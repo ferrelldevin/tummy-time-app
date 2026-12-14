@@ -332,7 +332,7 @@ function SortScreen({
 }
 
 /**
- * One activity to try with the baby. "I did it!" asks how it went (optional, four fixed choices).
+ * One activity to try with the baby. "I did it" asks how it went (optional, four fixed choices).
  * "Later" saves it, and a gentle check-in asks once on a later visit (ActivityCheckIn).
  */
 function TryScreen({

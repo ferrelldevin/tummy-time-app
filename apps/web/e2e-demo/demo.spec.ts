@@ -60,10 +60,10 @@ test("the whole demo click path works, passes axe on every screen, with no error
   await expect(page.getByRole("heading", { level: 1, name: "What Is Tummy Time?" })).toBeVisible();
   await expect(page.getByText("Step 1 of 6")).toBeVisible();
   await noViolations(page);
-  await page.getByRole("button", { name: "Let's go!" }).click();
+  await page.getByRole("button", { name: "Let's go" }).click();
   await expect(page.getByRole("heading", { level: 2, name: /^Awake to play/ })).toBeFocused();
   await noViolations(page);
-  await page.getByRole("button", { name: "Let's practice!" }).click();
+  await page.getByRole("button", { name: "Let's practice" }).click();
   for (const [n, pick] of [
     [1, "Tummy time"],
     [2, "Safe sleep"],
@@ -82,9 +82,9 @@ test("the whole demo click path works, passes axe on every screen, with no error
   }
   await expect(page.getByRole("heading", { level: 2, name: "Remember" })).toBeFocused();
   await noViolations(page);
-  await page.getByRole("button", { name: "Got it!" }).click();
+  await page.getByRole("button", { name: "Got it" }).click();
   await expect(page.getByRole("heading", { level: 2, name: "Tummy to tummy" })).toBeFocused();
-  await expect(page.getByText("Ask your care team:")).toBeVisible();
+  await expect(page.getByText("Ask your baby's care team")).toBeVisible();
   await noViolations(page);
   await page.getByRole("button", { name: "I'll do that later" }).click();
   await expect(page.getByText("Saved. We'll ask you about it next time.")).toBeVisible();
@@ -104,7 +104,7 @@ test("the whole demo click path works, passes axe on every screen, with no error
   await page.reload();
   await nav(page).getByRole("link", { name: "Lessons" }).click();
   await page.getByRole("link", { name: /^Why Tummy Time Matters/ }).click();
-  const checkIn = page.getByRole("dialog", { name: "Let's check in!" });
+  const checkIn = page.getByRole("dialog", { name: "Let's check in" });
   await expect(checkIn).toBeVisible();
   await expect(checkIn.getByText(/"Tummy to tummy"/)).toBeVisible();
   await noViolations(page);
@@ -128,7 +128,7 @@ test("the whole demo click path works, passes axe on every screen, with no error
   // what is not written yet.
   await nav(page).getByRole("link", { name: "Lessons" }).click();
   await expect(page.getByText("Opens after When Should Tummy Time Begin?")).toHaveCount(1);
-  await expect(page.getByText("Coming soon").first()).toBeVisible();
+  await expect(page.getByText("Not written yet").first()).toBeVisible();
   await noViolations(page);
 
   // Home shows the plan's progress (both lessons are in the plan) and the corrected age.
@@ -325,9 +325,9 @@ test("every guided lesson screen fits at 200% text and passes axe at night", asy
   await nav(page).getByRole("link", { name: "Lessons" }).click();
   await page.getByRole("link", { name: /^What Is Tummy Time\?/ }).click();
   await fits("intro");
-  await page.getByRole("button", { name: "Let's go!" }).click();
+  await page.getByRole("button", { name: "Let's go" }).click();
   await fits("learn");
-  await page.getByRole("button", { name: "Let's practice!" }).click();
+  await page.getByRole("button", { name: "Let's practice" }).click();
   await page.getByLabel("Neither").check();
   await fits("sort, with feedback");
   for (const pick of ["Safe sleep", "Neither"]) {
@@ -336,9 +336,9 @@ test("every guided lesson screen fits at 200% text and passes axe at night", asy
   }
   await page.getByRole("button", { name: "Keep going" }).click();
   await fits("remember");
-  await page.getByRole("button", { name: "Got it!" }).click();
+  await page.getByRole("button", { name: "Got it" }).click();
   await fits("try");
-  await page.getByRole("button", { name: "I did it!" }).click();
+  await page.getByRole("button", { name: "I did it" }).click();
   await fits("how did it go");
   await page.getByRole("button", { name: "It went okay." }).click();
   await fits("finish");
@@ -391,7 +391,7 @@ test("every screen of the other path lessons fits at 200% text and passes axe at
         `${title}, screen ${String(screen)}`,
       ).toBeLessThanOrEqual(0);
       await noViolations(page);
-      if (await page.getByRole("heading", { level: 2, name: "Nice work!" }).isVisible()) break;
+      if (await page.getByRole("heading", { level: 2, name: "Nice work" }).isVisible()) break;
       if (await page.getByText(/^Picture \d+ of \d+$/).isVisible()) {
         await page.getByRole("radio").first().check();
         const more = page.getByRole("button", { name: "Next picture" });
@@ -402,13 +402,7 @@ test("every screen of the other path lessons fits at 200% text and passes axe at
         await page.getByRole("button", { name: "Keep going" }).click();
         continue;
       }
-      for (const name of [
-        "Let's go!",
-        "Let's practice!",
-        "Next",
-        "Got it!",
-        "I'll do that later",
-      ]) {
+      for (const name of ["Let's go", "Let's practice", "Next", "Got it", "I'll do that later"]) {
         const button = page.getByRole("button", { name, exact: true });
         if (await button.isVisible()) {
           await button.click();

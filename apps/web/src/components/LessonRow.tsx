@@ -19,7 +19,7 @@ export function afterText(after: readonly Lesson[]): string {
 /**
  * One lesson in a list: a small drawing, the client's lesson number (or its place in the plan),
  * the title, time to read, and its state. A locked lesson is not a link: it says which lessons
- * open it, or "Coming soon" when it is not written yet (ADR 0013).
+ * open it, or "Not written yet" when it is not written yet (ADR 0013).
  */
 export function LessonRow({
   lesson,

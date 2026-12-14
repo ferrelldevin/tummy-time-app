@@ -14,7 +14,7 @@ import { en } from "../strings/en";
 /**
  * The lessons. With answers from "Getting started", the caregiver's plan comes first, with
  * progress, then every other lesson. Every draft says so. Locked lessons say what opens them, and
- * lessons not written yet say "Coming soon" (ADR 0013).
+ * lessons not written yet say "Not written yet" (ADR 0013).
  */
 export function Lessons({ lessons }: { lessons: readonly Lesson[] }) {
   const { profile, done } = usePlan();
