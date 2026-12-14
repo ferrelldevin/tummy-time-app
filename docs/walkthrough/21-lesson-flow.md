@@ -22,7 +22,7 @@ This chapter follows the client's call notes on lesson flow: one short screen at
 | Browser tests walk the new screens | `apps/web/e2e-demo/demo.spec.ts`, `apps/web/e2e/screens.spec.ts` | Not run here |
 | Decision record, lesson guide | `docs/adr/0017-short-screens-and-planned-lessons.md`, `docs/adding-a-lesson.md` | Text |
 
-Screens per demo-path lesson ("scrolls" means one long page):
+Screens per lesson ("scrolls" means one long page):
 
 | Lesson | Before | After |
 |---|---|---|
@@ -35,7 +35,8 @@ Screens per demo-path lesson ("scrolls" means one long page):
 | 2a Different Starting Points (born early) | scrolls | 4 |
 | 2b Using Corrected Age (born early) | scrolls | 8 |
 | 3b Different Ways to Do Tummy Time (off the demo path) | 8 | 8 |
-| 4a When Your Baby Cries (off the demo path) | 7 | 8 |
+| 4a When Your Baby Cries (off the demo path) | 7 | 8, then 9 (follow-up) |
+| 4e Tummy Time for Preterm Infants With Medical or Motor Considerations (off the demo path, follow-up) | scrolls | 8 |
 
 ## 2. Why this way
 
@@ -103,7 +104,7 @@ Open `http://127.0.0.1:4175`, answer Getting started, and finish 1a. Open 1b: it
 - The browser tests were updated but not run here; CI runs them.
 - Not seen on a real phone or with a screen reader.
 - 1a's try screen keeps 4 sentences and a care-team gap: it is one activity, so it cannot be split.
-- 3b, 4a and 4e are outside the demo path and were not re-split. 4e still scrolls.
+- Follow-up (done): 3b, 4a and 4e, the written lessons that open after the demo path, are now held to the same 4-sentence limit. 3b already met it. 4a's summary screen was split in two, the way 4b's was. 4e moved from one scrolling page onto screens, the way 1b was. The same string comparison matched for both files, and it is now a test: `packages/shared/test/lesson-words.test.ts` fingerprints the words of all 11 re-split lessons, taken from before any re-split, so a changed word fails CI.
 - Home's waiting list reuses the lesson list's words. If the client wants a friendlier line there, that is new wording for Devin and the client.
 - No photos yet. When they come, each needs its description in `photoAlt` and a line in `CREDITS.md`.
 

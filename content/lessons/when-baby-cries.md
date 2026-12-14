@@ -1,6 +1,6 @@
 ---
 id: when-baby-cries
-version: 4
+version: 5
 title: When Your Baby Cries or Resists Tummy Time
 goal: Know what to try when your baby cries during tummy time.
 status: placeholder
@@ -38,6 +38,8 @@ screens:
       - heading: Try one thing
         text: Your face close, a song, or a new spot.
         picture: chest
+  - type: remember
+    panels:
       - heading: Stop and try later
         text: Pick your baby up. A short try still counts.
         picture: calm
