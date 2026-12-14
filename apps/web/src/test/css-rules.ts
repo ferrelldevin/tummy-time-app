@@ -20,7 +20,10 @@ export function rules(text: string, file = "styles.css"): Rule[] {
   for (let i = 0; i < src.length; i++) {
     const c = src[i];
     if (c === '"' || c === "'") {
-      i = src.indexOf(c, i + 1);
+      const close = src.indexOf(c, i + 1);
+      // Without this, -1 would send i back to the start and the loop would never end.
+      if (close === -1) throw new Error(`Unmatched quote in ${file}`);
+      i = close;
       continue;
     }
     if (c === "{") {

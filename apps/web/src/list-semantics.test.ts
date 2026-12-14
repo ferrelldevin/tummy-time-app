@@ -16,9 +16,11 @@ import { rules } from "./test/css-rules";
  * our rules strips of markers is written without role="list".
  *
  * What it can see: <ul>/<ol> written as tags, with className as a string or with the class names
- * as strings inside a {...} expression. What it cannot see: a list drawn through a variable tag
- * (components/Markdown.tsx, which uses no class), or markers removed some other way (an <li> with
- * display: flex, ::marker { content: none }). Those still need the phone pass in
+ * as strings inside a {...} expression; rules on the list or on its <li>, with or without
+ * !important. What it cannot see: a list drawn through a variable tag (components/Markdown.tsx,
+ * which uses no class); a list whose class is set on a parent in another file; selectors like
+ * :is(ul, ol); or markers removed some other way (an <li> with display: flex,
+ * ::marker { content: none }). Those still need the phone pass in
  * docs/testing/manual-phone-and-screen-reader-pass.md.
  */
 const srcDir = import.meta.dirname;
@@ -49,7 +51,8 @@ function splitTop(text: string, at: RegExp): string[] {
 /** True when the declarations take the list markers away. */
 function hidesMarkers(body: string): boolean {
   for (const decl of body.split(";")) {
-    const [prop = "", value = ""] = decl.split(":").map((s) => s.trim().toLowerCase());
+    const [prop = "", raw = ""] = decl.split(":").map((s) => s.trim().toLowerCase());
+    const value = raw.replace(/\s*!important$/, "").trim();
     if (prop === "list-style-type" && value === "none") return true;
     // The shorthand: "none" with nothing else but a position keyword sets type and image to none.
     if (prop === "list-style") {
@@ -61,18 +64,26 @@ function hidesMarkers(body: string): boolean {
   return false;
 }
 
-/** A selector's target: the class the list itself carries, or a bare ul/ol inside a class. */
+/**
+ * A selector's target: the class the list itself carries, a bare ul/ol inside a class, or nothing
+ * WebKit cares about. A rule on "li" hides the markers of the list around it, so ".x li" counts as
+ * the list ".x" (and "ul li" as a bare ul). A bare list inside a <nav> keeps its semantics in
+ * WebKit, so "nav ul" targets nothing.
+ */
 type Target = { kind: "class"; name: string } | { kind: "inside"; ancestor: string; tag: string };
 
 function targetOf(selector: string): Target | null {
-  const compounds = splitTop(selector, /[\s>+~]/);
+  let compounds = splitTop(selector, /[\s>+~]/);
+  if (/^li\b/.test(compounds.at(-1) ?? "")) compounds = compounds.slice(0, -1);
   const last = compounds.at(-1) ?? "";
+  if (!last) return null;
   const own = /\.([\w-]+)/.exec(last);
   if (own?.[1]) return { kind: "class", name: own[1] };
   const tag = /^(ul|ol)\b/.exec(last)?.[1];
   if (!tag) return null;
-  const ancestor = compounds
-    .slice(0, -1)
+  const above = compounds.slice(0, -1);
+  if (above.some((c) => /^nav\b/.test(c))) return null;
+  const ancestor = above
     .reverse()
     .map((c) => /\.([\w-]+)/.exec(c)?.[1])
     .find(Boolean);
@@ -204,5 +215,31 @@ describe("lists keep their list semantics in Safari with VoiceOver", () => {
       }
     }
     expect(missing).toEqual([]);
+  });
+});
+
+describe("the readers this test relies on", () => {
+  it("sees markers hidden with !important, and leaves other list-style values alone", () => {
+    expect(hidesMarkers("list-style: none !important")).toBe(true);
+    expect(hidesMarkers("list-style-type:none!important")).toBe(true);
+    expect(hidesMarkers("list-style: none inside")).toBe(true);
+    expect(hidesMarkers("list-style: square")).toBe(false);
+    expect(hidesMarkers("list-style: none url(dot.svg)")).toBe(false);
+  });
+
+  it("reads a rule on li as a rule on the list around it", () => {
+    expect(targetOf(".steps li")).toEqual({ kind: "class", name: "steps" });
+    expect(targetOf(".card ul > li")).toEqual({ kind: "inside", ancestor: "card", tag: "ul" });
+  });
+
+  it("treats a bare list inside nav as exempt, not as every list on the page", () => {
+    expect(targetOf("nav ul")).toBeNull();
+    expect(targetOf(".bar nav ol li")).toBeNull();
+    expect(targetOf("ul")).toEqual({ kind: "inside", ancestor: "*", tag: "ul" });
+  });
+
+  it("stops on an unmatched quote instead of looping forever", () => {
+    expect(() => rules('.a { content: "x; }', "bad.css")).toThrow("Unmatched quote in bad.css");
+    expect(rules('.a { content: "}"; list-style: none }')).toHaveLength(1);
   });
 });
