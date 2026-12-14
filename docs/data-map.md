@@ -148,7 +148,7 @@ Not in any study table: names, free-text notes, exact dates of birth or due date
 **Approved by Devin on 14 Dec 2026** (storing a caregiver's first name or nickname on the server, for PR #63). Nothing below is in the database yet, so these rows sit outside "On the server (database)" and the data-map test does not read them. The pull request that builds it moves them into that section, together with the migration.
 
 ### caregivers
-One row per person who uses the family: the owner, and each helper who used the family code.
+One row per person who uses the family: the owner, and each helper who used the family code. A family can have at most 20 helper caregivers; the owner's own row does not count toward that limit.
 
 | Field | What it is | Why we need it | Personal? |
 |---|---|---|---|
@@ -176,10 +176,10 @@ One row per person who uses the family: the owner, and each helper who used the 
 Using these tags for research (comparing caregivers, linking a caregiver to a study participant, exporting logs by caregiver) waits for the IRB, like every study field. `caregivers` is never joined to `study_participants` or `study_events`.
 
 ### Who can read what (changes)
-Everyone signed in to the family sees its caregivers' first names or nicknames and who they are to the baby (a helper needs the list to pick themselves on a new phone). The owner's view "Who is logging" is for the owner, or anyone in a family with no owner; not for helpers.
+Everyone signed in to the family sees its caregivers' first names or nicknames and who they are to the baby (a helper needs the list to pick themselves on a new phone). Whether someone has finished the basics is shown only to the owner, or to anyone in a family with no owner; a helper phone sees that fact for its own caregiver and no one else's. The owner's view "Who is logging" is for the owner, or anyone in a family with no owner; not for helpers.
 
 ### Kept until
-Deleted with the family, with its tummy times.
+Deleted with the family, with its tummy times. **One caregiver's name cannot be removed on its own yet:** there is no way to delete or rename a single caregiver, so a name stays until the whole family is deleted. Building that is listed in ADR 0015.
 
 ## On the phone
 
@@ -190,7 +190,7 @@ Deleted with the family, with its tummy times.
 ### Not stored, on purpose
 - The email address in readable form. A reset mail goes to the address the person types, if its hash matches.
 - Anything the provider could tell us besides its account number: email, name, picture, contacts.
-- Names or sign-ins for helpers.
+- Sign-ins for helpers. (A helper's first name or nickname is stored once ADR 0015 is built: see the caregivers table.)
 
 ### Kept until
 - Logins and linked providers: deleted with the family.
@@ -239,6 +239,7 @@ Request method, path, status, duration, a random request ID. Never: PIN, family 
 | Deleted log entries (marked) | The plan is 90 days after deletion, then erased. **They are not erased yet**: a phone offline longer than that would never hear of the delete (ADR 0005, "Known gap"). They stay until that is solved |
 | Audit events | 180 days, removed by the daily cleanup once it is scheduled on the server |
 | Owner sign-in and linked providers (ADR 0014) | Deleted with the family |
+| Caregivers: first name or nickname, who they are to the baby, basics done (ADR 0015) | Deleted with the family. One caregiver cannot be removed or renamed on their own yet |
 | Password reset links (ADR 0014) | Removed by the daily cleanup once they have run out (30 minutes) or been used |
 | Backups | In a private folder on the server's disk. 30 days, then the backup script deletes them (to confirm with whoever runs the server). Unencrypted until that is decided |
 
