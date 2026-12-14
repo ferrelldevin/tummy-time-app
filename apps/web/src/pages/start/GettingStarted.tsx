@@ -34,7 +34,10 @@ export function GettingStarted() {
   const [going, setGoing] = useState<Going | null>(saved?.going ?? null);
   const [missing, setMissing] = useState(false);
   const legend = useRef<HTMLLegendElement>(null);
+  const group = useRef<HTMLFieldSetElement>(null);
   const firstRender = useRef(true);
+  // Counts presses of Next with no answer, so each one moves focus again.
+  const [misses, setMisses] = useState(0);
 
   useEffect(() => {
     // Each new question gets focus, so a screen reader reads it. Not on the first one.
@@ -48,11 +51,18 @@ export function GettingStarted() {
     legend.current?.focus({ preventScroll: Boolean(scroller) });
   }, [step]);
 
+  useEffect(() => {
+    // After Next with no answer, focus goes to the first choice. A screen reader then reads the
+    // question and the error (the fieldset's aria-describedby), as on the other forms.
+    if (misses > 0) group.current?.querySelector<HTMLInputElement>("input")?.focus();
+  }, [misses]);
+
   const answered = [age, born, topics, going][step - 1] !== null;
 
   function next() {
     if (!answered) {
       setMissing(true);
+      setMisses((n) => n + 1);
       return;
     }
     setMissing(false);
@@ -94,6 +104,7 @@ export function GettingStarted() {
         }}
       >
         <fieldset
+          ref={group}
           className="choice-group"
           // The question's hint (steps 2 and 3) and, after a missed answer, the error.
           {...(describedBy(step, missing)

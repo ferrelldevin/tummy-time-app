@@ -11,12 +11,53 @@ Block 17 step 2 ends with "Write the accessibility statement." The hand audit on
 | The draft statement | `docs/accessibility-statement.md` |
 | The bottom bar's labels and the lesson number badge at the smallest text size, not below it | `apps/web/src/styles.css` |
 | A test that no stylesheet sets text below 1rem | `apps/web/src/design/tokens.test.ts` |
+| Getting started moves focus to the first choice after Next with no answer | `apps/web/src/pages/start/GettingStarted.tsx`, test in `apps/web/src/pages/demo-screens.test.tsx` |
 
 ## 2. Why this way
 
 **Claim only what is checked.** A statement that says "meets WCAG 2.2 AA" is a promise families and the university rely on. Automatic tools find only part of the problems; the rest needs a person with a screen reader on a real phone. So the statement says the app aims for AA, lists each automatic check and when it runs, and says plainly that the hand check has not been done.
 
 **Every claim was checked against the code, and the review found more.** For example, text sizes are in `rem`, so the browser's text size control works, but nothing in the styles uses Apple's system body font, so the iPhone-wide Larger Text setting does not reach the app. The statement says that, under "Known gaps", instead of claiming the phone's text setting works. The high-contrast claim is limited to Windows themes, and the known gaps say the styles are checked as code, not in a real theme. The independent review then found two style rules that set text below the base size (the bottom bar's labels and the lesson number badge), so the claim "none is smaller" was false. Both now use the smallest size token, and a new test in `src/design/tokens.test.ts` reads every stylesheet and fails on any smaller size. It also found that the reading-level, list and contrast lines claimed more than their tests check; they now say exactly what each test covers.
+
+A second review found that "the screen reader moves to the first problem" held for the account and log forms but not for Getting started, where focus stayed on Next. The root fix was in the screen, not the statement: Getting started now moves focus to the first choice, which a screen reader reads with the question and the error. The same review found the size test missed the `font:` shorthand, so the test now reads each rule through the shared CSS reader and checks both.
+
+### The code changes, old -> new
+
+The bottom bar's labels (`styles.css`, `.bar-item`):
+
+```css
+/* old */ font-size: 0.9375rem;
+/* new */ font-size: var(--font-size-small); /* 1rem */
+```
+
+The lesson number badge (`styles.css`, `.lesson-row__num`):
+
+```css
+/* old */ font-size: 0.875rem;
+/* new */ font-size: var(--font-size-small);
+```
+
+Getting started, after Next with no answer (`GettingStarted.tsx`):
+
+```tsx
+// old: only show the error; focus stays on Next
+if (!answered) {
+  setMissing(true);
+  return;
+}
+
+// new: also count the miss; an effect moves focus to the first choice each time
+if (!answered) {
+  setMissing(true);
+  setMisses((n) => n + 1);
+  return;
+}
+useEffect(() => {
+  if (misses > 0) group.current?.querySelector<HTMLInputElement>("input")?.focus();
+}, [misses]);
+```
+
+The size test (`tokens.test.ts`) is new. It reads every `.css` file under `src`, splits each into rules with `src/test/css-rules.ts` (which drops comments), and fails on any `font-size`, or size inside a `font` shorthand, that is not a `--font-size` token, `100%`, `inherit` or at least `1rem`. To see it work, change one size back to `0.875rem` and run it: it fails and names the rule.
 
 **The W3C's structure.** The sections follow the W3C's guidance on accessibility statements: the goal, what works, how it is checked, known gaps, and how to give feedback. The contact is a marked gap for the study team.
 
@@ -25,7 +66,8 @@ Block 17 step 2 ends with "Write the accessibility statement." The hand audit on
 1. Read the manual phone pass checklist, the design tokens test, the styles and the browser tests to list what is actually checked.
 2. Wrote each "what the app does" line, then looked for the code or test behind it. Removed or narrowed two lines that the code did not support.
 3. Listed the known gaps from the build plan and the parked items.
-4. Fixed the review's findings: raised two text sizes to the base size, added the stylesheet size test, and narrowed three lines to what their tests check.
+4. Fixed the first review's findings: raised two text sizes to the base size, added the stylesheet size test, and narrowed three lines to what their tests check.
+5. Fixed the second review's findings: focus on a missed answer in Getting started, the `font:` shorthand in the size test, and the old -> new code in this chapter.
 
 ## 4. Build it yourself
 
