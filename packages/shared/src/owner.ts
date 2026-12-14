@@ -174,7 +174,11 @@ export const deleteMeResponseSchema = z.strictObject({ deleted: z.literal(true) 
  * starts here; mode=link is answered "not allowed", because linking starts with the POST above.
  */
 export const providerStartQuerySchema = z.strictObject({
-  mode: z.enum(["sign-in", "link"]).default("sign-in"),
+  /**
+   * "again": the owner signing in again to the family already on this phone (ADR 0018). It
+   * needs that owner's session, and only the same login may come back.
+   */
+  mode: z.enum(["sign-in", "link", "again"]).default("sign-in"),
 });
 export const providerParamsSchema = z.strictObject({ provider: z.enum(signInProviders) });
 
@@ -189,5 +193,7 @@ export const providerResults = [
   "failed",
   "already-linked",
   "not-allowed",
+  "signed-in-again",
+  "other-account",
 ] as const;
 export type ProviderResult = (typeof providerResults)[number];

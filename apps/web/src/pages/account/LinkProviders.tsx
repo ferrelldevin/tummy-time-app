@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { providerLinkResponseSchema } from "@tummy/shared";
 import type { SignInProvider } from "@tummy/shared";
 import { apiCall } from "../../api";
@@ -21,6 +21,19 @@ export function LinkProviders({ providers }: { providers: readonly SignInProvide
   const sending = useRef(false);
   const focusAfterSubmit = useFocusAfterSubmit();
   const owner = useOwnerConfirm();
+  useEffect(() => {
+    // Back from the provider's page can bring this page back from the browser's memory as it was
+    // left, still waiting. Let the owner press again.
+    function shown(event: PageTransitionEvent) {
+      if (!event.persisted) return;
+      sending.current = false;
+      setBusy(null);
+    }
+    window.addEventListener("pageshow", shown);
+    return () => {
+      window.removeEventListener("pageshow", shown);
+    };
+  }, []);
   if (providers.length === 0) return null;
 
   async function link(provider: SignInProvider) {

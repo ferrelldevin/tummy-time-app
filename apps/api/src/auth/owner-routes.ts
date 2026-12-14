@@ -59,8 +59,8 @@ export const RESET_LINK_LIFETIME_MS = 30 * 60 * 1000;
 const CREATE_TRIES = 3;
 
 /** Where the web app reads `?signin=` after a "sign in with" round trip. */
-function resultPage(mode: "sign-in" | "link" | null, result: ProviderResult): string {
-  return `${mode === "link" ? "/account" : "/sign-in"}?signin=${result}`;
+function resultPage(mode: "sign-in" | "link" | "again" | null, result: ProviderResult): string {
+  return `${mode === "link" || mode === "again" ? "/account" : "/sign-in"}?signin=${result}`;
 }
 
 /** The query a provider may send back. Every field is optional; unknown fields are a 400. */
@@ -431,7 +431,7 @@ export function registerOwnerRoutes(app: FastifyInstance, deps: AuthDeps): void 
     response: redirectResponse(),
     redirect: true,
     rateLimit: deps.rateLimits.signIn,
-    handler: async ({ params, query, reply }) => {
+    handler: async ({ params, query, request, reply }) => {
       const { provider } = params;
       const mode = query.mode;
       if (!deps.oidc.providers.includes(provider)) {
@@ -442,8 +442,16 @@ export function registerOwnerRoutes(app: FastifyInstance, deps: AuthDeps): void 
         // is them (POST .../link below, ADR 0018), never from a plain address.
         return { location: resultPage(mode, "not-allowed") };
       }
+      let boundTo: string | undefined;
+      if (mode === "again") {
+        // Signing in again keeps this phone's copy of the log, so it is only for the owner of the
+        // family on this phone, and the callback lets only the same login come back.
+        const session = await deps.sessions.resolve(sessionCookie(request));
+        if (!session?.loginId) return { location: resultPage(mode, "not-allowed") };
+        boundTo = session.idHash;
+      }
       try {
-        const started = await deps.oidc.start(provider, mode);
+        const started = await deps.oidc.start(provider, mode, boundTo);
         void reply.setCookie(OIDC_COOKIE, started.cookie, {
           ...OIDC_COOKIE_ATTRIBUTES,
           maxAge: OIDC_COOKIE_MAX_AGE_MS / 1000,
@@ -520,6 +528,22 @@ export function registerOwnerRoutes(app: FastifyInstance, deps: AuthDeps): void 
         }
         await account.audit.record("identity_linked");
         return { location: resultPage("link", "linked") };
+      }
+
+      if (finished.mode === "again") {
+        const session = await deps.sessions.resolve(sessionCookie(request));
+        if (!session?.loginId || finished.boundTo === null || finished.boundTo !== session.idHash) {
+          return { location: resultPage("again", "not-allowed") };
+        }
+        const same = await store.findIdentity(lookup);
+        if (same?.loginId !== session.loginId) {
+          // Another account, or one with no family yet: nothing changes, and no family is made.
+          // The phone keeps its sign-in and its copy of the log, which stays with its own family.
+          return { location: resultPage("again", "other-account") };
+        }
+        await startSession(deps, request, reply, same.accountId, same.loginId);
+        await deps.sessions.recordSignIn(same.accountId);
+        return { location: resultPage("again", "signed-in-again") };
       }
 
       const known = await store.findIdentity(lookup);

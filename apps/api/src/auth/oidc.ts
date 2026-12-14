@@ -35,7 +35,8 @@ export const OIDC_COOKIE_ATTRIBUTES = {
   sameSite: "lax",
 } as const satisfies CookieSerializeOptions;
 
-export type OidcMode = "sign-in" | "link";
+/** "again": the signed-in owner proving it is them by signing in again (ADR 0018). */
+export type OidcMode = "sign-in" | "link" | "again";
 
 interface CookiePayload {
   /** Format version. */
@@ -48,8 +49,8 @@ interface CookiePayload {
   /** When the round trip started, in ms. */
   t: number;
   /**
-   * For linking: the session that confirmed it is the owner (its ID hash, already a one-way
-   * hash of the token). The callback links only for that same session (ADR 0018).
+   * For linking and signing in again: the owner session that started it (its ID hash, already a
+   * one-way hash of the token). The callback acts only for that same session (ADR 0018).
    */
   b?: string;
 }
@@ -62,8 +63,8 @@ export interface OidcService {
   /** The providers switched on, in a fixed order. */
   readonly providers: SignInProvider[];
   /**
-   * Starts a round trip. Linking must name the session that confirmed the owner (`boundTo`, its
-   * ID hash); the callback checks the same session comes back.
+   * Starts a round trip. Linking and signing in again must name the owner session that started
+   * it (`boundTo`, its ID hash); the callback checks the same session comes back.
    */
   start(
     provider: SignInProvider,
@@ -149,7 +150,7 @@ export function oidcService(options: {
     providers,
 
     async start(provider, mode, boundTo) {
-      if (mode === "link" && !boundTo) throw new Error("linking must be bound to a session");
+      if (mode !== "sign-in" && !boundTo) throw new Error(`${mode} must be bound to a session`);
       const config = await configFor(provider);
       const verifier = client.randomPKCECodeVerifier();
       const payload: CookiePayload = {
@@ -160,7 +161,7 @@ export function oidcService(options: {
         n: client.randomNonce(),
         c: verifier,
         t: clock.now().getTime(),
-        ...(mode === "link" && boundTo ? { b: boundTo } : {}),
+        ...(mode !== "sign-in" && boundTo ? { b: boundTo } : {}),
       };
       const url = client.buildAuthorizationUrl(config, {
         redirect_uri: redirectUri(appOrigin, provider),

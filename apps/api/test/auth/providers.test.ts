@@ -3,7 +3,7 @@ import type { LightMyRequestResponse } from "fastify";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { meResponseSchema } from "@tummy/shared";
 import { deriveKeys, subjectLookup } from "../../src/auth/keys.js";
-import { OIDC_COOKIE, OIDC_COOKIE_MAX_AGE_MS } from "../../src/auth/oidc.js";
+import { OIDC_COOKIE, OIDC_COOKIE_MAX_AGE_MS, oidcService } from "../../src/auth/oidc.js";
 import { SESSION_COOKIE } from "../../src/auth/sessions.js";
 import { SAME_SITE } from "../same-site.js";
 import { startFakeIssuer, type FakeIssuer } from "./fake-issuer.js";
@@ -11,6 +11,7 @@ import {
   accountIdFor,
   authTestApp,
   cookieHeader,
+  fakeClock,
   me,
   okPin,
   sessionToken,
@@ -61,7 +62,7 @@ interface Started {
 }
 /** Linking starts with a POST from the owner's signed-in app (ADR 0018), a sign-in with a GET. */
 function startRequest(
-  mode: "sign-in" | "link" | undefined,
+  mode: "sign-in" | "link" | "again" | undefined,
   sessionToken?: string,
   password?: string,
 ) {
@@ -79,7 +80,7 @@ function startRequest(
     headers: sessionToken ? cookieHeader(sessionToken) : {},
   });
 }
-async function start(mode?: "sign-in" | "link", sessionToken?: string): Promise<Started> {
+async function start(mode?: "sign-in" | "link" | "again", sessionToken?: string): Promise<Started> {
   const res = await startRequest(mode, sessionToken);
   expect(res.statusCode, res.body).toBe(mode === "link" ? 200 : 303);
   const location = new URL(
@@ -109,7 +110,7 @@ function callback(query: Record<string, string>, cookies: Record<string, string>
 /** A full round trip as a person who signs in at the issuer with this account number. */
 async function roundTrip(
   subject: string,
-  options: { mode?: "sign-in" | "link"; session?: string } = {},
+  options: { mode?: "sign-in" | "link" | "again"; session?: string } = {},
 ) {
   const s = await start(options.mode, options.session);
   const code = issuer.issue({ subject, nonce: s.nonce, codeChallenge: s.codeChallenge });
@@ -409,6 +410,91 @@ describe("deleting a family whose owner signs in only with a provider", () => {
     const fresh = sessionToken(await roundTrip(subject)) ?? "";
     expect((await deleteMe(fresh, {})).statusCode).toBe(200);
     expect((await me(t, token)).statusCode).toBe(401);
+  });
+});
+
+describe("signing in again as the owner already on this phone (ADR 0018)", () => {
+  const lookupOf = (subject: string) =>
+    subjectLookup(deriveKeys(TEST_SECRET), "google", issuer.issuer, subject);
+
+  it("renews the owner's sign-in when the same account comes back, and ends the old one", async () => {
+    const subject = randomUUID();
+    const owner = sessionToken(await roundTrip(subject)) ?? "";
+    await remember(subject);
+    const res = await roundTrip(subject, { mode: "again", session: owner });
+    expect(res.headers.location).toBe("/account?signin=signed-in-again");
+    const renewed = sessionToken(res) ?? "";
+    expect(renewed).not.toBe("");
+    expect(renewed).not.toBe(owner);
+    expect((await meOf(renewed)).role).toBe("owner");
+    expect((await me(t, owner)).statusCode).toBe(401);
+  });
+
+  it("changes nothing and makes no family when another account comes back", async () => {
+    const subject = randomUUID();
+    const owner = sessionToken(await roundTrip(subject)) ?? "";
+    await remember(subject);
+    const before = await meOf(owner);
+
+    // Someone else's account that already has a family, and an account that has none.
+    const other = randomUUID();
+    await roundTrip(other);
+    await remember(other);
+    const stranger = randomUUID();
+    for (const comesBack of [other, stranger]) {
+      const res = await roundTrip(comesBack, { mode: "again", session: owner });
+      expect(res.headers.location).toBe("/account?signin=other-account");
+      expect(sessionToken(res)).toBeUndefined();
+    }
+    expect(await meOf(owner)).toEqual(before);
+    const { rows } = await t.raw.query("SELECT 1 FROM login_identities WHERE subject_lookup = $1", [
+      lookupOf(stranger),
+    ]);
+    expect(rows).toHaveLength(0);
+  });
+
+  it("never starts a round trip that acts for an owner without naming that owner's session", async () => {
+    const oidc = oidcService({
+      settings: {
+        google: {
+          issuer: issuer.issuer,
+          clientId: issuer.clientId,
+          clientSecret: issuer.clientSecret,
+          allowInsecureRequests: true,
+        },
+      },
+      appOrigin: "https://app.example.test",
+      keys: deriveKeys(TEST_SECRET),
+      clock: fakeClock(),
+    });
+    await expect(oidc.start("google", "again")).rejects.toThrow(/bound/);
+    await expect(oidc.start("google", "link")).rejects.toThrow(/bound/);
+  });
+
+  it("only starts for the owner of a family, never for a family code or no one", async () => {
+    const family = await signUp(t);
+    for (const token of [undefined, family.token]) {
+      const res = await startRequest("again", token);
+      expect(res.headers.location).toBe("/account?signin=not-allowed");
+      expect(cookieValue(res, OIDC_COOKIE)).toBeUndefined();
+    }
+  });
+
+  it("finishes only with the session that started it", async () => {
+    const subject = randomUUID();
+    const owner = sessionToken(await roundTrip(subject)) ?? "";
+    const second = sessionToken(await roundTrip(subject)) ?? "";
+    await remember(subject);
+    for (const session of [second, undefined]) {
+      const s = await start("again", owner);
+      const issued = issuer.issue({ subject, nonce: s.nonce, codeChallenge: s.codeChallenge });
+      const res = await callback(
+        { code: issued, state: s.state },
+        { [OIDC_COOKIE]: s.oidcCookie, ...(session ? { [SESSION_COOKIE]: session } : {}) },
+      );
+      expect(res.headers.location).toBe("/account?signin=not-allowed");
+      expect(sessionToken(res)).toBeUndefined();
+    }
   });
 });
 

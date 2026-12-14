@@ -47,8 +47,8 @@ export function providerName(provider: SignInProvider): string {
  * The start of a "sign in with" round trip. A full page load, never fetch (the API redirects).
  * Adding a provider to the owner's sign-in starts differently (LinkProviders, ADR 0018).
  */
-export function providerStartUrl(provider: SignInProvider): string {
-  return `/api/auth/providers/${provider}/start?mode=sign-in`;
+export function providerStartUrl(provider: SignInProvider, again = false): string {
+  return `/api/auth/providers/${provider}/start?mode=${again ? "again" : "sign-in"}`;
 }
 
 /**
@@ -65,8 +65,9 @@ export function ProviderButtons({
   /** A template with {provider}, such as "Sign in with {provider}". */
   label: string;
   /**
-   * The owner signing in again to the family already on this phone (to delete it): the copy of
-   * the log is kept, so tummy times not sent yet are not lost.
+   * The owner signing in again to the family already on this phone (to delete it, or to confirm
+   * a change, ADR 0018): the copy of the log is kept, so tummy times not sent yet are not lost.
+   * The API lets only the same owner login come back from this round trip.
    */
   sameFamily?: boolean;
 }) {
@@ -83,7 +84,7 @@ export function ProviderButtons({
   return (
     <div className="stack">
       {providers.map((provider) => {
-        const href = providerStartUrl(provider);
+        const href = providerStartUrl(provider, sameFamily);
         return (
           <a
             key={provider}
@@ -130,10 +131,17 @@ const resultText: Record<ProviderResult, string> = {
   failed: en.account.signInResult.failed,
   "already-linked": en.account.signInResult.alreadyLinked,
   "not-allowed": en.account.signInResult.notAllowed,
+  "signed-in-again": en.account.signInResult.signedInAgain,
+  "other-account": en.account.signInResult.otherAccount,
 };
 
 export function isGoodResult(result: ProviderResult): boolean {
-  return result === "signed-in" || result === "new-family" || result === "linked";
+  return (
+    result === "signed-in" ||
+    result === "new-family" ||
+    result === "linked" ||
+    result === "signed-in-again"
+  );
 }
 
 /** The polite message for a provider round trip. Problems are announced at once. */

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router";
 import type { MeResponse } from "@tummy/shared";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -769,13 +769,15 @@ describe("Your account, by role", () => {
   });
 
   it("owner: linking sends the phone to the provider, one round trip at a time", async () => {
+    const authorize = "https://accounts.example.test/authorize?x=1";
     const api = stubApi({
       signedIn: true,
       me: ownerMe,
       authOptions: { providers: ["google", "microsoft"] },
       replies: {
         "POST /api/auth/providers/google/link": [
-          { status: 200, body: { location: "https://accounts.example.test/authorize?x=1" } },
+          { status: 200, body: { location: authorize } },
+          { status: 200, body: { location: authorize } },
         ],
       },
     });
@@ -786,17 +788,30 @@ describe("Your account, by role", () => {
     const real = window.location;
     const stand = Object.create(real) as Location;
     Object.defineProperty(stand, "assign", { value: assign });
-    vi.spyOn(window, "location", "get").mockReturnValue(stand);
-    fireEvent.click(google);
-    // A second press while the first is on its way would replace the first one's cookie.
-    fireEvent.click(screen.getByRole("button", { name: "Link Microsoft" }));
-    await waitFor(() => {
-      expect(assign).toHaveBeenCalledWith("https://accounts.example.test/authorize?x=1");
-    });
-    expect(
-      api.calls.filter((c) => c.url.startsWith("/api/auth/providers/")).map((c) => c.url),
-    ).toEqual(["/api/auth/providers/google/link"]);
-    vi.restoreAllMocks();
+    const spy = vi.spyOn(window, "location", "get").mockReturnValue(stand);
+    const linkCalls = () =>
+      api.calls.filter((c) => c.url.startsWith("/api/auth/providers/")).map((c) => c.url);
+    try {
+      fireEvent.click(google);
+      // A second press while the first is on its way would replace the first one's cookie.
+      fireEvent.click(screen.getByRole("button", { name: "Link Microsoft" }));
+      await waitFor(() => {
+        expect(assign).toHaveBeenCalledWith(authorize);
+      });
+      expect(linkCalls()).toEqual(["/api/auth/providers/google/link"]);
+
+      // Back from the provider's page, restored from the browser's memory: pressing works again.
+      act(() => {
+        window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+      });
+      fireEvent.click(google);
+      await waitFor(() => {
+        expect(assign).toHaveBeenCalledTimes(2);
+      });
+      expect(linkCalls()).toHaveLength(2);
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it("owner with no password: linking an old sign-in offers their own provider to sign in again", async () => {
@@ -812,7 +827,7 @@ describe("Your account, by role", () => {
     expect((await screen.findByRole("alert")).textContent).toContain(a.confirm.signInAgain);
     expect(
       screen.getByRole("link", { name: "Sign in again with Google" }).getAttribute("href"),
-    ).toBe("/api/auth/providers/google/start?mode=sign-in");
+    ).toBe("/api/auth/providers/google/start?mode=again");
     expect(screen.queryByLabelText(a.confirm.label)).toBeNull();
     expect(await axeViolations(container)).toEqual([]);
   });
@@ -891,7 +906,7 @@ describe("Your account, by role", () => {
     });
     expect(
       screen.getByRole("link", { name: "Sign in again with Microsoft" }).getAttribute("href"),
-    ).toBe("/api/auth/providers/microsoft/start?mode=sign-in");
+    ).toBe("/api/auth/providers/microsoft/start?mode=again");
     expect(screen.getByRole("heading", { level: 1, name: a.manage.title })).toBeDefined();
     expect(await axeViolations(container)).toEqual([]);
   });
@@ -928,6 +943,8 @@ describe("Your account, by role", () => {
   it.each([
     ["linked", a.signInResult.linked, "status"],
     ["already-linked", a.signInResult.alreadyLinked, "alert"],
+    ["signed-in-again", a.signInResult.signedInAgain, "status"],
+    ["other-account", a.signInResult.otherAccount, "alert"],
   ] as const)(
     "?signin=%s on Account is shown and taken out of the address",
     async (result, text, role) => {
