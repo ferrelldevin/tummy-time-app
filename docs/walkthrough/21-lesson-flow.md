@@ -2,7 +2,7 @@
 
 This chapter follows the client's call notes on lesson flow: one short screen at a time (about 3 sentences, at most 1 question), a one-question check screen, a place for the client's photos, and lessons that were stuck behind lessons nobody has written yet. Read chapter 10 (guided lessons) and chapter 13 (the client's lesson map) first. Section 5 tells you how to run it.
 
-**Where this stands.** Machine checks only: unit tests (931 in the web app, 180 in the shared package, 385 in the API), lint, types, both builds and the size check. The browser tests were updated by reading them but not run here; CI runs them. Not yet seen on a real phone. All lesson words are still placeholder: no sentence was added, changed or removed, so nothing new needs a clinician.
+**Where this stands.** Machine checks only: unit tests (937 in the web app, 182 in the shared package; the API's 385 were not touched or rerun after review fixes), lint, types, both builds and the size check. The browser tests were updated by reading them but not run here; CI runs them. Not yet seen on a real phone. All lesson words are still placeholder: no lesson sentence was added, changed or removed, so nothing new needs a clinician. One app sentence was removed because it stopped being true: Home's "The rest are still being written." (section 2).
 
 ## 1. What was built
 
@@ -11,9 +11,11 @@ This chapter follows the client's call notes on lesson flow: one short screen at
 | A planned lesson no longer blocks a written one | `apps/web/src/plan/path.ts` (`waitingFor`) and its callers | Yes: unit tests on made-up lessons and on the real map |
 | Locked lesson screen uses the same rule | `apps/web/src/pages/LockedLesson.tsx` | Yes: page tests |
 | `steps` and `check` screen types, optional intro text, finish text and learn heading | `packages/shared/src/content.ts` | Yes: schema tests |
-| A lesson with screens may not also have top-level steps, checks or video | same file | Yes: schema test |
+| A lesson with screens may not also have top-level steps, checks, video, captions, transcript or text under the settings | same file | Yes: schema tests |
+| Text under the settings of 1a, 2c, 3b, 4b and 4a moved onto their screens | `content/lessons/*.md` | Yes: content tests, string comparison |
 | Photo field (`src`, `alt` key, `credit`) | same file, `apps/web/src/strings/en.ts` (`photoAlt`, `guided.photoCredit`) | Yes: schema and player tests; no photo ships |
-| The player shows the new screens and the photo frame | `apps/web/src/pages/GuidedLesson.tsx`, `components/StepList.tsx`, `components/QuickCheck.tsx`, `styles.css` | Yes: unit tests with axe on every screen |
+| The player shows the new screens and the photo frame (a photo shows even with no drawing named; its credit only under the photo) | `apps/web/src/pages/GuidedLesson.tsx`, `components/PhotoSlot.tsx`, `components/StepList.tsx`, `components/QuickCheck.tsx`, `styles.css` | Yes: unit tests with axe on every screen |
+| Home names the lesson a locked plan lesson waits for, with a link | `apps/web/src/pages/home/NextLessonCard.tsx`, `components/LessonRow.tsx` (`AfterLinks`), `strings/en.ts` | Yes: page tests and a test over every set of answers |
 | Seven demo-path lessons re-split | `content/lessons/*.md`, `content/lesson-versions.json`, `packages/shared/src/content-index.generated.ts` | Yes: content tests |
 | A test that keeps demo-path screens short | `apps/web/src/content/content.test.ts` | Yes |
 | Clinical review pack knows the new screens | `apps/web/src/content/review-pack.ts` | Yes |
@@ -29,9 +31,11 @@ Screens per demo-path lesson ("scrolls" means one long page):
 | 1c When Should Tummy Time Begin? | scrolls | 6 |
 | 3a Choosing a Safe Tummy-Time Environment | scrolls | 8 |
 | 2c Choosing a Good Time for Tummy Time | 6 | 7 |
-| 4b Finding Time for Tummy Time in Daily Life | 7 | 8 |
+| 4b Finding Time for Tummy Time in Daily Life | 7 | 9 |
 | 2a Different Starting Points (born early) | scrolls | 4 |
 | 2b Using Corrected Age (born early) | scrolls | 8 |
+| 3b Different Ways to Do Tummy Time (off the demo path) | 8 | 8 |
+| 4a When Your Baby Cries (off the demo path) | 7 | 8 |
 
 ## 2. Why this way
 
@@ -44,6 +48,12 @@ To prove nothing changed, a small script read each lesson before and after and c
 **Steps keep counting.** A list of four steps split over two screens should still read 1, 2, 3, 4. `StepList` takes the first number. HTML's `start` attribute tells screen readers, and a CSS `counter-reset` makes the drawn numbers match.
 
 **A screen with screens shows only screens.** Before this change a lesson could have both `screens` and top-level `steps`, and the steps were silently never shown. The schema now refuses that, with a message that says where to move them.
+
+The same was true of the Markdown text under the settings (`body`), and a review caught it: the lead line "Baby awake, always watched, on a firm, flat surface." never reached families in 1a, 2c, 3b, 4b and 4a, nor the care-team lines in 4b and 4a. Fixing only those five files would leave the trap for the next lesson, so the fix is in two parts. First the sentences move, word for word, the way 1b, 2b and 3a were done: the safety line becomes the first paragraph of the first learn screen, and a care-team line gets a learn screen of its own after the other learn screens. Then the schema refuses a body (and top-level captions or a transcript, which the player only reads from a learn screen) on any lesson with screens. The same string comparison as above matched for all five files.
+
+**Say what is true, with words already reviewed.** Once unwritten lessons stopped blocking, Home's "The rest are still being written" could only show when a plan lesson waited on a *written* lesson outside the plan, so it was wrong every time it showed. Rather than write new words, the card reuses the lesson list's own: each locked plan lesson, then "Opens after" and the lessons it waits for, each a link. A test tries every possible set of Getting started answers (800) and checks that a lesson still locked at the end always waits for written lessons, so the old sentence's case no longer exists and the sentence was dropped.
+
+**A credit belongs to its photo.** If a photo fails to load, the drawing takes its place, so a "Photo: ..." credit under it would credit the wrong thing. `PhotoSlot` already knows whether the photo is showing, so it now decides whether the caption shows. And a remember panel or try screen that names only a photo now shows it, with the guide drawing as the fallback, as intro and finish already did.
 
 **A test, not a promise.** `content.test.ts` counts sentences on every demo-path screen (a question and its explanation count too) and fails above 4. The one screen that could not be split is listed by name in the test with the reason, so a new exception has to be written down to pass.
 
@@ -62,6 +72,7 @@ To prove nothing changed, a small script read each lesson before and after and c
 7. **Re-split the lessons.** For each: move sentences onto screens, raise `version`, then run `pnpm content:versions`. Compare old and new strings. Add the short-screen test.
 8. **Browser tests.** The demo walk goes screen by screen through 1b; the night, 200% text walk covers the five converted lessons and lists only written lessons as done.
 9. **Docs:** ADR 0017, `docs/adding-a-lesson.md`, notes in chapters 10 and 13, this chapter.
+10. **Review fixes.** Move each body onto screens, compare strings, raise versions, run `pnpm content:versions`; then add the schema rule and its tests (`packages/shared/test/content-schema.test.ts`). Fix Home's waiting message (`NextLessonCard`, `AfterLinks`) and the lesson-path test that expected the old words; add the every-answers test in `path.test.ts`. Give `PhotoSlot` a `caption` prop and draw a photo-only panel; test both, and check the new tests fail on the old code.
 
 ## 4. Build it yourself
 
@@ -93,8 +104,7 @@ Open `http://127.0.0.1:4175`, answer Getting started, and finish 1a. Open 1b: it
 - Not seen on a real phone or with a screen reader.
 - 1a's try screen keeps 4 sentences and a care-team gap: it is one activity, so it cannot be split.
 - 3b, 4a and 4e are outside the demo path and were not re-split. 4e still scrolls.
-- "The rest are still being written" on Home now shows only in a narrow case (see ADR 0017). The words need Devin's and the client's look.
-- Guided lessons never show a lesson's `body`, so a few lead sentences in 1a, 2c and 4b do not reach families. This was already true before this change and is left for review.
+- Home's waiting list reuses the lesson list's words. If the client wants a friendlier line there, that is new wording for Devin and the client.
 - No photos yet. When they come, each needs its description in `photoAlt` and a line in `CREDITS.md`.
 
 Written with AI assistance. Waiting for review by Devin Ferrell.

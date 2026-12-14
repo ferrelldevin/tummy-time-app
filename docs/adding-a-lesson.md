@@ -89,7 +89,7 @@ Rules the check enforces:
 - Button words are not in the file. They come from the app, so every lesson matches.
 - `careTeam` is what the care team still has to say (for example how long). It shows as "Ask your care team:".
 - A picture sort teaches by its pictures. Each one is checked by the clinician before sign-off.
-- A lesson with `screens` shows only its screens, so its top-level `steps`, `checks`, `videoUrl` and `videoPlanned` must be empty. Put them on `steps`, `check` and `learn` screens instead.
+- A lesson with `screens` shows only its screens, so it has no text under the second `---`, and its top-level `steps`, `checks`, `videoUrl`, `captionsUrl`, `transcript` and `videoPlanned` must be empty. Put the text on a `learn` screen word for word (a safety line usually leads the first one), and the rest on `steps`, `check` and `learn` screens.
 - Keep each screen short: about 3 sentences and at most 1 question (the client's ask, ADR 0017). Moving a sentence to another screen needs no clinician review; changing its words does.
 
 ### A photo instead of a drawing (ADR 0017)
@@ -153,7 +153,8 @@ The message starts with the setting that has the problem.
 | `screens.2.items.1.answer: must be one of the groups` | A sort answer does not match a group name exactly |
 | `screens.1: type must be one of...` | A screen type is misspelled |
 | `screens.3.steps: can have at most 3 steps...` | Put the rest on the next `steps` screen |
-| `screens: a lesson with screens shows only its screens...` | Move top-level steps, checks and video onto screens |
+| `screens: a lesson with screens shows only its screens...` | Move top-level steps, checks, video, captions and transcript onto screens |
+| `body: a lesson with screens shows only its screens...` | Move the text under the second `---` onto a `learn` screen, word for word |
 | `screens.1.photo.alt: ...` | The photo's `alt` must be a key of lowercase words and dashes |
 | Unrecognized key | A setting name is misspelled |
 
