@@ -43,6 +43,8 @@ Her map, as the app now reads it (written lessons in plain text, planned ones in
 
 The demo slice a family can walk today: 1a and 1b at the start, then 1c and 3a, then 2c, then 4b. A family whose baby came early also gets 2a and 2b.
 
+**Changed later (chapter 21, ADR 0017).** This chapter's version kept a lesson locked behind a lesson in brackets, so 3b, 4a and 4e could never open. Now a planned lesson never blocks a written one: in its place, the lesson waits for what the planned lesson waits for. So 3b opens after 2c and 3a, 4a after 2c and 3b, and 4e after 2a, 2c and 3b. The map above is unchanged; only how the app reads it changed. The rule is inferred and still has to be confirmed with the client.
+
 ## 2. Why this way
 
 - **Follow the client's map, not our guess.** The lessons are hers. Chapter 12 said her spreadsheet would replace the guessed path "as a content change". That was almost true: the data moved into the files, but her map needed one rule we did not have.

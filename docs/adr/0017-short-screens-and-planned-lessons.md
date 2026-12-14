@@ -1,0 +1,38 @@
+# 0017: Short lesson screens, a photo field, and planned lessons that do not block
+
+Status: Proposed. Waiting for Devin's OK in the "Lesson flow" pull request. The planned-lesson rule is **inferred** from the client's call notes and still has to be confirmed with the client.
+
+## Context
+- From the client's call notes: a lesson screen should hold about 3 sentences and at most 1 question. Five of the demo-path lessons (1b, 1c, 3a, 2a, 2b) were still one scrolling page, and two guided ones (2c, 4b) had a remember screen with two panels and a note.
+- Those words are placeholder, waiting for clinician review. Moving a sentence to another screen must not change it, so the change can be read as layout, not new wording.
+- The scrolling lessons hold numbered steps (with care-team gaps) and quick checks. ADR 0011's screen types have neither, so the sentences had nowhere to go without being rewritten as panels.
+- The client will send photos. ADR 0011's screens can only show the app's drawings.
+- The client's lesson map (ADR 0013, revised) has lessons that are not written yet (`planned: true`). 3b waits on 2d and 2e, 4a waits on 2e and 3c, and 4e waits on 3d and 4c, all planned. A planned lesson never opens, so nobody could finish it, and 3b, 4a and 4e could never open, though they are written.
+
+## Decision
+- **Two new screen types.**
+  - `steps`: 1 to 3 numbered steps, written exactly like a lesson's top-level `steps` (care-team gaps and step images included). Numbers carry on from the steps screen before, so a list split over two screens still reads 1, 2, 3, 4.
+  - `check`: one quick check, with the same fields and rules as a top-level quick check (2 to 4 choices, exactly one right, an explanation). It reuses the app's `QuickCheck` component and its feedback in a live region. "Next" shows once a choice is picked, like a picture sort. Nothing is saved; when the study is on, the answer is a research event named by place (`check-1`, `check-2`), as for scrolling lessons (ADR 0012).
+- **Optional fields so no words are added.** `intro` text, `finish` text and a `learn` heading are now optional. An intro with no text shows the lesson's own goal under "Goal". A blank line in `learn` text starts a new paragraph.
+- **One home for each part of a lesson.** A lesson with `screens` shows only its screens, so the index refuses one that also has top-level `steps`, `checks`, `videoUrl` or `videoPlanned` (those would never be seen).
+- **The demo-path lessons were re-split**, not rewritten: every caregiver sentence, its placeholder status and its source notes are the same, now on short screens. A test keeps each demo-path screen at 4 sentences or fewer, counting a question and its explanation, and lists by name the one screen that cannot be split (1a's try screen: 4 sentences and a care-team gap in one activity). Each changed lesson's version went up by one.
+- **A photo field.** `intro`, `remember` panels, `try` and `finish` may have `photo: { src, alt, credit }`. `src` is a path on our own server. `alt` is a key into `photoAlt` in the string catalog (`apps/web/src/strings/en.ts`), not the description itself, so all screen text stays in the catalog; a test fails on a key that is missing there. `credit` shows under the photo as "Photo: ...". The player draws the photo in the existing `PhotoSlot` frame and keeps the drawing when there is no photo or no description. No photo ships with this change.
+- **A planned lesson does not block a written one (inferred).** When a lesson waits on a planned lesson, it waits instead for what that planned lesson waits for, and so on down the map. This is done where the path is worked out (`apps/web/src/plan/path.ts`), not by editing the map: the client's `opensAfter` lists are unchanged. A planned lesson itself still never opens, and a written lesson still blocks. With this rule 3b opens after 2c and 3a, 4a after 2c and 3b, and 4e after 2a, 2c and 3b.
+
+## Options not taken
+- **Edit `opensAfter` in the map files** to skip the planned lessons. The map is the client's; once 2d and 2e are written, someone would have to remember to put them back.
+- **Let a planned lesson count as done.** Then 3b would open after 3a alone, earlier than her map allows, since 2d and 2e themselves wait on 2c.
+- **Write new learn panels** around the steps and checks. That is new caregiver wording, which needs the client and a clinician.
+- **Put the photo description in the lesson file.** Simpler, but screen text would live outside the string catalog, which the repo rules forbid.
+
+## Consequences
+- The data map does not change: nothing new is stored. Photos are content, served like videos.
+- Screen counts change for 7 lessons, so the research event shape (`content-index.generated.ts`) changed with them. The study is off and nothing is recorded, so no data is affected.
+- "The rest are still being written" on Home now shows only when a lesson in the family's plan waits on a written lesson outside their plan (for example 4e, for a family whose baby came on time, waits on 2a). Those words no longer describe that case well; new wording is left for Devin and the client.
+- Guided lessons never show a lesson's `body` (since ADR 0011), so a few lead sentences in 1a, 2c and 4b never reach families. Not changed here; noted for review.
+- Writing 2d or 2e later needs no code change: once written, it blocks as the map says.
+
+## Reopen if
+- The client says lessons behind an unwritten lesson should stay locked, or should open in some other way.
+- The client asks for more than one question on a screen, or for a longer screen.
+- Photos need a description written per lesson rather than per photo.

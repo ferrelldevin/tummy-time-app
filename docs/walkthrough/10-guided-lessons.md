@@ -1,6 +1,6 @@
 # Guided lessons: one screen at a time
 
-This chapter explains how a lesson became a short sequence of screens: learn, sort pictures, remember, try it with your baby, finish. It covers the content format, the player, the saved activity and the check-in on a later visit, and how each was tested. Read it with the code open. Section 5 tells you how to run it.
+This chapter explains how a lesson became a short sequence of screens: learn, sort pictures, remember, try it with your baby, finish. (Chapter 21 later added two screen types, numbered `steps` and a one-question `check`, and an optional photo in place of a drawing.) It covers the content format, the player, the saved activity and the check-in on a later visit, and how each was tested. Read it with the code open. Section 5 tells you how to run it.
 
 **Where this stands.** Built on branch `lesson-1a-guided` (draft pull request, stacked on the data-map pull request, which is stacked on the client demo). Checked by unit tests and by browser tests at two phone sizes, in day and night themes and at 200% text. Not yet checked on a real phone or with a screen reader by a person. The lesson is a placeholder: its words are the team's, written to the client's screen-by-screen pattern, and no clinician has read them.
 
@@ -47,7 +47,7 @@ This chapter explains how a lesson became a short sequence of screens: learn, so
 
 ## 4. Build it yourself
 
-To add a screen type (say, a short "choose one" question):
+To add a screen type (say, a short "choose one" question; chapter 21 shows a real one, the `check` screen):
 
 1. In `content.ts`, write a `z.strictObject` with `type: z.literal("choose")` and its fields, and add it to `screenSchema`'s list.
 2. Run `pnpm build:shared`. TypeScript now fails in `GuidedLesson.tsx` wherever a screen type is missing a branch, if you wrote the branches as a complete `switch`. (This file uses one `if` per type; add yours next to the others.)

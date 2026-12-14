@@ -71,12 +71,14 @@ A lesson can also be a short sequence of screens instead of one page (ADR 0011).
 
 | Screen `type` | Settings | What the caregiver does |
 |---|---|---|
-| `intro` | `text`, `picture` (optional) | Reads a welcome, taps "Let's go!" |
-| `learn` | `heading`, `text`, a video (`videoUrl` + `captionsUrl` + `transcript`) or `videoPlanned` | Reads and watches, taps "Let's practice!" (or "Next") |
+| `intro` | `text` (optional: with no text it shows the lesson's goal), `picture` or `photo` (optional) | Reads a welcome, taps "Let's go!" |
+| `learn` | `heading` (optional), `text`, a video (`videoUrl` + `captionsUrl` + `transcript`) or `videoPlanned`. A blank line in `text` starts a new paragraph | Reads and watches, taps "Let's practice!" (or "Next") |
 | `sort` | `question`, `groups` (2 or 3 names), `items` (2 to 6, each with `picture`, `alt`, `answer`, `explain`) | Puts each picture in a group, one at a time. Gets kind feedback and the right group. Nothing is saved |
-| `remember` | `panels` (1 or 2, each with `heading`, `text`, and an optional `picture`), `note` (optional) | Reads the key idea, taps "Got it!" |
-| `try` | `heading`, `text`, `picture` (optional), `careTeam` (optional) | Taps "I did it!" (then "How did it go?") or "I'll do that later". Saved on the phone only |
-| `finish` | `text`, `picture` (optional) | Taps "Finish": the lesson is marked done |
+| `remember` | `panels` (1 or 2, each with `heading`, `text`, and an optional `picture` or `photo`), `note` (optional) | Reads the key idea, taps "Got it!" |
+| `steps` | `steps` (1 to 3, written like the top-level `steps`, care-team gaps included) | Reads numbered steps, taps "Next". Numbers carry on from the steps screen before (ADR 0017) |
+| `check` | `question`, `choices` (2 to 4, exactly one with `right: true`), `explain` | Answers one quick check. Gets kind feedback; "Next" shows once a choice is picked. Nothing is saved (ADR 0017) |
+| `try` | `heading`, `text`, `picture` or `photo` (optional), `careTeam` (optional) | Taps "I did it!" (then "How did it go?") or "I'll do that later". Saved on the phone only |
+| `finish` | `text` (optional), `picture` or `photo` (optional) | Taps "Finish": the lesson is marked done |
 
 Rules the check enforces:
 
@@ -87,6 +89,24 @@ Rules the check enforces:
 - Button words are not in the file. They come from the app, so every lesson matches.
 - `careTeam` is what the care team still has to say (for example how long). It shows as "Ask your care team:".
 - A picture sort teaches by its pictures. Each one is checked by the clinician before sign-off.
+- A lesson with `screens` shows only its screens, so its top-level `steps`, `checks`, `videoUrl` and `videoPlanned` must be empty. Put them on `steps`, `check` and `learn` screens instead.
+- Keep each screen short: about 3 sentences and at most 1 question (the client's ask, ADR 0017). Moving a sentence to another screen needs no clinician review; changing its words does.
+
+### A photo instead of a drawing (ADR 0017)
+
+`intro`, `remember` panels, `try` and `finish` can show a photo from the client in place of the drawing. No lesson has one yet.
+
+```yaml
+photo:
+  src: /media/tummy-time-on-mat.jpg
+  alt: tummy-time-on-mat
+  credit: Sample credit line
+```
+
+- `src` is a path on our own server, like a video.
+- `alt` is not the description itself. It is a key (lowercase words and dashes) in `photoAlt` in `apps/web/src/strings/en.ts`, where the description is written, so all screen text stays in the string catalog. A test fails when the key is missing there.
+- `credit` shows under the photo as "Photo: ...". Add the photo to `CREDITS.md` too.
+- Until the description is in the catalog, the screen keeps its drawing.
 
 ## Lesson order (the client's lesson map)
 
@@ -99,7 +119,7 @@ opensAfter:
   - when-to-begin
 ```
 
-so it opens only once both 1a and 1c are done. A lesson she has mapped but nobody has written yet looks like `content/lessons/cues-ready-to-play.md`: a title, a goal, `planned: true`, and no steps or screens. When you write it, delete `planned: true`, add the words, and raise its `version`.
+so it opens only once both 1a and 1c are done. A lesson she has mapped but nobody has written yet never blocks a written one (ADR 0017): in its place, the lesson waits for whatever the unwritten lesson waits for. For example 3b waits on 2d, 2e (not written) and 3a, so it opens once 2c and 3a are done. A lesson she has mapped but nobody has written yet looks like `content/lessons/cues-ready-to-play.md`: a title, a goal, `planned: true`, and no steps or screens. When you write it, delete `planned: true`, add the words, and raise its `version`.
 
 The check refuses an `opensAfter` that names a lesson that does not exist, a lesson that waits for itself, two lessons with the same `code`, and lessons that could never open because what they wait for waits on them. Lessons with no `opensAfter` are always open.
 
@@ -132,6 +152,9 @@ The message starts with the setting that has the problem.
 | `screens.0: the first screen must be type "intro"` | A guided lesson must start with `intro` (and end with `finish`) |
 | `screens.2.items.1.answer: must be one of the groups` | A sort answer does not match a group name exactly |
 | `screens.1: type must be one of...` | A screen type is misspelled |
+| `screens.3.steps: can have at most 3 steps...` | Put the rest on the next `steps` screen |
+| `screens: a lesson with screens shows only its screens...` | Move top-level steps, checks and video onto screens |
+| `screens.1.photo.alt: ...` | The photo's `alt` must be a key of lowercase words and dashes |
 | Unrecognized key | A setting name is misspelled |
 
 ## Sending lessons for clinical review
