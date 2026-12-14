@@ -4,27 +4,54 @@
 // each address that starts at the root to start from the manifest's own folder instead.
 // Relative addresses in a manifest are read from the manifest's address (W3C Web App Manifest).
 
-/** A copy of the manifest with every root address ("/x") made relative ("./x"). */
+/** Starts at the root of the host: "/x", but not "//host/x", which names another host. */
+const atRoot = (value) => typeof value === "string" && /^\/(?!\/)/.test(value);
+const fix = (url) => (atRoot(url) ? `.${url}` : url);
+const fixEach = (list, key) =>
+  Array.isArray(list) ? list.map((item) => ({ ...item, [key]: fix(item[key]) })) : list;
+
+/**
+ * A copy of the manifest with every address member made relative ("/x" becomes "./x").
+ *
+ * `id` is left out. The manifest standard reads `id` against the host's root, not against the
+ * manifest's folder, so "./" would still mean the whole host. Without `id`, a browser uses
+ * `start_url`, which does point at the demo's folder.
+ */
 export function relativeManifest(manifest) {
-  const fix = (url) => (typeof url === "string" && url.startsWith("/") ? `.${url}` : url);
-  return {
-    ...manifest,
-    ...(manifest.id !== undefined ? { id: fix(manifest.id) } : {}),
-    ...(manifest.start_url !== undefined ? { start_url: fix(manifest.start_url) } : {}),
-    ...(manifest.scope !== undefined ? { scope: fix(manifest.scope) } : {}),
-    ...(Array.isArray(manifest.icons)
-      ? { icons: manifest.icons.map((icon) => ({ ...icon, src: fix(icon.src) })) }
-      : {}),
-  };
+  const out = { ...manifest };
+  delete out.id;
+  for (const key of ["start_url", "scope"]) {
+    if (key in out) out[key] = fix(out[key]);
+  }
+  if ("icons" in out) out.icons = fixEach(out.icons, "src");
+  if ("screenshots" in out) out.screenshots = fixEach(out.screenshots, "src");
+  if (Array.isArray(out.shortcuts)) {
+    out.shortcuts = out.shortcuts.map((s) => ({
+      ...s,
+      url: fix(s.url),
+      ...("icons" in s ? { icons: fixEach(s.icons, "src") } : {}),
+    }));
+  }
+  if (out.share_target && typeof out.share_target === "object") {
+    out.share_target = { ...out.share_target, action: fix(out.share_target.action) };
+  }
+  if ("file_handlers" in out) out.file_handlers = fixEach(out.file_handlers, "action");
+  if ("protocol_handlers" in out) out.protocol_handlers = fixEach(out.protocol_handlers, "url");
+  return out;
 }
 
-/** The addresses in a manifest that still start at the root. Empty when the demo is safe. */
+/**
+ * Every text value anywhere in the manifest that still starts at the root, plus `id` if it is
+ * there. This walks the whole file on its own, not the list above, so a member that
+ * relativeManifest() does not know about stops the build instead of slipping through.
+ */
 export function rootAddresses(manifest) {
-  const urls = [
-    manifest.id,
-    manifest.start_url,
-    manifest.scope,
-    ...(manifest.icons ?? []).map((i) => i.src),
-  ];
-  return urls.filter((u) => typeof u === "string" && u.startsWith("/"));
+  const found = manifest && typeof manifest === "object" && "id" in manifest ? ["id"] : [];
+  const walk = (value) => {
+    if (atRoot(value)) found.push(value);
+    else if (Array.isArray(value)) value.forEach(walk);
+    else if (value && typeof value === "object") Object.values(value).forEach(walk);
+  };
+  walk(manifest);
+  return found;
 }

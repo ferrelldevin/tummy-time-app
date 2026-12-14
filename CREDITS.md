@@ -14,6 +14,7 @@ Planning, documents and code in this repo are produced with AI assistance (Anthr
 - OWASP Application Security Verification Standard, OWASP Top 10, OWASP Cheat Sheet Series.
 - NIST SP 800-63B, Digital Identity Guidelines.
 - W3C Web Content Accessibility Guidelines (WCAG) 2.2.
+- W3C Web Application Manifest (how relative addresses and `id` are read), used in scripts/demo-manifest.mjs.
 - Michael Nygard's Architecture Decision Record format (docs/adr).
 - STRIDE threat modeling (Microsoft), used in docs/threat-model.md.
 - PostgreSQL documentation (roles and privileges, pg_dump, pg_restore), used for infra/db/ and the backup scripts. PostgreSQL License.

@@ -122,10 +122,28 @@ pnpm test:e2e:demo                 # the demo in a real browser, two phone sizes
 
 The first GitHub Pages link served the demo from `/tummy-time-app/`, but the copied `manifest.webmanifest` still said `"start_url": "/"` and `"src": "/icons/icon-192.png"`. A browser reads those from the site's root, so "Add to Home Screen" would open the wrong page and find no icons. Vite's `base: "./"` fixes addresses in `index.html` and the bundles, but it does not touch a file copied from `public/`.
 
-The fix is one more step at the end of `scripts/build-demo.mjs`, with the rule in its own small file so a test can call it:
+The fix is one more step at the end of `scripts/build-demo.mjs`, with the rule in its own small file so a test can call it.
+
+The build script, old -> new:
 
 ```js
+// old: the build ended after the U+FFFD escape; the manifest was copied as is
+
+// new: scripts/build-demo.mjs, last step
+const manifestFile = join(web, "dist-demo", "manifest.webmanifest");
+const manifest = relativeManifest(JSON.parse(readFileSync(manifestFile, "utf8")));
+const left = rootAddresses(manifest);
+if (left.length > 0) {
+  throw new Error(`build-demo: manifest still has root addresses: ${left.join(", ")}`);
+}
+writeFileSync(manifestFile, `${JSON.stringify(manifest, null, 2)}\n`);
+```
+
+The built manifest, old -> new:
+
+```json
 // old: dist-demo/manifest.webmanifest, copied as is
+"id": "/",
 "start_url": "/",
 "icons": [{ "src": "/icons/icon-192.png", ... }]
 
@@ -134,7 +152,17 @@ The fix is one more step at the end of `scripts/build-demo.mjs`, with the rule i
 "icons": [{ "src": "./icons/icon-192.png", ... }]
 ```
 
-`rootAddresses()` lists any address still starting at `/`, and the build stops if the list is not empty. Run `cd apps/web && npx vitest run tooling/demo-manifest.test.ts` to see the rule checked, then `pnpm build:demo` and open `apps/web/dist-demo/manifest.webmanifest`.
+Three details matter:
+
+1. `relativeManifest()` rewrites each member that holds an address: `start_url`, `scope`, icons, and also shortcuts, screenshots and the share and file handlers, in case they are added later.
+2. `id` is dropped, not rewritten. The manifest standard reads `id` from the host's root, so `"./"` would still mean the whole `github.io` host. With no `id`, the browser uses `start_url`, which is the demo's folder.
+3. `rootAddresses()` does not reuse that list. It walks every value in the file, so a member nobody listed still stops the build. `//host/x` names another host, so it is not counted as a root address and is not rewritten.
+
+To check it yourself, from the repo root:
+
+1. `cd apps/web && npx vitest run tooling/demo-manifest.test.ts` runs the rule's tests.
+2. `cd ../.. && pnpm build:demo` builds the demo. Then open `apps/web/dist-demo/manifest.webmanifest`.
+3. In CI, `e2e-demo/demo.spec.ts` asks the demo server for the manifest and runs the same check on the file it sends.
 
 ## 6. What is still not proven
 
