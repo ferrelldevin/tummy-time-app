@@ -3,17 +3,32 @@ import { checkHealth } from "./health";
 
 export type ServerState = "checking" | "reachable" | "unreachable";
 
-/** Asks the API once whether it is reachable. */
+/**
+ * Asks the API whether it is reachable: once when the screen opens, and again each time the
+ * phone gets its connection back, so an answer from while it was offline does not stay.
+ */
 export function useServerStatus(): ServerState {
   const [server, setServer] = useState<ServerState>("checking");
   useEffect(() => {
-    const controller = new AbortController();
-    void checkHealth(controller.signal).then((ok) => {
-      if (!controller.signal.aborted) {
-        setServer(ok ? "reachable" : "unreachable");
-      }
-    });
+    let controller = new AbortController();
+    const check = () => {
+      controller.abort();
+      controller = new AbortController();
+      const { signal } = controller;
+      void checkHealth(signal).then((ok) => {
+        if (!signal.aborted) {
+          setServer(ok ? "reachable" : "unreachable");
+        }
+      });
+    };
+    const onOnline = () => {
+      setServer("checking");
+      check();
+    };
+    check();
+    window.addEventListener("online", onOnline);
     return () => {
+      window.removeEventListener("online", onOnline);
       controller.abort();
     };
   }, []);

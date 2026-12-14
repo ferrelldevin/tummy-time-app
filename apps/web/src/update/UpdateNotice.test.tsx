@@ -54,7 +54,7 @@ describe("the update notice", () => {
     const u = fakeUpdater({ ready: false, heldByTimer: false, updating: false });
     setUpdater(u.fake);
     renderAt("/");
-    await screen.findByText(en.server.reachable);
+    await screen.findByRole("heading", { level: 1 });
     expect(screen.queryByText(t.title)).toBeNull();
     const main = screen.getByRole("main");
     const region = main.querySelector(".update-slot");
@@ -111,7 +111,7 @@ describe("the update notice", () => {
     const u = fakeUpdater({ ready: false, heldByTimer: false, updating: false });
     setUpdater(u.fake);
     renderAt("/");
-    await screen.findByText(en.server.reachable);
+    await screen.findByRole("heading", { level: 1 });
     expect(u.fake.screenChanged).not.toHaveBeenCalled();
     const nav = screen.getByRole("navigation", { name: en.nav.label });
     const link = Array.from(nav.querySelectorAll("a")).find(

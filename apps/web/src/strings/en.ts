@@ -7,9 +7,9 @@ export const locale = "en-US";
 export const en = {
   appName: "TeleTummy",
   server: {
-    checking: "Checking the server...",
-    reachable: "Server is reachable",
-    unreachable: "Can't reach the server",
+    // Home, only when the app can't reach its server while the phone is online. Nothing is
+    // shown or read out while all is well. Same promise as the offline notice.
+    unreachable: "We can't connect right now. You can keep using what is already on your phone.",
     // Demo build only (docs/demo.md): there is no server, so say what is true instead.
     demo: "Demo with sample data. Nothing you type leaves this phone.",
   },

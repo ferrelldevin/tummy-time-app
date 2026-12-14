@@ -4,7 +4,8 @@ import { axeViolations } from "./axe";
 test("home page works on a phone and has no accessibility violations", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: "TeleTummy" })).toBeVisible();
-  await expect(page.getByText("Server is reachable")).toBeVisible();
+  // The server is up in these tests, so Home says nothing about it (src/pages/Home.tsx).
+  await expect(page.getByText("We can't connect right now.", { exact: false })).toHaveCount(0);
   await expect(page).toHaveTitle("TeleTummy");
   expect(await axeViolations(page)).toEqual([]);
 });
