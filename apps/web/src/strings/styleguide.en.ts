@@ -31,4 +31,27 @@ export const styleguideText = {
   dialogTitle: "Example dialog",
   dialogBody: "Example dialog text. Press Escape or the close button to leave.",
   skipLinkNote: "The skip link is the first stop when you press Tab on any page.",
+  colorGroups: {
+    surfaces: "Surfaces",
+    tints: "Soft tints",
+    text: "Text",
+    actions: "Actions and the urgent red",
+    lines: "Lines and focus",
+    drawing: "Drawing colors",
+  },
+  typeDisplay: "Display: Fraunces, headings only",
+  typeBody: "Body: Atkinson Hyperlegible Next, every word a caregiver reads or taps",
+  typeSample: "Every minute counts",
+  typeBodySample: "Fussing is normal at first. Take it one step at a time.",
+  shape: "Radius and elevation",
+  radius: "Radius",
+  elevation: "Elevation",
+  brand: "Brand mark",
+  brandNote: "A stand-in until the client sends a logo. The name comes from the string catalog.",
+  illustrations: "Illustrations",
+  illustrationsNote:
+    "Placeholders. Flat fills, no outlines, three skin tones, the same window light in every scene.",
+  photoSlot: "Photo slot",
+  photoSlotNote:
+    "Shows the drawing until the client sends a photo, and again if a photo fails to load.",
 } as const;
