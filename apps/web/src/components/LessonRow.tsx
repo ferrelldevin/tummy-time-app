@@ -25,11 +25,17 @@ export function LessonRow({
   lesson,
   state,
   index,
+  next = false,
 }: {
   lesson: Lesson;
   state: LessonState;
   /** Its number in the plan, if it is in one. */
   index?: number;
+  /**
+   * The next lesson to do in the plan. Only changes the look (a lifted card with a clay ring);
+   * the order of the list already says it, so nothing extra is read out.
+   */
+  next?: boolean;
 }) {
   const done = state.kind === "done";
   const art = (
@@ -71,7 +77,13 @@ export function LessonRow({
   return (
     <RouterLink
       to={`/lessons/${lesson.id}`}
-      className={done ? "lesson-row lesson-row--done" : "lesson-row"}
+      className={[
+        "lesson-row",
+        done ? "lesson-row--done" : "",
+        next && !done ? "lesson-row--next" : "",
+      ]
+        .filter(Boolean)
+        .join(" ")}
     >
       {art}
       <span className="lesson-row__text">

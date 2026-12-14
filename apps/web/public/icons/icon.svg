@@ -1,11 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <!-- PLACEHOLDER ICON, made for this repo from the design tokens (color-primary,
-       color-on-primary, color-bg in src/design/tokens.css). Not the client's logo: none
-       exists yet.
-       A plain round shape and a bar, all inside the middle 60% so it also works as a
-       maskable icon. Rendered to PNG by scripts/render-icons.mjs. -->
-  <rect width="512" height="512" fill="#0a5a6a"/>
-  <circle cx="196" cy="226" r="54" fill="#ffffff"/>
-  <rect x="150" y="296" width="212" height="44" rx="22" fill="#ffffff"/>
-  <rect x="270" y="252" width="92" height="44" rx="22" fill="#f5f6f3"/>
+       color-on-primary, color-bg and color-ill-mat in src/design/tokens.css). Not the client's
+       logo: none exists yet.
+       The brand mark (src/components/BrandMark.tsx) at 12.8 times: a baby on their tummy,
+       lifting their head, under a crescent moon. All of it sits inside the middle 60%, so it
+       also works as a maskable icon. Rendered to PNG by scripts/render-icons.mjs. -->
+  <rect width="512" height="512" fill="#0c5660"/>
+  <circle cx="172.8" cy="166.4" r="46.08" fill="#eeb08f"/>
+  <circle cx="193.28" cy="151.04" r="40.96" fill="#0c5660"/>
+  <rect x="108.8" y="345.6" width="294.4" height="30.72" rx="15.36" fill="#f7f2ea"/>
+  <path d="M133.12 345.6a97.28 66.56 0 0 1 194.56 0Z" fill="#fffcf7"/>
+  <ellipse cx="327.68" cy="335.36" rx="33.28" ry="15.36" fill="#fffcf7"/>
+  <circle cx="335.36" cy="268.8" r="49.92" fill="#fffcf7" stroke="#0c5660" stroke-width="15.36" paint-order="stroke"/>
 </svg>
