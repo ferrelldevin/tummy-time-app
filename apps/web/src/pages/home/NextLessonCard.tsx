@@ -62,7 +62,7 @@ export function NextLessonCard({ lessons }: { lessons: readonly Lesson[] }) {
       ) : steps.done < steps.total ? (
         <>
           <p>{en.home.moreComing}</p>
-          <ul className="next-card__waiting">
+          <ul className="next-card__waiting" role="list">
             {waiting.map(({ lesson, after }) => (
               <li key={lesson.id}>
                 <span className="next-card__title">{lesson.title}</span>

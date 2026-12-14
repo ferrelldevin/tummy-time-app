@@ -123,6 +123,7 @@ for (const theme of ["light", "dark"] as const) {
     await visit("/start-tummy-time", "timer-signed-out", "Start tummy time");
     await tap("/");
     await visit("/about", "about", "About this app");
+    await visit("/privacy", "privacy", "Your privacy");
     await tap("/");
     await visit("/add-to-home-screen", "add-to-home-screen", "Add to your home screen");
     await visit("/log", "welcome", "Welcome");

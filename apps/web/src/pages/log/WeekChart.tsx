@@ -50,7 +50,7 @@ export function WeekChart({ days, nav }: { days: DayTotal[]; nav?: WeekNav }) {
       {nav && first && last ? (
         <p className="week-chart__range">{weekRangeText(first.date, last.date, new Date())}</p>
       ) : null}
-      <ol className="week-chart__bars">
+      <ol className="week-chart__bars" role="list">
         {days.map((d, i) => {
           const pct = Math.round((d.seconds / most) * 100);
           const today = current && i === days.length - 1;

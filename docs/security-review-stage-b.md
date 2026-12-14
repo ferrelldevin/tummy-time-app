@@ -34,3 +34,47 @@ Scope: `packages/shared/src/events.ts`, `apps/api/src/study/`, the study methods
 - **B. Refused events are not audit-logged (low until the study is on).** Add an `audit_events` type for a refused study event, which is a data map change for Devin. Planned with Block 15.
 
 Not covered here: retention, withdrawal and export of study data, which wait for the IRB plan (Block 15).
+
+## Block 11: owner sign-in and helpers
+
+Scope: `apps/api/src/auth/` (owner sign-up and sign-in, password change and reset, "sign in with" providers, the family PIN and code, helper names), `apps/api/src/logging.ts`, the `logins`, `sessions` and `caregivers` tables, and `apps/web/src/pages/account/`.
+
+Requirement wording was checked against the ASVS 5.0.0 text as given in the Japanese translation at https://coky-t.gitbook.io/owasp-asvs-ja (chapters V6, V7 and V12); the English CSV could not be fetched from this build machine. The Block 17 audit should check the IDs against the English text.
+
+**Bottom line.** The review found one medium and seven low items, and the independent reviews of the fix found one high (H1) and two medium (M2, M3). Fixed in this block's security pull request: H1, M1, M3, L1, L3, L4, L6 and L7. Three wait on Devin because each needs a new stored value, a choice about sign-in, or a change to what a helper may do (M2, L2, L5). Nothing here needs a real server to fix, but several things can only be checked on one (list below).
+
+| Requirement | Level | Status | How it is met, or what is missing |
+|---|---|---|---|
+| v5.0.0-6.2.1 password length | 1 | Met | 15 to 128 characters, counted the same way on the phone and the API (`passwordLength`) |
+| v5.0.0-6.2.3 change needs the current password | 1 | Met | Password change sends `currentPassword` and checks it before anything changes |
+| v5.0.0-6.2.4 common passwords refused | 1 | Met | `common-passwords.ts`, every entry of 15 or more characters from a list of a million common passwords (credit in `CREDITS.md`) |
+| v5.0.0-6.2.8 password checked exactly as typed | 1 | Met (L7) | No cut-off or lower-casing. Passwords and PINs are now both put in one Unicode form (NFC) before hashing and checking, so the same word typed on two keyboards matches (`normalizeSecret` in `pin-hash.ts`, tested) |
+| v5.0.0-6.3.1 brute force | 1 | Met | Five wrong tries lock the sign-in for 15 minutes; the API rate limit covers every auth route. Wrong passwords sent to confirm an owner action count toward the same lock (tested) |
+| v5.0.0-7.5.1 re-authenticate before changing ways in | 2 | Met for password owners; **partly met** for provider-only owners (M2) | A new PIN, a new family code and linking a provider now need the password, or a sign-in in the last 10 minutes (ADR 0018). Linking is tied to the session that confirmed it (H1) |
+| v5.0.0-12.3.1 encrypted connections, no fallback | 2 | Met (L6) | Mail always asks the server to switch to encryption (`requireTLS`), and an `SMTP_URL` may carry only a short list of harmless settings; anything else is refused at start-up (tested) |
+| v5.0.0-16.3.2 failed authorization logged | 2 | **Open (L2)** | A helper's refused owner action (403) is answered but not written to `audit_events` |
+
+### Items
+
+- **H1. Linking could be finished with another session (high, found in the fix's review). Fixed.** Someone could start linking from a fresh family of their own, then finish the provider round trip with a stolen owner cookie and add their own Google account to that owner's sign-in. The round-trip cookie now holds the confirming session's ID hash, and the callback links only for that session (test: "finishes linking only with the session that started it").
+- **M2. "Sign in again" can be one tap for provider-only owners (medium). Open, Devin's call.** If the phone's browser is still signed in to Google or Microsoft, a fresh sign-in needs no password, and it opens the 10-minute window. Options are in ADR 0018. It applied to deleting before this block too.
+- **M3. "Sign in again" could switch the phone to another family (medium, found in the second review). Fixed.** The "sign in again" button was an ordinary provider sign-in. An owner who picked a different Google account would land in that account's family, or a new one, with this family's log still on the phone. It now uses its own mode, tied to the owner's session, and only the same owner login is let back in; any other account changes nothing (ADR 0018, tests under "signing in again as the owner already on this phone").
+- **M1. Linking a provider needed no second check (medium). Fixed.** A phone left signed in, or a stolen owner cookie, could link the thief's Google or Microsoft account to the owner's sign-in, and that way in would survive a password change. Linking now starts with `POST /api/auth/providers/:provider/link`, which confirms the owner first; the old plain address always answers "not allowed" (ADR 0018).
+- **L1. A new PIN or family code needed no second check (low). Fixed** the same way (ADR 0018).
+- **L2. Audit detail (low). Open, needs a data map change.** Auth events do not say which way someone signed in (password, Google, Microsoft, family code), and refused owner actions are not recorded. Both need new values in `audit_events`, which is Devin's call.
+- **L3. Log redaction (low). Fixed.** `currentPassword`, `newPassword`, `email` and `name` are now redacted at any depth. A test runs a real sign-up, wrong sign-in, password change, PIN set, helper name, reset request and reset at trace level and checks that no email, password, name, PIN, code or token reaches any log line. Side effect: an error's `name` is redacted too; its `type` still shows the error class.
+- **L4. The account-scope guard missed one table (low). Fixed.** `caregivers` is now in the guard test's list, so a query on it that does not filter by account fails the build.
+- **L5. Helpers can edit and delete log entries (low). Open, Devin's call.** ADR 0014 says a helper can read and add. The API lets any family member edit and delete entries. Either the ADR or the API should change.
+- **L6. Mail encryption (low). Fixed** (see 12.3.1 above). The first fix refused a list of bad settings; the review showed others (`service`, `sendmail`, `proxy`, `jsonTransport`) could send or drop mail, so it is now a list of allowed ones (`docs/runbook.md`).
+- **L7. Unicode forms (low). Fixed** (see 6.2.8 above). A password saved before this from text in another form would stop matching; no real passwords are stored yet.
+
+### Still to check on a real server (Block 17)
+
+- Cookie flags and HSTS as the browser sees them behind the real proxy.
+- The rate limit and lockout with the real client address behind the proxy.
+- Real Google and Microsoft round trips, including linking.
+- Answer times for a known and an unknown email, and Argon2 time under load.
+- Mail actually switching to encryption with ODU's mail server.
+- The expired-session cleanup timer, and container logs (no secrets, no personal data).
+
+Not covered here: removing a linked provider. It needs a new audit type and a route; both wait on the data map.

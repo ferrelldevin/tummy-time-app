@@ -34,6 +34,11 @@ A study guide for the project, written for a CS student. One chapter per build b
 | Polish | [Real phones and screen readers](19-phone-and-screen-reader.md) | Written. Branch for review; unit tests, lint, types, build and size check; browser tests updated, not run here; the manual phone and screen reader pass has not been done by a person yet |
 | Session log | [A session log parents can use on its own](20-session-log.md) | Written. Branch for review; unit tests with axe, API tests against the real database, lint, types, build and size check; no browser test needed changing; not yet on a real phone |
 | Lesson flow | [Short lesson screens and an unblocked path](21-lesson-flow.md) | Written. Branch for review; unit tests with axe, lint, types, builds and size check; browser tests updated, not run here; not yet on a real phone |
+| Coach | [The crying coach from a running timer](22-coach-from-timer.md) | Written. Branch for review; unit tests with axe, lint, types, build and size check; browser tests run in CI; not yet on a real phone |
+| 14 | [Sign-offs that stay honest, and the release gate](23-sign-offs-and-release-gate.md) | Written. Branch for review; unit tests for the rules, the content test on the real files, lint, types; release script run by hand; the GitHub workflow has not run on a tag yet |
+| 11 review | [Checking the owner sign-in: the Block 11 security review](24-security-review-block-11.md) | Written. Branch for review; API, shared and app unit tests with axe, lint, types; not yet on a real server or phone |
+| 14 follow-up | [Signing off words that live in the word list](25-word-list-sign-offs.md) | Written. Branch for review; shared, app and API unit tests, lint, types; release check run by hand |
+| 17 | [A plain-language privacy page from the data map](26-privacy-notice.md) | Written. Branch for review; app unit tests, lint, types |
 
 ## Open the project on your own computer
 

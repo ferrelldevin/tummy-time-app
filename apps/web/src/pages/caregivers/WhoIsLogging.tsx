@@ -186,7 +186,7 @@ export function TimesByPerson() {
             {mine === null ? <LoadingState /> : null}
             {mine?.length === 0 ? <p>{fill(t.byPerson.empty, { name: caregiver.name })}</p> : null}
             {mine && mine.length > 0 ? (
-              <ul className="log-list">
+              <ul className="log-list" role="list">
                 {mine.map((e) => (
                   <li key={e.id} className="log-entry">
                     <Link to={`/log/entries/${e.id}`}>

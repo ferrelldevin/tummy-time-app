@@ -153,7 +153,6 @@ export function OwnerSignIn() {
       </p>
       <ProviderButtons
         providers={options?.providers ?? []}
-        mode="sign-in"
         label={en.account.providers.signInWith}
       />
       <section className="stack" aria-labelledby="sign-in-code">

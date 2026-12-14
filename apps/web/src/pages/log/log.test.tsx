@@ -79,6 +79,31 @@ describe("Start tummy time", () => {
     expect(localStorage.length).toBe(0);
   });
 
+  // Block 13: the coach is reachable from a running timer, and the timer keeps going while it is open.
+  it.each([true, false])(
+    "offers the crying coach while the timer runs, and keeps timing there (signed in: %s)",
+    async (signedIn) => {
+      stubApi({ signedIn });
+      const { container } = renderAt("/start-tummy-time");
+      await screen.findByRole("heading", { level: 1, name: en.startTummyTime.title });
+      expect(screen.queryByRole("link", { name: en.babyCrying.title })).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: en.startTummyTime.start }));
+      const coach = screen.getByRole("link", { name: en.babyCrying.title });
+      expect(coach.getAttribute("href")).toBe("/baby-crying");
+      expect(await axeViolations(container)).toEqual([]);
+      fireEvent.click(coach);
+      await screen.findByRole("heading", { level: 1, name: en.babyCrying.title });
+      expect(timer.isRunning()).toBe(true);
+      fireEvent.click(screen.getByRole("link", { name: en.babyCrying.backToTimer }));
+      await screen.findByRole("heading", { level: 1, name: en.startTummyTime.title });
+      expect(
+        screen.getByRole("button", {
+          name: signedIn ? en.startTummyTime.stop : en.startTummyTime.stopSignedOut,
+        }),
+      ).toBeDefined();
+    },
+  );
+
   it("still works when the sign-in check fails, because the timer needs no server", async () => {
     stubApi({
       signedIn: true,
@@ -166,6 +191,35 @@ describe("Start tummy time", () => {
       });
       fireEvent.click(screen.getByRole("button", { name: en.startTummyTime.stop }));
       expect(release).toHaveBeenCalledOnce();
+    } finally {
+      Reflect.deleteProperty(navigator, "wakeLock");
+    }
+  });
+
+  // The lock belongs to the timer, not to the timer screen: the coach opened mid-session must not
+  // let the phone go dark (the breathing step alone takes about half a minute).
+  it("keeps the screen on while the crying coach is open, until the timer stops", async () => {
+    stubApi({ signedIn: true });
+    const release = vi.fn(() => Promise.resolve());
+    const request = vi.fn(() => Promise.resolve({ released: false, release }));
+    Object.defineProperty(navigator, "wakeLock", { configurable: true, value: { request } });
+    try {
+      renderAt("/start-tummy-time");
+      await screen.findByText(en.log.sync.saved);
+      fireEvent.click(screen.getByRole("button", { name: en.startTummyTime.start }));
+      await waitFor(() => {
+        expect(request).toHaveBeenCalledWith("screen");
+      });
+      await act(async () => {
+        await Promise.resolve();
+      });
+      fireEvent.click(screen.getByRole("link", { name: en.babyCrying.title }));
+      await screen.findByRole("heading", { level: 1, name: en.babyCrying.title });
+      expect(release).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole("link", { name: en.babyCrying.backToTimer }));
+      fireEvent.click(await screen.findByRole("button", { name: en.startTummyTime.stop }));
+      expect(release).toHaveBeenCalledOnce();
+      expect(request).toHaveBeenCalledOnce();
     } finally {
       Reflect.deleteProperty(navigator, "wakeLock");
     }
@@ -656,6 +710,34 @@ describe("this phone's copy is deleted when it is no longer signed in (threat mo
     await waitFor(async () => {
       expect(await databaseNames()).not.toContain(LOCAL_DB_NAME);
     });
+  });
+
+  // The screen-on lock follows the timer (KeepScreenOnWhileTiming), so signing out, which stops
+  // the timer, lets the screen sleep again even though the timer screen was never open.
+  it("signing out with a timer running stops it and lets the screen sleep", async () => {
+    stubApi({
+      signedIn: true,
+      replies: { "POST /api/auth/sign-out": [{ status: 200, body: { signedOut: true } }] },
+    });
+    const release = vi.fn(() => Promise.resolve());
+    const request = vi.fn(() => Promise.resolve({ released: false, release }));
+    Object.defineProperty(navigator, "wakeLock", { configurable: true, value: { request } });
+    try {
+      timer.start(Date.now());
+      renderAt("/account");
+      await waitFor(() => {
+        expect(request).toHaveBeenCalledWith("screen");
+      });
+      await act(async () => {
+        await Promise.resolve();
+      });
+      fireEvent.click(await screen.findByRole("button", { name: en.account.manage.signOut }));
+      expect(await screen.findByText(en.account.signedOut.thisPhone)).toBeDefined();
+      expect(timer.isRunning()).toBe(false);
+      expect(release).toHaveBeenCalledOnce();
+    } finally {
+      Reflect.deleteProperty(navigator, "wakeLock");
+    }
   });
 
   it("before signing out with unsent times, it says so and lets the person stay", async () => {

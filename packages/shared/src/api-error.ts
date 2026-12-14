@@ -24,6 +24,8 @@ export const apiErrorCodes = [
   "invalid_link",
   "not_available",
   "sign_in_again",
+  // ADR 0018: confirm it is the owner before changing the family's ways in.
+  "password_needed",
   // ADR 0015: caregivers in a shared family.
   "too_many_caregivers",
   // ADR 0016: an edit (PUT with If-Match: *) of an entry that is not live for this account.

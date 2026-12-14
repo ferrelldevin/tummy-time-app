@@ -13,12 +13,13 @@ This chapter fixes the gaps that only show on a real phone or with a screen read
 | Forced colors block | `styles.css` (`@media (forced-colors: active)`) | In a Windows contrast theme a picked choice looked like any other, every choice showed a tick, and the week chart bars and lesson progress vanished |
 | Safe areas | `index.html` (`viewport-fit=cover`), `styles.css` | The bottom bar's safe-area padding never worked, and nothing kept the header clear of the notch |
 | Hover only where there is hover | `styles.css` (`@media (hover: hover)`) | On an iPhone a tapped button or card kept its hover look |
-| Screen stays on while the timer runs | `log/useScreenWakeLock.ts`, `pages/log/StartTummyTime.tsx` | The phone went dark while a caregiver watched the clock |
+| Screen stays on while the timer runs | `log/useScreenWakeLock.ts`, `App.tsx` (`KeepScreenOnWhileTiming`; it was in `pages/log/StartTummyTime.tsx` until chapter 22) | The phone went dark while a caregiver watched the clock |
 | Night launch | `index.html` (`<meta name="color-scheme">`) | A phone in dark mode flashed white before the app drew |
 | Video plays inline, captions label in the catalog | `components/LessonVideo.tsx`, `strings/en.ts` | An iPhone jumped to full screen as soon as a video started; "English" was typed in the component |
 | Overscroll stays inside | `styles.css` (`.app-scroll`) | A pull past the end bounced or refreshed the page behind the app |
 | Enter key names | `components/TextField.tsx`, `PasswordField.tsx`, `PinField.tsx`, the sign-in, Add a time and account forms | The keyboard's Enter key said "return" everywhere; on fields with more to fill it now says Next and moves on |
 | Skip link moves focus only | `components/SkipLink.tsx` | `href="#main"` added a history entry, so Back had to be pressed twice on Android |
+| Lists keep "list, 4 items" in Safari | 16 `<ul>`/`<ol>` that `list-style: none` strips (log, lessons, steps, ideas, week chart, Home links, style guide), `eslint.config.js`, `src/list-semantics.test.ts` | VoiceOver on an iPhone read these lists as plain text: no "list", no count, no "2 of 4" |
 | Manual checklist | `docs/testing/manual-phone-and-screen-reader-pass.md` | Machines cannot hear a screen reader or see a notch |
 
 ## 2. Why this way
@@ -43,6 +44,8 @@ This chapter fixes the gaps that only show on a real phone or with a screen read
 **"Next" must mean next.** `enterKeyHint` only changes the label on the phone keyboard's Enter key. On an iPhone, pressing a key labeled "next" still sends Enter, and Enter in a form sends the form, half filled. So `TextField` makes Enter on a "next" field move to the next typed field instead (not while an input method is still building a word, and not on the last field). The last field says "go" for sign-in and create, "done" for saving, and "send" for the reset mail. The delete-account forms were left as they are: a friendlier Enter key is not something to add to a delete.
 
 **The skip link moves focus, not the address.** A plain `#main` link adds an entry to the history, so leaving the screen took one more Back press on Android, and the router could count the jump as a new screen. The click now stops the browser's jump and focuses the target. The `href` stays, so a browser running no script still jumps.
+
+**A list with no bullets needs `role="list"` in Safari.** WebKit treats a `<ul>` or `<ol>` whose markers are hidden by CSS as layout, not a list, unless it sits inside a `<nav>` or has an explicit `role="list"`. Apple keeps this on purpose ([WebKit bug 122320](https://bugs.webkit.org/show_bug.cgi?id=122320), comment 16; [Scott O'Hara, "Fixing" Lists](https://www.scottohara.me/blog/2019/01/12/lists-and-safari.html)). So every list that one of our rules gives `list-style: none` now carries `role="list"`. The bottom bar is left alone: it is inside a `<nav>`, and WebKit keeps those. The lint rule `jsx-a11y/no-redundant-roles` calls that role redundant, so its options now allow exactly `role="list"` on `ul` and `ol`, with the reason written beside it; every other redundant role is still an error. `src/list-semantics.test.ts` reads every stylesheet in `src/`, finds each rule that hides markers, and fails if a screen writes a list with that class and no `role="list"`. Run against the code before the fix, it listed all 16 lists. It cannot see markers hidden another way (an `<li>` set to `display: flex`), so the phone pass still checks that VoiceOver says "list".
 
 **What was left alone.** A phone link on the 911 line of When to call was suggested too. It is medical wording, so it waits for the client's or a clinician's OK.
 

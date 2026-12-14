@@ -49,6 +49,18 @@ export const REDACT_PATHS: readonly string[] = [
   "*.sessionToken",
   "password",
   "*.password",
+  "currentPassword",
+  "*.currentPassword",
+  "newPassword",
+  "*.newPassword",
+  // Personal details a request may carry: the owner's email and a helper's first name.
+  // A "*." path covers one level down only. The real control is the req, res and err
+  // serializers, which copy only allowed fields and never a request body; these paths are the
+  // second line, for a field logged on purpose.
+  "email",
+  "*.email",
+  "name",
+  "*.name",
   // Network addresses.
   "ip",
   "*.ip",

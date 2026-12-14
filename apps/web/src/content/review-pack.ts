@@ -1,4 +1,10 @@
-import type { Lesson, LessonPhoto, LessonScreen, SafetyCard } from "@tummy/shared";
+import type {
+  Lesson,
+  LessonPhoto,
+  LessonScreen,
+  SafetyCard,
+  WordListSignOffs,
+} from "@tummy/shared";
 import type { en } from "../strings/en";
 
 /**
@@ -7,7 +13,9 @@ import type { en } from "../strings/en";
  *
  * The clinician marks each item "Approve" or "Change" and signs it. Approved items then get
  * `status: approved`, `approvedBy` and `approvedOn` in their content file (docs/adding-a-lesson.md),
- * which is the only thing that takes the placeholder label off a screen.
+ * which is the only thing that takes the placeholder label off a screen. The coach and the lines
+ * on every lesson live in the word list; their sign-off goes in content/word-list-signoffs.json
+ * (ADR 0019), and the pack shows every word that sign-off covers.
  *
  * Pure: it takes the parsed content and returns HTML. It adds no date of its own: the pack names
  * each lesson's content version, which is what an approval is tied to. Every piece of content is
@@ -18,7 +26,14 @@ export interface ReviewPackInput {
   lessons: readonly Lesson[];
   card: SafetyCard;
   strings: typeof en;
+  wordList: WordListSignOffs;
 }
+
+/** A word-list group's sign-off, worded as a lesson's is. */
+const approvalText = (signOff: WordListSignOffs["baby-crying"]) =>
+  signOff.status === "approved"
+    ? `Approved by ${escape(signOff.approvedBy ?? "?")} on ${escape(signOff.approvedOn ?? "?")}`
+    : "Not yet approved";
 
 const escape = (s: string) =>
   s
@@ -183,43 +198,83 @@ const decision = () => `<div class="decision">
 <div class="sign"><span>Name</span><span>Signature</span><span>Date</span></div>
 </div>`;
 
-function coachSection(t: (typeof en)["babyCrying"]): string {
+// The coach and the every-lesson lines are signed off as word-list groups (ADR 0019). Each row
+// is one string of the group, as written, so the pack shows exactly the words the sign-off
+// covers: a test compares these rows with wordListWords in both directions.
+
+function coachSection(
+  t: (typeof en)["babyCrying"],
+  signOff: WordListSignOffs["baby-crying"],
+): string {
   const rows = [
+    line("Screen title", t.title),
     line("Opening", t.intro),
-    line("Step: breathe", `${t.breatheTitle}. ${t.breatheBody}`),
-    line("Step: try one thing", `${t.tryTitle}. ${t.tryBody}`),
+    line("Step counter", t.stepLabel),
+    line("Step: breathe, heading", t.breatheTitle),
+    line("Step: breathe, text", t.breatheBody),
+    line("Breathing prompt", t.breatheIn),
+    line("Breathing prompt", t.breatheOut),
+    line("Read aloud by screen readers during breathing", t.breatheCount),
+    line("Button", t.breatheStart),
+    line("Button, when the breaths are done", t.breatheDone),
+    line("Step: try one thing, heading", t.tryTitle),
+    line("Step: try one thing, text", t.tryBody),
     ...t.ideas.map((idea, i) => line(`Idea ${String(i + 1)}`, idea)),
     line("Label under the ideas", t.ideasDraft),
     line("Button", t.startTimer),
+    line("Button, when a timer is already running", t.backToTimer),
     line("Step: how is it going", t.howTitle),
     line("Button", t.better),
     line("Button", t.stillCrying),
     line("Link", t.callLink),
-    line("If still crying", `${t.stopTitle}. ${t.stopBody} ${t.stopCounts}`),
-    line("If better", `${t.goodTitle}. ${t.goodBody}`),
+    line("If still crying, heading", t.stopTitle),
+    line("If still crying, text", t.stopBody),
+    line("If still crying, under the text", t.stopCounts),
+    line("Button", t.again),
+    line("If better, heading", t.goodTitle),
+    line("If better, text", t.goodBody),
+    line("Button", t.backHome),
   ];
   return `<section class="item" id="baby-crying">
 <h2>"Baby crying? Try this" coach</h2>
-<p class="meta">File: apps/web/src/strings/en.ts, babyCrying · Shown from Home and from a running timer · Not yet approved</p>
+<p class="meta">Words: apps/web/src/strings/en.ts, babyCrying · Sign-off: content/word-list-signoffs.json, "baby-crying" · Shown from Home and from a running timer · ${approvalText(signOff)}</p>
 ${rows.join("\n")}
 ${decision()}
 </section>`;
 }
 
 /** Lines the app shows on every lesson, whatever the lesson. One approval covers them all. */
-function sharedSection(strings: typeof en): string {
-  const how = Object.values(strings.guided.how);
+function sharedSection(strings: typeof en, signOff: WordListSignOffs["every-lesson"]): string {
+  const { lessons, guided } = strings;
   const rows = [
-    line("On every unapproved screen", strings.draftLabel),
-    line("End of every lesson", strings.lessons.getHelp),
-    line("Next to a care-team gap", strings.lessons.careTeamNote),
-    line("Where a video will go", `${strings.lessons.videoSoon}. ${strings.lessons.videoSoonBody}`),
-    line("After a try-it activity: question", strings.guided.howTitle),
-    ...how.map((choice, i) => line(`After a try-it activity: answer ${String(i + 1)}`, choice)),
+    line("On every unapproved screen and on the coach", strings.draftLabel),
+    line("End of every lesson", lessons.getHelp),
+    line("Next to a care-team gap", lessons.careTeamNote),
+    line("Where a video will go, heading", lessons.videoSoon),
+    line("Where a video will go, text", lessons.videoSoonBody),
+    line("Where a video will go, after the text", lessons.captionsSoon),
+    line("Before a planned video's description", lessons.videoPlannedLabel),
+    line("Under a photo ({credit} is the photo's credit)", guided.photoCredit),
+    line("Before the questions", lessons.checkIntro),
+    line("Try-it activity: button", guided.tryDid),
+    line("Try-it activity: button", guided.tryLater),
+    line("After a try-it activity: question", guided.howTitle),
+    ...Object.values(guided.how).map((choice, i) =>
+      line(`After a try-it activity: answer ${String(i + 1)}`, choice),
+    ),
+    line("After a try-it activity: button", guided.howSkip),
+    line("After an answer", guided.savedDone),
+    line("After skipping or saving for later", guided.savedLater),
+    line("Check-in about an activity saved for later: heading", guided.checkInTitle),
+    line("Check-in: text ({activity} is the activity's name)", guided.checkInBody),
+    line("Check-in: button", guided.checkInYes),
+    line("Check-in: button", guided.checkInNotYet),
+    line("Check-in: button", guided.checkInGo),
+    line("Check-in: button", guided.checkInClose),
   ];
   return `<section class="item" id="every-lesson">
 <h2>Lines shown on every lesson</h2>
-<p class="meta">File: apps/web/src/strings/en.ts · Not yet approved</p>
+<p class="meta">Words: apps/web/src/strings/en.ts · Sign-off: content/word-list-signoffs.json, "every-lesson" · ${approvalText(signOff)}</p>
 ${rows.join("\n")}
 ${decision()}
 </section>`;
@@ -261,7 +316,7 @@ nav ol{columns:2}
 @media print{body{margin:0;max-width:none}.item{break-before:page}nav{break-after:page}}
 `;
 
-export function reviewPackHtml({ lessons, card, strings }: ReviewPackInput): string {
+export function reviewPackHtml({ lessons, card, strings, wordList }: ReviewPackInput): string {
   const written = lessons.filter((l) => !l.planned);
   const planned = lessons.filter((l) => l.planned);
   const toc = [...written, ...planned]
@@ -297,8 +352,8 @@ export function reviewPackHtml({ lessons, card, strings }: ReviewPackInput): str
 </div>
 <nav><strong>Contents</strong><ol>${toc}</ol></nav>
 ${written.map((l) => lessonSection(l, strings)).join("\n")}
-${sharedSection(strings)}
-${coachSection(strings.babyCrying)}
+${sharedSection(strings, wordList["every-lesson"])}
+${coachSection(strings.babyCrying, wordList["baby-crying"])}
 ${cardSection(card, strings.whenToCall)}
 ${planned.map((l) => lessonSection(l, strings)).join("\n")}
 </body>

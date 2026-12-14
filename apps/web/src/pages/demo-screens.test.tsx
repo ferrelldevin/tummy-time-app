@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../App";
+import { timer } from "../log/timer";
 import { planStore } from "../plan/store";
 import { en } from "../strings/en";
 import { stubApi } from "../test/api-stub";
@@ -23,6 +24,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  timer.stop(Date.now());
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
@@ -106,6 +108,19 @@ describe("a lesson", () => {
   });
 });
 
+/** Walks the coach to its "Better" end: three breaths, one idea, "Better". Needs fake timers. */
+async function reachBetter() {
+  fireEvent.click(screen.getByRole("button", { name: en.babyCrying.breatheStart }));
+  for (let i = 0; i < 7; i += 1) {
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(4000);
+    });
+  }
+  fireEvent.click(screen.getByRole("button", { name: en.babyCrying.breatheDone }));
+  fireEvent.click(screen.getByRole("button", { name: en.babyCrying.ideas[0] }));
+  fireEvent.click(screen.getByRole("button", { name: en.babyCrying.better }));
+}
+
 describe("Baby crying? coach", () => {
   it("goes breathe, one idea, then says it is OK to stop", async () => {
     vi.useFakeTimers();
@@ -124,6 +139,50 @@ describe("Baby crying? coach", () => {
     fireEvent.click(screen.getByRole("button", { name: en.babyCrying.stillCrying }));
     expect(screen.getByRole("heading", { level: 2, name: en.babyCrying.stopTitle })).toBeDefined();
     expect(screen.getByRole("link", { name: en.babyCrying.callLink })).toBeDefined();
+  });
+
+  it("with no timer running, ends on 'Start the timer' and offers no way back to one", async () => {
+    vi.useFakeTimers();
+    renderAt("/baby-crying");
+    expect(screen.queryByRole("link", { name: en.babyCrying.backToTimer })).toBeNull();
+    await reachBetter();
+    expect(screen.getByRole("link", { name: en.babyCrying.startTimer }).getAttribute("href")).toBe(
+      "/start-tummy-time",
+    );
+  });
+
+  it("with a timer running, offers the way back to it, and the end says so too", async () => {
+    timer.start(Date.now());
+    const { container } = renderAt("/baby-crying");
+    expect(screen.getByRole("link", { name: en.babyCrying.backToTimer }).getAttribute("href")).toBe(
+      "/start-tummy-time",
+    );
+    // axe waits on real timers, so it runs before the breaths are sped up.
+    expect(await axeViolations(container)).toEqual([]);
+    vi.useFakeTimers();
+    await reachBetter();
+    expect(screen.queryByRole("link", { name: en.babyCrying.startTimer })).toBeNull();
+    // One way back on the end step: its own link takes the place of the standing one.
+    expect(screen.getAllByRole("link", { name: en.babyCrying.backToTimer })).toHaveLength(1);
+  });
+
+  it("with a timer running, 'It is OK to stop' still offers the way back to stop it", async () => {
+    timer.start(Date.now());
+    vi.useFakeTimers();
+    renderAt("/baby-crying");
+    fireEvent.click(screen.getByRole("button", { name: en.babyCrying.breatheStart }));
+    for (let i = 0; i < 7; i += 1) {
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(4000);
+      });
+    }
+    fireEvent.click(screen.getByRole("button", { name: en.babyCrying.breatheDone }));
+    fireEvent.click(screen.getByRole("button", { name: en.babyCrying.ideas[0] }));
+    fireEvent.click(screen.getByRole("button", { name: en.babyCrying.stillCrying }));
+    expect(screen.getByRole("heading", { level: 2, name: en.babyCrying.stopTitle })).toBeDefined();
+    expect(screen.getByRole("link", { name: en.babyCrying.backToTimer }).getAttribute("href")).toBe(
+      "/start-tummy-time",
+    );
   });
 
   it("has no axe violations", async () => {

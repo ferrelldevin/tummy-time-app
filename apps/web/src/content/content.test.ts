@@ -1,13 +1,20 @@
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
-import { parseSafetyCardFile, studyContentIndex, type Lesson } from "@tummy/shared";
+import {
+  parseSafetyCardFile,
+  parseWordListSignOffsFile,
+  studyContentIndex,
+  type Lesson,
+} from "@tummy/shared";
 import { parseLessonFile } from "@tummy/shared/lesson-files";
 import { describe, expect, it } from "vitest";
+import { approvalItems, approvalProblems } from "../../../../scripts/content-approvals.mjs";
 import { en } from "../strings/en";
 import { gradeLevel } from "../strings/readability";
 import { lessonIndex } from "./lessons";
 import { safetyCard } from "./safety-card";
+import { wordListWords } from "./word-list-items";
 
 // Reading level of the content files, and proof the app's glob finds every lesson file.
 const contentDir = `${resolve(import.meta.dirname, "../../../../content")}/`;
@@ -205,13 +212,14 @@ describe("short screens", () => {
 });
 
 /**
- * The demo path (walkthrough chapter 13) is one screen at a time, about three sentences and at
+ * The demo path (walkthrough chapter 13), and the written lessons that open right after it, go one
+ * screen at a time, about three sentences and at
  * most one question a screen (client's call notes, ADR 0017). The limit is 4, as above, so a
  * safety line never has to be cut. A screen listed in UNSPLIT holds more and could not be split
  * without rewording the client-facing words; each says why, and the test fails if it changes, so
  * the list cannot quietly grow or go stale.
  */
-const DEMO_PATH = [
+const SHORT_SCREEN_LESSONS = [
   "what-counts-as-tummy-time",
   "why-tummy-time",
   "when-to-begin",
@@ -220,6 +228,10 @@ const DEMO_PATH = [
   "fit-it-into-your-day",
   "different-starting-points",
   "corrected-age",
+  // Written lessons that open after the demo path (ADR 0017's path rule), held to the same limit.
+  "positions-to-try",
+  "when-baby-cries",
+  "tubes-and-oxygen",
 ];
 const MAX_SENTENCES_PER_SCREEN = 4;
 const UNSPLIT: Record<string, { where: string; sentences: number; why: string }[]> = {
@@ -234,13 +246,13 @@ const UNSPLIT: Record<string, { where: string; sentences: number; why: string }[
   ],
 };
 
-describe("one screen at a time on the demo path", () => {
-  it.each(DEMO_PATH)("%s is a guided lesson, shown one screen at a time", (id) => {
+describe("one screen at a time on the demo path and the lessons after it", () => {
+  it.each(SHORT_SCREEN_LESSONS)("%s is a guided lesson, shown one screen at a time", (id) => {
     const lesson = lessonIndex.lessons.find((l) => l.id === id);
     expect(lesson?.screens, `${id} has screens`).toBeDefined();
   });
 
-  it.each(DEMO_PATH)(
+  it.each(SHORT_SCREEN_LESSONS)(
     `%s: each screen has at most ${String(MAX_SENTENCES_PER_SCREEN)} sentences and 1 question`,
     (id) => {
       const lesson = lessonIndex.lessons.find((l) => l.id === id);
@@ -348,6 +360,40 @@ describe("content versions", () => {
       );
     }
     expect(version).toBe(recorded.version);
+  });
+});
+
+// The clinician's sign-offs (Block 14): content/approvals.json records every sign-off date of
+// each item with what it covered, so words changed after a sign-off fail here until the item is
+// set back to placeholder or signed off again (scripts/content-approvals.mjs).
+describe("clinician sign-offs", () => {
+  const recorded = JSON.parse(readFileSync(`${contentDir}approvals.json`, "utf8")) as Record<
+    string,
+    Record<string, string>
+  >;
+  if (!safetyCard.ok) throw new Error("the safety card does not load");
+  const signOffs = parseWordListSignOffsFile(
+    readFileSync(`${contentDir}word-list-signoffs.json`, "utf8"),
+  );
+  if (!signOffs.ok) throw new Error(signOffs.errors.join("; "));
+  // The same input the scripts build (scripts/word-list-input.mjs), from the same word list.
+  const items = approvalItems(lessonIndex.lessons, safetyCard.value, {
+    signOffs: signOffs.value,
+    words: wordListWords(en),
+    photoAlt: en.photoAlt,
+  });
+
+  it("covers every lesson file, the safety card and both word-list groups", () => {
+    expect(items.map((i) => i.key)).toEqual([
+      ...[...lessonFiles].sort().map((f) => `lessons/${f}`),
+      "safety-card.json",
+      "word-list/baby-crying",
+      "word-list/every-lesson",
+    ]);
+  });
+
+  it("records every approved item's sign-off, for the words it has now", () => {
+    expect(approvalProblems(items, recorded)).toEqual([]);
   });
 });
 

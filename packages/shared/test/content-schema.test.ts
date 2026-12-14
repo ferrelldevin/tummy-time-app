@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { EMERGENCY_LINE, parseSafetyCardFile } from "../src/index.js";
+import { EMERGENCY_LINE, parseSafetyCardFile, parseWordListSignOffsFile } from "../src/index.js";
 import { buildLessonIndex, parseLessonFile } from "../src/lesson-files.js";
 
 // This test is the content gate. It runs under `pnpm test`, so CI runs it on every pull request.
@@ -24,8 +24,16 @@ const errorsOf = (source: string) => {
 describe("content/ folder", () => {
   it("holds only the files we know how to check", () => {
     const top = readdirSync(contentDir).sort();
-    // lesson-versions.json is checked by apps/web/src/content/content.test.ts (Block 10).
-    expect(top).toEqual(["README.md", "lesson-versions.json", "lessons", "safety-card.json"]);
+    // lesson-versions.json (Block 10) and approvals.json (Block 14) are checked by
+    // apps/web/src/content/content.test.ts. word-list-signoffs.json (ADR 0019) is checked below.
+    expect(top).toEqual([
+      "README.md",
+      "approvals.json",
+      "lesson-versions.json",
+      "lessons",
+      "safety-card.json",
+      "word-list-signoffs.json",
+    ]);
     for (const file of lessonFiles) {
       expect(file, "lesson files end in .md").toMatch(/\.md$/);
     }
@@ -54,6 +62,53 @@ describe("content/ folder", () => {
     }
     const card = parseSafetyCardFile(read(`${contentDir}safety-card.json`));
     expect(card.ok && card.value.status).toBe("placeholder");
+  });
+});
+
+describe("word-list sign-offs (ADR 0019)", () => {
+  const placeholder = { status: "placeholder" };
+  const errors = (value: unknown) => {
+    const result = parseWordListSignOffsFile(JSON.stringify(value));
+    return result.ok ? [] : result.errors;
+  };
+
+  it("the file matches the schema, and nothing in it is signed off yet", () => {
+    const result = parseWordListSignOffsFile(read(`${contentDir}word-list-signoffs.json`));
+    expect(result.ok ? [] : result.errors).toEqual([]);
+    expect(result.ok && Object.values(result.value).map((g) => g.status)).toEqual([
+      "placeholder",
+      "placeholder",
+    ]);
+  });
+
+  it("needs both groups and no others", () => {
+    expect(errors({ "baby-crying": placeholder })).not.toEqual([]);
+    expect(
+      errors({ "baby-crying": placeholder, "every-lesson": placeholder, extra: placeholder }),
+    ).not.toEqual([]);
+  });
+
+  it("needs a name and a date for an approved group, as a lesson does", () => {
+    const found = errors({ "baby-crying": { status: "approved" }, "every-lesson": placeholder });
+    expect(found.some((e) => e.includes("approvedBy"))).toBe(true);
+    expect(found.some((e) => e.includes("approvedOn"))).toBe(true);
+    expect(
+      errors({
+        "baby-crying": {
+          status: "approved",
+          approvedBy: "Sample Clinician",
+          approvedOn: "2000-01-01",
+        },
+        "every-lesson": placeholder,
+      }),
+    ).toEqual([]);
+  });
+
+  it("refuses an unknown key in a group and a file that is not JSON", () => {
+    expect(
+      errors({ "baby-crying": { status: "placeholder", note: "x" }, "every-lesson": placeholder }),
+    ).not.toEqual([]);
+    expect(parseWordListSignOffsFile("{").ok).toBe(false);
   });
 });
 

@@ -88,7 +88,7 @@ export const ALLOWLIST = new Map<string, { tables: string[]; why: string }>(
 
 /** A guarded table named right after an SQL keyword. Quotes and "public." are removed first. */
 const SQL_AFTER_KEYWORD =
-  /\b(?:from|join|into|update|table|truncate|on)\s+(tummy_logs|sessions|audit_events|accounts|study_participants|study_events|logins|login_identities|password_resets)\b/i;
+  /\b(?:from|join|into|update|table|truncate|on)\s+(tummy_logs|sessions|audit_events|accounts|study_participants|study_events|logins|login_identities|password_resets|caregivers)\b/i;
 /** Table names that can only mean a table, wherever they appear. */
 const SQL_ONLY_TABLE =
   /\b(tummy_logs|audit_events|study_participants|study_events|login_identities|password_resets)\b/i;

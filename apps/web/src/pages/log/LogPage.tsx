@@ -151,7 +151,7 @@ export function LogPage() {
             group.entries.reduce((sum, e) => sum + e.durationSeconds, 0),
           )}
         </p>
-        <ul className="log-list">
+        <ul className="log-list" role="list">
           {group.entries.map((entry) => {
             const start = new Date(entry.startedAt);
             return (

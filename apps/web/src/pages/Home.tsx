@@ -92,7 +92,7 @@ export function Home() {
         )}
       </section>
 
-      <ul className="footer-links">
+      <ul className="footer-links" role="list">
         <li>
           <Link to="/add-to-home-screen">{en.home.addToHomeScreen}</Link>
         </li>

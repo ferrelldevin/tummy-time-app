@@ -41,6 +41,7 @@ Check these each time a new screen opens:
 - [ ] Every button and link has a name you understand.
 - [ ] Nothing is cut off, and nothing sits under the notch, the camera hole, the status bar or the bar at the very bottom of the phone.
 - [ ] The bottom bar's buttons are easy to tap with a thumb.
+- [ ] **iPhone:** every list says it is a list, with how many items, when you reach it ("list, 4 items"), and each item says its place ("2 of 4"). Lists to check: the lesson rows, lesson steps, the Add to Home Screen steps, Baby crying ideas, Log entries and the week chart, the links at the bottom of Home, and the bottom bar. If one is read as plain lines, note which.
 
 ## Screen by screen
 

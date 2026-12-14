@@ -1,4 +1,5 @@
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
+import { timer } from "./timer";
 
 /**
  * Keeps the screen on while `active` is true (the tummy-time timer is running), so a caregiver
@@ -49,4 +50,14 @@ export function useScreenWakeLock(active: boolean): void {
       lock = null;
     };
   }, [active]);
+}
+
+/**
+ * Keeps the screen on for as long as the tummy-time timer runs, whichever screen is open. Mounted
+ * once at the top of the app (App.tsx). The lock used to live in the timer screen, so opening the
+ * crying coach mid-session let the phone go dark while the timer was still running.
+ */
+export function KeepScreenOnWhileTiming(): null {
+  useScreenWakeLock(useSyncExternalStore(timer.subscribe, timer.isRunning));
+  return null;
 }

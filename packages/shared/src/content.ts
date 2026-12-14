@@ -461,6 +461,23 @@ export const safetyCardSchema = z
 
 export type SafetyCard = z.infer<typeof safetyCardSchema>;
 
+/**
+ * Words a clinician signs off that live in the app's word list, not in a content file (ADR 0019):
+ * the "Baby crying?" coach, and the lines shown on every lesson. Their sign-off is kept in
+ * content/word-list-signoffs.json, one entry per group, with the same rules as a lesson.
+ */
+export const wordListGroups = ["baby-crying", "every-lesson"] as const;
+export type WordListGroup = (typeof wordListGroups)[number];
+
+const wordListSignOff = z.strictObject({ ...approval }).superRefine(requireApproval);
+
+export const wordListSignOffsSchema = z.strictObject({
+  "baby-crying": wordListSignOff,
+  "every-lesson": wordListSignOff,
+});
+
+export type WordListSignOffs = z.infer<typeof wordListSignOffsSchema>;
+
 export type ParseResult<T> = { ok: true; value: T } | { ok: false; errors: string[] };
 
 export function describeIssues(error: z.ZodError): string[] {
@@ -470,16 +487,25 @@ export function describeIssues(error: z.ZodError): string[] {
   });
 }
 
-/** Reads the safety card file (JSON). */
-export function parseSafetyCardFile(source: string): ParseResult<SafetyCard> {
+function parseJsonFile<T>(source: string, schema: z.ZodType<T>): ParseResult<T> {
   let data: unknown;
   try {
     data = JSON.parse(source);
   } catch {
     return { ok: false, errors: ["file: is not valid JSON (check commas, quotes and brackets)"] };
   }
-  const result = safetyCardSchema.safeParse(data);
+  const result = schema.safeParse(data);
   return result.success
     ? { ok: true, value: result.data }
     : { ok: false, errors: describeIssues(result.error) };
+}
+
+/** Reads the safety card file (JSON). */
+export function parseSafetyCardFile(source: string): ParseResult<SafetyCard> {
+  return parseJsonFile(source, safetyCardSchema);
+}
+
+/** Reads content/word-list-signoffs.json (ADR 0019). */
+export function parseWordListSignOffsFile(source: string): ParseResult<WordListSignOffs> {
+  return parseJsonFile(source, wordListSignOffsSchema);
 }
