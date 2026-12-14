@@ -22,7 +22,7 @@ import {
   signUp,
   type AuthTestApp,
 } from "../auth/helpers.js";
-import { newId, putLog, sampleEntry } from "../logs/helpers.js";
+import { deleteLog, newId, putLog, sampleEntry } from "../logs/helpers.js";
 
 /**
  * Who is using the family code, and who logged each tummy time (ADR 0015), through the real
@@ -148,6 +148,27 @@ describe("a helper says who they are the first time", () => {
       durationSeconds: 600,
       caregiverId: sam.id,
     });
+  });
+
+  it("a helper may change an entry the owner logged, as they may delete it, and it stays the owner's", async () => {
+    // The app's "Change this time" sends a PUT of the same ID. A helper can already delete any
+    // entry in the family's log, so changing one is allowed the same way; the tag never moves.
+    const f = await ownerFamily();
+    const owner = await add(f.owner, "Alex", "mother");
+    const helper = await phone(f.familyCode, f.pin);
+    await add(helper, "Kai", "other-caregiver");
+
+    const id = newId();
+    expect((await putLog(t, f.owner, id, sampleEntry(t))).statusCode).toBe(200);
+    const edited = await putLog(t, helper, id, sampleEntry(t, 45, 900));
+    expect(edited.statusCode).toBe(200);
+    expect(logEntrySchema.parse(edited.json())).toMatchObject({
+      durationSeconds: 900,
+      caregiverId: owner.id,
+    });
+    const deleted = await deleteLog(t, helper, id);
+    expect(deleted.statusCode).toBe(200);
+    expect(logEntrySchema.parse(deleted.json()).caregiverId).toBe(owner.id);
   });
 
   it("on another phone a helper picks their own name, never the owner's", async () => {

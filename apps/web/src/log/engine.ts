@@ -41,6 +41,13 @@ export interface LogSync {
   add(body: PutLogBody): Promise<LocalEntry>;
   /** Deletes an entry. Answers it as it was, for Undo. */
   remove(id: string): Promise<LocalEntry | undefined>;
+  /**
+   * Changes when an entry started and how long it lasted: the same entry, the same ID, sent as
+   * a PUT like any other change. Who logged it stays as it was, never the person editing (the
+   * server keeps its own tag the same way, ADR 0015). Answers the entry as it is now, or
+   * undefined when it is not on this phone (deleted here or on another phone).
+   */
+  update(id: string, body: PutLogBody): Promise<LocalEntry | undefined>;
   /** Undo: puts a deleted entry back exactly as it was. */
   restore(entry: LocalEntry): Promise<void>;
   /** Tries once, now, to send everything queued. Answers how many changes are still unsent. */
@@ -359,6 +366,21 @@ export function createLogSync(deps: SyncDeps): LogSync {
       if (entry === undefined) return undefined;
       await change({ ...entry, deletedAt: new Date().toISOString() }, { op: "delete" });
       return entry;
+    },
+
+    async update(id, body) {
+      const s = await getStore();
+      const entry = (await s.allEntries()).find((e) => e.id === id && e.deletedAt === null);
+      if (entry === undefined) return undefined;
+      // No research event: an edit is the same tummy time, not a new one.
+      const edited: LocalEntry = {
+        ...entry,
+        startedAt: body.startedAt,
+        durationSeconds: body.durationSeconds,
+        notSaved: false,
+      };
+      await change(edited, { op: "put", body });
+      return edited;
     },
 
     async restore(entry) {

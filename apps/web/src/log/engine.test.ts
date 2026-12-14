@@ -66,7 +66,9 @@ function fakeServer() {
     const id = path.split("/").at(-1) ?? "";
     if (method === "PUT") {
       const body = options.body as PutLogBody;
-      return answer(write({ id, ...body, deletedAt: null }));
+      // As on the real server, an edit keeps who logged the entry (ADR 0015).
+      const caregiverId = rows.get(id)?.caregiverId ?? null;
+      return answer(write({ id, ...body, deletedAt: null, caregiverId }));
     }
     const existing = rows.get(id);
     if (!existing) return Promise.resolve({ ok: false, error: "not_found" });
@@ -123,7 +125,7 @@ afterEach(() => {
   engines = [];
 });
 
-function setup(options: { online?: boolean; random?: number } = {}) {
+function setup(options: { online?: boolean; random?: number; caregiverId?: string } = {}) {
   const server = fakeServer();
   const timers = fakeTimers();
   const events = { window: new EventTarget(), document: new EventTarget() as Document };
@@ -153,6 +155,7 @@ function setup(options: { online?: boolean; random?: number } = {}) {
       return store;
     },
     events,
+    currentCaregiverId: () => options.caregiverId ?? null,
   });
   engines.push(engine);
   return {
@@ -243,6 +246,59 @@ describe("the outbox", () => {
     ]);
     expect(await s.store().pendingCount()).toBe(0);
     expect(await s.store().allEntries()).toEqual([]);
+  });
+
+  it("an edit is a PUT of the same ID, waits in the outbox offline, and keeps who logged it", async () => {
+    const NANA = "0d3e5a10-0000-4000-8000-c00000000011";
+    const KAI = "0d3e5a10-0000-4000-8000-c00000000012";
+    // Kai is using this phone; the entry was logged by Nana on another phone.
+    const s = setup({ caregiverId: KAI });
+    const id = "0d3e5a10-0000-4000-8000-e00000000001";
+    s.server.write({
+      id,
+      startedAt: START,
+      durationSeconds: 330,
+      deletedAt: null,
+      caregiverId: NANA,
+    });
+    s.engine.start();
+    await settle();
+    s.server.state.down = true;
+    const later = "2026-11-10T09:30:00.000Z";
+    const edited = await s.engine.update(id, body(600, later));
+    expect(edited).toMatchObject({ id, startedAt: later, durationSeconds: 600, caregiverId: NANA });
+    // Saved here at once, still Nana's, and queued as a PUT.
+    expect(s.engine.getState().entries).toMatchObject([
+      { id, startedAt: later, durationSeconds: 600, caregiverId: NANA },
+    ]);
+    expect(await s.store().nextChange()).toMatchObject({ id, op: "put", body: body(600, later) });
+    await settle();
+    expect(await s.store().pendingCount()).toBe(1);
+    s.server.requests.length = 0;
+    s.server.state.down = false;
+    s.timers.fire();
+    await settle();
+    expect(s.server.requests.filter((r) => r.method !== "GET")).toEqual([
+      { method: "PUT", path: `/api/logs/${id}`, body: body(600, later) },
+    ]);
+    expect(await s.store().pendingCount()).toBe(0);
+    expect(s.server.rows.get(id)).toMatchObject({ durationSeconds: 600, caregiverId: NANA });
+    expect(s.engine.getState().entries).toMatchObject([{ id, caregiverId: NANA }]);
+  });
+
+  it("an edit of an entry that is gone (deleted here) changes nothing", async () => {
+    const s = setup();
+    s.engine.start();
+    await settle();
+    s.server.state.down = true;
+    const entry = await s.engine.add(body(60));
+    await s.engine.remove(entry.id);
+    expect(await s.engine.update(entry.id, body(120))).toBeUndefined();
+    expect(
+      await s.engine.update("0d3e5a10-0000-4000-8000-e000000000ff", body(120)),
+    ).toBeUndefined();
+    expect((await s.store().nextChange())?.op).toBe("delete");
+    expect(s.engine.getState().entries).toEqual([]);
   });
 
   it("retries with growing waits while the server cannot be reached, then sends", async () => {
