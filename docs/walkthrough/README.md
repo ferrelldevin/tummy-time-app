@@ -34,6 +34,7 @@ A study guide for the project, written for a CS student. One chapter per build b
 | Polish | [Real phones and screen readers](19-phone-and-screen-reader.md) | Written. Branch for review; unit tests, lint, types, build and size check; browser tests updated, not run here; the manual phone and screen reader pass has not been done by a person yet |
 | Lesson flow | [Short lesson screens and an unblocked path](21-lesson-flow.md) | Written. Branch for review; unit tests with axe, lint, types, builds and size check; browser tests updated, not run here; not yet on a real phone |
 | Coach | [The crying coach from a running timer](22-coach-from-timer.md) | Written. Branch for review; unit tests with axe, lint, types, build and size check; browser tests run in CI; not yet on a real phone |
+| 14 | [Sign-offs that stay honest, and the release gate](23-sign-offs-and-release-gate.md) | Written. Branch for review; unit tests for the rules, the content test on the real files, lint, types; release script run by hand; the GitHub workflow has not run on a tag yet |
 
 ## Open the project on your own computer
 

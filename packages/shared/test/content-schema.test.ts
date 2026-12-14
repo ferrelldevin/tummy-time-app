@@ -24,8 +24,15 @@ const errorsOf = (source: string) => {
 describe("content/ folder", () => {
   it("holds only the files we know how to check", () => {
     const top = readdirSync(contentDir).sort();
-    // lesson-versions.json is checked by apps/web/src/content/content.test.ts (Block 10).
-    expect(top).toEqual(["README.md", "lesson-versions.json", "lessons", "safety-card.json"]);
+    // lesson-versions.json (Block 10) and approvals.json (Block 14) are checked by
+    // apps/web/src/content/content.test.ts.
+    expect(top).toEqual([
+      "README.md",
+      "approvals.json",
+      "lesson-versions.json",
+      "lessons",
+      "safety-card.json",
+    ]);
     for (const file of lessonFiles) {
       expect(file, "lesson files end in .md").toMatch(/\.md$/);
     }

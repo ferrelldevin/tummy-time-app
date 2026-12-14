@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { parseSafetyCardFile, studyContentIndex, type Lesson } from "@tummy/shared";
 import { parseLessonFile } from "@tummy/shared/lesson-files";
 import { describe, expect, it } from "vitest";
+import { approvalItems, approvalProblems } from "../../../../scripts/content-approvals.mjs";
 import { en } from "../strings/en";
 import { gradeLevel } from "../strings/readability";
 import { lessonIndex } from "./lessons";
@@ -353,6 +354,33 @@ describe("content versions", () => {
       );
     }
     expect(version).toBe(recorded.version);
+  });
+});
+
+// The clinician's sign-offs (Block 14): content/approvals.json records what each approval
+// covered, so words changed after a sign-off fail here until the item is set back to placeholder
+// or signed off again (scripts/content-approvals.mjs).
+describe("clinician sign-offs", () => {
+  const recorded = JSON.parse(readFileSync(`${contentDir}approvals.json`, "utf8")) as Record<
+    string,
+    { approvedOn: string | undefined; sha256: string }
+  >;
+  const items = approvalItems(
+    Object.fromEntries(
+      lessonFiles.map((f) => [f, readFileSync(`${contentDir}lessons/${f}`, "utf8")]),
+    ),
+    readFileSync(`${contentDir}safety-card.json`, "utf8"),
+  );
+
+  it("covers every lesson file and the safety card", () => {
+    expect(items.map((i) => i.key)).toEqual([
+      ...[...lessonFiles].sort().map((f) => `lessons/${f}`),
+      "safety-card.json",
+    ]);
+  });
+
+  it("records exactly the approved items, for the words and date they have now", () => {
+    expect(approvalProblems(items, recorded)).toEqual([]);
   });
 });
 

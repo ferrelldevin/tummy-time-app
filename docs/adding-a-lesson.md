@@ -180,7 +180,23 @@ Only a clinician can approve content. When the clinician has signed off:
 1. Change `status` to `approved`.
 2. Add `approvedBy: ` with the clinician's name and `approvedOn: ` with the date of the sign-off, written `YYYY-MM-DD`.
 
-The build fails if `approved` has no name or no date. If the text of an approved lesson changes, set it back to `placeholder` until it is signed off again.
+3. Raise `version:` by one and run `pnpm content:versions`. As well as the version, it records the sign-off in `content/approvals.json`: the date and a fingerprint of the words it covered (never the name). Commit it with the lesson.
+
+The build fails if `approved` has no name or no date, or if the sign-off is not recorded.
+
+### Changing an approved lesson
+
+A change to an approved lesson's words puts it back to placeholder until the clinician signs off on the new words:
+
+1. Set `status` back to `placeholder` and remove `approvedBy` and `approvedOn`.
+2. Make the change, raise `version:` and run `pnpm content:versions`. The old sign-off record goes away.
+3. When the new words are signed off, approve it again with the new date.
+
+If you change the words and leave the old sign-off in place, `pnpm content:versions` refuses with "its words changed after the sign-off", and the content test fails the same way. A new sign-off is recognised by its new `approvedOn` date. If the clinician signs off on new words on the same day as the old sign-off, do step 1 and record it first, then approve again.
+
+### Before a final release
+
+`pnpm content:release-check` lists every item caregivers can see that has no sign-off. A final release cannot pass while anything is on it (docs/runbook.md, section 27).
 
 ## Changing a lesson
 
@@ -194,4 +210,4 @@ If you forget step 2, the check fails with "changed but its version is still N",
 
 ## The "When to call" card
 
-It lives in `content/safety-card.json`. The emergency line there must stay exactly as it is. The app shows its own fixed copy of that line, and the check fails if the file's copy is changed. The `callToday` items follow the same `status`, `approvedBy` and `approvedOn` rules.
+It lives in `content/safety-card.json`. The emergency line there must stay exactly as it is. The app shows its own fixed copy of that line, and the check fails if the file's copy is changed. The `callToday` items follow the same `status`, `approvedBy` and `approvedOn` rules, and the same sign-off record in `content/approvals.json` (record it with `pnpm content:versions`).

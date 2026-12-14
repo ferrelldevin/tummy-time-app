@@ -1,6 +1,7 @@
 // Records each lesson's content version and fingerprint in content/lesson-versions.json
-// (Block 10, ADR 0012), and writes packages/shared/src/content-index.generated.ts, the list of
-// lessons, checks, pictures and choices the API checks research events against (open item A).
+// (Block 10, ADR 0012), the clinician's sign-offs in content/approvals.json (Block 14), and
+// writes packages/shared/src/content-index.generated.ts, the list of lessons, checks, pictures
+// and choices the API checks research events against (open item A).
 // Run it after you change a lesson and raise its `version:`.
 //
 //   pnpm content:versions
@@ -10,6 +11,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { approvalItems, nextApprovals } from "./content-approvals.mjs";
 
 const dir = resolve(import.meta.dirname, "../content/lessons");
 const lockPath = resolve(dir, "../lesson-versions.json");
@@ -19,6 +21,9 @@ export function fingerprint(source) {
   const withoutVersion = source.replace(/\r\n/g, "\n").replace(/^version:.*\n/m, "");
   return createHash("sha256").update(withoutVersion).digest("hex");
 }
+
+const approvalsPath = resolve(dir, "../approvals.json");
+const cardPath = resolve(dir, "../safety-card.json");
 
 const indexPath = resolve(dir, "../../packages/shared/src/content-index.generated.ts");
 
@@ -93,6 +98,24 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     }
     next[file] = { version, sha256: hash };
   }
+  // The clinician's sign-offs (Block 14, scripts/content-approvals.mjs): a change to approved
+  // words with no new sign-off date is refused, like a change with no new version.
+  let recordedApprovals = {};
+  try {
+    recordedApprovals = JSON.parse(readFileSync(approvalsPath, "utf8"));
+  } catch {
+    recordedApprovals = {};
+  }
+  const lessonSources = Object.fromEntries(
+    readdirSync(dir)
+      .filter((f) => f.endsWith(".md"))
+      .map((f) => [f, readFileSync(`${dir}/${f}`, "utf8")]),
+  );
+  const approvals = nextApprovals(
+    approvalItems(lessonSources, readFileSync(cardPath, "utf8")),
+    recordedApprovals,
+  );
+  problems.push(...approvals.problems);
   if (problems.length > 0) {
     console.error(`Not recorded:\n  - ${problems.join("\n  - ")}`);
     process.exit(1);
@@ -113,6 +136,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   }
   const index = contentIndex(built.lessons, previous);
   writeFileSync(lockPath, `${JSON.stringify(next, null, 2)}\n`);
+  writeFileSync(approvalsPath, `${JSON.stringify(approvals.next, null, 2)}\n`);
+  console.log(
+    `Recorded ${Object.keys(approvals.next).length} clinician sign-off${Object.keys(approvals.next).length === 1 ? "" : "s"} in content/approvals.json`,
+  );
   console.log(`Recorded ${Object.keys(next).length} lessons in content/lesson-versions.json`);
   writeFileSync(indexPath, renderIndex(index));
   console.log(

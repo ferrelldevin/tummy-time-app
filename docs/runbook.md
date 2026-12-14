@@ -452,6 +452,8 @@ git checkout <version>
 infra/deploy.sh <version>
 ```
 
+A final version (a `v` tag with no dash) goes to real families only if its Release gate on GitHub is green (section 27).
+
 What the script does, in order, and where it stops: it refuses without a private `infra/.env`; refuses as root unless `--allow-root`; refuses unless `<version>` is exactly what is checked out and clean; builds the images (nothing running changes); takes a backup labelled `pre-<version>`; runs the migrations as the migrator user; starts the new version; waits for `/api/health` through Caddy over HTTPS; on success records the version in `infra/.deployed-version`. If the health check fails it starts the previous version again and exits with a failure.
 
 **What "starts the new version" means.** The script starts the proxy (`caddy`), `web` and `api` fresh on every deploy, even if their settings did not change. Caddy reads `infra/Caddyfile` only when it starts, so a changed Caddyfile would otherwise be ignored. The database is not restarted. When the script goes back to the previous version, it uses the **Caddyfile of the checkout you are standing in**, not the old version's. If the old version needs its own Caddyfile, check it out and deploy it again.
@@ -759,6 +761,7 @@ Also not covered: a failed backup or cleanup timer, a full disk, an expiring cer
 | `infra/healthcheck.sh` (section 21) | Practiced in the review container. From another machine: **NOT YET PRACTICED**. No one is alerted |
 | HTTPS, redirect from 80 to 443, HSTS | Practiced in the review container with a test certificate. **NOT YET PRACTICED** with a public certificate |
 | Cache and security headers (section 11) | Read in the review container. **Not yet on a real server** |
+| Release check before tagging (section 27) | Run on a developer machine for a final and a pre-release tag name. The GitHub workflow runs on the first `v*` tag pushed: **not yet run there** |
 
 ## 23. Practice list for the first real server
 
@@ -827,3 +830,23 @@ The demo build (docs/demo.md) is what a client sees. Before each showing:
 3. Build and open the demo (docs/demo.md). Tap "Reset the demo" on the About screen so the sample family starts fresh.
 4. Every lesson and the When to call card carry the draft label until the clinician signs off. Do not hide it for a showing.
 5. Nothing in the demo leaves the browser, and it holds made-up data only. Never type a real family's details into it.
+
+## 27. Tagging a release (Block 14)
+
+A final release is a `v` tag with no dash, like `v1.0.0`. It is what real families get, so every item they can see needs a clinician's sign-off first. A tag with a dash, like `v0.4.0-demo` or `v1.0.0-rc.1`, is a test build: it may still show the placeholder label.
+
+Runs in: your own computer, on the commit you mean to tag.
+```bash
+pnpm content:release-check
+```
+
+It lists every lesson, the When to call card and any other item caregivers can see that has no sign-off. Until the list is empty, tag only with a dash. Then:
+```bash
+git tag v1.0.0 && git push origin v1.0.0
+```
+
+On every `v*` tag, GitHub runs the same check (`.github/workflows/release.yml`, "Release gate"). It fails for a final tag while anything is on the list, and only prints the list for a tag with a dash.
+
+The check is a red mark on the tag, not a lock: GitHub makes the tag before the check runs. So never deploy a final tag whose Release gate is red (section 14). Delete that tag and tag again once the list is empty.
+
+The coach and the lines shown on every lesson live in the word list, which has no way to record a sign-off yet. They stay on the list until it does, so no final release can pass until that is built.
