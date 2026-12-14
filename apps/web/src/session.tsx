@@ -28,8 +28,17 @@ import {
  *
  * It also starts and ends this phone's copy of the log (src/log/local-data.ts): sync starts once
  * the server says this phone is signed in, and the copy is deleted the moment it is not, for any
- * reason: signed out here, signed out everywhere, account deleted, or a 401 from the server
+ * reason: signed out here, signed out everywhere, account deleted, or the server saying 401
  * (threat model #13).
+ *
+ * A 401 TO A SYNC REQUEST IS CHECKED FIRST. It can mean the session ended, or only that the
+ * cookie it carried was replaced while it was on its way (adding an owner ends the old token and
+ * sets a new one, ADR 0014). So before anything is deleted, GET /api/me is asked:
+ * - 200: still signed in with the new cookie. Nothing is deleted, unsent changes included, and
+ *   sync starts again.
+ * - 401: the session really ended. Signed out ("ended") and the copy deleted, as before.
+ * - no answer, or an error: nothing is deleted yet. It is asked again when the phone is back
+ *   online or the app comes back to the front, as when the app opens with no signal.
  *
  * OPENED WITH NO SIGNAL (Block 7). If /api/me cannot reach the server at all (not a 401, not an
  * error answer), the phone's copy of the log decides, and nothing new is stored to decide it:
@@ -103,18 +112,24 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  /** The server said this phone is signed in: show it, and (re)start sync. */
+  const signedInFromServer = useCallback((data: MeResponse) => {
+    unreachable.current = false;
+    signedInLocally.current = false;
+    setPhones(data.phonesSignedIn);
+    setMe(data);
+    setReason(null);
+    setConfirmed(true);
+    setStatus("signedIn");
+    // Loads the log code in the background and sends anything still in the outbox. After a 401
+    // that /api/me did not confirm, this starts a new engine in place of the one that stopped.
+    startLogSync().catch(() => undefined);
+  }, []);
+
   const refresh = useCallback(async () => {
     const result = await apiCall("/api/me", meResponseSchema);
     if (result.ok) {
-      unreachable.current = false;
-      signedInLocally.current = false;
-      setPhones(result.data.phonesSignedIn);
-      setMe(result.data);
-      setReason(null);
-      setConfirmed(true);
-      setStatus("signedIn");
-      // Loads the log code in the background and sends anything still in the outbox.
-      startLogSync().catch(() => undefined);
+      signedInFromServer(result.data);
     } else if (result.error === "unauthorized") {
       unreachable.current = false;
       if (signedInLocally.current) {
@@ -142,12 +157,32 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     } else {
       setStatus("error");
     }
-  }, [markSignedOut]);
+  }, [markSignedOut, signedInFromServer]);
+
+  /** The check of a sync 401 that is under way, so several 401s at once ask only once. */
+  const checking401 = useRef<Promise<void> | null>(null);
+  /** A sync request got 401: ask /api/me before deleting anything (see the top of this file). */
+  const confirmSyncUnauthorized = useCallback(() => {
+    checking401.current ??= (async () => {
+      const result = await apiCall("/api/me", meResponseSchema);
+      if (result.ok) {
+        signedInFromServer(result.data);
+      } else if (result.error === "unauthorized") {
+        markSignedOut("ended");
+      } else {
+        // Could not tell. Keep everything, and ask again once the server may answer; a 401
+        // then means "ended" (refresh() above).
+        unreachable.current = true;
+        signedInLocally.current = true;
+        setConfirmed(false);
+      }
+    })().finally(() => {
+      checking401.current = null;
+    });
+  }, [markSignedOut, signedInFromServer]);
 
   useEffect(() => {
-    setUnauthorizedHandler(() => {
-      markSignedOut("ended");
-    });
+    setUnauthorizedHandler(confirmSyncUnauthorized);
     void refresh();
     // Ask the server again once it may be reachable: back online, or back in front.
     const askAgain = () => {
@@ -161,7 +196,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setUnauthorizedHandler(() => undefined);
       stopLogSync();
     };
-  }, [refresh, markSignedOut]);
+  }, [refresh, confirmSyncUnauthorized]);
 
   const value = useMemo(
     () => ({

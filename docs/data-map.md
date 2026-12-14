@@ -185,21 +185,6 @@ Deleted with the family, with its tummy times. **One caregiver's name cannot be 
 
 | Where | What | Why | Cleared when |
 |---|---|---|---|
-| Cookie `__Host-tummy_oidc` | Only during a "sign in with" round trip: the provider, a random state value, a nonce and the PKCE verifier, signed by the server (HttpOnly) | Check that the answer from Google or Microsoft belongs to the sign-in this phone started | When the round trip ends, or after 10 minutes |
-
-### Not stored, on purpose
-- The email address in readable form. A reset mail goes to the address the person types, if its hash matches.
-- Anything the provider could tell us besides its account number: email, name, picture, contacts.
-- Sign-ins for helpers. (A helper's first name or nickname is stored once ADR 0015 is built: see the caregivers table.)
-
-### Kept until
-- Logins and linked providers: deleted with the family.
-- Reset links: removed by the daily cleanup once they have run out or been used.
-
-## On the phone
-
-| Where | What | Why | Cleared when |
-|---|---|---|---|
 | Cookie | Session token (HttpOnly, so page scripts cannot read it) | Stay signed in | Sign-out, expiry |
 | Cookie `__Host-tummy_oidc` | Only during a "sign in with" round trip: the provider, a random state value, a nonce and the PKCE verifier, signed by the server (HttpOnly) (ADR 0014) | Check that the answer from Google or Microsoft belongs to the sign-in this phone started | When the round trip ends, or after 10 minutes |
 | IndexedDB | This account's tummy logs (the same fields as the server, plus a "could not be saved" mark), the outbox of unsent changes (which entry, save or delete, and its order in line), the last `rev` seen | Work offline, sync | Sign-out here or everywhere, account deletion, the server saying this phone is no longer signed in, and before a new sign-in or sign-up |

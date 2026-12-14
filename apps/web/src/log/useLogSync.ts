@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { LogSync, SyncState } from "./engine";
-import { startLogSync } from "./local-data";
+import { onNewLogSync, startLogSync } from "./local-data";
 
 const NOT_READY: SyncState = { ready: false, entries: [], pending: 0, status: "saved" };
 const noSubscribe = () => () => undefined;
@@ -11,16 +11,23 @@ export function useLogSync(): { sync: LogSync | null; state: SyncState; failed: 
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     let live = true;
-    startLogSync().then(
-      (engine) => {
-        if (live) setSync(engine);
-      },
-      () => {
-        if (live) setFailed(true);
-      },
-    );
+    const load = () => {
+      startLogSync().then(
+        (engine) => {
+          if (live) setSync(engine);
+        },
+        () => {
+          if (live) setFailed(true);
+        },
+      );
+    };
+    load();
+    // After a 401 that /api/me did not confirm, sync starts again with a new engine: follow it,
+    // so these screens never keep showing (or saving to) the one that stopped.
+    const off = onNewLogSync(load);
     return () => {
       live = false;
+      off();
     };
   }, []);
   const state = useSyncExternalStore(sync ? sync.subscribe : noSubscribe, () =>
