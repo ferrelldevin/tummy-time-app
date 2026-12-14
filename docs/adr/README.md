@@ -21,5 +21,6 @@ All nine are **Proposed** as of Nov 10, 2026. Dr. Gupta approves the platform; D
 | [0011](0011-guided-lessons.md) | Guided lessons, one screen at a time | Proposed |
 | [0012](0012-research-event-spine.md) | One research event spine, built early and switched off | Proposed |
 | [0013](0013-lesson-order.md) | Lesson order: a gate, a choice, and what opens next | Proposed |
+| [0014](0014-accounts-and-family-code.md) | An owner sign-in for the family, and the family code for everyone else | Proposed |
 
 To add one: copy the newest file, give it the next number, and add a row here. Never edit an Accepted record's decision; write a new one that supersedes it.

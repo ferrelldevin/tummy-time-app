@@ -9,7 +9,7 @@ Status: Proposed for the walking skeleton (Blocks 3 to 7). All data is made-up s
 ## What we deliberately do not store
 
 - Names of caregivers or babies on the server. An optional display name may stay on the phone only (below)
-- Email addresses, phone numbers, home addresses
+- Email addresses in readable form, phone numbers, home addresses (ADR 0014 proposes a keyed hash of an owner's email, below)
 - Birth dates (if age is ever needed, it is asked as a range)
 - Free-text notes (people type names and health details into notes)
 - Network (IP) addresses, device IDs, location
@@ -101,6 +101,78 @@ Switched off with the table above. Each event's fields go into these columns; th
 
 Not in any study table: names, free-text notes, exact dates of birth or due dates, device IDs, network addresses. A separate contact list for future contact, if the IRB allows one, is never joined to these tables.
 
+## Proposed: an owner sign-in and the shared family code (ADR 0014)
+
+**Waiting for Devin's OK in this pull request.** Nothing below is in the database yet, so these rows sit outside "On the server (database)" and the data-map test does not read them. The pull request that builds the owner sign-in moves them into that section, together with the migration, so the test then checks them like every other row. Nothing here is stored for families who keep using the family code alone.
+
+### accounts (changes)
+
+| Field | What it is | Why we need it | Personal? |
+|---|---|---|---|
+| pin_hash | Becomes optional. Empty for a family made by an owner until the owner turns on sharing | The code opens nothing until the owner chooses a PIN | No |
+| code_encrypted | The family code, encrypted (AES-256-GCM, key derived from the server secret, the family ID bound in). Empty for families made before this change | Let the owner see and share the code again. Only an owner session can read it | No: it opens nothing without the PIN |
+
+### sessions (changes)
+
+| Field | What it is | Why we need it | Personal? |
+|---|---|---|---|
+| login_id | Which owner sign-in started this session. Empty for a session started with the family code | Tell owner sessions from helper sessions; end a login's sessions after a password change or reset | No |
+
+### logins
+One row per owner sign-in. At most one per family for now.
+
+| Field | What it is | Why we need it | Personal? |
+|---|---|---|---|
+| id | Random ID made by the server | Key | No |
+| account_id | Which family this person owns (one login per family) | Ownership | No |
+| email_lookup | Keyed hash (HMAC-SHA-256) of the email address, trimmed and in lower case. Empty for an owner who signs in only with a provider | Find the login at sign-in, and check a typed address for a reset. The address cannot be read back, and a database dump does not list it | Low: an email can only be confirmed by someone who already knows it and holds the server secret |
+| password_hash | Argon2id hash of the password. Empty with the email | Check the password. It cannot be read back | No |
+| failed_attempts | Count of wrong passwords in a row | Lockout | No |
+| locked_until | When a lockout ends | Lockout | No |
+| created_at | When the login was made | Support | No |
+
+### login_identities
+One row per "sign in with" provider linked to a login.
+
+| Field | What it is | Why we need it | Personal? |
+|---|---|---|---|
+| id | Random ID | Key | No |
+| login_id | Which login | Ownership | No |
+| provider | One of: google, microsoft | Which provider to ask | No |
+| subject_lookup | Keyed hash of the provider's account number for this person. Never the provider's email, name or picture, which we do not ask for | Find the login when the provider says who signed in | Low: the provider's own number, hashed |
+| created_at | When it was linked | Support | No |
+
+### password_resets
+One row per reset link sent. Only used once a mail service is configured.
+
+| Field | What it is | Why we need it | Personal? |
+|---|---|---|---|
+| id | Random ID | Key | No |
+| login_id | Which login | Know whose password to change | No |
+| token_hash | SHA-256 hash of the 256-bit token in the link | Check the link. A database leak does not leak working links | No |
+| expires_at | 30 minutes after it was made | Expiry | No |
+| used_at | When the link was used | Single use | No |
+| created_at | When it was made | Limit how often links are sent | No |
+
+### audit_events (changes)
+
+`type` gains: owner_added, password_changed, password_reset, code_rotated, pin_set, identity_linked.
+
+### On the phone (addition)
+
+| Where | What | Why | Cleared when |
+|---|---|---|---|
+| Cookie `__Host-tummy_oidc` | Only during a "sign in with" round trip: the provider, a random state value, a nonce and the PKCE verifier, signed by the server (HttpOnly) | Check that the answer from Google or Microsoft belongs to the sign-in this phone started | When the round trip ends, or after 10 minutes |
+
+### Not stored, on purpose
+- The email address in readable form. A reset mail goes to the address the person types, if its hash matches.
+- Anything the provider could tell us besides its account number: email, name, picture, contacts.
+- Names or sign-ins for helpers.
+
+### Kept until
+- Logins and linked providers: deleted with the family.
+- Reset links: removed by the daily cleanup a day after they expire or are used.
+
 ## On the phone
 
 | Where | What | Why | Cleared when |
@@ -122,7 +194,7 @@ Nothing in the `tummy-plan` rows is sent to the server. Only the `tummy-study` r
 
 ## In logs
 
-Request method, path, status, duration, a random request ID. Never: PIN, family code, cookie, session token, request bodies, network address. Checked on a full run of the production stack in the Block 8 review (all four containers' logs read, test certificate for `localhost`): none of these appeared. Not yet checked on a real server, where Caddy's error lines may show a visitor's address.
+Request method, path, status, duration, a random request ID. Never: PIN, family code, password, email address, reset link, provider tokens, cookie, session token, request bodies, network address. Checked on a full run of the production stack in the Block 8 review (all four containers' logs read, test certificate for `localhost`): none of these appeared. Not yet checked on a real server, where Caddy's error lines may show a visitor's address.
 
 ## Who can read what
 
@@ -147,7 +219,7 @@ Retention periods are proposals. The client and Dr. Gupta confirm them in Block 
 
 ## Not yet decided (each needs a row here before any code)
 
-- Email address, if the client chooses email sign-in. It would be stored apart from any study data.
+- Email address: chosen (Devin, 13 Dec 2026). Proposed above as a keyed hash only, in its own table, never joined to study data.
 - Intake answers, lesson progress and lesson activities: phone only (above). Moving them to the server (to follow the family across phones) needs new rows here.
 - Quick-check and picture-sort answers: not stored. Storing them would be study-like data and waits for the IRB.
 - Study consent screen and survey answers (Block 15): survey instruments and any free-text notes still need their own rows. The tables above are switched off until the IRB rules.

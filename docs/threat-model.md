@@ -64,6 +64,14 @@ Severity is harm if it happened: High, Medium, Low. "Block" is where the control
 | 5 | Another site makes the phone send requests (CSRF) | Tampering | Medium | SameSite cookie, exact origin check against a configured address (never the Host header), required custom header. Refused before the body is read. Fails closed when no origin is configured. Built and tested in Block 4 | 4 |
 | 6 | Someone picks up an unlocked phone | Spoofing | Medium | Accepted for now: a caregiver holding a baby should not re-enter a PIN. Sign out everywhere exists. Revisit for shared clinic devices | 10 |
 | 7 | Caregiver loses the code | Denial of service (to themselves) | Medium | Clear warning at sign-up. Recovery designed in Block 11 | 11 |
+| 7a | Password guessing or reused passwords (credential stuffing) against owner sign-ins | Spoofing | High | ADR 0014: at least 15 characters, a blocklist of common long passwords, 5 wrong tries lock the login 15 minutes in one database step, sign-in limited to 10 a minute per network address, an unknown email costs the same Argon2id check as a wrong password. Families who want no password keep the code. Planned, Block 11 | 11 |
+| 7b | Someone learns which emails have an owner sign-in here (enumeration) | Information disclosure | Low | Sign-in and "forgot password" give one answer whatever the email. Sign-up does say an email is taken, until there is mail to switch to "we sent you a link"; limited to 20 an hour per network address. Accepted for now (ADR 0014). Planned, Block 11 | 11 |
+| 7c | A database dump lists caregivers' emails | Information disclosure | High | Only a keyed hash of the email is stored; the address cannot be read back. Planned, Block 11 | 11 |
+| 7d | A reset link is stolen or reused | Spoofing | High | 256-bit random token, only its hash stored, one use, 30 minutes, every session of that login ends when it is used. Off until a mail service exists. Planned, Block 11 | 11 |
+| 7e | A forged or replayed answer from a "sign in with" provider, or an attacker's sign-in forced onto a caregiver's phone (login CSRF) | Spoofing | High | `openid-client` with PKCE, state and nonce checked against a signed, HttpOnly cookie made when this phone started the round trip; ID token signature, issuer, audience and expiry checked by the library; providers hard-coded, never taken from the request. Planned, Block 11 | 11 |
+| 7f | A helper (someone given the family code) takes over the family: changes the code or PIN, deletes it, or adds themselves as owner | Elevation of privilege | High | Rights come from the session on the server: only an owner session (one started by the owner's own sign-in) can share or change the code, set the PIN or delete. Adding an owner is only possible while the family has none. Tests run every family-changing route as owner, helper and no-owner family. Planned, Block 11 | 11 |
+| 7g | A dump plus the server secret reveals family codes, now that owners can see theirs again | Information disclosure | Medium | The code is encrypted with a key derived from the server secret, so a dump alone gives nothing; a code still needs the PIN, lockout and rate limits apply. A family made by an owner has no PIN until sharing is turned on. Planned, Block 11 | 11 |
+| 7h | Someone signs up with another person's email | Spoofing | Low | Without mail we cannot confirm the address. The real owner of the address gains nothing but reset mails for a family they do not know; the person who signed up loses only their own recovery. Changes to "confirm by link" when mail exists | 11 |
 
 ### Data access
 
@@ -123,7 +131,7 @@ Severity is harm if it happened: High, Medium, Low. "Block" is where the control
 ## Open questions that affect this model
 
 - Who administers and patches the lab server, and what does ODU require before an app goes live on it?
-- If email sign-in is chosen: mail spoofing, code interception, and storing an email address all join this table.
+- Email sign-in was chosen (13 Dec 2026, ADR 0014); rows 7a to 7h cover it. Mail spoofing and phishing of reset links join them once a mail service is set up, along with SPF and DKIM for whatever address sends the mail.
 - Where is the separate backup of `CODE_LOOKUP_SECRET` kept, who can read it, and is it encrypted? Without it a database backup cannot sign anyone in.
 - Is any recruiting clinic part of a HIPAA-covered system? If so, a compliance review comes before real users.
 
