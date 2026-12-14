@@ -26,6 +26,7 @@ A study guide for the project, written for a CS student. One chapter per build b
 | 10 | [Research events: a spine that records nothing until it may](11-research-events.md) | Written. Pull request; unit, API and browser tests; switched off, nothing recorded |
 | Plan step 3 and 4 | [Session log and the demo lesson path](12-session-log-and-lesson-path.md) | Written. Draft pull request; unit tests and demo browser tests at two phone sizes; not yet on a real phone |
 | Client lesson map | [The lesson path from the client's lesson map](13-client-lesson-map.md) | Written. Pull request into the chapter 12 branch; unit tests and demo browser tests; not yet on a real phone |
+| Design pass | [The design pass: a design system with taste](14-design-system.md) | Written. Branch for review; lint, types, unit tests with axe, builds and size checks; not yet seen in a browser, PNG icons not yet re-rendered |
 
 ## Open the project on your own computer
 

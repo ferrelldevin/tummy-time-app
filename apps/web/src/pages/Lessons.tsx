@@ -6,7 +6,7 @@ import { Link } from "../components/Link";
 import { Page } from "../components/Page";
 import { EmptyState } from "../components/StateViews";
 import { fill } from "../plan/format";
-import { lessonState, progress } from "../plan/path";
+import { lessonState, nextLesson, progress } from "../plan/path";
 import { planFor } from "../plan/pathways";
 import { usePlan } from "../plan/store";
 import { en } from "../strings/en";
@@ -28,6 +28,7 @@ export function Lessons({ lessons }: { lessons: readonly Lesson[] }) {
   const plan = profile ? planFor(profile, lessons) : [];
   const others = lessons.filter((l) => !plan.includes(l));
   const steps = progress(plan, done);
+  const upNext = nextLesson(plan, done);
 
   return (
     <Page title={en.lessons.title}>
@@ -43,13 +44,14 @@ export function Lessons({ lessons }: { lessons: readonly Lesson[] }) {
             </p>
           </div>
           <Progress value={steps.done} max={steps.total} />
-          <ol className="lesson-rows">
+          <ol className="lesson-rows lesson-rows--journey">
             {plan.map((lesson, i) => (
               <li key={lesson.id}>
                 <LessonRow
                   lesson={lesson}
                   state={lessonState(lesson, lessons, done)}
                   index={i + 1}
+                  next={lesson === upNext}
                 />
               </li>
             ))}

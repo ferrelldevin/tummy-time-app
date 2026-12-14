@@ -2,11 +2,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Lesson } from "@tummy/shared";
 import { Alert } from "../components/Alert";
 import { Icon } from "../components/Icon";
-import { Illustration } from "../components/Illustration";
 import { LessonVideo, media } from "../components/LessonVideo";
 import { Link } from "../components/Link";
 import { Markdown } from "../components/Markdown";
 import { Page } from "../components/Page";
+import { PhotoSlot } from "../components/PhotoSlot";
 import { QuickCheck } from "../components/QuickCheck";
 import { Button } from "../components/Button";
 import { fill } from "../plan/format";
@@ -41,7 +41,8 @@ export function LessonView({ lesson, next }: { lesson: Lesson; next?: Lesson | u
   return (
     <Page title={lesson.title}>
       <figure className="lesson-hero">
-        <Illustration scene={lesson.illustration ?? "idea"} tone={lesson.order} />
+        {/* A photo frame: the drawing until the client sends a photo for this lesson. */}
+        <PhotoSlot scene={lesson.illustration ?? "idea"} tone={lesson.order} />
         <figcaption className="lesson-hero__meta">
           <span>
             <Icon name="clock" size={18} /> {fill(en.lessons.minutes, { n: lesson.minutes })}
