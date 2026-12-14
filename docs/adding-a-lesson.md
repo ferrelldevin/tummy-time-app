@@ -55,8 +55,8 @@ What each setting means:
 | `videoUrl` | no | A video needs `captionsUrl` and `transcript` too |
 | `pathways` | no | Lowercase tags |
 | `opensAfter` | no | Lesson IDs, at most 4. The lesson stays locked until ALL of them are done (ADR 0013) |
-| `code` | no | The client's number for the lesson in her lesson map, such as `2c`. Shown on the lesson row |
-| `planned` | no | `true` for a lesson in her map that is not written yet. It has no words, says "Coming soon", and never opens |
+| `code` | no | The client's number for the lesson in the lesson map, such as `2c`. Shown on the lesson row |
+| `planned` | no | `true` for a lesson in the map that is not written yet. It has no words, says "Coming soon", and never opens |
 | `checks` | no | Leave empty. Questions come in a later block |
 
 Rules for files and links:
@@ -110,7 +110,7 @@ photo:
 
 ## Lesson order (the client's lesson map)
 
-The order comes from the client's lesson map (ADR 0013). Example: `content/lessons/when-and-how-long.md` (her 2c) says
+The order comes from the client's lesson map (ADR 0013). Example: `content/lessons/when-and-how-long.md` (the client's 2c) says
 
 ```yaml
 code: 2c
@@ -119,7 +119,7 @@ opensAfter:
   - when-to-begin
 ```
 
-so it opens only once both 1a and 1c are done. A lesson she has mapped but nobody has written yet never blocks a written one (ADR 0017): in its place, the lesson waits for whatever the unwritten lesson waits for. For example 3b waits on 2d, 2e (not written) and 3a, so it opens once 2c and 3a are done. A lesson she has mapped but nobody has written yet looks like `content/lessons/cues-ready-to-play.md`: a title, a goal, `planned: true`, and no steps or screens. When you write it, delete `planned: true`, add the words, and raise its `version`.
+so it opens only once both 1a and 1c are done. A lesson the client has mapped but nobody has written yet never blocks a written one (ADR 0017): in its place, the lesson waits for whatever the unwritten lesson waits for. For example 3b waits on 2d, 2e (not written) and 3a, so it opens once 2c and 3a are done. A lesson the client has mapped but nobody has written yet looks like `content/lessons/cues-ready-to-play.md`: a title, a goal, `planned: true`, and no steps or screens. When you write it, delete `planned: true`, add the words, and raise its `version`.
 
 The check refuses an `opensAfter` that names a lesson that does not exist, a lesson that waits for itself, two lessons with the same `code`, and lessons that could never open because what they wait for waits on them. Lessons with no `opensAfter` are always open.
 

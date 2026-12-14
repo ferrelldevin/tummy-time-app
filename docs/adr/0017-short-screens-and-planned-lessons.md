@@ -1,6 +1,6 @@
 # 0017: Short lesson screens, a photo field, and planned lessons that do not block
 
-Status: Proposed. Waiting for Devin's OK in the "Lesson flow" pull request. The planned-lesson rule is **inferred** from the client's call notes and still has to be confirmed with the client.
+Status: Accepted for the demo. The planned-lesson rule is **inferred** from the client's call notes and still has to be confirmed with the client.
 
 ## Context
 - From the client's call notes: a lesson screen should hold about 3 sentences and at most 1 question. Five of the demo-path lessons (1b, 1c, 3a, 2a, 2b) were still one scrolling page, and two guided ones (2c, 4b) had a remember screen with two panels and a note.
@@ -21,7 +21,7 @@ Status: Proposed. Waiting for Devin's OK in the "Lesson flow" pull request. The 
 
 ## Options not taken
 - **Edit `opensAfter` in the map files** to skip the planned lessons. The map is the client's; once 2d and 2e are written, someone would have to remember to put them back.
-- **Let a planned lesson count as done.** Then 3b would open after 3a alone, earlier than her map allows, since 2d and 2e themselves wait on 2c.
+- **Let a planned lesson count as done.** Then 3b would open after 3a alone, earlier than the client's map allows, since 2d and 2e themselves wait on 2c.
 - **Write new learn panels** around the steps and checks. That is new caregiver wording, which needs the client and a clinician.
 - **Put the photo description in the lesson file.** Simpler, but screen text would live outside the string catalog, which the repo rules forbid.
 

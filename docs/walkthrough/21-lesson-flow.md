@@ -1,6 +1,6 @@
 # Short lesson screens and an unblocked path
 
-This chapter follows the client's call notes on lesson flow: one short screen at a time (about 3 sentences, at most 1 question), a one-question check screen, a place for her photos, and lessons that were stuck behind lessons nobody has written yet. Read chapter 10 (guided lessons) and chapter 13 (the client's lesson map) first. Section 5 tells you how to run it.
+This chapter follows the client's call notes on lesson flow: one short screen at a time (about 3 sentences, at most 1 question), a one-question check screen, a place for the client's photos, and lessons that were stuck behind lessons nobody has written yet. Read chapter 10 (guided lessons) and chapter 13 (the client's lesson map) first. Section 5 tells you how to run it.
 
 **Where this stands.** Machine checks only: unit tests (931 in the web app, 180 in the shared package, 385 in the API), lint, types, both builds and the size check. The browser tests were updated by reading them but not run here; CI runs them. Not yet seen on a real phone. All lesson words are still placeholder: no sentence was added, changed or removed, so nothing new needs a clinician.
 
@@ -49,7 +49,7 @@ To prove nothing changed, a small script read each lesson before and after and c
 
 **The photo description lives in the string catalog.** Every word on screen belongs in `en.ts`, where the reading-level test and a future translation can reach it. So `photo.alt` in a lesson file is a key, and a test checks that every key exists. If a description is missing, the screen keeps its drawing rather than showing a photo with no alt text.
 
-**Read the map differently, do not edit it.** The map is the client's. 3b waits on 2d and 2e, which are planned, so 3b could never open. Editing 3b's `opensAfter` would work until someone writes 2d and forgets to put it back. Instead, `waitingFor` replaces a planned lesson with what that lesson waits for, recursively, and stops if the map loops. A written lesson still blocks, a planned lesson still never opens, and an ID that names no lesson still locks, as before. Treating planned lessons as done was the other option, but then 3b would open after 3a alone, earlier than her map allows. This rule is our reading of her notes, so ADR 0017 marks it as inferred.
+**Read the map differently, do not edit it.** The map is the client's. 3b waits on 2d and 2e, which are planned, so 3b could never open. Editing 3b's `opensAfter` would work until someone writes 2d and forgets to put it back. Instead, `waitingFor` replaces a planned lesson with what that lesson waits for, recursively, and stops if the map loops. A written lesson still blocks, a planned lesson still never opens, and an ID that names no lesson still locks, as before. Treating planned lessons as done was the other option, but then 3b would open after 3a alone, earlier than the client's map allows. This rule is our reading of the call notes, so ADR 0017 marks it as inferred.
 
 ## 3. Step by step
 
