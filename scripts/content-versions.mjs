@@ -126,7 +126,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     );
   }
   const approvals = recordedApprovals
-    ? nextApprovals(approvalItems(built.lessons, card.value), recordedApprovals)
+    ? nextApprovals(approvalItems(built.lessons, card.value), recordedApprovals, {
+        // UTC, which is never earlier than the date where the lab is, so today's sign-off passes.
+        today: new Date().toISOString().slice(0, 10),
+      })
     : { next: {}, problems: [] };
   problems.push(...approvals.problems);
   if (problems.length > 0) {
@@ -135,7 +138,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   }
   const index = contentIndex(built.lessons, previous);
   // Every check has passed. Write each file beside its target first, then move them into place,
-  // so a failure part-way leaves the old files, not a half-written one.
+  // so no file is ever half-written. A failure between two moves can leave some files new and
+  // some old; running the script again puts them back in step.
   const writes = [
     [lockPath, `${JSON.stringify(next, null, 2)}\n`],
     [approvalsPath, `${JSON.stringify(approvals.next, null, 2)}\n`],

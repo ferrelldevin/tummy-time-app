@@ -11,6 +11,7 @@ import {
   isFinalTag,
   nextApprovals,
   releaseBlockers,
+  releasePasses,
   type ApprovalRecord,
 } from "../../../scripts/content-approvals.mjs";
 
@@ -154,16 +155,50 @@ describe("recording sign-offs", () => {
 
   it("refuses a signed-off lesson renamed or removed: its history would be lost", () => {
     const before = recordAll(lesson());
-    const renamed = { ...lesson({ words: "Other words.", on: "2026-01-01" }), id: "sample-two" };
+    const renamed = { ...lesson({ words: "Other words.", on: "2027-06-01" }), id: "sample-two" };
     const { problems } = nextApprovals(approvalItems([renamed], card()), before);
     expect(problems).toHaveLength(1);
     expect(problems[0]).toContain("lessons/sample.md has sign-offs recorded but no file now");
     expect(nextApprovals(approvalItems([], card()), before).problems[0]).toContain("no file now");
   });
 
+  it("refuses a copy under a new id that keeps the old date: its sign-off cannot travel", () => {
+    const before = recordAll(lesson());
+    const original = lesson({ status: "placeholder" });
+    const copy = { ...lesson({ words: "Changed words." }), id: "sample-copy" };
+    const { problems } = nextApprovals(approvalItems([original, copy], card()), before);
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain("lessons/sample-copy.md: its first sign-off date 2027-01-05");
+    const later = { ...lesson({ words: "Changed words.", on: "2027-02-01" }), id: "sample-copy" };
+    expect(nextApprovals(approvalItems([original, later], card()), before).problems).toEqual([]);
+  });
+
+  it("records new items signed off together in one run, on the same date", () => {
+    const two = approvalItems(
+      [lesson(), { ...lesson({ words: "Second lesson." }), id: "sample-two" }],
+      card({ status: "approved" }),
+    );
+    const { next, problems } = nextApprovals(two, {});
+    expect(problems).toEqual([]);
+    expect(Object.keys(next)).toEqual([
+      "lessons/sample-two.md",
+      "lessons/sample.md",
+      "safety-card.json",
+    ]);
+  });
+
+  it("refuses a sign-off dated after today, and takes one dated today", () => {
+    const future = nextApprovals([item(lesson({ on: "2062-01-05" }))], {}, { today: "2027-01-05" });
+    expect(future.problems[0]).toContain("is after today (2027-01-05)");
+    expect(nextApprovals([item(lesson())], {}, { today: "2027-01-05" }).problems).toEqual([]);
+  });
+
   it("refuses a value that cannot be written as plain JSON, instead of guessing", () => {
     expect(() => contentWords({ when: new Date(0) })).toThrow(/plain data/);
+    expect(() => contentWords({ list: new Map() })).toThrow(/plain data/);
     expect(() => contentWords({ n: Number.NaN })).toThrow(/number/);
+    expect(() => contentWords({ n: Number.POSITIVE_INFINITY })).toThrow(/number/);
+    expect(() => contentWords({ n: -0 })).toThrow(/number/);
   });
 
   it("covers the safety card the same way", () => {
@@ -245,6 +280,21 @@ describe("the release gate", () => {
     expect(blockers).toHaveLength(2);
     expect(blockers[0]).toContain("Baby crying?");
     expect(blockers[1]).toContain("every lesson");
+  });
+
+  it("passes a pre-release with items on the list, and a final release only with none", () => {
+    const left = ["Lesson one"];
+    expect(releasePasses({ tag: "v1.0.0-demo", blockers: left, recordProblems: [] })).toBe(true);
+    expect(releasePasses({ tag: "v1.0.0", blockers: left, recordProblems: [] })).toBe(false);
+    expect(releasePasses({ tag: undefined, blockers: left, recordProblems: [] })).toBe(false);
+    expect(releasePasses({ tag: "v1.0.0", blockers: [], recordProblems: [] })).toBe(true);
+  });
+
+  it("fails every tag, a pre-release too, when the record does not match the content", () => {
+    const recordProblems = ["lessons/sample.md: its words changed after the sign-off"];
+    for (const tag of ["v1.0.0-demo", "v1.0.0", undefined]) {
+      expect(releasePasses({ tag, blockers: [], recordProblems }), String(tag)).toBe(false);
+    }
   });
 
   it("treats a v tag without a dash as final, and one with a dash as a test build", () => {

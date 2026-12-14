@@ -119,13 +119,33 @@ function signOffProblem(item, history) {
  * - Approved, with words that differ from what its date covered: refused.
  * - Approved, with a date later than any recorded: recorded as a new sign-off.
  * - Approved, with a new date that is not later than the last: refused.
+ * - The first sign-off of an item with no record yet must be later than every date already in the
+ *   record. Without this, a copy of a signed-off lesson under a new id could keep the old date and
+ *   carry the sign-off onto new words. Items signed off together in one run share a date and pass.
+ * - With `today` (YYYY-MM-DD), a sign-off dated after it is refused: a mistyped year would
+ *   otherwise stay in the record for good and push every later sign-off past it.
  */
-export function nextApprovals(items, previous) {
+export function nextApprovals(items, previous, { today } = {}) {
   const next = structuredClone(previous);
   const problems = orphanProblems(items, previous);
+  const recordLatest = Object.values(previous).flatMap(Object.keys).sort().at(-1);
   for (const item of items) {
     if (item.status !== APPROVED) continue;
+    if (today !== undefined && item.approvedOn > today) {
+      problems.push(
+        `${item.key}: its sign-off date ${item.approvedOn} is after today (${today}). Check the date.`,
+      );
+      continue;
+    }
     const history = next[item.key] ?? {};
+    const isNew = previous[item.key] === undefined || Object.keys(previous[item.key]).length === 0;
+    if (isNew && recordLatest !== undefined && item.approvedOn <= recordLatest) {
+      problems.push(
+        `${item.key}: its first sign-off date ${item.approvedOn} is not after the latest date in ` +
+          `the record (${recordLatest}). A new or copied item needs a new sign-off with a later date.`,
+      );
+      continue;
+    }
     const problem = signOffProblem(item, history);
     if (problem) {
       problems.push(problem);
@@ -197,4 +217,16 @@ export function releaseBlockers({ lessons, card }) {
  */
 export function isFinalTag(tag) {
   return /^v[^-]*$/.test(tag);
+}
+
+/**
+ * Whether the release check passes. A problem with the sign-off record fails every tag, a
+ * pre-release too: words that changed after their sign-off would show without the placeholder
+ * label. Otherwise a pre-release passes with items still on the list, and a final release (or no
+ * tag) needs the list empty.
+ */
+export function releasePasses({ tag, blockers, recordProblems }) {
+  if (recordProblems.length > 0) return false;
+  if (blockers.length === 0) return true;
+  return tag !== undefined && !isFinalTag(tag);
 }

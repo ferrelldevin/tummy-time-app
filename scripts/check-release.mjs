@@ -5,15 +5,16 @@
 //
 // A final release (a `v` tag with no dash, like v1.0.0) cannot pass while the list has anything on
 // it. A pre-release tag (v1.0.0-demo) prints the list and passes, because test builds for the
-// client and for families in a supervised session still show the placeholder label.
+// client and for families in a supervised session still show the placeholder label. A sign-off
+// record that does not match the content fails every tag (releasePasses in content-approvals.mjs).
 // .github/workflows/release.yml runs this on every `v*` tag. Needs `pnpm build:shared` first.
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import {
   approvalItems,
   approvalProblems,
-  isFinalTag,
   releaseBlockers,
+  releasePasses,
 } from "./content-approvals.mjs";
 
 const root = resolve(import.meta.dirname, "..");
@@ -46,25 +47,32 @@ try {
   process.exit(1);
 }
 const recordProblems = approvalProblems(approvalItems(index.lessons, card.value), recorded);
-const blockers = [
-  ...releaseBlockers({ lessons: index.lessons, card: card.value }),
-  ...recordProblems.map((problem) => `Sign-off record: ${problem}`),
-];
+const blockers = releaseBlockers({ lessons: index.lessons, card: card.value });
+if (recordProblems.length > 0) {
+  console.error(
+    "release check: the sign-off record does not match the content, so no tag can pass, a pre-release included:",
+  );
+  for (const problem of recordProblems) console.error(`  - ${problem}`);
+}
 if (blockers.length === 0) {
   console.log("release check: every item caregivers can see has a clinician sign-off.");
+} else {
+  console.log(
+    `release check: ${String(blockers.length)} items caregivers can see have no clinician sign-off:`,
+  );
+  for (const item of blockers) console.log(`  - ${item}`);
+}
+if (releasePasses({ tag, blockers, recordProblems })) {
+  if (blockers.length > 0) {
+    console.log(`${String(tag)} is a pre-release tag, so this is a list, not a failure.`);
+  }
   process.exit(0);
 }
-console.log(
-  `release check: ${String(blockers.length)} items caregivers can see have no clinician sign-off:`,
-);
-for (const item of blockers) console.log(`  - ${item}`);
-if (tag !== undefined && !isFinalTag(tag)) {
-  console.log(`${tag} is a pre-release tag, so this is a list, not a failure.`);
-  process.exit(0);
+if (recordProblems.length === 0) {
+  console.error(
+    tag === undefined
+      ? "A final release cannot be tagged until this list is empty."
+      : `${tag} is a final release tag. It cannot pass until this list is empty. Use a tag with a dash (for example ${tag}-demo) for a test build.`,
+  );
 }
-console.error(
-  tag === undefined
-    ? "A final release cannot be tagged until this list is empty."
-    : `${tag} is a final release tag. It cannot pass until this list is empty. Use a tag with a dash (for example ${tag}-demo) for a test build.`,
-);
 process.exit(1);

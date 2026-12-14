@@ -845,7 +845,7 @@ It lists every lesson, the When to call card and any other item caregivers can s
 git tag v1.0.0 && git push origin v1.0.0
 ```
 
-On every `v*` tag, GitHub runs the same check (`.github/workflows/release.yml`, "Release gate"). It fails for a final tag while anything is on the list, and only prints the list for a tag with a dash.
+On every `v*` tag, GitHub runs the same check (`.github/workflows/release.yml`, "Release gate"). It fails for a final tag while anything is on the list, and only prints the list for a tag with a dash. Any tag fails, a tag with a dash too, when `content/approvals.json` does not match the content (for example, words changed after their sign-off): fix the content or the record first.
 
 The check is a red mark on the tag, not a lock: GitHub makes the tag before the check runs. So never deploy a final tag whose Release gate is red (section 14). Delete that tag and tag again once the list is empty.
 

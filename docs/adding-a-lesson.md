@@ -195,15 +195,17 @@ A change to an approved lesson puts it back to placeholder until the clinician s
 
 - Changed words under a date that is already recorded are refused, by `pnpm content:versions` and by the content test, with "its words changed after the sign-off".
 - A new sign-off needs a date later than the last one recorded for that lesson.
+- A lesson's first sign-off needs a date later than every date already in the record. So a copy of a signed-off lesson under a new name cannot keep the old date: it needs a new sign-off. Lessons signed off together and recorded in one run can share a date.
+- A sign-off dated after today is refused, so a mistyped year cannot get into the record.
 - Going back to words an earlier sign-off covered, with that sign-off's date, is fine: those words were signed off.
 - A missing `approvals.json` stops `pnpm content:versions`. Restore it from git.
-- A lesson with a recorded sign-off cannot be renamed or removed by the scripts: the build stops with "has sign-offs recorded but no file now". Whoever approves merges edits `approvals.json` by hand for that, with the reason in the pull request.
+- A lesson with a recorded sign-off cannot be renamed or removed by the scripts: the build stops with "has sign-offs recorded but no file now". Whoever approves merges edits `approvals.json` by hand for that, with the reason in the pull request: for a rename, move the old key's dates under the new key (`lessons/<new id>.md`). The renamed lesson then needs a sign-off with a later date, because its id is part of what a sign-off covers.
 
-If a clinician signs off on new words on the same day as an earlier sign-off of the same lesson, the build refuses. That rare case needs whoever approves merges to edit `approvals.json` by hand, which shows in the pull request. A pull request that removes or changes a line in that file needs a written reason.
+If a clinician signs off on new words on the same day as an earlier sign-off of the same lesson, or a new lesson's sign-off is recorded after a later one of another lesson, the build refuses. That rare case needs whoever approves merges to edit `approvals.json` by hand, which shows in the pull request. A pull request that removes or changes a line in that file needs a written reason.
 
 ### Before a final release
 
-`pnpm content:release-check` lists every item caregivers can see that has no sign-off. A final release cannot pass while anything is on it (docs/runbook.md, section 27).
+`pnpm content:release-check` lists every item caregivers can see that has no sign-off. A final release cannot pass while anything is on it (docs/runbook.md, section 27). No tag passes, a pre-release included, while the sign-off record does not match the content.
 
 ## Changing a lesson
 

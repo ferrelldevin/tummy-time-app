@@ -32,7 +32,7 @@ The build plan (Block 14) asks for two rules that the app did not enforce yet. "
 
 **No names in the record.** The clinician's name is already in the content file, where the review asks for it. `approvals.json` keeps only dates and fingerprints.
 
-**A pre-release tag passes.** Builds for the client and for supervised testing show the placeholder label on purpose. A tag with a dash (`v0.4.0-demo`) is that kind of build, so the gate prints the list and passes. A tag with no dash is final and fails while anything is on the list.
+**A pre-release tag passes.** Builds for the client and for supervised testing show the placeholder label on purpose. A tag with a dash (`v0.4.0-demo`) is that kind of build, so the gate prints the list and passes. A tag with no dash is final and fails while anything is on the list. A sign-off record that does not match the content fails every tag, because those words would show with no placeholder label.
 
 **The gate is a check, not a lock, and the runbook says so.** GitHub creates a tag before any workflow runs, so a red gate marks a tag but cannot stop it. The runbook adds the step that makes it hold: run the check before tagging, and never deploy a final tag whose gate is red.
 
@@ -45,7 +45,7 @@ The build plan (Block 14) asks for two rules that the app did not enforce yet. "
 3. `content-versions.mjs` reads each lesson file once, parses everything, runs every check, and only then writes. Each file is written beside its target and then moved into place, so a failure part-way leaves the old files.
 4. The content test on the real files, and `content/approvals.json` starting as `{}`.
 5. `check-release.mjs` and the workflow. The tag name reaches the script through an environment variable, never pasted into the shell line, so a tag name cannot run as a command.
-6. An independent review found the way round, the YAML mismatch and the text-line gap. Each has a test that fails if its fix is taken out (for the way round, the test fails if going back to placeholder drops the record). A second review found the rename gap and that the release check did not read the record; both are fixed, with tests.
+6. An independent review found the way round, the YAML mismatch and the text-line gap. Each has a test that fails if its fix is taken out (for the way round, the test fails if going back to placeholder drops the record). A second review found the rename gap and that the release check did not read the record; both are fixed, with tests. A third review found two more: a copy of a signed-off lesson under a new id could keep the old date, and a pre-release tag passed even when the record did not match the content. Now an item's first sign-off must be later than every date in the record, and a record problem fails every tag. The pass-or-fail decision moved into a pure function (`releasePasses`) so a test covers it, and each of these tests fails if its fix is taken out.
 7. Tried end to end on a copy: approve a lesson, record it; go back to placeholder, record; change a word and put the old sign-off back. The script refused with "its words changed after the sign-off". With `approvals.json` moved away, it refused too. Then everything was put back.
 
 ## 4. Build it yourself

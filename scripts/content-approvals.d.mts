@@ -21,6 +21,7 @@ export declare function approvalItems(
 export declare function nextApprovals(
   items: readonly ApprovalItem[],
   previous: ApprovalRecord,
+  options?: { today?: string | undefined },
 ): { next: ApprovalRecord; problems: string[] };
 export declare function approvalProblems(
   items: readonly ApprovalItem[],
@@ -38,3 +39,8 @@ export declare function releaseBlockers(input: {
   card: { status: string };
 }): string[];
 export declare function isFinalTag(tag: string): boolean;
+export declare function releasePasses(input: {
+  tag: string | undefined;
+  blockers: readonly string[];
+  recordProblems: readonly string[];
+}): boolean;
