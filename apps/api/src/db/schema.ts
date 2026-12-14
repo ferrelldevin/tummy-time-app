@@ -12,6 +12,7 @@ import {
   bigint,
   check,
   index,
+  type AnyPgColumn,
   integer,
   pgEnum,
   pgSequence,
@@ -35,7 +36,7 @@ import {
 
 const timestamptz = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
 
-/** The six audit event types the data map allows. Nothing else can be stored. */
+/** The audit event types the data map allows. Nothing else can be stored. */
 export const auditEventTypes = [
   "sign_up",
   "sign_in",
@@ -43,6 +44,13 @@ export const auditEventTypes = [
   "lockout",
   "sign_out",
   "account_deleted",
+  // Block 11 (ADR 0014): the owner sign-in and family sharing.
+  "owner_added",
+  "password_changed",
+  "password_reset",
+  "code_rotated",
+  "pin_set",
+  "identity_linked",
 ] as const;
 export type AuditEventType = (typeof auditEventTypes)[number];
 export const auditEventType = pgEnum("audit_event_type", auditEventTypes);
@@ -58,7 +66,10 @@ export const accounts = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     codeLookup: text("code_lookup").notNull(),
-    pinHash: text("pin_hash").notNull(),
+    // Empty for a family made by an owner until the owner turns on sharing (ADR 0014).
+    pinHash: text("pin_hash"),
+    // The family code, encrypted so the owner can see it again (ADR 0014, src/auth/keys.ts).
+    codeEncrypted: text("code_encrypted"),
     failedAttempts: integer("failed_attempts").notNull().default(0),
     lockedUntil: timestamptz("locked_until"),
     createdAt: timestamptz("created_at").notNull().defaultNow(),
@@ -70,6 +81,11 @@ export const accounts = pgTable(
     // Only an Argon2id hash fits, so a raw 6-digit PIN cannot be stored here by mistake.
     check("accounts_pin_hash_is_argon2id", sql`${t.pinHash} LIKE '$argon2id$%'`),
     check("accounts_failed_attempts_range", sql`${t.failedAttempts} BETWEEN 0 AND 1000`),
+    // "v1." then base64url nonce, ciphertext and tag: never a readable 12-character code.
+    check(
+      "accounts_code_encrypted_shape",
+      sql`${t.codeEncrypted} ~ '^v1[.][A-Za-z0-9_-]{16}[.][A-Za-z0-9_-]{16,}[.][A-Za-z0-9_-]{22}$'`,
+    ),
   ],
 );
 
@@ -83,9 +99,12 @@ export const sessions = pgTable(
     createdAt: timestamptz("created_at").notNull().defaultNow(),
     lastSeenAt: timestamptz("last_seen_at").notNull().defaultNow(),
     expiresAt: timestamptz("expires_at").notNull(),
+    // The owner sign-in that started this session; empty for a family-code session (ADR 0014).
+    loginId: uuid("login_id").references((): AnyPgColumn => logins.id, { onDelete: "cascade" }),
   },
   (t) => [
     index("sessions_account_id_idx").on(t.accountId),
+    index("sessions_login_id_idx").on(t.loginId),
     index("sessions_expires_at_idx").on(t.expiresAt),
     check("sessions_id_hash_is_hex_sha256", sql`${t.idHash} ~ ${HEX_SHA256}`),
     check("sessions_expires_after_created", sql`${t.expiresAt} > ${t.createdAt}`),
@@ -133,6 +152,85 @@ export const auditEvents = pgTable(
   (t) => [
     index("audit_events_account_id_idx").on(t.accountId),
     index("audit_events_created_at_idx").on(t.createdAt),
+  ],
+);
+
+/**
+ * Owner sign-ins (ADR 0014). One per family for now (account_id is unique). The email is only
+ * ever stored as a keyed hash, so a dump lists nobody's address (src/auth/keys.ts).
+ */
+export const logins = pgTable(
+  "logins",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    accountId: uuid("account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    emailLookup: text("email_lookup"),
+    passwordHash: text("password_hash"),
+    failedAttempts: integer("failed_attempts").notNull().default(0),
+    lockedUntil: timestamptz("locked_until"),
+    createdAt: timestamptz("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("logins_account_id_key").on(t.accountId),
+    uniqueIndex("logins_email_lookup_key").on(t.emailLookup),
+    check("logins_email_lookup_is_hex_sha256", sql`${t.emailLookup} ~ ${HEX_SHA256}`),
+    check("logins_password_hash_is_argon2id", sql`${t.passwordHash} LIKE '$argon2id$%'`),
+    // An email and a password come together, or neither (a provider-only owner).
+    check(
+      "logins_email_and_password_together",
+      sql`(${t.emailLookup} IS NULL) = (${t.passwordHash} IS NULL)`,
+    ),
+    check("logins_failed_attempts_range", sql`${t.failedAttempts} BETWEEN 0 AND 1000`),
+  ],
+);
+
+/** The "sign in with" providers the database accepts (src/auth/oidc.ts names the same two). */
+export const loginProviders = ["google", "microsoft"] as const;
+
+/** One row per provider linked to an owner sign-in. Only a keyed hash of the provider's number. */
+export const loginIdentities = pgTable(
+  "login_identities",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    loginId: uuid("login_id")
+      .notNull()
+      .references(() => logins.id, { onDelete: "cascade" }),
+    provider: text("provider").notNull(),
+    subjectLookup: text("subject_lookup").notNull(),
+    createdAt: timestamptz("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("login_identities_subject_lookup_key").on(t.subjectLookup),
+    // One account per provider per owner.
+    uniqueIndex("login_identities_login_provider_key").on(t.loginId, t.provider),
+    check(
+      "login_identities_provider",
+      sql`${t.provider} IN ${sql.raw(`(${loginProviders.map((p) => `'${p}'`).join(", ")})`)}`,
+    ),
+    check("login_identities_subject_lookup_is_hex_sha256", sql`${t.subjectLookup} ~ ${HEX_SHA256}`),
+  ],
+);
+
+/** Reset links (ADR 0014). Only used once a mail service is configured. */
+export const passwordResets = pgTable(
+  "password_resets",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    loginId: uuid("login_id")
+      .notNull()
+      .references(() => logins.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull(),
+    expiresAt: timestamptz("expires_at").notNull(),
+    usedAt: timestamptz("used_at"),
+    createdAt: timestamptz("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("password_resets_token_hash_key").on(t.tokenHash),
+    index("password_resets_login_id_idx").on(t.loginId),
+    check("password_resets_token_hash_is_hex_sha256", sql`${t.tokenHash} ~ ${HEX_SHA256}`),
+    check("password_resets_expires_after_created", sql`${t.expiresAt} > ${t.createdAt}`),
   ],
 );
 

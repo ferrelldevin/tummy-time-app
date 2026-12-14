@@ -27,6 +27,7 @@ A study guide for the project, written for a CS student. One chapter per build b
 | Plan step 3 and 4 | [Session log and the demo lesson path](12-session-log-and-lesson-path.md) | Written. Draft pull request; unit tests and demo browser tests at two phone sizes; not yet on a real phone |
 | Client lesson map | [The lesson path from the client's lesson map](13-client-lesson-map.md) | Written. Pull request into the chapter 12 branch; unit tests and demo browser tests; not yet on a real phone |
 | Design pass | [The design pass: a design system with taste](14-design-system.md) | Written. Branch for review; lint, types, unit tests with axe, builds and size checks; not yet seen in a browser, PNG icons not yet re-rendered |
+| 11 | [Owner sign-in on the server](15-owner-sign-in-server.md) | Written. Draft pull request; API tests against the real database and a stand-in Google; Google, Microsoft and mail are off until configured |
 
 ## Open the project on your own computer
 

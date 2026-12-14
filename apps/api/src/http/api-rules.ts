@@ -48,12 +48,23 @@ function messageFor(code: ApiErrorCode): string {
     case "forbidden":
       return "This request is not allowed.";
     case "sign_in_failed":
-      // The same words for an unknown family code and a wrong PIN (threat model #2).
-      return "The family code or PIN is not right.";
+      // The same words for an unknown family code and a wrong PIN (threat model #2), and for an
+      // unknown email and a wrong password (ADR 0014). The web app shows its own words.
+      return "Those sign-in details are not right.";
     case "account_locked":
       return "Too many wrong tries. Please wait, then try again.";
     case "weak_pin":
       return "That PIN is too easy to guess. Please choose another one.";
+    case "weak_password":
+      return "That password is too short or too easy to guess. Please choose another one.";
+    case "email_taken":
+      return "That email already has a sign-in. Please sign in instead.";
+    case "invalid_link":
+      return "That link has run out or was already used. Please ask for a new one.";
+    case "not_available":
+      return "That is not switched on for this app yet.";
+    case "sign_in_again":
+      return "Please sign in again first.";
   }
 }
 
@@ -225,6 +236,12 @@ export interface RouteSpec<
   preHandler?: preHandlerAsyncHookHandler;
   /** A stricter limit for this route than the general one (sign-in and sign-up). */
   rateLimit?: { max: number; timeWindowMs: number };
+  /**
+   * The route answers with a redirect (the "sign in with" round trip, ADR 0014). Its response
+   * schema must be redirectResponse(): the handler returns `{ location }`, which is checked like
+   * any response and then sent as a 303 redirect with no body.
+   */
+  redirect?: true;
   handler: (input: {
     params: z.infer<P>;
     query: z.infer<Q>;
@@ -235,6 +252,30 @@ export interface RouteSpec<
 }
 
 const NOTHING = z.strictObject({});
+
+/**
+ * The response schema of a redirect route: where to send the browser. Only an address on this
+ * app (a path starting with one "/") or an https address passes, so a handler bug cannot send
+ * anyone to a javascript: or protocol-relative address. Plain http passes only for this machine
+ * (127.0.0.1 or localhost), the same rule as APP_ORIGIN: the tests' stand-in sign-in provider
+ * runs there.
+ */
+export function redirectResponse() {
+  return z.strictObject({
+    location: z.string().refine((value) => {
+      if (value.startsWith("/")) return !value.startsWith("//") && !value.startsWith("/\\");
+      try {
+        const url = new URL(value);
+        return (
+          url.protocol === "https:" ||
+          (url.protocol === "http:" && ["127.0.0.1", "localhost"].includes(url.hostname))
+        );
+      } catch {
+        return false;
+      }
+    }),
+  });
+}
 
 function parseInput<S extends z.ZodType>(schema: S, value: unknown): z.infer<S> {
   const result = schema.safeParse(value ?? {});
@@ -286,6 +327,10 @@ export function defineRoute<
     if (!checked.success) {
       // A bug: the handler built something its own schema does not allow. Log, send a 500.
       throw new Error(`${where}: response did not match its schema.`);
+    }
+    if (spec.redirect) {
+      const { location } = checked.data as { location: string };
+      return reply.redirect(location, 303);
     }
     return reply.status(spec.status ?? 200).send(checked.data);
   };

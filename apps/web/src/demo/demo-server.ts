@@ -230,7 +230,14 @@ export function handle(method: string, url: URL, init?: RequestInit): Response {
       save();
       return json({ deleted: true });
     }
-    return json({ signedIn: true, phonesSignedIn: 1 });
+    return json({
+      signedIn: true,
+      phonesSignedIn: 1,
+      role: "family",
+      codePhones: 1,
+      pinSet: true,
+      ownerSignIn: null,
+    });
   }
 
   if (path === "/api/logs" && method === "GET") {

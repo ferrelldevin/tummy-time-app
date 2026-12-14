@@ -65,21 +65,41 @@ export function sessionIdHash(token: string): string {
 export interface ActiveSession {
   accountId: AccountId;
   idHash: string;
+  /** The owner login that started it, or null for a family-code session (ADR 0014). */
+  loginId: string | null;
+  /** When it started: the owner's "signed in within 10 minutes" check reads it. */
+  createdAt: Date;
 }
+
+/**
+ * What a session may do (ADR 0014), worked out on every request, never stored:
+ * - owner: started by the family's owner login;
+ * - helper: a family-code session in a family that has an owner;
+ * - family: a family-code session in a family with no owner (everything, as before ADR 0014).
+ */
+export type Role = "owner" | "helper" | "family";
 
 export function sessionService(db: Db, clock: Clock) {
   const store = credentialStore(db);
   return {
     /** Starts a session for a signed-in account. Returns the token for the cookie. */
-    async start(accountId: AccountId): Promise<string> {
+    async start(accountId: AccountId, loginId: string | null = null): Promise<string> {
       const token = newSessionToken();
       const now = clock.now();
       await forAccount(db, accountId).sessions.create({
         idHash: sessionIdHash(token),
         createdAt: now,
         expiresAt: new Date(now.getTime() + ABSOLUTE_LIMIT_MS),
+        loginId,
       });
       return token;
+    },
+
+    async role(session: ActiveSession): Promise<Role> {
+      if (session.loginId !== null) {
+        return "owner";
+      }
+      return (await forAccount(db, session.accountId).owner.exists()) ? "helper" : "family";
     },
 
     /** The session behind a cookie value, or null if there is none or it has ended. */
@@ -101,7 +121,12 @@ export function sessionService(db: Db, clock: Clock) {
       if (now - found.lastSeenAt.getTime() >= TOUCH_INTERVAL_MS) {
         await store.touchSession(idHash, new Date(now));
       }
-      return { accountId: found.accountId, idHash };
+      return {
+        accountId: found.accountId,
+        idHash,
+        loginId: found.loginId,
+        createdAt: found.createdAt,
+      };
     },
 
     /** Ends the session behind a cookie value, whoever it belongs to. Nothing if there is none. */
@@ -126,6 +151,15 @@ export function sessionService(db: Db, clock: Clock) {
     countActive(accountId: AccountId): Promise<number> {
       const now = clock.now();
       return forAccount(db, accountId).sessions.countActive(
+        now,
+        new Date(now.getTime() - IDLE_LIMIT_MS),
+      );
+    },
+
+    /** Phones signed in with the family code now. */
+    countCodePhones(accountId: AccountId): Promise<number> {
+      const now = clock.now();
+      return forAccount(db, accountId).sessions.countCodeSessions(
         now,
         new Date(now.getTime() - IDLE_LIMIT_MS),
       );

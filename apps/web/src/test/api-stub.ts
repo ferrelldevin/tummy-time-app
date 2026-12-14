@@ -47,7 +47,14 @@ export function stubApi(
     if (url === "/api/me" && method === "GET") {
       return Promise.resolve(
         signedIn
-          ? Response.json({ signedIn: true, phonesSignedIn: options.phones ?? 1 })
+          ? Response.json({
+              signedIn: true,
+              phonesSignedIn: options.phones ?? 1,
+              role: "family",
+              codePhones: options.phones ?? 1,
+              pinSet: true,
+              ownerSignIn: null,
+            })
           : Response.json(
               { error: { code: "unauthorized", message: "Please sign in." } },
               { status: 401 },

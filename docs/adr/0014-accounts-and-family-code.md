@@ -59,6 +59,16 @@ Status: Proposed (Dec 14, 2026). Waiting for Devin's OK in the pull request that
 - The code becomes something the server can decrypt for owners. A database dump alone still gives nothing; a dump plus the server secret gives codes, which still need the PIN.
 - Rights now differ by session. Every family-changing route checks them, and tests cover each route as owner, helper and no-owner family.
 
+## As built (Block 11 API)
+What changed from the plan above while building it, and why:
+- **The reset link puts its token after `#`, not `?`** (`/reset-password#token=...`). The fragment never reaches a server log or another site's Referer header.
+- **A failed sign-in says one thing for a wrong password and an unknown email:** "Those sign-in details are not right." Both take the same time. After 5 wrong tries a registered email is locked for 15 minutes and says so (429 `account_locked`), which tells a prober the address has a login. That is an accepted risk, so the real owner knows to wait (threat rows 7b and 7i).
+- **A helper gets 403 for "sign out everywhere".** It would sign the owner out too.
+- **Password rules as coded:** 15 to 128 characters counted as letters, not bytes; refused if it is on the common-password list (4,741 entries of 15+ characters from SecLists), is one character repeated, contains the app's or lab's name, or contains the email address or its part before the @ (when that part is 4+ letters).
+- **A first sign-in with Google or Microsoft makes a new family with that person as owner**, the same as an email sign-up. Linking a provider to an existing owner is a separate, signed-in step.
+- **Redirect addresses are checked like any response:** a path on the app, an `https` address, or `http` only for `127.0.0.1` or `localhost` (the tests' stand-in issuer).
+- **The daily cleanup removes reset links once they are used or have run out.** There is no reason to keep a dead one.
+
 ## Reopen if
 - ODU mail is set up (turn on reset mail, change sign-up to "we sent you a link", consider invitations for a second owner).
 - The client or the IRB asks for no email at all (turn email logins off; providers and the code still work).

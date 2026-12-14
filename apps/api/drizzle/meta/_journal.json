@@ -15,6 +15,13 @@
       "when": 1796413913872,
       "tag": "0001_study_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797209333775,
+      "tag": "0002_owner_sign_in",
+      "breakpoints": true
     }
   ]
 }
