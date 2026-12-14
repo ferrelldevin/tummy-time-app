@@ -198,18 +198,24 @@ export function registerOwnerRoutes(app: FastifyInstance, deps: AuthDeps): void 
     },
   });
 
-  // A family with no owner gets one: from a family-code phone in that family. That phone
-  // becomes the owner's session; the other phones become helpers.
+  // A family with no owner gets one: from a family-code phone in that family, with the family
+  // PIN typed again (the same check, count and lockout as deleting the family). That phone gets a
+  // new owner session; the other phones become helpers.
   defineAccountRoute(app, guard, {
     method: "POST",
     url: "/api/auth/owner/add",
     body: ownerAddBodySchema,
     response: ownerAddResponseSchema,
     rateLimit: deps.rateLimits.signUp,
-    handler: async ({ body, account, session }) => {
+    handler: async ({ body, account, session, request, reply }) => {
       if ((await deps.sessions.role(session)) !== "family") {
         throw new ApiError(403, "forbidden");
       }
+      // The PIN first, before anything is written: the owner can delete the family, make a new
+      // code and change the PIN, so becoming one needs at least what deleting needed before.
+      const check = await deps.checkPin({ accountId: account.accountId }, body.pin);
+      if (check.outcome === "locked") throw new ApiError(429, "account_locked");
+      if (check.outcome === "failed") throw new ApiError(401, "sign_in_failed");
       if (isWeakPassword(body.password, body.email)) {
         throw new ApiError(400, "weak_password");
       }
@@ -221,7 +227,9 @@ export function registerOwnerRoutes(app: FastifyInstance, deps: AuthDeps): void 
       if (added.result === "already_owned" || added.loginId === undefined) {
         throw new ApiError(403, "forbidden");
       }
-      await account.sessions.promoteToOwner(session.idHash, added.loginId);
+      // A new token for the new rights, as at every sign-in: the code session's token ends and an
+      // owner session starts in its place ("new token at every sign-in", threat model #4).
+      await startSession(deps, request, reply, account.accountId, added.loginId);
       await account.audit.record("owner_added");
       return { ownerAdded: true as const };
     },
@@ -241,28 +249,32 @@ export function registerOwnerRoutes(app: FastifyInstance, deps: AuthDeps): void 
       if (login !== null) {
         const token = randomBytes(32).toString("base64url");
         const now = deps.clock.now();
-        await store.createReset(
-          login.loginId,
-          sha256Hex(token),
-          now,
-          new Date(now.getTime() + RESET_LINK_LIFETIME_MS),
-        );
         // In the address's #fragment, so the token never reaches a server log or a Referer.
         const link = `${deps.appOrigin}/reset-password#token=${token}`;
-        // Not awaited: the answer comes as fast whether or not the email has a login.
-        deps.mailer
-          .send({
-            to: body.email,
-            subject: "Reset your TeleTummy password",
-            text:
-              "Someone asked to reset the password for the TeleTummy sign-in that uses this " +
-              `email.\n\nTo choose a new password, open this link:\n${link}\n\n` +
-              "It works once, for 30 minutes. If you did not ask for this, you can ignore this " +
-              "email: your password stays the same.\n",
-          })
+        // Neither the reset row nor the email is awaited: the answer must come as fast whether
+        // or not the email has a login (threat model 7b), so the request does the same work, one
+        // lookup, either way. The email goes only once its link is stored.
+        store
+          .createReset(
+            login.loginId,
+            sha256Hex(token),
+            now,
+            new Date(now.getTime() + RESET_LINK_LIFETIME_MS),
+          )
+          .then(() =>
+            deps.mailer.send({
+              to: body.email,
+              subject: "Reset your TeleTummy password",
+              text:
+                "Someone asked to reset the password for the TeleTummy sign-in that uses this " +
+                `email.\n\nTo choose a new password, open this link:\n${link}\n\n` +
+                "It works once, for 30 minutes. If you did not ask for this, you can ignore " +
+                "this email: your password stays the same.\n",
+            }),
+          )
           .catch(() => {
-            // Never the message, the address or the link: only that sending failed.
-            deps.log?.("a password reset email could not be sent");
+            // Never the message, the address or the link: only that it failed.
+            deps.log?.("a password reset link could not be stored or sent");
           });
       }
       // The same answer either way, so this route does not tell anyone which emails have a login.

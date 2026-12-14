@@ -381,14 +381,6 @@ export function forAccount(db: Queryable, accountId: AccountId) {
         return rows.length;
       },
 
-      /** Makes this session an owner session (a family-code phone that just added an owner). */
-      async promoteToOwner(idHash: string, loginId: string): Promise<void> {
-        await db
-          .update(sessions)
-          .set({ loginId })
-          .where(ownSession(eq(sessions.idHash, idHash)));
-      },
-
       /** Sessions that are still good: not past their end, and used since `seenAfter`. */
       async countActive(now: Date, seenAfter: Date): Promise<number> {
         const rows = await db
