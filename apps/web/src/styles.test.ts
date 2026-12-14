@@ -125,11 +125,15 @@ describe("Windows contrast themes (forced colors)", () => {
     expect(all.some((r) => r.within.includes(FORCED))).toBe(true);
   });
 
-  it("marks a picked choice with an outline, not only a fill and a shadow", () => {
-    expect(forced(".choice--on")).toMatch(/outline:[^;]*\S/);
-    expect(forced(".check__choice--right")).toMatch(/outline:/);
-    expect(forced(".check__choice--wrong")).toMatch(/outline:/);
-  });
+  it.each([".choice--on", ".check__choice--right", ".check__choice--wrong"])(
+    "marks %s with a thick border, not only a fill and a shadow",
+    (selector) => {
+      expect(forced(selector)).toMatch(/border:[^;]*Highlight/);
+      // Not an outline: the focus rule draws the outline and is more specific, so a picked
+      // choice with focus would lose its "picked" mark.
+      expect(forced(selector)).not.toMatch(/outline:/);
+    },
+  );
 
   it("hides the tick of a choice that is not picked, instead of drawing it in a clear color", () => {
     // A contrast theme repaints color: transparent, so the tick would show on every choice.

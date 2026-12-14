@@ -1846,12 +1846,12 @@ strong {
    and drops backgrounds and shadows, so anything shown only by a fill or a shadow must also get
    a border, an outline or a system color here. */
 @media (forced-colors: active) {
-  /* Picked: a thick outline as well as the border, since the fill and inner shadow are gone. */
+  /* Picked: a thick border, so it still shows when the focus outline is drawn on the same
+     choice (the focus rule is more specific and would replace a second outline). */
   .choice--on,
   .check__choice--right,
   .check__choice--wrong {
-    outline: var(--focus-width) solid Highlight;
-    outline-offset: -0.25rem;
+    border: var(--focus-width) solid Highlight;
   }
   .choice--on .choice__box {
     forced-color-adjust: none;

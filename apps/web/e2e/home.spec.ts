@@ -2,8 +2,12 @@ import { expect, test } from "@playwright/test";
 import { axeViolations } from "./axe";
 
 test("home page works on a phone and has no accessibility violations", async ({ page }) => {
+  // Home asks the server once on load. Wait for that answer, so the check below means "the
+  // server answered and Home stayed quiet", not "Home has not heard back yet".
+  const health = page.waitForResponse((r) => new URL(r.url()).pathname === "/api/health");
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: "TeleTummy" })).toBeVisible();
+  expect((await health).ok()).toBe(true);
   // The server is up in these tests, so Home says nothing about it (src/pages/Home.tsx).
   await expect(page.getByText("We can't connect right now.", { exact: false })).toHaveCount(0);
   await expect(page).toHaveTitle("TeleTummy");

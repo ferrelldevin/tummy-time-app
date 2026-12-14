@@ -132,7 +132,7 @@ pnpm dev
 
 `git checkout block-1-scaffold` is only needed until this block is merged into `main`.
 
-1. Open http://localhost:5173 in your browser. You should see "TeleTummy" and "Server is reachable".
+1. Open http://localhost:5173 in your browser. You should see "TeleTummy". (Early versions of this chapter also showed a "Server is reachable" line. Chapter 19 removed it: Home now says something only when it cannot reach the server.)
 2. Open http://localhost:3001/api/health. You should see `{"ok":true}`. That is the API answering directly.
 3. In the terminal, press `Ctrl+C` to stop. Open `.env`, put a `#` in front of `API_PORT=3001`, and run `pnpm dev` again. Read the message. Remove the `#`.
 4. Run the checks one at a time and read what each prints.
