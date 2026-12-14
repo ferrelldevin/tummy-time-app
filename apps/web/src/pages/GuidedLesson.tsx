@@ -276,6 +276,16 @@ export function ScreenPicture({
   );
 }
 
+/**
+ * The safety basics every lesson leads with (content style guide: "baby awake, always watched,
+ * on a firm, flat surface"). On a learn screen it is shown as a short checked line above the
+ * teaching, not as one more sentence of prose, so the screen keeps to about three sentences
+ * (the client's ask). Same words, only the look changes.
+ */
+export function isSafetyBasics(paragraph: string): boolean {
+  return /^Baby awake, always watched\b/.test(paragraph.trim());
+}
+
 function LearnScreen({
   screen,
   headingRef,
@@ -300,11 +310,18 @@ function LearnScreen({
           {screen.heading}
         </h2>
       ) : null}
-      {screen.text.split(/\n\s*\n/).map((paragraph, i) => (
-        <p key={i} className="lead">
-          {paragraph.trim()}
-        </p>
-      ))}
+      {screen.text.split(/\n\s*\n/).map((paragraph, i) =>
+        isSafetyBasics(paragraph) ? (
+          <p key={i} className="safety-line">
+            <Icon name="check" size={18} />
+            <span>{paragraph.trim()}</span>
+          </p>
+        ) : (
+          <p key={i} className="lead">
+            {paragraph.trim()}
+          </p>
+        ),
+      )}
       <LessonVideo
         videoUrl={screen.videoUrl}
         captionsUrl={screen.captionsUrl}

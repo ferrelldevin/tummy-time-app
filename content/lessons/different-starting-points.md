@@ -1,6 +1,6 @@
 ---
 id: different-starting-points
-version: 2
+version: 3
 title: Why Preterm Infants May Have Different Starting Points
 goal: Know that a baby born early may start tummy time in a different place, and that is OK.
 status: placeholder
@@ -18,7 +18,7 @@ screens:
   - type: steps
     steps:
       - text: Every baby starts tummy time in their own place.
-      - text: "CARE TEAM: how being born early can change tummy time at the start. (Placeholder: the care team fills this in.)"
+      - text: "CARE TEAM: how being born early can change tummy time at the start."
   - type: steps
     steps:
       - text: Compare your baby to your baby, not to other babies. Small changes over time are progress.

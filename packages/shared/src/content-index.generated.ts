@@ -78,7 +78,7 @@ export const studyContentIndex: StudyContentIndex = {
       },
     },
     "different-starting-points": {
-      version: 2,
+      version: 3,
       versions: {
         "1": {
           screens: 0,
@@ -87,6 +87,12 @@ export const studyContentIndex: StudyContentIndex = {
           groups: 0,
         },
         "2": {
+          screens: 4,
+          checks: [],
+          pictures: 0,
+          groups: 0,
+        },
+        "3": {
           screens: 4,
           checks: [],
           pictures: 0,
@@ -445,7 +451,7 @@ export const studyContentIndex: StudyContentIndex = {
       },
     },
     "when-to-begin": {
-      version: 2,
+      version: 3,
       versions: {
         "1": {
           screens: 0,
@@ -454,6 +460,12 @@ export const studyContentIndex: StudyContentIndex = {
           groups: 0,
         },
         "2": {
+          screens: 6,
+          checks: [3],
+          pictures: 0,
+          groups: 0,
+        },
+        "3": {
           screens: 6,
           checks: [3],
           pictures: 0,

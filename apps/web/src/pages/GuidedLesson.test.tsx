@@ -8,7 +8,14 @@ import { fill } from "../plan/format";
 import { en } from "../strings/en";
 import { axeViolations } from "../test/axe";
 import { ActivityCheckIn, pendingActivity, resetCheckInVisit } from "./ActivityCheckIn";
-import { GuidedLesson, ScreenPicture, checkNumber, startIndex, stepsBefore } from "./GuidedLesson";
+import {
+  GuidedLesson,
+  ScreenPicture,
+  checkNumber,
+  isSafetyBasics,
+  startIndex,
+  stepsBefore,
+} from "./GuidedLesson";
 import { STUDY_DB_NAME } from "../study/outbox";
 import { setRecorderDepsForTest } from "../study/recorder";
 
@@ -327,6 +334,39 @@ describe("short screens: goal, plain text, steps and one quick check a screen (A
       expect(await axeViolations(document.body)).toEqual([]);
     },
   );
+});
+
+describe("safety basics on a learn screen", () => {
+  const basics = "Baby awake, always watched, on a firm, flat surface.";
+  const basicsScreens: LessonScreen[] = [
+    { type: "intro", picture: "mat" },
+    { type: "learn", text: `${basics}\n\nSample teaching one. Sample teaching two.` },
+    { type: "finish" },
+  ];
+  const basicsLesson: Lesson = { ...shortLesson, screens: basicsScreens };
+
+  it("knows the basics paragraph and nothing else", () => {
+    expect(isSafetyBasics(basics)).toBe(true);
+    expect(isSafetyBasics(`  ${basics}`)).toBe(true);
+    expect(isSafetyBasics("Sample teaching one.")).toBe(false);
+    expect(isSafetyBasics("Keep your baby awake, always watched.")).toBe(false);
+  });
+
+  it("shows the basics as one checked line, word for word, and the teaching as paragraphs", async () => {
+    const { container } = render(
+      <MemoryRouter>
+        <main>
+          <GuidedLesson lesson={basicsLesson} screens={basicsScreens} />
+        </main>
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: en.guided.start }));
+    const line = screen.getByText(basics);
+    expect(line.closest(".safety-line")).not.toBeNull();
+    expect(line.closest(".lead")).toBeNull();
+    expect(screen.getByText("Sample teaching one. Sample teaching two.").className).toBe("lead");
+    expect(await axeViolations(container)).toEqual([]);
+  });
 });
 
 describe("photo-ready frames (ADR 0017)", () => {

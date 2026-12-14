@@ -64,11 +64,13 @@ const fingerprint = (source: string) =>
 const REVIEWED_WORDS: Record<string, string> = {
   "what-counts-as-tummy-time": "807c95d3d04c94ef0c330bb39e70e87228eb3e0aecf964b8593084bccac041b8",
   "why-tummy-time": "0c685daa0d1a1eb4142aeb509b84f96e1649ff6827133dbcef3ce163e2e2b547",
-  "when-to-begin": "f6a2d3dc8e6f41ba1505805e60aa22cefea01e20d89d1276558a900211cabbad",
+  // Dropped the "(Placeholder: ...)" note from the care-team gaps; the gap box marks them (demo polish).
+  "when-to-begin": "50a912551d1e835c848032615479d361093c52b302438ce77d6bfd95c4ddead5",
   "safe-setup": "a14e5a1f51a320bce64f4d1c506d5e73fa11daea8bdaf0705337dec5df0b8673",
   "when-and-how-long": "a2e521df7f16c5470c6957ea8e2b22d24e7c62425d5697a5d7d24082a935eb9a",
   "fit-it-into-your-day": "883424f2058e2d60b4a5f71117458ccd64e70ba0c4690f95d59b19a2371a2f93",
-  "different-starting-points": "44411ecafff1176423a54fc869852f78cfe01357898d08941239c9a6891e70a4",
+  // Same change as when-to-begin: the placeholder note left the care-team gap.
+  "different-starting-points": "350562f7f2d556af17cdf9f66848b020896ab369476e869a104d5405fe305c45",
   "corrected-age": "a0a291e04dad708d435a84e7435708d1c98e452cd22865a2c856d5b084e8ebf5",
   "positions-to-try": "c3a69af22201c0bafb372adad06eff692057fe1189aa46ef1b554bde32ba088e",
   "when-baby-cries": "80e6ea2eff7adda0bec6a665916455ffa4f13d9c235e49298b4a66d3042aa235",
