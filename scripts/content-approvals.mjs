@@ -5,7 +5,7 @@
 //
 // 1. A content change after approval resets that item to placeholder. `pnpm content:versions`
 //    records, in content/approvals.json, every sign-off date of each item with a fingerprint of the
-//    words it covered. The record only grows: going back to placeholder does not remove a date.
+//    words it covered (a new sign-off only when SIGN_OFF names the item). The record only grows: going back to placeholder does not remove a date.
 //    Words that differ from what a recorded date covered are refused, and a test fails, until the
 //    item is set back to placeholder or signed off again on a later date.
 // 2. A release with any unapproved item visible to caregivers cannot be tagged as final.
@@ -117,18 +117,21 @@ function signOffProblem(item, history) {
  * - Every date already recorded stays, whatever the item's status now.
  * - Approved, with words its date already covers: nothing new.
  * - Approved, with words that differ from what its date covered: refused.
- * - Approved, with a date later than any recorded: recorded as a new sign-off.
- * - Approved, with a new date that is not later than the last: refused.
- * - The first sign-off of an item with no record yet must be later than every date already in the
- *   record. Without this, a copy of a signed-off lesson under a new id could keep the old date and
- *   carry the sign-off onto new words. Items signed off together in one run share a date and pass.
+ * - Approved, with a new date that is not later than the item's last: refused.
+ * - Approved, with a new later date: recorded only if `signOff` names the item. Recording a
+ *   sign-off is a person saying "the clinician signed off on these words on this date", so it is
+ *   never a side effect of recording versions. A copied file that still says `approved` is
+ *   refused until someone names it, and every new line shows in the pull request for review.
+ *   The record cannot prove a sign-off happened; that check is the reviewer's.
+ * - A name in `signOff` with no new sign-off to record is refused, so a typo is never silent.
  * - With `today` (YYYY-MM-DD), a sign-off dated after it is refused: a mistyped year would
  *   otherwise stay in the record for good and push every later sign-off past it.
  */
-export function nextApprovals(items, previous, { today } = {}) {
+export function nextApprovals(items, previous, { today, signOff = [] } = {}) {
   const next = structuredClone(previous);
   const problems = orphanProblems(items, previous);
-  const recordLatest = Object.values(previous).flatMap(Object.keys).sort().at(-1);
+  const named = new Set(signOff);
+  const recorded = new Set();
   for (const item of items) {
     if (item.status !== APPROVED) continue;
     if (today !== undefined && item.approvedOn > today) {
@@ -138,20 +141,28 @@ export function nextApprovals(items, previous, { today } = {}) {
       continue;
     }
     const history = next[item.key] ?? {};
-    const isNew = previous[item.key] === undefined || Object.keys(previous[item.key]).length === 0;
-    if (isNew && recordLatest !== undefined && item.approvedOn <= recordLatest) {
-      problems.push(
-        `${item.key}: its first sign-off date ${item.approvedOn} is not after the latest date in ` +
-          `the record (${recordLatest}). A new or copied item needs a new sign-off with a later date.`,
-      );
-      continue;
-    }
     const problem = signOffProblem(item, history);
     if (problem) {
       problems.push(problem);
       continue;
     }
+    if (history[item.approvedOn] !== undefined) continue;
+    if (!named.has(item.key)) {
+      problems.push(
+        `${item.key} says approved on ${item.approvedOn}, but that sign-off is not recorded. If a ` +
+          `clinician signed off on these exact words on that date, record it with ` +
+          `SIGN_OFF=${item.key} pnpm content:versions. If not (for example, the file was copied ` +
+          `from an approved one), set its status back to placeholder.`,
+      );
+      continue;
+    }
     next[item.key] = { ...history, [item.approvedOn]: item.words };
+    recorded.add(item.key);
+  }
+  for (const key of named) {
+    if (!recorded.has(key) && !problems.some((p) => p.startsWith(key))) {
+      problems.push(`SIGN_OFF names ${key}, but it has no new sign-off to record.`);
+    }
   }
   const sorted = Object.fromEntries(
     Object.entries(next)
@@ -228,5 +239,5 @@ export function isFinalTag(tag) {
 export function releasePasses({ tag, blockers, recordProblems }) {
   if (recordProblems.length > 0) return false;
   if (blockers.length === 0) return true;
-  return tag !== undefined && !isFinalTag(tag);
+  return tag !== undefined && tag.startsWith("v") && !isFinalTag(tag);
 }

@@ -5,6 +5,9 @@
 // Run it after you change a lesson and raise its `version:`.
 //
 //   pnpm content:versions
+//   SIGN_OFF=lessons/<id>.md pnpm content:versions   # also records that item's new sign-off
+//
+// SIGN_OFF takes keys separated by commas (lessons/<id>.md or safety-card.json).
 //
 // It refuses to record a changed lesson whose version was not raised, so the lock can never
 // be "fixed" by re-running this script without bumping the version.
@@ -129,6 +132,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     ? nextApprovals(approvalItems(built.lessons, card.value), recordedApprovals, {
         // UTC, which is never earlier than the date where the lab is, so today's sign-off passes.
         today: new Date().toISOString().slice(0, 10),
+        signOff: (process.env.SIGN_OFF ?? "")
+          .split(",")
+          .map((key) => key.trim())
+          .filter(Boolean),
       })
     : { next: {}, problems: [] };
   problems.push(...approvals.problems);

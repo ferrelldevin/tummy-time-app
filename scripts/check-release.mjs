@@ -17,8 +17,11 @@ import {
   releasePasses,
 } from "./content-approvals.mjs";
 
-const root = resolve(import.meta.dirname, "..");
-const lessonDir = resolve(root, "content/lessons");
+// RELEASE_CHECK_CONTENT points at another content folder; only the tests use it.
+const contentDir = resolve(
+  process.env.RELEASE_CHECK_CONTENT ?? resolve(import.meta.dirname, "../content"),
+);
+const lessonDir = resolve(contentDir, "lessons");
 const { buildLessonIndex } = await import("../packages/shared/dist/lesson-files.js");
 const { parseSafetyCardFile } = await import("../packages/shared/dist/index.js");
 
@@ -28,7 +31,7 @@ const files = Object.fromEntries(
     .map((f) => [f, readFileSync(resolve(lessonDir, f), "utf8")]),
 );
 const index = buildLessonIndex(files);
-const card = parseSafetyCardFile(readFileSync(resolve(root, "content/safety-card.json"), "utf8"));
+const card = parseSafetyCardFile(readFileSync(resolve(contentDir, "safety-card.json"), "utf8"));
 if (index.problems.length > 0 || !card.ok) {
   console.error(
     "release check: some content files do not pass the schema. Run pnpm test to see why.",
@@ -41,7 +44,7 @@ const tag = process.argv[2];
 // approved item whose words changed after its sign-off counts as not signed off.
 let recorded;
 try {
-  recorded = JSON.parse(readFileSync(resolve(root, "content/approvals.json"), "utf8"));
+  recorded = JSON.parse(readFileSync(resolve(contentDir, "approvals.json"), "utf8"));
 } catch {
   console.error("release check: content/approvals.json is missing or unreadable.");
   process.exit(1);

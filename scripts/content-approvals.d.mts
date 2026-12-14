@@ -21,7 +21,7 @@ export declare function approvalItems(
 export declare function nextApprovals(
   items: readonly ApprovalItem[],
   previous: ApprovalRecord,
-  options?: { today?: string | undefined },
+  options?: { today?: string | undefined; signOff?: readonly string[] | undefined },
 ): { next: ApprovalRecord; problems: string[] };
 export declare function approvalProblems(
   items: readonly ApprovalItem[],

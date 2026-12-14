@@ -1,5 +1,9 @@
 import { parseSafetyCardFile, type Lesson, type SafetyCard } from "@tummy/shared";
 import { parseLessonFile } from "@tummy/shared/lesson-files";
+import { spawnSync } from "node:child_process";
+import { cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 // The rules behind the clinician's sign-offs and the release gate (Block 14), in
 // scripts/content-approvals.mjs. Tested here because this is the nearest vitest project that
@@ -56,7 +60,7 @@ function item(l: Lesson) {
 /** The record after recording these sign-offs, one after another, from nothing. */
 function recordAll(...lessons: Lesson[]): ApprovalRecord {
   return lessons.reduce<ApprovalRecord>((record, l) => {
-    const { next, problems } = nextApprovals([item(l)], record);
+    const { next, problems } = nextApprovals([item(l)], record, { signOff: ["lessons/sample.md"] });
     expect(problems).toEqual([]);
     return next;
   }, {});
@@ -156,29 +160,57 @@ describe("recording sign-offs", () => {
   it("refuses a signed-off lesson renamed or removed: its history would be lost", () => {
     const before = recordAll(lesson());
     const renamed = { ...lesson({ words: "Other words.", on: "2027-06-01" }), id: "sample-two" };
-    const { problems } = nextApprovals(approvalItems([renamed], card()), before);
+    const { problems } = nextApprovals(approvalItems([renamed], card()), before, {
+      signOff: ["lessons/sample-two.md"],
+    });
     expect(problems).toHaveLength(1);
     expect(problems[0]).toContain("lessons/sample.md has sign-offs recorded but no file now");
     expect(nextApprovals(approvalItems([], card()), before).problems[0]).toContain("no file now");
   });
 
-  it("refuses a copy under a new id that keeps the old date: its sign-off cannot travel", () => {
-    const before = recordAll(lesson());
-    const original = lesson({ status: "placeholder" });
-    const copy = { ...lesson({ words: "Changed words." }), id: "sample-copy" };
-    const { problems } = nextApprovals(approvalItems([original, copy], card()), before);
-    expect(problems).toHaveLength(1);
-    expect(problems[0]).toContain("lessons/sample-copy.md: its first sign-off date 2027-01-05");
-    const later = { ...lesson({ words: "Changed words.", on: "2027-02-01" }), id: "sample-copy" };
-    expect(nextApprovals(approvalItems([original, later], card()), before).problems).toEqual([]);
+  it("records a new sign-off only when SIGN_OFF names the item", () => {
+    const signed = lesson();
+    const unnamed = nextApprovals([item(signed)], {});
+    expect(unnamed.next).toEqual({});
+    expect(unnamed.problems[0]).toContain("lessons/sample.md says approved on 2027-01-05");
+    expect(unnamed.problems[0]).toContain("SIGN_OFF=lessons/sample.md");
+    const named = nextApprovals([item(signed)], {}, { signOff: ["lessons/sample.md"] });
+    expect(named.problems).toEqual([]);
   });
 
-  it("records new items signed off together in one run, on the same date", () => {
+  it("refuses a copied file that still says approved, under a new id or over another lesson", () => {
+    const before = recordAll(lesson(), lesson({ on: "2027-02-10", words: "Second words." }));
+    const newId = { ...lesson({ words: "Changed words." }), id: "sample-copy" };
+    const asNew = nextApprovals(approvalItems([lesson(), newId], card()), before);
+    expect(asNew.problems).toHaveLength(1);
+    expect(asNew.problems[0]).toContain("lessons/sample-copy.md says approved on 2027-01-05");
+    // Another lesson's later sign-off copied over this one: the date is new to this lesson.
+    const over = nextApprovals(
+      [item(lesson({ on: "2027-03-01", words: "Copied from elsewhere." }))],
+      before,
+    );
+    expect(over.problems[0]).toContain("is not recorded");
+    expect(over.next).toEqual(before);
+  });
+
+  it("refuses a SIGN_OFF name with nothing new to record, so a typo is never silent", () => {
+    const before = recordAll(lesson());
+    const { problems } = nextApprovals([item(lesson())], before, {
+      signOff: ["lessons/sample.md", "lessons/smaple.md"],
+    });
+    expect(problems).toEqual([
+      "SIGN_OFF names lessons/sample.md, but it has no new sign-off to record.",
+      "SIGN_OFF names lessons/smaple.md, but it has no new sign-off to record.",
+    ]);
+  });
+
+  it("records several items signed off together, on the same date", () => {
     const two = approvalItems(
       [lesson(), { ...lesson({ words: "Second lesson." }), id: "sample-two" }],
       card({ status: "approved" }),
     );
-    const { next, problems } = nextApprovals(two, {});
+    const signOff = ["lessons/sample.md", "lessons/sample-two.md", "safety-card.json"];
+    const { next, problems } = nextApprovals(two, {}, { signOff });
     expect(problems).toEqual([]);
     expect(Object.keys(next)).toEqual([
       "lessons/sample-two.md",
@@ -187,10 +219,30 @@ describe("recording sign-offs", () => {
     ]);
   });
 
+  it("records a sign-off recorded late, after a later one of another lesson", () => {
+    const before = recordAll(lesson({ on: "2027-02-10" }));
+    const late = { ...lesson({ words: "Other lesson." }), id: "sample-two" };
+    const { problems } = nextApprovals(
+      approvalItems([lesson({ on: "2027-02-10" }), late], card()),
+      before,
+      {
+        signOff: ["lessons/sample-two.md"],
+      },
+    );
+    expect(problems).toEqual([]);
+  });
+
   it("refuses a sign-off dated after today, and takes one dated today", () => {
-    const future = nextApprovals([item(lesson({ on: "2062-01-05" }))], {}, { today: "2027-01-05" });
+    const signOff = ["lessons/sample.md"];
+    const future = nextApprovals(
+      [item(lesson({ on: "2062-01-05" }))],
+      {},
+      { today: "2027-01-05", signOff },
+    );
     expect(future.problems[0]).toContain("is after today (2027-01-05)");
-    expect(nextApprovals([item(lesson())], {}, { today: "2027-01-05" }).problems).toEqual([]);
+    expect(nextApprovals([item(lesson())], {}, { today: "2027-01-05", signOff }).problems).toEqual(
+      [],
+    );
   });
 
   it("refuses a value that cannot be written as plain JSON, instead of guessing", () => {
@@ -203,7 +255,7 @@ describe("recording sign-offs", () => {
 
   it("covers the safety card the same way", () => {
     const signed = (items: string[]) => approvalItems([], card({ status: "approved", items }));
-    const before = nextApprovals(signed(["Item one."]), {}).next;
+    const before = nextApprovals(signed(["Item one."]), {}, { signOff: ["safety-card.json"] }).next;
     expect(Object.keys(before)).toEqual(["safety-card.json"]);
     expect(nextApprovals(signed(["Item two."]), before).problems[0]).toContain(
       "safety-card.json: its words changed after the sign-off",
@@ -288,6 +340,9 @@ describe("the release gate", () => {
     expect(releasePasses({ tag: "v1.0.0", blockers: left, recordProblems: [] })).toBe(false);
     expect(releasePasses({ tag: undefined, blockers: left, recordProblems: [] })).toBe(false);
     expect(releasePasses({ tag: "v1.0.0", blockers: [], recordProblems: [] })).toBe(true);
+    for (const tag of ["", "x1-demo", "1.0.0-demo"]) {
+      expect(releasePasses({ tag, blockers: left, recordProblems: [] }), tag).toBe(false);
+    }
   });
 
   it("fails every tag, a pre-release too, when the record does not match the content", () => {
@@ -301,6 +356,37 @@ describe("the release gate", () => {
     for (const tag of ["v1.0.0", "v1.0", "v2"]) expect(isFinalTag(tag), tag).toBe(true);
     for (const tag of ["v1.0.0-demo", "v1.0.0-rc.1", "v0.4.0-client-preview"]) {
       expect(isFinalTag(tag), tag).toBe(false);
+    }
+  });
+});
+
+describe("the release check script", () => {
+  const script = resolve(import.meta.dirname, "../../../scripts/check-release.mjs");
+  const content = resolve(import.meta.dirname, "../../../content");
+  const run = (tag: string, contentDir = content) =>
+    spawnSync(process.execPath, [script, tag], {
+      env: { ...process.env, RELEASE_CHECK_CONTENT: contentDir },
+      encoding: "utf8",
+    });
+
+  it("passes a pre-release tag on the real content, and fails a final one while items are left", () => {
+    expect(run("v0.0.0-test").status).toBe(0);
+    expect(run("v0.0.0").status).toBe(1);
+  });
+
+  it("fails a pre-release tag when the sign-off record does not match the content", () => {
+    const copy = mkdtempSync(join(tmpdir(), "release-check-"));
+    try {
+      cpSync(content, copy, { recursive: true });
+      writeFileSync(
+        join(copy, "approvals.json"),
+        JSON.stringify({ "lessons/not-here.md": { "2027-01-05": "0".repeat(64) } }),
+      );
+      const result = run("v0.0.0-test", copy);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain("the sign-off record does not match the content");
+    } finally {
+      rmSync(copy, { recursive: true, force: true });
     }
   });
 });
