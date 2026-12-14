@@ -98,6 +98,9 @@ Open it from Welcome ("Got a family code?").
 - [ ] Each Delete button says which time it deletes.
 - [ ] After Delete, you land on Undo and hear "Deleted ...". Undo puts it back and reads that out.
 - [ ] The week chart's days and numbers are read in words.
+- [ ] Each bar shows its sessions under the day ("2×"), and nothing overlaps at 200% text on the smallest phone.
+- [ ] Previous week reads out the new week's days and total, and you stay on the button. On this week, Next week says it is dimmed (or unavailable) and does nothing.
+- [ ] Open a time, tap Change this time: the fields are filled in. Change the minutes and Save: you are back on the time, you hear "Saved your change.", and Logged by still names the person who logged it.
 
 ### When to call
 
