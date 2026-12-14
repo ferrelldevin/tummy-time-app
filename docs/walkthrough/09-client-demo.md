@@ -118,6 +118,24 @@ pnpm --filter @tummy/web test      # unit tests, including the new screens
 pnpm test:e2e:demo                 # the demo in a real browser, two phone sizes
 ```
 
+## 5a. Later fix: the manifest in a folder
+
+The first GitHub Pages link served the demo from `/tummy-time-app/`, but the copied `manifest.webmanifest` still said `"start_url": "/"` and `"src": "/icons/icon-192.png"`. A browser reads those from the site's root, so "Add to Home Screen" would open the wrong page and find no icons. Vite's `base: "./"` fixes addresses in `index.html` and the bundles, but it does not touch a file copied from `public/`.
+
+The fix is one more step at the end of `scripts/build-demo.mjs`, with the rule in its own small file so a test can call it:
+
+```js
+// old: dist-demo/manifest.webmanifest, copied as is
+"start_url": "/",
+"icons": [{ "src": "/icons/icon-192.png", ... }]
+
+// new: rewritten by relativeManifest() in scripts/demo-manifest.mjs
+"start_url": "./",
+"icons": [{ "src": "./icons/icon-192.png", ... }]
+```
+
+`rootAddresses()` lists any address still starting at `/`, and the build stops if the list is not empty. Run `cd apps/web && npx vitest run tooling/demo-manifest.test.ts` to see the rule checked, then `pnpm build:demo` and open `apps/web/dist-demo/manifest.webmanifest`.
+
 ## 6. What is still not proven
 
 - Not used on a real phone by a person, and no VoiceOver or TalkBack pass.

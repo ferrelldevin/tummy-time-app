@@ -55,7 +55,9 @@ To see a helper's view: create a family with an email, open "Share with a caregi
 `apps/web/dist-demo/` is a folder of plain files. Any static host serves it.
 
 - **Claude Artifact** (what was used for the first client link): publish `index.html` with every other file in the folder as a supporting file at the same path. `scripts/build-demo.mjs` already escapes one character that the Artifact host refuses (see the comment at the top of that file).
-- **GitHub Pages**: needs Devin to turn on Pages in the repo settings. Not set up.
+- **GitHub Pages** (the public demo link): the `gh-pages` branch holds the built folder. To publish, build from `main`, replace the branch's files with `apps/web/dist-demo/`, and push it as a new commit, never a force push. Publish only when Devin asks, because the client sees this link.
+
+The demo lives in a folder on both hosts (`/tummy-time-app/` on GitHub Pages), so `scripts/build-demo.mjs` also rewrites the copied `manifest.webmanifest`: every address that starts at the root (`/`, `/icons/…`) is made relative (`./`, `./icons/…`), or "Add to Home Screen" would open the host's root and find no icons. The rule is in `scripts/demo-manifest.mjs`, tested by `apps/web/tooling/demo-manifest.test.ts`, and the build stops if a root address is left. The real build keeps its root addresses, because it is served from the root.
 
 Before sharing a link with anyone outside the team, read it once as the client would: the banner is there, the draft labels are there, and there are no dates.
 
