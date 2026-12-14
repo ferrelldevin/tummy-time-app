@@ -760,7 +760,7 @@ export const en = {
       summary: "Please fix these:",
       codeMissing: "Type your family code.",
       codeShape: "A family code has 12 letters and numbers.",
-      pinMissing: "Type a 6-digit PIN.",
+      pinMissing: "Type your PIN. It is 6 numbers.",
       pinShape: "A PIN is exactly 6 numbers.",
       pinMismatch: "The two PINs are not the same.",
       weakPin: "That PIN is too easy to guess. Please pick another one.",
