@@ -59,7 +59,11 @@ The three roles decide what a session may do:
 5. The credential store and the account scope: new queries, each one either filtered by the account or listed in the guard test's allowlist with its reason.
 6. The password check, the mailer, the provider module.
 7. The routes, then `/api/me` and `DELETE /api/me` updated for the three roles.
-8. Tests: 29 for the owner routes, 28 for keys, rules, settings and redirects, 13 for the provider round trip against a stand-in issuer, 1 for the cleanup.
+8. Tests, in four files:
+   - `test/auth/owner.test.ts`, the owner routes: sign-up, sign-in and its lockout, sharing the family code, adding an owner (the PIN check and the new token), forgot password and reset, changing the password and deleting the family.
+   - `test/auth/owner-rules.test.ts`: the derived keys, the password rules, the sign-in settings and the redirect routes.
+   - `test/auth/providers.test.ts`, the provider round trip against a stand-in issuer (`fake-issuer.ts`): starting and finishing a sign-in, each way the round trip can fail, linking a provider to an owner, and deleting a family whose owner has no password. Some cases run as a table with `it.each`, so the runner counts more tests than the file has `it` lines.
+   - `test/db/cleanup.test.ts`: one more case, the cleanup removes reset links that were used or ran out of time and keeps one still open.
 
 ## 4. How would I build it myself?
 
