@@ -125,6 +125,32 @@ function textBlocks(lesson: Lesson): { where: string; text: string }[] {
   return blocks.filter((b) => b.text.trim() !== "");
 }
 
+/**
+ * Everything a caregiver reads on one guided screen at once (ADR 0017): all its blocks together.
+ * An intro with no text shows the lesson's goal. A picture sort shows one picture's explanation
+ * at a time, so it counts its question and its longest explanation. Not counted, as above:
+ * headings, button words, and a planned video's note (it goes when the video comes).
+ */
+function screenSentences(
+  lesson: Lesson,
+): { where: string; sentences: number; questions: number }[] {
+  return (lesson.screens ?? []).map((screen, i) => {
+    const one = { ...lesson, body: "", steps: [], checks: [], screens: [screen] };
+    let texts = textBlocks(one).map((b) => b.text);
+    if (screen.type === "intro" && !screen.text) texts = [lesson.goal];
+    if (screen.type === "sort") {
+      const longest = Math.max(...screen.items.map((item) => sentencesOf(item.explain).length));
+      texts = [screen.question, ...Array<string>(longest).fill("One.")];
+    }
+    const sentences = texts.flatMap(sentencesOf);
+    return {
+      where: `screen ${String(i + 1)} (${screen.type})`,
+      sentences: sentences.length,
+      questions: sentences.filter(isQuestion).length,
+    };
+  });
+}
+
 /** Blocks over the limit, with their counts. Empty means the lesson passes. */
 function tooLong(lesson: Lesson) {
   return textBlocks(lesson)
@@ -175,6 +201,92 @@ describe("short screens", () => {
     expect(sentencesOf("Use a mat, e.g. a blanket. Try 1.5 minutes.")).toHaveLength(2);
     // The real lesson is under the limit, so the test above caught only what was planted.
     expect(tooLong(base.value)).toEqual([]);
+  });
+});
+
+/**
+ * The demo path (walkthrough chapter 13) is one screen at a time, about three sentences and at
+ * most one question a screen (client's call notes, ADR 0017). The limit is 4, as above, so a
+ * safety line never has to be cut. A screen listed in UNSPLIT holds more and could not be split
+ * without rewording the client-facing words; each says why, and the test fails if it changes, so
+ * the list cannot quietly grow or go stale.
+ */
+const DEMO_PATH = [
+  "what-counts-as-tummy-time",
+  "why-tummy-time",
+  "when-to-begin",
+  "safe-setup",
+  "when-and-how-long",
+  "fit-it-into-your-day",
+  "different-starting-points",
+  "corrected-age",
+];
+const MAX_SENTENCES_PER_SCREEN = 4;
+const UNSPLIT: Record<string, { where: string; sentences: number; why: string }[]> = {
+  "what-counts-as-tummy-time": [
+    {
+      where: "screen 5 (try)",
+      sentences: 5,
+      // One activity per lesson (ADR 0011): the steps of the activity, its safety line and the
+      // care-team gap must stay on the screen with "I did it".
+      why: "the activity's four steps, ending with its safety line, plus the care-team gap",
+    },
+  ],
+};
+
+describe("one screen at a time on the demo path", () => {
+  it.each(DEMO_PATH)("%s is a guided lesson, shown one screen at a time", (id) => {
+    const lesson = lessonIndex.lessons.find((l) => l.id === id);
+    expect(lesson?.screens, `${id} has screens`).toBeDefined();
+  });
+
+  it.each(DEMO_PATH)(
+    `%s: each screen has at most ${String(MAX_SENTENCES_PER_SCREEN)} sentences and 1 question`,
+    (id) => {
+      const lesson = lessonIndex.lessons.find((l) => l.id === id);
+      if (!lesson) throw new Error(`no lesson ${id}`);
+      const over = screenSentences(lesson)
+        .filter((s) => s.sentences > MAX_SENTENCES_PER_SCREEN || s.questions > MAX_QUESTIONS)
+        .map(({ where, sentences }) => ({ where, sentences }));
+      expect(over).toEqual(
+        (UNSPLIT[id] ?? []).map(({ where, sentences }) => ({ where, sentences })),
+      );
+    },
+  );
+
+  it("counts a whole screen, not just one block, and a sort one picture at a time", () => {
+    const base = lessonIndex.lessons.find((l) => l.id === "what-counts-as-tummy-time");
+    if (!base?.screens) throw new Error("no lesson");
+    const lesson: Lesson = {
+      ...base,
+      screens: [
+        { type: "intro" },
+        {
+          type: "remember",
+          panels: [
+            { heading: "A", text: "One. Two." },
+            { heading: "B", text: "Three." },
+          ],
+          note: "Four. Five?",
+        },
+        {
+          type: "check",
+          question: "Is it? Or not?",
+          choices: [
+            { text: "Yes", right: true },
+            { text: "No", right: false },
+          ],
+          explain: "Yes.",
+        },
+        { type: "finish" },
+      ],
+    };
+    expect(screenSentences(lesson)).toEqual([
+      { where: "screen 1 (intro)", sentences: sentencesOf(base.goal).length, questions: 0 },
+      { where: "screen 2 (remember)", sentences: 5, questions: 1 },
+      { where: "screen 3 (check)", sentences: 3, questions: 2 },
+      { where: "screen 4 (finish)", sentences: 0, questions: 0 },
+    ]);
   });
 });
 

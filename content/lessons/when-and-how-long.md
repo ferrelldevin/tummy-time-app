@@ -1,6 +1,6 @@
 ---
 id: when-and-how-long
-version: 2
+version: 3
 title: Choosing a Good Time for Tummy Time
 goal: Find good times for tummy time, and start with short tries.
 status: placeholder
@@ -29,6 +29,8 @@ screens:
       - heading: Awake and calm
         text: Pick a time when your baby is awake and calm, and you can stay right there.
         picture: mat
+  - type: remember
+    panels:
       - heading: Short and often
         text: Short tries add up. Every minute counts.
         picture: guide

@@ -1,6 +1,6 @@
 ---
 id: fit-it-into-your-day
-version: 2
+version: 3
 title: Finding Time for Tummy Time in Daily Life
 goal: Make tummy time part of things you already do each day.
 status: placeholder
@@ -31,6 +31,8 @@ screens:
       - heading: Pair it
         text: After a diaper change, a bath or a nap.
         picture: mat
+  - type: remember
+    panels:
       - heading: Share it
         text: Family can take turns. Everyone stays right there.
         picture: chest
