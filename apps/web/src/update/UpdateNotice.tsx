@@ -24,7 +24,7 @@ export function UpdateNotice() {
             onClick={() => {
               updateNow();
             }}
-            disabled={view.updating}
+            busy={view.updating}
           >
             {view.updating ? t.updating : t.button}
           </Button>

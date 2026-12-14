@@ -9,7 +9,8 @@ import { WeekChart } from "./WeekChart";
 /** Home, signed in: today's sessions and minutes, and the week. Loaded with the log code. */
 export function TodayCard() {
   const { state } = useLogSync();
-  if (!state.ready) return null;
+  // While the log opens: a line, never a heading with nothing under it.
+  if (!state.ready) return <p className="today-line">{en.states.loading}</p>;
   const days = lastSevenDays(state.entries, new Date());
   const today = days.at(-1);
   return (

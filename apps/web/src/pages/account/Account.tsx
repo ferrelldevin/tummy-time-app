@@ -156,7 +156,7 @@ export function Account() {
           <Button
             variant="secondary"
             block
-            disabled={busy}
+            busy={busy}
             onClick={() => void signOut(unsent.path, unsent.reason, true)}
           >
             {t.signOutAnyway}
@@ -190,7 +190,7 @@ export function Account() {
       <Button
         block
         large
-        disabled={busy}
+        busy={busy}
         onClick={() => void signOut("/api/auth/sign-out", "thisPhone")}
       >
         {t.signOut}
@@ -202,7 +202,7 @@ export function Account() {
             variant="secondary"
             block
             large
-            disabled={busy}
+            busy={busy}
             onClick={() => void signOut("/api/auth/sign-out-everywhere", "everywhere")}
           >
             {t.signOutEverywhere}
@@ -240,7 +240,7 @@ export function Account() {
               autoComplete="current-password"
               ref={pinRef}
             />
-            <Button type="submit" variant="secondary" block disabled={busy}>
+            <Button type="submit" variant="secondary" block busy={busy}>
               {busy ? t.working : t.deleteSubmit}
             </Button>
           </form>
@@ -366,7 +366,7 @@ function OwnerDelete({
             autoComplete="current-password"
             ref={passwordRef}
           />
-          <Button type="submit" variant="secondary" block disabled={busy}>
+          <Button type="submit" variant="secondary" block busy={busy}>
             {busy ? t.working : t.deleteSubmit}
           </Button>
         </form>
@@ -390,7 +390,7 @@ function OwnerDelete({
       {asking ? (
         <div className="stack" ref={sureRef} tabIndex={-1}>
           <Alert kind="info">{t.providerDeleteSure}</Alert>
-          <Button block disabled={busy} onClick={() => void send({})}>
+          <Button block busy={busy} onClick={() => void send({})}>
             {busy ? t.working : t.providerDeleteYes}
           </Button>
           <Button

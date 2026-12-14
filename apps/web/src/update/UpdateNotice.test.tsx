@@ -100,9 +100,10 @@ describe("the update notice", () => {
     const u = fakeUpdater({ ready: true, heldByTimer: false, updating: true });
     setUpdater(u.fake);
     renderAt("/");
-    expect((await screen.findByRole("button", { name: t.updating })).hasAttribute("disabled")).toBe(
-      true,
-    );
+    const button = await screen.findByRole("button", { name: t.updating });
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(button);
+    expect(u.fake.updateNow).not.toHaveBeenCalled();
   });
 
   it("moving to another screen is a safe moment; the first screen is not", async () => {

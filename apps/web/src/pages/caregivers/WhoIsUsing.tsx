@@ -240,7 +240,7 @@ export function WhoIsUsing({ changing = false }: { changing?: boolean }) {
             </fieldset>
           </>
         ) : null}
-        <Button type="submit" block large disabled={saving || !online}>
+        <Button type="submit" block large busy={saving || !online}>
           {saving ? t.submitting : t.submit}
         </Button>
       </form>

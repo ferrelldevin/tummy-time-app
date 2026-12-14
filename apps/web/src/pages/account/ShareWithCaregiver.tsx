@@ -232,7 +232,13 @@ function PinSection({
     <section className="stack" aria-labelledby="share-pin">
       <h2 id="share-pin">{t.pinTitle}</h2>
       {pinSet ? <p>{t.pinIsSet}</p> : <Alert kind="info">{t.pinNeeded}</Alert>}
-      <div role="status">{saved ? <Alert kind="success">{t.pinSaved}</Alert> : null}</div>
+      <div role="status">
+        {saved ? (
+          <Alert kind="success" live={false}>
+            {t.pinSaved}
+          </Alert>
+        ) : null}
+      </div>
       <form className="stack" noValidate onSubmit={(e) => void submit(e)}>
         <ErrorSummary id={summaryId} problems={problems} ref={summaryRef} />
         <PinField
@@ -253,7 +259,7 @@ function PinSection({
           autoComplete="new-password"
           ref={confirmRef}
         />
-        <Button type="submit" block disabled={busy}>
+        <Button type="submit" block busy={busy}>
           {busy ? t.working : pinSet ? t.changePin : t.setPin}
         </Button>
       </form>
@@ -306,7 +312,7 @@ function NewCodeSection({
       {asking ? (
         <div className="stack" ref={sureRef} tabIndex={-1}>
           <Alert kind="info">{t.newCodeSure}</Alert>
-          <Button block disabled={busy} onClick={() => void rotate()}>
+          <Button block busy={busy} onClick={() => void rotate()}>
             {busy ? t.working : t.newCodeYes}
           </Button>
           <Button

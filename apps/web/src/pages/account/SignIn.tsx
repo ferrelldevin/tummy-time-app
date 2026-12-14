@@ -129,7 +129,7 @@ export function SignIn() {
           autoComplete="current-password"
           ref={pinRef}
         />
-        <Button type="submit" block large disabled={submitting}>
+        <Button type="submit" block large busy={submitting}>
           {submitting ? t.submitting : t.submit}
         </Button>
       </form>

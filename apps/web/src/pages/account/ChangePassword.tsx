@@ -156,7 +156,7 @@ function ChangePasswordForm() {
           autoComplete="new-password"
           ref={confirmRef}
         />
-        <Button type="submit" block large disabled={busy}>
+        <Button type="submit" block large busy={busy}>
           {busy ? t.submitting : t.submit}
         </Button>
       </form>

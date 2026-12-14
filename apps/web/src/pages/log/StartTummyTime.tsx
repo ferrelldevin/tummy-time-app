@@ -83,7 +83,7 @@ function TimerFace({
         block
         className="timer-panel__button"
         variant={running ? "secondary" : "primary"}
-        disabled={busy}
+        busy={busy}
         onClick={onToggle}
       >
         {running ? stopLabel : t.start}
@@ -127,7 +127,9 @@ export function StartTummyTime() {
       });
       setMessage(fill(t.saved, { time: lengthText(total) }));
     } catch {
-      setMessage(en.account.errors.unexpected);
+      // The timer has already stopped, so "try again" cannot save it. Say the time, and offer
+      // Add a time below so it is not lost.
+      setMessage(fill(t.saveFailed, { time: lengthText(total) }));
     } finally {
       setBusy(false);
     }
@@ -145,7 +147,7 @@ export function StartTummyTime() {
         message={message}
         onToggle={() => void toggle()}
       />
-      {message === t.tooLong ? (
+      {message === t.tooLong || message.startsWith(t.saveFailedStart) ? (
         <Link to="/log/add" appearance="secondary" block>
           {t.addInstead}
         </Link>
@@ -204,13 +206,7 @@ export function TryTummyTime() {
     <Page title={t.title}>
       <Alert kind="info">{checkFailed ? t.checkFailed : t.notSignedIn}</Alert>
       {checkFailed ? (
-        <Button
-          variant="secondary"
-          block
-          // aria-disabled, not disabled: a disabled button drops keyboard focus to the page.
-          aria-disabled={checking}
-          onClick={() => void checkAgain()}
-        >
+        <Button variant="secondary" block busy={checking} onClick={() => void checkAgain()}>
           {checking ? en.states.loading : en.states.tryAgain}
         </Button>
       ) : null}

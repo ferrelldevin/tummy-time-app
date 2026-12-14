@@ -80,7 +80,7 @@ export function Home() {
       <section className="stack" aria-labelledby="today-title">
         <h2 id="today-title">{en.home.todayTitle}</h2>
         {status === "signedIn" ? (
-          <Suspense fallback={null}>
+          <Suspense fallback={<p className="today-line">{en.states.loading}</p>}>
             <TodayCard />
           </Suspense>
         ) : (

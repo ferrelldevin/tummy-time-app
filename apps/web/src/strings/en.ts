@@ -51,7 +51,7 @@ export const en = {
     allDone: "You finished your plan. You can read any lesson again.",
     // Shown instead of allDone when every open lesson is done but some lessons in the plan are
     // still locked behind lessons that are not written yet (ADR 0013).
-    moreComing: "You finished every lesson that is open now. More lessons are on the way.",
+    moreComing: "You finished every lesson that is open now. The rest are still being written.",
     setUpTitle: "Make it yours",
     setUpBody: "Answer 4 quick questions. We will pick the lessons that fit your baby.",
     setUpButton: "Get started",
@@ -71,8 +71,11 @@ export const en = {
     started: "The timer is running.",
     // {time} is a length such as "5 minutes". "Every minute counts." is from the style guide.
     saved: "Saved {time} of tummy time. Every minute counts.",
-    tooShort: "That was too short to save.",
+    tooShort: "That was too short to save. Try again when your baby is ready.",
     tooLong: "That was more than 2 hours, so we did not save it. You can add the time yourself.",
+    // {time} is a length such as "5 minutes". saveFailedStart must stay the opening words.
+    saveFailed: "We could not save that time ({time}). You can add it yourself.",
+    saveFailedStart: "We could not save that time",
     addInstead: "Add a time yourself",
     seeLog: "See your log",
     // Signed out: the timer works, but nothing is saved.
@@ -106,7 +109,7 @@ export const en = {
       "Try across your lap, with a hand on their back.",
       "Show a toy or a baby-safe mirror.",
     ],
-    ideasDraft: "Draft ideas. The care team will check them.",
+    ideasDraft: "Draft ideas. A clinician will check them.",
     howTitle: "How is it going?",
     better: "Better. Keep going",
     stillCrying: "Still crying",
@@ -187,7 +190,7 @@ export const en = {
     title: "Your plan",
     intro: "These lessons fit what you told us. Start with the first one.",
     // The draft label for the plan as a whole: the pathways are a team proposal.
-    draft: "Draft plan. The care team will choose the real lesson paths.",
+    draft: "Draft plan. A clinician will choose the real lesson paths.",
     correctedTitle: "Your baby's corrected age",
     correctedWhat: "Corrected age is your baby's age minus how many weeks early they were born.",
     // {range} is a length such as "2 to 4 months" or "3 to 8 weeks".
@@ -223,20 +226,20 @@ export const en = {
     listSeparator: ", ",
     lockedLabel: "Locked.",
     // A lesson in the client's lesson map that is not written yet.
-    comingSoon: "Coming soon",
+    comingSoon: "Not written yet",
     lockedTitle: "This lesson is not open yet",
     // {lessons} is one or more lesson titles joined by "and".
     lockedBody: "It opens after you finish {lessons}. Each lesson builds on the ones before.",
-    plannedBody: "This lesson is coming soon. Each lesson builds on the ones before.",
+    plannedBody: "This lesson is still being written. Each lesson builds on the ones before.",
     // The lesson to do now, so the path can go on. {title} is a lesson title.
     lockedGo: "Start with {title}",
     minutes: "{n} min read",
-    videoSoon: "Video coming soon",
-    videoSoonBody: "The care team will record this video.",
+    videoSoon: "Video not made yet",
+    videoSoonBody: "The TeleTummy team will make this video.",
     videoPlannedLabel: "Planned video:",
     captionsSoon: "It will have captions and a written version.",
     checkTitle: "Quick check",
-    checkIntro: "Not a test. Just a quick way to see what stuck.",
+    checkIntro: "There is no score. It helps you remember the main points.",
     checkRight: "That's right.",
     checkNotQuite: "Not quite.",
     checkTryAnother: "Try another answer",
@@ -252,7 +255,7 @@ export const en = {
     // From the style guide: every lesson ends with where to get help.
     getHelp: "Talk to your baby's care team.",
     problem: "We could not show this lesson.",
-    careTeamNote: "Ask your care team",
+    careTeamNote: "Ask your baby's care team",
     emptyTitle: "No lessons yet",
     emptyBody: "When there is a lesson, it will appear here.",
   },
@@ -260,10 +263,10 @@ export const en = {
   guided: {
     progress: "Step {n} of {total}",
     back: "Back",
-    start: "Let's go!",
-    practice: "Let's practice!",
+    start: "Let's go",
+    practice: "Let's practice",
     next: "Next",
-    gotIt: "Got it!",
+    gotIt: "Got it",
     finish: "Finish",
     sortProgress: "Picture {n} of {total}",
     sortPick: "Pick one",
@@ -273,11 +276,11 @@ export const en = {
     sortDone: "Keep going",
     rememberTitle: "Remember",
     tryKicker: "Your turn",
-    tryDid: "I did it!",
+    tryDid: "I did it",
     tryLater: "I'll do that later",
     howTitle: "How did it go?",
     how: {
-      "really-well": "It went really well!",
+      "really-well": "It went really well",
       okay: "It went okay.",
       "a-little-hard": "It was a little hard.",
       "had-to-stop": "We had to stop.",
@@ -285,11 +288,11 @@ export const en = {
     howSkip: "Skip this question",
     savedLater: "Saved. We'll ask you about it next time.",
     savedDone: "Thanks for telling us.",
-    finishTitle: "Nice work!",
+    finishTitle: "Nice work",
     stepsLeftLabel: "Lesson steps",
-    checkInTitle: "Let's check in!",
+    checkInTitle: "Let's check in",
     checkInBody: 'Earlier you saved "{activity}" for later. Did you get a chance to try it?',
-    checkInYes: "Yes, I tried it!",
+    checkInYes: "Yes, I tried it",
     checkInNotYet: "Not yet",
     checkInGo: "Try it now",
     checkInClose: "Close and don't ask again",
@@ -305,7 +308,8 @@ export const en = {
       unreachable: "Can't reach the server. We'll try again.",
     },
     emptyTitle: "No tummy time yet",
-    emptyBody: "When you log tummy time, it will show here.",
+    emptyBody:
+      "Nothing logged yet. Tap Start tummy time when your baby is ready, or Add a time if you did not time it.",
     today: "Today",
     yesterday: "Yesterday",
     // Screen reader text after "Delete", so each button says which time it deletes.
@@ -315,7 +319,7 @@ export const en = {
     deleted: "Deleted {entry}.",
     undo: "Undo",
     putBack: "Put back {entry}.",
-    notSaved: "This time could not be saved.",
+    notSaved: "This time could not be saved. Delete it, then use Add a time to put it back.",
     savedFlash: "Saved. Every minute counts.",
     // Lengths. {n} is a number of 2 or more.
     minuteOne: "1 minute",
@@ -624,7 +628,7 @@ export const en = {
       signOutEverywhere: "Sign out on all phones",
       everywhereHint: "Use this if a phone is lost or someone should no longer see your log.",
       deleteTitle: "Delete account",
-      deleteWarning: "This deletes your account and your log for good. It cannot be undone.",
+      deleteWarning: "This deletes your account and your log forever. It cannot be undone.",
       deletePinLabel: "Your PIN",
       deletePinHint: "Type your PIN to say this is really you.",
       deleteSubmit: "Delete my account",
@@ -653,8 +657,8 @@ export const en = {
       providerDeleteHint:
         "You must have signed in within the last 10 minutes to delete your account.",
       providerDeleteStart: "Delete my account",
-      providerDeleteSure: "Are you sure? This deletes your family and your log for good.",
-      providerDeleteYes: "Yes, delete for good",
+      providerDeleteSure: "Are you sure? This deletes your family and your log forever.",
+      providerDeleteYes: "Yes, delete forever",
       providerDeleteNo: "Keep my account",
       // Helper: signed in with the family code of a family someone else manages.
       helperTitle: "Who manages this family",
@@ -753,7 +757,7 @@ export const en = {
       show: "Show PIN",
     },
     errors: {
-      summary: "Please fix this:",
+      summary: "Please fix these:",
       codeMissing: "Type your family code.",
       codeShape: "A family code has 12 letters and numbers.",
       pinMissing: "Type a 6-digit PIN.",
@@ -786,7 +790,7 @@ export const en = {
   },
   update: {
     // Shown at the top of every screen when a new version of the app is on this phone.
-    title: "Update available.",
+    title: "Update available",
     body: "Update now to get the newest version of the app and its lessons.",
     button: "Update now",
     updating: "Updating...",
@@ -827,9 +831,12 @@ export const en = {
     loading: "Loading...",
     emptyTitle: "Nothing here yet",
     emptyBody: "When there is something to show, it will appear here.",
-    errorTitle: "Something went wrong",
+    errorTitle: "Something went wrong.",
     errorBody: "Please try again.",
     tryAgain: "Try again",
+    // The whole app failed to draw a screen (components/ErrorBoundary.tsx).
+    crashBody: "Please reload the app. Times you already saved are kept.",
+    reload: "Reload",
     offlineTitle: "You are offline",
     offlineBody: "You can keep using what is already on your phone.",
   },
@@ -859,7 +866,7 @@ export const en = {
     link: "About this app",
     draftTitle: "Everything here is a draft",
     draftBody:
-      "Lessons, drawings, tips and the When to call card are placeholders. A clinician on the care team will check every one before families use the app.",
+      "Lessons, drawings, tips and the When to call card are placeholders. A clinician will check every one before families use the app.",
     notAdvice: "This app does not replace advice from your baby's care team.",
     privacyTitle: "What this app keeps",
     privacyBody:

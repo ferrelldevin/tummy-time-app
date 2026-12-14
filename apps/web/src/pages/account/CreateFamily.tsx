@@ -168,7 +168,7 @@ export function CreateFamily() {
           autoComplete="new-password"
           ref={confirmRef}
         />
-        <Button type="submit" block large disabled={submitting}>
+        <Button type="submit" block large busy={submitting}>
           {submitting ? t.submitting : t.submit}
         </Button>
       </form>

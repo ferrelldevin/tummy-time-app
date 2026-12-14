@@ -119,7 +119,7 @@ export function ForgotPassword() {
               setEmail(event.target.value);
             }}
           />
-          <Button type="submit" block large disabled={submitting}>
+          <Button type="submit" block large busy={submitting}>
             {submitting ? t.submitting : t.submit}
           </Button>
         </form>

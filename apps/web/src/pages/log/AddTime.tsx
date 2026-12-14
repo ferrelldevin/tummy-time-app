@@ -100,7 +100,7 @@ export function AddTime() {
           {...(errors.minutes ? { error: errors.minutes } : {})}
           ref={minutesRef}
         />
-        <Button type="submit" block large disabled={saving}>
+        <Button type="submit" block large busy={saving}>
           {t.submit}
         </Button>
       </form>

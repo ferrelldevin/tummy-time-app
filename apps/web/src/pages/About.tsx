@@ -42,7 +42,11 @@ export function About() {
           {en.about.startOver}
         </Button>
         <div role="status">
-          {cleared ? <Alert kind="success">{en.about.startOverDone}</Alert> : null}
+          {cleared ? (
+            <Alert kind="success" live={false}>
+              {en.about.startOverDone}
+            </Alert>
+          ) : null}
         </div>
       </section>
       <p className="fine-print">{en.about.credits}</p>
