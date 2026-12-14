@@ -318,7 +318,8 @@ describe("guided lesson screens (ADR 0011)", () => {
   - type: finish
     text: Well done.
 `;
-  const withScreens = (s: string) => lessonFile(s);
+  // No text under the settings: a lesson with screens shows only its screens (ADR 0017).
+  const withScreens = (s: string) => lessonFile(s, "");
 
   it("accepts a lesson with every screen type", () => {
     expect(errorsOf(withScreens(screens))).toEqual([]);
@@ -368,6 +369,119 @@ describe("guided lesson screens (ADR 0011)", () => {
   it("leaves scrolling lessons alone: screens is optional", () => {
     const result = parseLessonFile("sample.md", lessonFile(""));
     expect(result.ok && result.value.screens).toBeUndefined();
+  });
+});
+
+describe("screens for short, one-question steps (ADR 0017)", () => {
+  /** A scrolling lesson's parts, moved onto screens: goal, text, steps, a quick check. */
+  const screens = `screens:
+  - type: intro
+  - type: learn
+    text: |-
+      First part.
+
+      Second part.
+  - type: steps
+    steps:
+      - text: Step one.
+      - text: "CARE TEAM: step two. (Placeholder: the care team fills this in.)"
+  - type: check
+    question: Which is it?
+    choices:
+      - text: This one
+        right: true
+      - text: That one
+    explain: This one is right.
+  - type: finish
+`;
+
+  it("accepts an intro and finish with no text, a learn screen with no heading, steps and a check", () => {
+    const result = parseLessonFile("sample.md", lessonFile(screens, ""));
+    expect(result.ok ? [] : result.errors).toEqual([]);
+    if (!result.ok) return;
+    expect(result.value.screens?.map((s) => s.type)).toEqual([
+      "intro",
+      "learn",
+      "steps",
+      "check",
+      "finish",
+    ]);
+  });
+
+  it("allows 1 to 3 steps on one steps screen", () => {
+    const none = screens.replace(
+      '    steps:\n      - text: Step one.\n      - text: "CARE TEAM: step two. (Placeholder: the care team fills this in.)"\n',
+      "    steps: []\n",
+    );
+    expect(errorsOf(lessonFile(none, "")).join(" ")).toMatch(/at least 1 step/);
+    const four = screens.replace(
+      "      - text: Step one.\n",
+      "      - text: Step one.\n      - text: A.\n      - text: B.\n",
+    );
+    expect(errorsOf(lessonFile(four, "")).join(" ")).toMatch(/at most 3 steps/);
+  });
+
+  it("needs a step picture's alt text on a steps screen too", () => {
+    const bad = screens.replace(
+      "      - text: Step one.\n",
+      "      - text: Step one.\n        image: /media/a.jpg\n",
+    );
+    expect(errorsOf(lessonFile(bad, "")).join(" ")).toMatch(/alt: is required/);
+  });
+
+  it("holds a check screen to the quick-check rules: one right choice, an explanation", () => {
+    const noRight = screens.replace("        right: true\n", "");
+    expect(errorsOf(lessonFile(noRight, "")).join(" ")).toMatch(/exactly one choice/);
+    const noExplain = screens.replace("    explain: This one is right.\n", "");
+    expect(errorsOf(lessonFile(noExplain, ""))).not.toEqual([]);
+  });
+
+  it("refuses steps, quick checks or a video outside the screens of a guided lesson", () => {
+    for (const extra of [
+      "steps:\n  - text: Hidden step.\n",
+      "checks:\n  - question: Hidden?\n    choices:\n      - text: A\n        right: true\n      - text: B\n    explain: Hidden.\n",
+      "videoPlanned: A hidden video.\n",
+      // Captions and a transcript belong to a video, which goes on a learn screen with them.
+      "captionsUrl: /media/hidden.vtt\n",
+      "transcript: A hidden transcript.\n",
+    ]) {
+      expect(errorsOf(lessonFile(`${extra}${screens}`, "")).join(" ")).toMatch(
+        /shows only its screens/,
+      );
+    }
+  });
+
+  it("refuses text under the settings of a guided lesson: the player would never show it", () => {
+    const errors = errorsOf(lessonFile(screens, "Baby awake, always watched."));
+    expect(errors).toEqual([
+      'body: a lesson with screens shows only its screens: move the text under the settings onto a "learn" screen, word for word',
+    ]);
+    // Only blank lines under the settings is no text at all.
+    expect(errorsOf(lessonFile(screens, "\n\n"))).toEqual([]);
+  });
+
+  it("still lets a scrolling lesson (no screens) keep its text, captions and transcript", () => {
+    const scrolling =
+      "videoUrl: /media/a.mp4\ncaptionsUrl: /media/a.vtt\ntranscript: What the video says.\n";
+    expect(errorsOf(lessonFile(scrolling, "Baby awake, always watched."))).toEqual([]);
+  });
+
+  it("takes an optional photo (path on our server, a word-list key, a credit) where a screen has a picture", () => {
+    const photo = (indent: string) =>
+      `${indent}photo:\n${indent}  src: /media/photos/chest.jpg\n${indent}  alt: chest-hold\n${indent}  credit: Sample Photo Studio\n`;
+    const withPhotos = screens
+      .replace("  - type: intro\n", `  - type: intro\n    picture: chest\n${photo("    ")}`)
+      .replace("  - type: finish\n", `  - type: finish\n${photo("    ")}`);
+    expect(errorsOf(lessonFile(withPhotos, ""))).toEqual([]);
+    const elsewhere = withPhotos.replace(
+      "src: /media/photos/chest.jpg",
+      "src: https://example.test/a.jpg",
+    );
+    expect(errorsOf(lessonFile(elsewhere, "")).join(" ")).toMatch(/path on our own server/);
+    const words = withPhotos.replace("alt: chest-hold", "alt: A baby on a chest");
+    expect(errorsOf(lessonFile(words, "")).join(" ")).toMatch(/word list/);
+    const noCredit = withPhotos.replace("  credit: Sample Photo Studio\n", "");
+    expect(errorsOf(lessonFile(noCredit, ""))).not.toEqual([]);
   });
 });
 

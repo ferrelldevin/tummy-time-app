@@ -173,11 +173,30 @@ test("a whole guided lesson sends no research data while the study is off", asyn
   await expectNoStudyData(page, studyRequests);
 });
 
+test("a guided lesson's steps and quick check screens send no research data while off", async ({
+  page,
+}) => {
+  // Why Tummy Time Matters moved from one scrolling page to one screen at a time (ADR 0017):
+  // its quick check is now a screen of its own, recorded by place (check-1) when the study is on.
+  const studyRequests = watchStudyRequests(page);
+  await page.goto("/lessons/why-tummy-time");
+  await page.getByRole("button", { name: "Let's go" }).click();
+  while ((await page.getByRole("heading", { level: 2, name: "Quick check" }).count()) === 0) {
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+  }
+  await page.getByRole("radio").first().check();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("button", { name: "Finish" }).click();
+  await expect(page.getByText("Done. Nice work.")).toBeVisible();
+  await expectNoStudyData(page, studyRequests);
+});
+
 test("a scrolling lesson's quick check and Mark as done send no research data while off", async ({
   page,
 }) => {
+  // A lesson that still scrolls (not on the demo path, so not moved to screens by ADR 0017).
   const studyRequests = watchStudyRequests(page);
-  await page.goto("/lessons/why-tummy-time");
+  await page.goto("/lessons/first-tries");
   await page.getByRole("radio").first().check();
   await page.getByRole("button", { name: "Mark as done" }).click();
   await expectNoStudyData(page, studyRequests);

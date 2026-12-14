@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { Scene } from "./Illustration";
 import { Illustration } from "./Illustration";
 
@@ -12,6 +12,12 @@ export interface PhotoSlotProps {
    */
   photo?: { src: string; alt: string } | undefined;
   className?: string;
+  /**
+   * Shown after the frame only while the photo itself shows, such as a <figcaption> with its
+   * credit. Never under the drawing: a credit there would name someone for a picture they did
+   * not take.
+   */
+  caption?: ReactNode;
 }
 
 /**
@@ -21,28 +27,32 @@ export interface PhotoSlotProps {
  * text, so a screen reader still hears what the picture means. The frame (shape, corner, inner
  * hairline) is the same either way, so photos and drawings sit together as one set.
  */
-export function PhotoSlot({ scene, tone = 0, photo, className }: PhotoSlotProps) {
+export function PhotoSlot({ scene, tone = 0, photo, className, caption }: PhotoSlotProps) {
   // Which photo failed to load, not just whether one did, so a new photo gets its own try.
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const failed = failedSrc !== null && failedSrc === photo?.src;
   const classes = ["photo-slot", className].filter(Boolean).join(" ");
+  const showPhoto = photo !== undefined && !failed;
   return (
-    <div className={classes}>
-      {photo && !failed ? (
-        <img
-          className="photo-slot__img"
-          src={photo.src}
-          alt={photo.alt}
-          loading="lazy"
-          decoding="async"
-          onError={() => {
-            setFailedSrc(photo.src);
-          }}
-        />
-      ) : (
-        // A photo that cannot be loaded keeps its meaning: the drawing takes its alt text.
-        <Illustration scene={scene} tone={tone} alt={photo?.alt ?? ""} />
-      )}
-    </div>
+    <>
+      <div className={classes}>
+        {showPhoto ? (
+          <img
+            className="photo-slot__img"
+            src={photo.src}
+            alt={photo.alt}
+            loading="lazy"
+            decoding="async"
+            onError={() => {
+              setFailedSrc(photo.src);
+            }}
+          />
+        ) : (
+          // A photo that cannot be loaded keeps its meaning: the drawing takes its alt text.
+          <Illustration scene={scene} tone={tone} alt={photo?.alt ?? ""} />
+        )}
+      </div>
+      {showPhoto ? caption : null}
+    </>
   );
 }

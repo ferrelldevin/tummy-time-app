@@ -15,6 +15,7 @@ export {
   safetyCardSchema,
   screenSchema,
   type Lesson,
+  type LessonPhoto,
   type LessonScreen,
   type ParseResult,
   type SafetyCard,

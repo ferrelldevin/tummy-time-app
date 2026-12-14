@@ -50,8 +50,11 @@ export const en = {
     progress: "{done} of {total} lessons done",
     allDone: "You finished your plan. You can read any lesson again.",
     // Shown instead of allDone when every open lesson is done but some lessons in the plan are
-    // still locked behind lessons that are not written yet (ADR 0013).
-    moreComing: "You finished every lesson that is open now. The rest are still being written.",
+    // still locked (ADR 0013), above a list of each one and the lessons it opens after. Since
+    // ADR 0017 a lesson that is not written yet never blocks, so those lessons always wait on
+    // written lessons (outside the plan, or locked lessons inside it), and "The rest are still
+    // being written." was dropped: it was no longer true. No words were added.
+    moreComing: "You finished every lesson that is open now.",
     setUpTitle: "Make it yours",
     setUpBody: "Answer 4 quick questions. We will pick the lessons that fit your baby.",
     setUpButton: "Get started",
@@ -297,7 +300,14 @@ export const en = {
     checkInNotYet: "Not yet",
     checkInGo: "Try it now",
     checkInClose: "Close and don't ask again",
+    // Under a photo from the client on a lesson screen (ADR 0017). {credit} comes from the lesson file.
+    photoCredit: "Photo: {credit}",
   },
+  // What each lesson photo shows, for someone who cannot see it (ADR 0017). A lesson file names
+  // its photo's entry here by key (`photo.alt`), so the words are reviewed and translated with
+  // the rest. Empty until the client sends photos; a test checks that every key a lesson names
+  // is here, and a screen whose key is missing shows its drawing instead.
+  photoAlt: {} as Readonly<Record<string, string>>,
   log: {
     title: "Log",
     start: "Start tummy time",

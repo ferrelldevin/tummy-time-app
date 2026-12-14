@@ -3,6 +3,7 @@ import { afterText } from "../components/LessonRow";
 import { Link } from "../components/Link";
 import { Page } from "../components/Page";
 import { fill } from "../plan/format";
+import { lessonState } from "../plan/path";
 import { en } from "../strings/en";
 
 /**
@@ -23,10 +24,9 @@ export function LockedLesson({
   /** The next open lesson to do, if any. */
   start?: Lesson | undefined;
 }) {
-  const after = lesson.opensAfter
-    .filter((id) => !done.includes(id))
-    .map((id) => lessons.find((l) => l.id === id))
-    .filter((l): l is Lesson => l !== undefined);
+  // The same list as the lesson's row: written lessons still to do (ADR 0013, ADR 0017).
+  const state = lessonState(lesson, lessons, done);
+  const after = state.kind === "locked" ? state.after : [];
   return (
     <Page title={lesson.title} eyebrow={en.lessons.lockedTitle}>
       <p>

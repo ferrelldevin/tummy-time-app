@@ -52,6 +52,22 @@ describe("PhotoSlot", () => {
     expect(screen.getByRole("img", { name: "Other photo" })).toBe(img);
   });
 
+  it("shows a caption only with the photo, never under the drawing", () => {
+    const caption = <p>Photo: Sample Studio</p>;
+    const { rerender } = render(<PhotoSlot scene="mat" caption={caption} />);
+    expect(screen.queryByText("Photo: Sample Studio")).toBeNull();
+    rerender(
+      <PhotoSlot
+        scene="mat"
+        photo={{ src: "/media/missing.jpg", alt: "Sample photo" }}
+        caption={caption}
+      />,
+    );
+    expect(screen.getByText("Photo: Sample Studio")).toBeDefined();
+    fireEvent.error(screen.getByRole("img", { name: "Sample photo" }));
+    expect(screen.queryByText("Photo: Sample Studio")).toBeNull();
+  });
+
   it("has no axe violations after a photo fails to load", async () => {
     const { container } = render(
       <main>

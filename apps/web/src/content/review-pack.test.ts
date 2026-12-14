@@ -1,3 +1,4 @@
+import type { LessonPhoto } from "@tummy/shared";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { en } from "../strings/en";
 import { lessonIndex } from "./lessons";
@@ -56,12 +57,18 @@ describe("clinical review pack", () => {
         ...lesson.steps.map((s) => s.alt ?? ""),
         ...lesson.checks.flatMap((c) => [c.question, c.explain, ...c.choices.map((ch) => ch.text)]),
         ...(lesson.screens ?? []).flatMap((s) => {
+          const photo = (p: LessonPhoto | undefined) =>
+            p ? [en.photoAlt[p.alt] ?? `no description for ${p.alt}`, p.credit] : [];
           switch (s.type) {
             case "intro":
             case "finish":
-              return [s.text];
+              return [s.text ?? "", ...photo(s.photo)];
             case "learn":
-              return [s.heading, s.text, s.transcript ?? "", s.videoPlanned ?? ""];
+              return [s.heading ?? "", s.text, s.transcript ?? "", s.videoPlanned ?? ""];
+            case "steps":
+              return s.steps.flatMap((step) => [step.text, step.alt ?? ""]);
+            case "check":
+              return [s.question, s.explain, ...s.choices.map((ch) => ch.text)];
             case "sort":
               return [
                 s.question,
@@ -69,9 +76,12 @@ describe("clinical review pack", () => {
                 ...s.items.flatMap((i) => [i.alt, i.answer, i.explain]),
               ];
             case "remember":
-              return [...s.panels.flatMap((p) => [p.heading, p.text]), s.note ?? ""];
+              return [
+                ...s.panels.flatMap((p) => [p.heading, p.text, ...photo(p.photo)]),
+                s.note ?? "",
+              ];
             case "try":
-              return [s.heading, s.text, s.careTeam ?? ""];
+              return [s.heading, s.text, s.careTeam ?? "", ...photo(s.photo)];
           }
         }),
       ].filter((p) => p.trim() !== "");
@@ -139,7 +149,15 @@ describe("clinical review pack", () => {
       (n, l) =>
         n +
         l.steps.filter((s) => /^CARE TEAM:/i.test(flat(s.text))).length +
-        (l.screens ?? []).filter((s) => s.type === "try" && s.careTeam).length,
+        (l.screens ?? []).reduce(
+          (k, s) =>
+            k +
+            (s.type === "try" && s.careTeam ? 1 : 0) +
+            (s.type === "steps"
+              ? s.steps.filter((step) => /^CARE TEAM:/i.test(flat(step.text))).length
+              : 0),
+          0,
+        ),
       0,
     );
     expect(expected).toBeGreaterThan(0);
