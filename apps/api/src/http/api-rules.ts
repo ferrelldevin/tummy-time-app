@@ -69,6 +69,8 @@ function messageFor(code: ApiErrorCode): string {
       return "Please type your password to make this change.";
     case "too_many_caregivers":
       return "This family already has as many caregivers as it can hold.";
+    case "precondition_failed":
+      return "That entry is no longer there to change.";
   }
 }
 
@@ -97,6 +99,8 @@ function codeForStatus(status: number): ApiErrorCode {
       return "not_found";
     case 413:
       return "payload_too_large";
+    case 412:
+      return "precondition_failed";
     case 415:
       return "unsupported_media_type";
     case 429:

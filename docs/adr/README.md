@@ -23,6 +23,7 @@ All nine are **Proposed** as of Nov 10, 2026. Dr. Gupta approves the platform; D
 | [0013](0013-lesson-order.md) | Lesson order: a gate, a choice, and what opens next | Proposed |
 | [0014](0014-accounts-and-family-code.md) | An owner sign-in for the family, and the family code for everyone else | Proposed |
 | [0015](0015-caregivers-in-a-shared-family.md) | Who is using the family code, and who logged each tummy time | Proposed |
+| [0016](0016-edit-only-changes-a-live-entry.md) | An edit (`If-Match: *`) only changes an entry that is still there | Proposed |
 | [0017](0017-short-screens-and-planned-lessons.md) | Short lesson screens, a photo field, and planned lessons that do not block | Accepted for the demo (planned-lesson rule inferred) |
 | [0018](0018-confirm-before-changing-ways-in.md) | Confirm it is the owner before changing the family's ways in | Proposed |
 | [0019](0019-sign-offs-for-word-list-words.md) | Sign-offs for words that live in the word list | Proposed |

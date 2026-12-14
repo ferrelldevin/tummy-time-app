@@ -73,6 +73,39 @@ describe("demo server", () => {
     expect(pull.body).toMatchObject({ latestRev: 2, more: false });
   });
 
+  it("an edit (If-Match: *) changes a live entry, and never brings back a deleted one (ADR 0016)", async () => {
+    await call("POST", "/api/auth/sign-up/finish", { pin: "135792" });
+    const id = "11111111-2222-4333-8444-555555555556";
+    const now = new Date().toISOString();
+    // The same headers object apiCall sends.
+    const edit = (durationSeconds: number, ifMatch = "*") => {
+      const res = handle("PUT", new URL(`/api/logs/${id}`, base), {
+        headers: { "if-match": ifMatch, "content-type": "application/json" },
+        body: JSON.stringify({ startedAt: now, durationSeconds }),
+      });
+      return res.status;
+    };
+    // Nothing there yet: an edit creates nothing.
+    expect(edit(120)).toBe(412);
+    expect((await call("GET", "/api/logs?since=0")).body.entries).toEqual([]);
+    await call("PUT", `/api/logs/${id}`, { startedAt: now, durationSeconds: 60 });
+    expect(edit(120)).toBe(200);
+    // Only "*" can match.
+    expect(edit(180, '"1"')).toBe(412);
+    await call("DELETE", `/api/logs/${id}`);
+    expect(edit(240)).toBe(412);
+    const after = (await call("GET", "/api/logs?since=0")).body.entries as {
+      durationSeconds: number;
+      deletedAt: string | null;
+    }[];
+    expect(after).toHaveLength(1);
+    expect(after[0]?.durationSeconds).toBe(120);
+    expect(after[0]?.deletedAt).not.toBeNull();
+    // A plain PUT (Undo) still brings it back.
+    const back = await call("PUT", `/api/logs/${id}`, { startedAt: now, durationSeconds: 120 });
+    expect(back.body.deletedAt).toBeNull();
+  });
+
   it("forgets the signed-in family on sign out", async () => {
     await call("POST", "/api/auth/sign-up/finish", { pin: "135792" });
     await call("POST", "/api/auth/sign-out");

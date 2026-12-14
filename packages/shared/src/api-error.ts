@@ -28,6 +28,8 @@ export const apiErrorCodes = [
   "password_needed",
   // ADR 0015: caregivers in a shared family.
   "too_many_caregivers",
+  // ADR 0016: an edit (PUT with If-Match: *) of an entry that is not live for this account.
+  "precondition_failed",
 ] as const;
 
 export type ApiErrorCode = (typeof apiErrorCodes)[number];

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { LOG_MAX_AGE_MS } from "@tummy/shared";
 import { en } from "../strings/en";
-import { checkAddTime } from "./add-time-rules";
+import { checkAddTime, inputFor } from "./add-time-rules";
 import { clockText, dayHeading, entryText, lengthText, localDayKey } from "./format";
 import { elapsedSeconds, timer } from "./timer";
 
@@ -142,5 +142,60 @@ describe('the "Add a time" checks', () => {
     const yearAgo = new Date(now.getTime() - LOG_MAX_AGE_MS);
     const day = localDayKey(new Date(yearAgo.getTime() - 24 * 60 * 60 * 1000));
     expect(checkAddTime({ ...ok, day }, now)).toEqual({ ok: false, errors: { day: e.tooOld } });
+  });
+});
+
+describe('the "Change a time" checks', () => {
+  const now = new Date(2026, 10, 10, 15, 0);
+  // A timed entry: it started at 9:05 and 40 seconds, and lasted 5 minutes 30 seconds.
+  const startedAt = new Date(2026, 10, 10, 9, 5, 40).toISOString();
+  const unchanged = inputFor({ startedAt, durationSeconds: 330 });
+
+  it("starts from the entry's day, start time and length rounded to whole minutes", () => {
+    expect(unchanged.input).toEqual({ day: "2026-11-10", time: "09:05", minutes: "6" });
+    // Under half a minute still shows 1, so the field is never 0.
+    expect(inputFor({ startedAt, durationSeconds: 20 }).input.minutes).toBe("1");
+  });
+
+  it("left as it was, nothing is rounded: the exact start and length go back", () => {
+    expect(checkAddTime(unchanged.input, now, unchanged)).toEqual({
+      ok: true,
+      body: { startedAt, durationSeconds: 330 },
+    });
+  });
+
+  it("a new start time keeps the exact length, and new minutes keep the exact start", () => {
+    expect(checkAddTime({ ...unchanged.input, time: "10:00" }, now, unchanged)).toEqual({
+      ok: true,
+      body: { startedAt: new Date(2026, 10, 10, 10, 0).toISOString(), durationSeconds: 330 },
+    });
+    expect(checkAddTime({ ...unchanged.input, minutes: "8" }, now, unchanged)).toEqual({
+      ok: true,
+      body: { startedAt, durationSeconds: 480 },
+    });
+  });
+
+  it("a timed entry longer than 120 minutes can keep its length, but a new length must fit", () => {
+    const long = inputFor({ startedAt, durationSeconds: 7200 - 1 });
+    expect(long.input.minutes).toBe("120");
+    expect(checkAddTime({ ...long.input, time: "08:00" }, now, long)).toMatchObject({
+      ok: true,
+      body: { durationSeconds: 7199 },
+    });
+    expect(checkAddTime({ ...long.input, minutes: "121" }, now, long)).toEqual({
+      ok: false,
+      errors: { minutes: en.addTime.errors.minutesShape },
+    });
+  });
+
+  it("checks a changed time with the same rules as Add a time", () => {
+    expect(checkAddTime({ ...unchanged.input, time: "15:06" }, now, unchanged)).toEqual({
+      ok: false,
+      errors: { time: en.addTime.errors.future },
+    });
+    expect(checkAddTime({ ...unchanged.input, minutes: "" }, now, unchanged)).toEqual({
+      ok: false,
+      errors: { minutes: en.addTime.errors.minutesMissing },
+    });
   });
 });

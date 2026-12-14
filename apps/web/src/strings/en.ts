@@ -455,6 +455,10 @@ export const en = {
       by: "Logged by",
       notFound: "We could not find that tummy time. It may have been deleted.",
       back: "Back to the log",
+      // Opens "Change a time" for this entry.
+      change: "Change this time",
+      // Status line after "Change a time" saved.
+      saved: "Saved your change.",
     },
   },
   addTime: {
@@ -473,6 +477,15 @@ export const en = {
       future: "That time has not happened yet. Pick a time that has passed.",
       tooOld: "That day is more than a year ago. Pick a day in the last year.",
     },
+  },
+  // "Change a time": the same fields as Add a time, for a time already in the log.
+  editTime: {
+    title: "Change a time",
+    intro: "Change the day, the start time or the minutes. Then tap Save.",
+    // After the Minutes hint, when the logged length is not whole minutes. {length} is a
+    // length such as "5 minutes 30 seconds".
+    keepLength: "Leave it as it is to keep {length}.",
+    cancel: "Cancel",
   },
   account: {
     headerSignIn: "Sign in",
@@ -880,8 +893,24 @@ export const en = {
   },
   week: {
     title: "This week",
+    // The chart's heading when it shows an earlier week (Previous week on the Log screen).
+    titleEarlier: "An earlier week",
+    // The days the chart covers. {start} and {end} are days such as "December 8".
+    range: "{start} to {end}",
     // {time} is a length such as "25 minutes", {sessions} a count such as "9 sessions".
     total: "{time} this week, {sessions}",
+    // The same, for an earlier week.
+    totalEarlier: "{time} that week, {sessions}",
+    previous: "Previous week",
+    next: "Next week",
+    // Said by screen readers after Previous week or Next week. {range} is the days, {total} the
+    // total line.
+    shown: "{range}. {total}",
+    // Under each bar: how many tummy times that day. {n} is a number of 1 or more.
+    count: "{n}×",
+    // Under the chart, so the two numbers by each bar are clear. Screen readers get each day
+    // in words instead.
+    key: "The number on top is minutes. 2× means 2 sessions.",
     // Screen reader text for one bar. {day} is a weekday, {time} a length, {sessions} a count.
     bar: "{day}: {time}, {sessions}",
     // Screen reader text for a day with nothing logged. {day} is a weekday.

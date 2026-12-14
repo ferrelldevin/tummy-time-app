@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { CAREGIVERS_MAX, type Caregiver, type CaregiverListItem } from "@tummy/shared";
 import { App } from "../../App";
 import { tipsFor } from "../../caregivers/caregivers";
-import { wipeLocalData } from "../../log/local-data";
+import { startLogSync, wipeLocalData } from "../../log/local-data";
 import { en } from "../../strings/en";
 import { apiError, helperMe, ownerMe, stubApi } from "../../test/api-stub";
 import { axeViolations } from "../../test/axe";
@@ -92,6 +92,7 @@ afterEach(async () => {
   cleanup();
   await wipeLocalData();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 describe("Who is using this phone?", () => {
@@ -255,7 +256,8 @@ describe("the log and each entry", () => {
     if (!byNana) throw new Error("no entry by Nana");
     fireEvent.click(byNana);
     await screen.findByRole("heading", { level: 1, name: c.entry.title });
-    expect(screen.getByText(c.entry.by)).toBeDefined();
+    // The heading is there while the log is still loading (with the status line), so wait.
+    expect(await screen.findByText(c.entry.by)).toBeDefined();
     expect(await screen.findByText("Nana")).toBeDefined();
     expect(await axeViolations(container)).toEqual([]);
   });
@@ -275,6 +277,154 @@ describe("the log and each entry", () => {
     renderAt("/log");
     const link = await screen.findByRole("link", { name: c.finishBasics });
     expect(link.getAttribute("href")).toBe("/new-caregiver/basics");
+  });
+});
+
+describe("Change a time", () => {
+  const e = en.editTime;
+  const offline = (times = 4) => Array.from({ length: times }, () => "network-error" as const);
+
+  it("a helper changes Nana's time with no connection: it waits to be sent, and stays Nana's", async () => {
+    stubApi({
+      signedIn: true,
+      me: { ...helperMe, caregiver: KAI },
+      replies: {
+        "GET /api/caregivers": list([OWNER, NANA, KAI], 8),
+        "GET /api/logs?since=0": logPull(),
+        [`PUT /api/logs/${ENTRY_ID}`]: offline(),
+      },
+    });
+    const { container } = renderAt(`/log/entries/${ENTRY_ID}`);
+    await screen.findByRole("heading", { level: 1, name: c.entry.title });
+    expect(await screen.findByText("Nana")).toBeDefined();
+    fireEvent.click(screen.getByRole("link", { name: c.entry.change }));
+
+    const heading = await screen.findByRole("heading", { level: 1, name: e.title });
+    await waitFor(() => {
+      expect(document.activeElement).toBe(heading);
+    });
+    // The same fields as Add a time, filled in with this entry: 5 minutes.
+    const minutes = screen.getByLabelText(new RegExp(`^${en.addTime.minutesLabel}`), {
+      selector: "input",
+    });
+    expect((minutes as HTMLInputElement).value).toBe("5");
+    expect(await axeViolations(container)).toEqual([]);
+    fireEvent.change(minutes, { target: { value: "8" } });
+    fireEvent.click(screen.getByRole("button", { name: en.addTime.submit }));
+
+    // Back on the entry: focus on its heading, the status line says it saved, and the new length.
+    const back = await screen.findByRole("heading", { level: 1, name: c.entry.title });
+    await waitFor(() => {
+      expect(document.activeElement).toBe(back);
+    });
+    expect(await screen.findByText(c.entry.saved)).toBeDefined();
+    expect(screen.getByText(c.entry.saved).getAttribute("role")).toBe("status");
+    expect(screen.getByText("8 minutes")).toBeDefined();
+    expect(screen.getByText("Nana")).toBeDefined();
+    const state = (await startLogSync()).getState();
+    expect(state.pending).toBe(1);
+    expect(state.entries.find((x) => x.id === ENTRY_ID)).toMatchObject({
+      durationSeconds: 480,
+      caregiverId: NANA.id,
+    });
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("shows a problem in words and moves focus to the field, as Add a time does", async () => {
+    stubApi({
+      signedIn: true,
+      replies: {
+        "GET /api/caregivers": list([OWNER, NANA], 8),
+        "GET /api/logs?since=0": logPull(),
+      },
+    });
+    renderAt(`/log/entries/${ENTRY_ID}/edit`);
+    await screen.findByRole("heading", { level: 1, name: e.title });
+    const minutes = await screen.findByLabelText(new RegExp(`^${en.addTime.minutesLabel}`), {
+      selector: "input",
+    });
+    fireEvent.change(minutes, { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: en.addTime.submit }));
+    await waitFor(() => {
+      expect(document.activeElement).toBe(minutes);
+    });
+    expect(screen.getByRole("alert").textContent).toContain(en.addTime.errors.minutesMissing);
+    expect((await startLogSync()).getState().pending).toBe(0);
+  });
+
+  it("a timed length that is not whole minutes says how to keep it, and keeps it", async () => {
+    // Midday, so moving the start back an hour stays on the same day.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 2, 15, 12, 0));
+    const [pull] = logPull();
+    if (!pull) throw new Error("no pull");
+    const [first] = pull.body.entries;
+    if (!first) throw new Error("no entry");
+    first.durationSeconds = 330;
+    stubApi({
+      signedIn: true,
+      replies: {
+        "GET /api/caregivers": list([OWNER, NANA], 8),
+        "GET /api/logs?since=0": [pull],
+        [`PUT /api/logs/${ENTRY_ID}`]: offline(),
+      },
+    });
+    renderAt(`/log/entries/${ENTRY_ID}/edit`);
+    expect(
+      await screen.findByText(
+        `${en.addTime.minutesHint} Leave it as it is to keep 5 minutes 30 seconds.`,
+      ),
+    ).toBeDefined();
+    const time = screen.getByLabelText(en.addTime.timeLabel);
+    // The entry started at 11:00. Moving it to 10:30 keeps the exact length.
+    fireEvent.change(time, { target: { value: "10:30" } });
+    fireEvent.click(screen.getByRole("button", { name: en.addTime.submit }));
+    expect(await screen.findByText(c.entry.saved)).toBeDefined();
+    expect(screen.getByText("5 minutes 30 seconds")).toBeDefined();
+    const entries = (await startLogSync()).getState().entries;
+    expect(entries.find((x) => x.id === ENTRY_ID)).toMatchObject({
+      startedAt: new Date(2026, 2, 15, 10, 30).toISOString(),
+      durationSeconds: 330,
+    });
+  });
+
+  it("an entry that is not there says so", async () => {
+    stubApi({ signedIn: true, replies: { "GET /api/caregivers": list([]) } });
+    renderAt("/log/entries/0d3e5a10-0000-4000-8000-e000000000ff/edit");
+    expect(await screen.findByText(c.entry.notFound)).toBeDefined();
+  });
+
+  it("an entry that goes while the form is open (deleted elsewhere) says so at Save, with focus on the problem", async () => {
+    stubApi({
+      signedIn: true,
+      replies: {
+        "GET /api/caregivers": list([OWNER, NANA], 8),
+        "GET /api/logs?since=0": logPull(),
+      },
+    });
+    renderAt(`/log/entries/${ENTRY_ID}/edit`);
+    await screen.findByRole("heading", { level: 1, name: e.title });
+    const minutes = await screen.findByLabelText(new RegExp(`^${en.addTime.minutesLabel}`), {
+      selector: "input",
+    });
+    // The entry is gone from this phone between opening the form and tapping Save.
+    const engine = await startLogSync();
+    const update = vi.spyOn(engine, "update").mockResolvedValueOnce(undefined);
+    fireEvent.change(minutes, { target: { value: "8" } });
+    fireEvent.click(screen.getByRole("button", { name: en.addTime.submit }));
+    const summary = await screen.findByRole("alert");
+    expect(summary.textContent).toContain(c.entry.notFound);
+    // Focus on the summary that holds the alert, as for any problem found at Save.
+    const box = summary.closest(".error-summary");
+    expect(box).not.toBeNull();
+    await waitFor(() => {
+      expect(document.activeElement).toBe(box);
+    });
+    expect(update).toHaveBeenCalledTimes(1);
+    // Still on the form: nothing was saved and nothing says it was.
+    expect(screen.getByRole("heading", { level: 1, name: e.title })).toBeDefined();
+    expect(screen.queryByText(c.entry.saved)).toBeNull();
+    expect(engine.getState().pending).toBe(0);
   });
 });
 

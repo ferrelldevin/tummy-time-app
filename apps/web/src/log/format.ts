@@ -67,6 +67,24 @@ export function dayHeading(date: Date, now: Date): string {
   return dayFormat.format(date);
 }
 
+const shortDay = new Intl.DateTimeFormat(locale, { month: "long", day: "numeric" });
+const shortDayWithYear = new Intl.DateTimeFormat(locale, {
+  month: "long",
+  day: "numeric",
+  year: "numeric",
+});
+
+/**
+ * The days a week covers: "December 8 to December 14". With the year when either end is in
+ * another year than today, so a week from last December is not taken for this one.
+ */
+export function weekRangeText(first: Date, last: Date, now: Date): string {
+  const year = now.getFullYear();
+  const format =
+    first.getFullYear() === year && last.getFullYear() === year ? shortDay : shortDayWithYear;
+  return fill(en.week.range, { start: format.format(first), end: format.format(last) });
+}
+
 /** "9:05 AM, 5 minutes": how one entry is named on buttons and in messages. */
 export function entryText(startedAt: Date, durationSeconds: number): string {
   return fill(t.entry, { time: timeOfDayText(startedAt), length: lengthText(durationSeconds) });
