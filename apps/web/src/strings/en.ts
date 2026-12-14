@@ -887,6 +887,76 @@ export const en = {
     // Screen reader text for a day with nothing logged. {day} is a weekday.
     barNone: "{day}: no tummy time",
   },
+  // The plain-language privacy notice (Block 17, step 5). Every line must match docs/data-map.md;
+  // apps/web/src/content/privacy-coverage.ts lists which line covers which stored table. It is a
+  // draft until the study team approves it.
+  privacy: {
+    title: "Your privacy",
+    link: "Your privacy",
+    draft: "Draft. The study team has not approved this page yet.",
+    intro: "This page says what TeleTummy keeps, where it keeps it, and who can see it.",
+    savedTitle: "What we save with your family",
+    saved: {
+      log: "Each tummy time: when it started, how long it lasted, and who logged it.",
+      people:
+        "The first name or nickname of each person in your family. Also who they are to the baby, and if they did the short start.",
+      code: "Your family code and PIN, locked. No one can read the PIN back. Only the person who set up the family can see the code again.",
+      email:
+        "If you sign in with an email: a scrambled copy of the email and your password. We cannot read either one back.",
+      reset:
+        "If you ask for a new password: a scrambled copy of the link we send, which only works once.",
+      provider:
+        "If you sign in with Google or Microsoft: a scrambled copy of the number they use for you. Not your email, name or picture.",
+      phones: "Which phones are signed in, and who is using each one.",
+      security:
+        "A record of sign-ins and account changes, to spot break-ins. It has no names in it.",
+    },
+    phoneTitle: "What stays on this phone",
+    phone: {
+      answers:
+        'Your "Getting started" answers, as ranges like "2 to 4 months". Never a birth date.',
+      progress: "Which lessons you finished, and what you said about each activity.",
+      copy: "A copy of your tummy time log, so the app works with no signal. It does not hold names.",
+      signedIn: "A small file that keeps you signed in.",
+    },
+    neverTitle: "What we never keep",
+    never: {
+      names: "Full names, or your baby's name.",
+      dates: "Birth dates or due dates.",
+      contact: "Your email, phone number or home address in a form we can read.",
+      notes: "Notes you type.",
+      where: "Where you are, or which phone or network you use.",
+      media: "Photos, sound or video of you or your baby.",
+    },
+    whoTitle: "Who can see it",
+    who: {
+      family:
+        "Everyone in your family sees the tummy time log and who logged each one. They also see the first names in your family.",
+      owner:
+        'Some families are set up by one person who signs in. Only that person sees the family code and the "Who is logging" page.',
+      others: "No one in any other family can see what is yours.",
+      server:
+        "The people who run the server can see what is saved there. That is why nothing there says who you are.",
+    },
+    researchTitle: "Research",
+    research:
+      "TeleTummy has a research part, and it is switched off. Nothing is saved for a study unless a review board approves the study and the app asks you first.",
+    removeTitle: "Removing what we keep",
+    remove: {
+      account:
+        "The person who set up the family can delete it on the Your account screen. That removes its log, names and sign-ins for good.",
+      backups:
+        "Backup copies and the security record are meant to be kept for a while only. Then we wipe them.",
+      oneEntry:
+        "When you delete one tummy time, the server keeps it marked as deleted. That way your other phones delete it too.",
+      oneName: "One person's name cannot be removed on its own yet.",
+      signOut: "Signing out removes the copy of the log from this phone.",
+      phone: '"Start over on this phone" on the About screen clears your answers and progress.',
+    },
+    contactTitle: "Questions",
+    // GAP: the study team names who families contact about privacy. Until then the line says so.
+    contact: "STUDY TEAM TO ADD: who to ask about privacy.",
+  },
   about: {
     title: "About this app",
     link: "About this app",
@@ -896,7 +966,8 @@ export const en = {
     notAdvice: "This app does not replace advice from your baby's care team.",
     privacyTitle: "What this app keeps",
     privacyBody:
-      "No names or birth dates. If you sign in with an email, we keep only a scrambled copy we cannot read back. Your tummy time log is saved with your family. Your answers and lesson progress stay on this phone.",
+      "No full names or birth dates. Your tummy time log and the first names of the people who use your family are saved with your family. Your answers and lesson progress stay on this phone.",
+    privacyLink: "Read what we keep and who can see it",
     startOver: "Start over on this phone",
     startOverDone: "Your answers and progress on this phone are cleared.",
     credits: "Built at Old Dominion University.",

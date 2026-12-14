@@ -18,6 +18,7 @@ import { AddToHomeScreen } from "./pages/AddToHomeScreen";
 import { Home } from "./pages/Home";
 import { NotFound } from "./pages/NotFound";
 import { About } from "./pages/About";
+import { PrivacyNotice } from "./pages/PrivacyNotice";
 import { BabyCrying } from "./pages/BabyCrying";
 import { SessionProvider, useSession } from "./session";
 
@@ -160,6 +161,7 @@ function AppRoutes() {
           }
         />
         <Route path="about" element={<About />} />
+        <Route path="privacy" element={<PrivacyNotice />} />
         <Route path="when-to-call" element={<WhenToCallRoute />} />
         <Route
           path="lessons"
