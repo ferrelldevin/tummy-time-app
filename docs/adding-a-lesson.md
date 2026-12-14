@@ -179,10 +179,11 @@ Only a clinician can approve content. When the clinician has signed off:
 
 1. Change `status` to `approved`.
 2. Add `approvedBy: ` with the clinician's name and `approvedOn: ` with the date of the sign-off, written `YYYY-MM-DD`.
-3. Raise `version:` by one and record the sign-off by naming the lesson:
+3. Raise `version:` by one and record the sign-off by naming the lesson. Runs in: a bash-style shell (macOS, Linux or Git Bash on Windows):
    ```bash
    SIGN_OFF=lessons/<id>.md pnpm content:versions
    ```
+   In PowerShell: `$env:SIGN_OFF="lessons/<id>.md"; pnpm content:versions`, then `Remove-Item Env:SIGN_OFF`.
    As well as the version, it records the sign-off in `content/approvals.json`: the date and a fingerprint of the lesson as the app reads it: every setting and all of its text (never the name). Photo, video and caption files, and photo descriptions in the word list, are not in that fingerprint yet. Commit it with the lesson. Several items signed off together can be named at once, separated by commas.
 
 Naming the item is you saying "the clinician signed off on these exact words on this date". A plain `pnpm content:versions` never records a new sign-off, so a file copied from an approved one, still saying `approved`, is refused until someone names it or sets it back to placeholder. The record cannot prove a sign-off happened: whoever approves merges checks each new line in `approvals.json` against the clinician's sign-off.

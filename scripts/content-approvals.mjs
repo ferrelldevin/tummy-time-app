@@ -5,9 +5,10 @@
 //
 // 1. A content change after approval resets that item to placeholder. `pnpm content:versions`
 //    records, in content/approvals.json, every sign-off date of each item with a fingerprint of the
-//    words it covered (a new sign-off only when SIGN_OFF names the item). The record only grows: going back to placeholder does not remove a date.
-//    Words that differ from what a recorded date covered are refused, and a test fails, until the
-//    item is set back to placeholder or signed off again on a later date.
+//    words it covered (a new sign-off only when SIGN_OFF names the item). The record only grows:
+//    going back to placeholder does not remove a date. Words that differ from what a recorded date
+//    covered are refused, and a test fails, until the item is set back to placeholder or signed
+//    off again on a later date.
 // 2. A release with any unapproved item visible to caregivers cannot be tagged as final.
 //    `releaseBlockers` lists them; scripts/check-release.mjs runs it on every `v*` tag.
 //
@@ -132,9 +133,11 @@ export function nextApprovals(items, previous, { today, signOff = [] } = {}) {
   const problems = orphanProblems(items, previous);
   const named = new Set(signOff);
   const recorded = new Set();
+  const refused = new Set();
   for (const item of items) {
     if (item.status !== APPROVED) continue;
     if (today !== undefined && item.approvedOn > today) {
+      refused.add(item.key);
       problems.push(
         `${item.key}: its sign-off date ${item.approvedOn} is after today (${today}). Check the date.`,
       );
@@ -143,6 +146,7 @@ export function nextApprovals(items, previous, { today, signOff = [] } = {}) {
     const history = next[item.key] ?? {};
     const problem = signOffProblem(item, history);
     if (problem) {
+      refused.add(item.key);
       problems.push(problem);
       continue;
     }
@@ -160,7 +164,7 @@ export function nextApprovals(items, previous, { today, signOff = [] } = {}) {
     recorded.add(item.key);
   }
   for (const key of named) {
-    if (!recorded.has(key) && !problems.some((p) => p.startsWith(key))) {
+    if (!recorded.has(key) && !refused.has(key)) {
       problems.push(`SIGN_OFF names ${key}, but it has no new sign-off to record.`);
     }
   }
@@ -188,7 +192,9 @@ export function approvalProblems(items, recorded) {
     if (history[item.approvedOn] === undefined) {
       problems.push(
         signOffProblem(item, history) ??
-          `${item.key} is approved but its sign-off on ${item.approvedOn} is not recorded: run pnpm content:versions`,
+          `${item.key} is approved on ${item.approvedOn}, but that sign-off is not recorded. If a ` +
+            `clinician signed off on these exact words on that date, record it with ` +
+            `SIGN_OFF=${item.key} pnpm content:versions; if not, set it back to placeholder.`,
       );
       continue;
     }

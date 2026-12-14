@@ -198,6 +198,13 @@ describe("recording sign-offs", () => {
     const { problems } = nextApprovals([item(lesson())], before, {
       signOff: ["lessons/sample.md", "lessons/smaple.md"],
     });
+    const prefix = nextApprovals([item(lesson({ words: "Edited." }))], before, {
+      signOff: ["lessons/sample"],
+    });
+    expect(prefix.problems).toHaveLength(2);
+    expect(prefix.problems[1]).toBe(
+      "SIGN_OFF names lessons/sample, but it has no new sign-off to record.",
+    );
     expect(problems).toEqual([
       "SIGN_OFF names lessons/sample.md, but it has no new sign-off to record.",
       "SIGN_OFF names lessons/smaple.md, but it has no new sign-off to record.",
@@ -239,6 +246,7 @@ describe("recording sign-offs", () => {
       {},
       { today: "2027-01-05", signOff },
     );
+    expect(future.problems).toHaveLength(1);
     expect(future.problems[0]).toContain("is after today (2027-01-05)");
     expect(nextApprovals([item(lesson())], {}, { today: "2027-01-05", signOff }).problems).toEqual(
       [],
@@ -371,7 +379,9 @@ describe("the release check script", () => {
 
   it("passes a pre-release tag on the real content, and fails a final one while items are left", () => {
     expect(run("v0.0.0-test").status).toBe(0);
-    expect(run("v0.0.0").status).toBe(1);
+    const final = run("v0.0.0");
+    expect(final.status).toBe(1);
+    expect(final.stderr).toContain("is a final release tag");
   });
 
   it("fails a pre-release tag when the sign-off record does not match the content", () => {
