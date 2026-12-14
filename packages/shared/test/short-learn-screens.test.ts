@@ -28,6 +28,7 @@ const learnScreens = readdirSync(lessonsDir)
 describe("learn screens stay short", () => {
   it("counts sentences that end inside quotes or brackets", () => {
     expect(sentences('Say "Back to sleep, tummy to play." Then smile. (Ask first.) Done!')).toBe(4);
+    expect(sentences("He said \u201cBack to sleep.\u201d She said \u2018Play.\u2019 End.")).toBe(3);
   });
 
   it("finds learn screens to check", () => {

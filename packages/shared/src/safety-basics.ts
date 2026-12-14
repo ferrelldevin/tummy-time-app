@@ -4,7 +4,7 @@
  * it must match the whole paragraph: a paragraph that only starts with these words and goes on to
  * teach stays ordinary prose.
  */
-export const SAFETY_BASICS = /^Baby awake, always watched(, on a firm, flat surface)?\.$/;
+const SAFETY_BASICS = /^Baby awake, always watched(, on a firm, flat surface)?\.$/;
 
 export function isSafetyBasics(paragraph: string): boolean {
   return SAFETY_BASICS.test(paragraph.trim());

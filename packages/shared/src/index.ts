@@ -158,4 +158,4 @@ export {
   type CaregiversResponse,
 } from "./caregivers.js";
 
-export { SAFETY_BASICS, isSafetyBasics } from "./safety-basics.js";
+export { isSafetyBasics } from "./safety-basics.js";
