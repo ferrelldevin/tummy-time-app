@@ -19,13 +19,17 @@ This chapter is the pass a senior team makes before a client sees an app: check 
 | First guided lesson screen focus | `pages/GuidedLesson.tsx` | Going Back focused a hidden heading, so a keyboard user saw no focus ring |
 | Bar colour, transcript toggle, short screens | `design/tokens.css`, `styles.css` | Week chart bars at 2.08:1 (now 3.15:1), a 26 px toggle, a bottom bar that could take half a short screen |
 | Wording | `apps/web/src/strings/en.ts` | See section 2 |
-| License check | `scripts/check-licenses.mjs`, `pnpm check:licenses` | Nothing stopped a package with an unsuitable license from coming in |
+| License check | `scripts/license-rules.mjs` (the lists), `scripts/check-licenses.mjs`, `pnpm check:licenses` | Nothing stopped a package with an unsuitable license from coming in |
 
 ## 2. Why this way
 
 **Reach screens the way a person does.** The demo keeps the current screen in memory instead of the address bar (chapter 9), so it runs inside any host's frame. That means `page.goto("/lessons")` always opens Home. The first version of the tour did exactly that and failed. Rather than add a back door to the router for tests, the tour taps each screen's link, which also proves every screen can be reached.
 
 **Busy, not disabled.** While a form is sending, a second press must do nothing. The easy way is the HTML `disabled` attribute, but the browser then takes focus away from the button, and focus lands on the page itself. A screen reader user hears nothing, and the next Tab starts at the top. `aria-disabled="true"` says the same thing to assistive technology, keeps focus where it is, and the button's own click handler ignores the press. Putting this in `Button` once fixed all twenty buttons and stops the mistake coming back.
+
+**A guard on the form too.** `disabled` used to stop an Enter key in a text field as well, because the browser will not submit a form through a disabled button. With `aria-disabled` the browser can still submit, so the button alone is not enough. Every form with a busy button now goes through `useSubmitOnce` (`apps/web/src/useSubmitOnce.ts`). It stops the browser's own submit, sets a flag before the first `await`, and clears it in `finally`, so a second submit while one is running does nothing and a failed one never leaves the form stuck. The tests fire two submits back to back on Add a time and on sign-in and expect one save.
+
+**Fixes after review.** An independent review asked for three more changes, made before merging. The license lists moved to `scripts/license-rules.mjs` with exact names, because a prefix match let in look-alike packages; a test covers it. The "Add a time yourself" link after a failed save now comes from a state value, not from the start of the message's words, so rewording the message cannot break it. A test checks that Back to the first guided lesson screen moves focus to the heading.
 
 **One problem, no lead-in.** The form error box said "Problem: Please fix this: We could not reach the server." A server failure is not something a person can fix, and "Problem:" already labels the box. One problem is now said on its own. A list of two or more keeps "Please fix these:".
 

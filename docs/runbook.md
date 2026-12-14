@@ -183,7 +183,7 @@ A backup and restore inside the Docker containers were practiced during the Bloc
 
 `.github/workflows/ci.yml` starts a throwaway PostgreSQL 17 container next to the "Lint, types, tests" job and the "End to end" job. Each job creates the two users with `infra/db/init-roles.sh`, runs `pnpm db:migrate`, then runs its checks. The passwords in the workflow are for that throwaway database only and are not secrets. If the database does not start, those steps fail and the job fails.
 
-Two jobs need no database. "Demo build on three phone sizes" runs `pnpm test:e2e:demo` and keeps a picture of every screen as the `screen-tour` artifact, pass or fail. The "Lint, types, tests" job also runs `pnpm check:licenses`, which fails when a package brings in a license that is not on the list in `scripts/check-licenses.mjs`.
+Two jobs need no database. "Demo build on three phone sizes" runs `pnpm test:e2e:demo` and keeps a picture of every screen as the `screen-tour` artifact, pass or fail. The "Lint, types, tests" job also runs `pnpm check:licenses`, which fails when a package brings in a license that is not on the list in `scripts/license-rules.mjs` (the check itself is `scripts/check-licenses.mjs`). Package names there match exactly; only the `lightningcss` platform builds match a pattern.
 
 ## 9. When something goes wrong
 
