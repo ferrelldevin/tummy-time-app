@@ -945,7 +945,7 @@ export const en = {
     removeTitle: "Removing what we keep",
     remove: {
       account:
-        "You can delete the family on the Your account screen. If one person signs in with an email, Google or Microsoft, only they can. If not, anyone with the PIN can. This removes the log, names and sign-ins from the app.",
+        "You can delete the family on the Your account screen. If one person signs in with an email, Google or Microsoft, only they can. If not, anyone with the PIN can. This removes the log, the names and that sign-in from the app.",
       backups:
         "We keep backup copies and a security record. The plan is to wipe them after a while.",
       oneEntry:
@@ -957,7 +957,7 @@ export const en = {
     },
     // Shown only in the demo build, where a pretend server on this phone keeps made-up details.
     demoNote:
-      "This is a demo. The rest of this page is about the real app. The demo keeps what you type, like your PIN, names and email, in plain form on this phone. Please use made-up details.",
+      "This is a demo. The rest of this page is about the real app. The demo keeps your PIN, names, email and log in plain form on this phone. It never keeps your password. Please use made-up details.",
     contactTitle: "Questions",
     // GAP: the study team names who families contact about privacy. Until then the line says so.
     contact: "STUDY TEAM TO ADD: who to ask about privacy.",
@@ -971,7 +971,7 @@ export const en = {
     notAdvice: "This app does not replace advice from your baby's care team.",
     privacyTitle: "What this app keeps",
     privacyBody:
-      "No birth dates. For names, we ask only for a first name or nickname. Your tummy time log and the first names of the people who log for your baby are saved with your family. Your answers and lesson progress stay on this phone.",
+      "No birth dates. For names, we ask only for a first name or nickname. Your tummy time log and the first names or nicknames of the people who log for your baby are saved with your family. Your answers and lesson progress stay on this phone.",
     privacyLink: "Read what we keep and who can see it",
     startOver: "Start over on this phone",
     startOverDone: "Your answers and progress on this phone are cleared.",
