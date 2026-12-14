@@ -39,7 +39,7 @@ This chapter is the pass a senior team makes before a client sees an app: check 
 
 **What was left alone, and why.**
 - Lesson titles in `content/lessons/*.md` use Title Case and words like "Preterm Infants" that the guide avoids. They come from the client's lesson map, so changing them is the client's call.
-- The "Server is reachable" line on Home is jargon for a parent, but Block 1's browser test checks it. Changing it is a small decision for Devin. (Chapter 19 made the change, under his standing go-ahead to fix gaps that are not game-breaking; he can still change the new wording.)
+- The "Server is reachable" line on Home is jargon for a parent, but Block 1's browser test checked it. Changing it is a small decision for Devin. (Chapter 19 made the change, under his standing go-ahead to fix gaps that are not game-breaking; he can still change the new wording.)
 - "We cannot send reset emails yet" stays: it is true until the ODU mail account exists.
 
 ## 3. Step by step

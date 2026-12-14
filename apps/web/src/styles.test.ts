@@ -128,7 +128,11 @@ describe("Windows contrast themes (forced colors)", () => {
   it.each([".choice--on", ".check__choice--right", ".check__choice--wrong"])(
     "marks %s with a thick border, not only a fill and a shadow",
     (selector) => {
-      expect(forced(selector)).toMatch(/border:[^;]*Highlight/);
+      expect(forced(selector)).toMatch(/border-color:\s*Highlight/);
+      expect(forced(selector)).toMatch(/border-width:/);
+      // Not the border shorthand: it would reset the dashed style that marks a wrong answer.
+      expect(forced(selector)).not.toMatch(/border:/);
+      expect(forced(`${selector}:hover`)).toMatch(/border-color:\s*Highlight/);
       // Not an outline: the focus rule draws the outline and is more specific, so a picked
       // choice with focus would lose its "picked" mark.
       expect(forced(selector)).not.toMatch(/outline:/);
