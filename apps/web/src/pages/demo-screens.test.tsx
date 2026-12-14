@@ -51,6 +51,25 @@ describe("Getting started", () => {
     expect(screen.getByText(en.start.age.question)).toBeDefined();
   });
 
+  it("moves focus to the first choice after Next with no answer, every time", async () => {
+    renderAt("/getting-started");
+    await screen.findByRole("heading", { level: 1, name: en.start.title });
+    const first = screen.getByLabelText(en.start.age.choices["0-1m"]);
+    const next = screen.getByRole("button", { name: en.start.next });
+    fireEvent.click(next);
+    expect(document.activeElement).toBe(first);
+    // Every choice names the error itself (phone screen readers can skip a fieldset's
+    // description), so a second miss, when the alert does not repeat, still says it.
+    for (const choice of first.closest("fieldset")?.querySelectorAll("input") ?? []) {
+      expect(choice.getAttribute("aria-describedby")).toBe("choice-missing");
+    }
+    next.focus();
+    fireEvent.click(next);
+    expect(document.activeElement).toBe(first);
+    // Focus moves to a choice, it does not pick one.
+    expect((first as HTMLInputElement).checked).toBe(false);
+  });
+
   it("saves only ranges and topics, then shows the plan with the matching lessons", async () => {
     await answerAll();
     expect(await screen.findByRole("heading", { level: 1, name: en.plan.title })).toBeDefined();
