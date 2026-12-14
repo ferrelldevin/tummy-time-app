@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "../components/Button";
 import { Icon } from "../components/Icon";
 import { Illustration } from "../components/Illustration";
 import { Link } from "../components/Link";
 import { Page } from "../components/Page";
 import { Alert } from "../components/Alert";
+import { timer } from "../log/timer";
 import { fill } from "../plan/format";
 import { en } from "../strings/en";
 
@@ -18,9 +19,13 @@ const HALF_MS = 4000;
  * caregivers get upset when a baby born early cries in tummy time, and stop. So it starts with
  * the caregiver (three slow breaths), then one idea, then says plainly that stopping is OK.
  * The ideas are DRAFTS until the care team checks them.
+ *
+ * It is also opened from a running timer (Block 13). The timer lives outside the screens
+ * (src/log/timer.ts), so it keeps going here, and the coach offers the way back to it.
  */
 export function BabyCrying() {
   const [step, setStep] = useState<Step>("breathe");
+  const timing = useSyncExternalStore(timer.subscribe, timer.isRunning);
   const [picked, setPicked] = useState<number | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const first = useRef(true);
@@ -111,7 +116,7 @@ export function BabyCrying() {
             </h2>
             <p>{t.goodBody}</p>
             <Link to="/start-tummy-time" appearance="primary" block>
-              {t.startTimer}
+              {timing ? t.backToTimer : t.startTimer}
             </Link>
           </div>
         ) : null}
@@ -137,6 +142,13 @@ export function BabyCrying() {
           </div>
         ) : null}
       </div>
+      {/* The end step has its own way back, so this one steps aside there. */}
+      {timing && step !== "good" ? (
+        <Link to="/start-tummy-time" appearance="secondary" block>
+          <Icon name="clock" />
+          {t.backToTimer}
+        </Link>
+      ) : null}
       <Alert kind="info">{en.draftLabel}</Alert>
       <Link to="/when-to-call" appearance="secondary" block>
         <Icon name="phone" />

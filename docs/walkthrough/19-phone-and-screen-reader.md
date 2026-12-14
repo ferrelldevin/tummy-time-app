@@ -13,7 +13,7 @@ This chapter fixes the gaps that only show on a real phone or with a screen read
 | Forced colors block | `styles.css` (`@media (forced-colors: active)`) | In a Windows contrast theme a picked choice looked like any other, every choice showed a tick, and the week chart bars and lesson progress vanished |
 | Safe areas | `index.html` (`viewport-fit=cover`), `styles.css` | The bottom bar's safe-area padding never worked, and nothing kept the header clear of the notch |
 | Hover only where there is hover | `styles.css` (`@media (hover: hover)`) | On an iPhone a tapped button or card kept its hover look |
-| Screen stays on while the timer runs | `log/useScreenWakeLock.ts`, `pages/log/StartTummyTime.tsx` | The phone went dark while a caregiver watched the clock |
+| Screen stays on while the timer runs | `log/useScreenWakeLock.ts`, `App.tsx` (`KeepScreenOnWhileTiming`; it was in `pages/log/StartTummyTime.tsx` until chapter 22) | The phone went dark while a caregiver watched the clock |
 | Night launch | `index.html` (`<meta name="color-scheme">`) | A phone in dark mode flashed white before the app drew |
 | Video plays inline, captions label in the catalog | `components/LessonVideo.tsx`, `strings/en.ts` | An iPhone jumped to full screen as soon as a video started; "English" was typed in the component |
 | Overscroll stays inside | `styles.css` (`.app-scroll`) | A pull past the end bounced or refreshed the page behind the app |

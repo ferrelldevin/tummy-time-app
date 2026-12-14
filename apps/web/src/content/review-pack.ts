@@ -191,6 +191,7 @@ function coachSection(t: (typeof en)["babyCrying"]): string {
     ...t.ideas.map((idea, i) => line(`Idea ${String(i + 1)}`, idea)),
     line("Label under the ideas", t.ideasDraft),
     line("Button", t.startTimer),
+    line("Button, when a timer is already running", t.backToTimer),
     line("Step: how is it going", t.howTitle),
     line("Button", t.better),
     line("Button", t.stillCrying),

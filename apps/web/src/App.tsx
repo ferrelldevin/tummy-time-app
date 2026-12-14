@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import type { ReactNode } from "react";
 import { Route, Routes } from "react-router";
 import { AppShell } from "./components/AppShell";
+import { KeepScreenOnWhileTiming } from "./log/useScreenWakeLock";
 import { LoadingState } from "./components/StateViews";
 import { WhenToCallRoute } from "./pages/WhenToCallRoute";
 import { CaregiverGate } from "./pages/caregivers/CaregiverGate";
@@ -122,6 +123,7 @@ function SignedInOr({ children, signedOut }: { children: ReactNode; signedOut: R
 export function App() {
   return (
     <SessionProvider>
+      <KeepScreenOnWhileTiming />
       <AppRoutes />
     </SessionProvider>
   );
