@@ -192,16 +192,20 @@ export function Account() {
       >
         {t.signOut}
       </Button>
-      <p>{t.everywhereHint}</p>
-      <Button
-        variant="secondary"
-        block
-        large
-        disabled={busy}
-        onClick={() => void signOut("/api/auth/sign-out-everywhere", "everywhere")}
-      >
-        {t.signOutEverywhere}
-      </Button>
+      {role === "helper" ? null : (
+        <>
+          <p>{t.everywhereHint}</p>
+          <Button
+            variant="secondary"
+            block
+            large
+            disabled={busy}
+            onClick={() => void signOut("/api/auth/sign-out-everywhere", "everywhere")}
+          >
+            {t.signOutEverywhere}
+          </Button>
+        </>
+      )}
       {role === "owner" && ownerSignIn ? (
         <OwnerDelete
           hasPassword={ownerSignIn.email}

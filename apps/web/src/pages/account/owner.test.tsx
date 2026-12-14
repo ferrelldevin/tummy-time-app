@@ -20,7 +20,7 @@ const TOKEN = "A".repeat(43);
 /** Shows where the router is, so a test can check that a token or a result left the address. */
 function WhereAmI() {
   const location = useLocation();
-  return <output data-testid="where">{location.pathname + location.search}</output>;
+  return <output data-testid="where">{location.pathname + location.search + location.hash}</output>;
 }
 
 function renderAt(path: string) {
@@ -387,7 +387,7 @@ describe("Choose a new password (reset link)", () => {
     const api = stubApi({
       replies: { "POST /api/auth/password/reset": [{ status: 200, body: { reset: true } }] },
     });
-    const { container } = renderAt(`/reset-password?token=${TOKEN}`);
+    const { container } = renderAt(`/reset-password#token=${TOKEN}`);
     await heading(a.reset.title);
     await waitFor(() => {
       expect(screen.getByTestId("where").textContent).toBe("/reset-password");
@@ -409,8 +409,8 @@ describe("Choose a new password (reset link)", () => {
     ).toBe("/sign-in");
   });
 
-  it.each(["", "?token=short", `?token=${"A".repeat(42)}!`])(
-    "a missing or malformed token (%s) gets the bad link page with a way to ask again",
+  it.each(["", "#token=short", `#token=${"A".repeat(42)}!`, `?token=${TOKEN}`])(
+    "a missing, malformed or misplaced token (%s) gets the bad link page with a way to ask again",
     async (query) => {
       const api = stubApi();
       const { container } = renderAt(`/reset-password${query}`);
@@ -425,7 +425,7 @@ describe("Choose a new password (reset link)", () => {
 
   it("invalid_link from the server: the bad link page", async () => {
     stubApi({ replies: { "POST /api/auth/password/reset": [apiError("invalid_link", 400)] } });
-    renderAt(`/reset-password?token=${TOKEN}`);
+    renderAt(`/reset-password#token=${TOKEN}`);
     await heading(a.reset.title);
     fireEvent.change(field(a.reset.passwordLabel), { target: { value: GOOD_PASSWORD } });
     fireEvent.change(field(a.reset.confirmLabel), { target: { value: GOOD_PASSWORD } });
@@ -436,7 +436,7 @@ describe("Choose a new password (reset link)", () => {
 
   it("weak_password from the server: on the password field", async () => {
     stubApi({ replies: { "POST /api/auth/password/reset": [apiError("weak_password", 400)] } });
-    renderAt(`/reset-password?token=${TOKEN}`);
+    renderAt(`/reset-password#token=${TOKEN}`);
     await heading(a.reset.title);
     fireEvent.change(field(a.reset.passwordLabel), { target: { value: GOOD_PASSWORD } });
     fireEvent.change(field(a.reset.confirmLabel), { target: { value: GOOD_PASSWORD } });
@@ -704,13 +704,15 @@ describe("Your account, by role", () => {
     expect(await axeViolations(container)).toEqual([]);
   });
 
-  it("helper: who manages the family, sign out only, no delete and no sharing", async () => {
+  it("helper: who manages the family, sign out on this phone only, no delete and no sharing", async () => {
     stubApi({ signedIn: true, me: helperMe });
     const { container } = renderAt("/account");
     await heading(a.manage.title);
     expect(screen.getByText(a.manage.helperBody)).toBeDefined();
     expect(screen.getByRole("button", { name: a.manage.signOut })).toBeDefined();
-    expect(screen.getByRole("button", { name: a.manage.signOutEverywhere })).toBeDefined();
+    // The API refuses a helper's "sign out on all phones": it would sign the owner out too.
+    expect(screen.queryByRole("button", { name: a.manage.signOutEverywhere })).toBeNull();
+    expect(screen.queryByText(a.manage.everywhereHint)).toBeNull();
     expect(screen.queryByText(a.manage.deleteTitle)).toBeNull();
     expect(screen.queryByRole("button", { name: a.manage.deleteSubmit })).toBeNull();
     expect(screen.queryByRole("link", { name: a.manage.share })).toBeNull();

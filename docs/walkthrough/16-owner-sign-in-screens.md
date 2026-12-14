@@ -15,7 +15,7 @@ This chapter covers the web half of ADR 0014: the screens for a family's owner (
 | Sign in with a family code | `/sign-in/family-code` | Helpers, and families with no email | The chapter 4 screen, moved |
 | Start without an email | `/create-account` | Anyone | The chapter 4 code-only sign-up, renamed |
 | Forgot your password? | `/forgot-password` | Anyone | Says reset mail is not ready yet (no mail service), or sends the link |
-| Choose a new password | `/reset-password?token=…` | From the emailed link | Sets a new password with the link's token |
+| Choose a new password | `/reset-password#token=…` | From the emailed link | Sets a new password with the link's token |
 | Share with a caregiver | `/account/share` | Owner | The family code, set or change the PIN, phones using the code, make a new code |
 | Change your password | `/account/password` | Owner with an email sign-in | Current password, new password |
 | Add your own sign-in | `/account/add-sign-in` | Family with no owner | Makes this person the owner |
@@ -49,7 +49,7 @@ Supporting pieces:
 - **The password is typed twice.** Many sign-up forms drop the second box when there is a "show" button. We kept it because there is no reset mail yet: a typo when making the family would lock the owner out, and only the team could help.
 - **The right `autocomplete` values.** `email` and `new-password` when making a sign-in, `username` and `current-password` when signing in. This is how a password manager knows to offer a new strong password, or which saved one to fill.
 - **"Sign in with" is a link, not a fetch.** The provider round trip leaves our site and comes back. A plain link does a full page load; the server's redirect does the rest. The answer comes back as `?signin=<result>`, which the screen shows once and takes out of the address.
-- **The reset token leaves the address at once.** The screen reads `?token=` into memory and replaces the address, so Back, history and a screenshot do not show it.
+- **The reset token leaves the address at once.** The API puts the token after `#`, which the browser never sends to a server or in a Referer header. The screen reads it into memory and replaces the address, so Back, history and a screenshot do not show it either. A token after `?` is treated as a bad link.
 - **Make a new code asks first.** It signs out every phone that used the old code, so the screen says that before doing it. That is also the only way to remove one helper: helpers have no names, so they are signed out together and the owner shares the new code with the people who should stay.
 - **The demo has no fake Google.** The pretend server offers no providers and no reset mail, exactly like a real server where nothing is configured. A demo that showed a working "Sign in with Google" would promise something the lab has not set up.
 

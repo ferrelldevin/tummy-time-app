@@ -327,6 +327,7 @@ describe("demo server: the owner sign-in and family sharing (ADR 0014)", () => {
     expect((await call("POST", "/api/family/pin", { pin: "111111" })).status).toBe(403);
     expect((await call("DELETE", "/api/me", { pin: "482916" })).status).toBe(403);
     expect((await call("POST", "/api/auth/owner/add", OWNER)).status).toBe(403);
+    expect((await call("POST", "/api/auth/sign-out-everywhere")).status).toBe(403);
     // A helper still reads and adds tummy times.
     expect((await call("GET", "/api/logs?since=0")).status).toBe(200);
   });

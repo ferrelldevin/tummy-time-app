@@ -25,18 +25,19 @@ const t = en.account.reset;
 const TOKEN_SHAPE = /^[A-Za-z0-9_-]{43}$/;
 
 /**
- * Reads the token from the emailed link (/reset-password?token=...) once, keeps it in this
+ * Reads the token from the emailed link (/reset-password#token=...) once, keeps it in this
  * screen's memory only, and replaces the address at once, so the token does not stay in the
- * address bar or in the history where Back or a shared screenshot could show it.
+ * address bar or in the history where Back or a shared screenshot could show it. The API puts
+ * the token after #, which the browser never sends to a server or in a Referer header.
  */
 function useResetToken(): string | null {
   const location = useLocation();
   const navigate = useNavigate();
   const [token] = useState<string | null>(() => {
-    const value = new URLSearchParams(location.search).get("token");
+    const value = new URLSearchParams(location.hash.replace(/^#/, "")).get("token");
     return value !== null && TOKEN_SHAPE.test(value) ? value : null;
   });
-  const hasQuery = location.search !== "";
+  const hasQuery = location.search !== "" || location.hash !== "";
   useEffect(() => {
     if (hasQuery) void navigate(location.pathname, { replace: true });
   }, [hasQuery, location.pathname, navigate]);

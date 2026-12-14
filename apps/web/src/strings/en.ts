@@ -348,6 +348,8 @@ export const en = {
   account: {
     headerSignIn: "Sign in",
     headerAccount: "Account",
+    demoMadeUp:
+      "This is a demo. Use a made-up email and password: the demo keeps them on this device exactly as you type them.",
     welcome: {
       title: "Welcome",
       intro: "Sign in to keep a log of tummy time. Your log can be on more than one phone.",
@@ -378,7 +380,8 @@ export const en = {
       // Word for word from docs/knowledge/content-style-guide.md, "Not medical advice".
       notAdvice: "This app does not replace advice from your baby's care team.",
       emailLabel: "Email",
-      emailHint: "We only keep a scrambled copy, so we cannot show it or send you mail.",
+      emailHint:
+        "We keep only a scrambled copy. We never show it, and we only email you if you ask for a reset link.",
       passwordLabel: "Password",
       confirmLabel: "Type the password again",
       submit: "Create family",
@@ -748,7 +751,7 @@ export const en = {
     notAdvice: "This app does not replace advice from your baby's care team.",
     privacyTitle: "What this app keeps",
     privacyBody:
-      "No names, emails or birth dates. Your tummy time log is saved with your family code. Your answers and lesson progress stay on this phone.",
+      "No names or birth dates. If you sign in with an email, we keep only a scrambled copy we cannot read back. Your tummy time log is saved with your family. Your answers and lesson progress stay on this phone.",
     startOver: "Start over on this phone",
     startOverDone: "Your answers and progress on this phone are cleared.",
     credits: "Built at Old Dominion University.",

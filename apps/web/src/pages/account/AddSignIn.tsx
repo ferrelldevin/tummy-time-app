@@ -141,6 +141,7 @@ function AddSignInForm({ onDone }: { onDone: () => void }) {
   return (
     <Page title={t.title}>
       <p>{t.intro}</p>
+      {__DEMO__ ? <Alert>{en.account.demoMadeUp}</Alert> : null}
       <p>{t.helpers}</p>
       {online ? null : <NeedsConnection text={t.needsConnection} ref={offlineRef} />}
       <form className="stack" noValidate onSubmit={(e) => void submit(e)}>

@@ -266,7 +266,16 @@ export function handle(method: string, url: URL, init?: RequestInit): Response {
     signIn(code, false);
     return json({ signedIn: true });
   }
-  if (path === "/api/auth/sign-out" || path === "/api/auth/sign-out-everywhere") {
+  if (path === "/api/auth/sign-out-everywhere") {
+    // As the API: a helper would sign the owner out too, so only the owner or a no-owner family may.
+    const account = signedInAccount();
+    if (account && roleOf(account) === "helper") {
+      return fail("forbidden", 403, "Only the owner can do that.");
+    }
+    signOut();
+    return json({ signedOut: true });
+  }
+  if (path === "/api/auth/sign-out") {
     signOut();
     return json({ signedOut: true });
   }

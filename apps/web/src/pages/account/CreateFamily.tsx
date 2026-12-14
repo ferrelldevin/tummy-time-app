@@ -4,6 +4,7 @@ import { useNavigate } from "react-router";
 import { EMAIL_MAX_LENGTH, ownerSignUpResponseSchema } from "@tummy/shared";
 import { apiCall } from "../../api";
 import { wipeLocalData } from "../../log/local-data";
+import { Alert } from "../../components/Alert";
 import { Button } from "../../components/Button";
 import { Link } from "../../components/Link";
 import { Page } from "../../components/Page";
@@ -125,6 +126,7 @@ export function CreateFamily() {
   return (
     <Page title={t.title}>
       <p>{t.intro}</p>
+      {__DEMO__ ? <Alert>{en.account.demoMadeUp}</Alert> : null}
       <p>{t.notAdvice}</p>
       {online ? null : <NeedsConnection text={t.needsConnection} ref={offlineRef} />}
       <form className="stack" noValidate onSubmit={(e) => void submit(e)}>
