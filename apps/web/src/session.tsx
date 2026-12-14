@@ -9,6 +9,7 @@ import {
 } from "react";
 import type { ReactNode } from "react";
 import { meResponseSchema } from "@tummy/shared";
+import type { FamilyRole, MeResponse } from "@tummy/shared";
 import { apiCall } from "./api";
 import { timer } from "./log/timer";
 import { planStore } from "./plan/store";
@@ -51,6 +52,18 @@ export interface SessionState {
    */
   confirmed: boolean;
   phonesSignedIn: number;
+  /**
+   * What this phone's session may do (ADR 0014), as the server said. Null until the server has
+   * said so (signed out, or signed in from the phone's copy with no signal). The server checks
+   * every request itself; this only decides which buttons to show.
+   */
+  role: FamilyRole | null;
+  /** Phones signed in with the family code. */
+  codePhones: number;
+  /** Whether the family has a PIN, so the family code opens anything. */
+  pinSet: boolean;
+  /** The owner's own ways in. Null for everyone but the owner. */
+  ownerSignIn: MeResponse["ownerSignIn"];
   /** Why the last sign-out happened, for the Signed out screen. Memory only. */
   signedOutReason: SignedOutReason | null;
   refresh: () => Promise<void>;
@@ -63,6 +76,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<SessionStatus>("checking");
   const [confirmed, setConfirmed] = useState(false);
   const [phonesSignedIn, setPhones] = useState(0);
+  const [me, setMe] = useState<MeResponse | null>(null);
   const [signedOutReason, setReason] = useState<SignedOutReason | null>(null);
   /** The last /api/me could not reach the server, so it is asked again later. */
   const unreachable = useRef(false);
@@ -74,6 +88,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     unreachable.current = false;
     setReason(reason);
     setPhones(0);
+    setMe(null);
     setConfirmed(false);
     setStatus("signedOut");
     void wipeLocalData();
@@ -94,6 +109,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       unreachable.current = false;
       signedInLocally.current = false;
       setPhones(result.data.phonesSignedIn);
+      setMe(result.data);
       setReason(null);
       setConfirmed(true);
       setStatus("signedIn");
@@ -107,6 +123,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         return;
       }
       setConfirmed(false);
+      setMe(null);
       setStatus("signedOut");
       // Whatever an earlier session left on this phone (for example, signed out everywhere
       // from another phone while this one was closed) is deleted now.
@@ -116,6 +133,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       const hasLocalCopy = await localDataExists();
       signedInLocally.current = hasLocalCopy;
       setConfirmed(false);
+      setMe(null);
       setStatus(hasLocalCopy ? "signedIn" : "signedOut");
       if (hasLocalCopy) {
         // The log screens work from the phone's copy; changes wait in the outbox.
@@ -146,8 +164,19 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [refresh, markSignedOut]);
 
   const value = useMemo(
-    () => ({ status, confirmed, phonesSignedIn, signedOutReason, refresh, markSignedOut }),
-    [status, confirmed, phonesSignedIn, signedOutReason, refresh, markSignedOut],
+    () => ({
+      status,
+      confirmed,
+      phonesSignedIn,
+      role: me?.role ?? null,
+      codePhones: me?.codePhones ?? 0,
+      pinSet: me?.pinSet ?? false,
+      ownerSignIn: me?.ownerSignIn ?? null,
+      signedOutReason,
+      refresh,
+      markSignedOut,
+    }),
+    [status, confirmed, phonesSignedIn, me, signedOutReason, refresh, markSignedOut],
   );
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }
