@@ -380,6 +380,51 @@ describe("photo-ready frames (ADR 0017)", () => {
       unmount();
     }
   });
+
+  it("a remember panel or try screen with a photo and no drawing named still shows the photo", async () => {
+    words["sample-photo"] = "A sample photo.";
+    const photoOnly: LessonScreen[] = [
+      { type: "intro", text: "Sample intro." },
+      { type: "remember", panels: [{ heading: "Play", text: "Awake.", photo }] },
+      { type: "try", heading: "Sample activity", text: "Try it.", photo },
+      { type: "finish", text: "Sample finish." },
+    ];
+    for (const step of ["remember", "try"]) {
+      const { container, unmount } = wrap(
+        <GuidedLesson lesson={{ ...lesson, screens: photoOnly }} screens={photoOnly} step={step} />,
+      );
+      expect(screen.getByRole("img", { name: "A sample photo." }).tagName, step).toBe("IMG");
+      expect(
+        screen.getByText(fill(en.guided.photoCredit, { credit: "Sample Studio" })),
+      ).toBeDefined();
+      expect(await axeViolations(container)).toEqual([]);
+      // If the photo cannot be loaded, the guide drawing takes its place and its description.
+      fireEvent.error(screen.getByRole("img", { name: "A sample photo." }));
+      expect(container.querySelector("img"), step).toBeNull();
+      expect(container.querySelector("svg.illustration"), step).not.toBeNull();
+      unmount();
+    }
+  });
+
+  it("a remember panel or try screen with neither a photo nor a drawing shows no picture", () => {
+    const { container } = wrap(<GuidedLesson lesson={lesson} screens={screens} step="try" />);
+    expect(container.querySelector(".guided__screen svg.illustration")).toBeNull();
+    expect(container.querySelector(".photo-slot")).toBeNull();
+  });
+
+  it("the photo's credit goes with the photo: not under the drawing shown when it fails to load", async () => {
+    words["sample-photo"] = "A sample baby on a sample mat.";
+    const credit = fill(en.guided.photoCredit, { credit: "Sample Studio" });
+    const { container } = wrap(<ScreenPicture scene="mat" tone={1} photo={photo} />);
+    expect(screen.getByText(credit)).toBeDefined();
+    fireEvent.error(screen.getByRole("img", { name: "A sample baby on a sample mat." }));
+    expect(container.querySelector("img")).toBeNull();
+    expect(screen.queryByText(credit)).toBeNull();
+    expect(container.querySelector("figcaption")).toBeNull();
+    // The drawing still carries the photo's description.
+    expect(screen.getByRole("img", { name: "A sample baby on a sample mat." }).tagName).toBe("svg");
+    expect(await axeViolations(container)).toEqual([]);
+  });
 });
 
 describe("activity check-in", () => {

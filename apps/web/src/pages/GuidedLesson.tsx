@@ -135,8 +135,12 @@ export function GuidedLesson({
             <div className="remember">
               {screen.panels.map((panel, i) => (
                 <div key={i} className="remember__panel">
-                  {panel.picture ? (
-                    <ScreenPicture scene={panel.picture} tone={tone + i} photo={panel.photo} />
+                  {panel.picture || panel.photo ? (
+                    <ScreenPicture
+                      scene={panel.picture ?? "guide"}
+                      tone={tone + i}
+                      photo={panel.photo}
+                    />
                   ) : null}
                   <h3>{panel.heading}</h3>
                   <p>{panel.text}</p>
@@ -241,7 +245,9 @@ export function checkNumber(screens: LessonScreen[], index: number): number {
 /**
  * A screen's picture: the client's photo when the screen has one and its description is in the
  * word list, else the drawing, as before photos (ADR 0017). The photo frame shows the drawing
- * too if the photo cannot be loaded. A photo is never shown without its description.
+ * too if the photo cannot be loaded. A photo is never shown without its description, and its
+ * credit shows only with the photo itself (PhotoSlot decides). A remember panel or try screen
+ * with a photo but no drawing named falls back to the guide drawing, as intro and finish do.
  */
 export function ScreenPicture({
   scene,
@@ -256,10 +262,16 @@ export function ScreenPicture({
   if (!photo || !alt) return <Illustration scene={scene} tone={tone} />;
   return (
     <figure className="screen-photo">
-      <PhotoSlot scene={scene} tone={tone} photo={{ src: media(photo.src), alt }} />
-      <figcaption className="fine-print">
-        {fill(en.guided.photoCredit, { credit: photo.credit })}
-      </figcaption>
+      <PhotoSlot
+        scene={scene}
+        tone={tone}
+        photo={{ src: media(photo.src), alt }}
+        caption={
+          <figcaption className="fine-print">
+            {fill(en.guided.photoCredit, { credit: photo.credit })}
+          </figcaption>
+        }
+      />
     </figure>
   );
 }
@@ -499,8 +511,8 @@ function TryScreen({
       <h2 ref={headingRef} tabIndex={-1}>
         {screen.heading}
       </h2>
-      {screen.picture ? (
-        <ScreenPicture scene={screen.picture} tone={tone} photo={screen.photo} />
+      {screen.picture || screen.photo ? (
+        <ScreenPicture scene={screen.picture ?? "guide"} tone={tone} photo={screen.photo} />
       ) : null}
       <p className="lead">{screen.text}</p>
       {screen.careTeam ? (
