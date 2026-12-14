@@ -169,6 +169,11 @@ describe("design tokens: sizes", () => {
           const prop = decl.slice(0, colon).trim();
           const value = decl.slice(colon + 1).trim();
           if (prop === "font-size" && !ok(value)) small.push(`${sheet}: ${rule.prelude} ${value}`);
+          // The size tokens are set in tokens.css only, where a test checks each one. A rule
+          // elsewhere that sets one again would get past both checks.
+          if (prop.startsWith("--font-size-") && sheet !== join("design", "tokens.css")) {
+            small.push(`${sheet}: ${rule.prelude} sets ${prop}`);
+          }
           // The shorthand: "inherit", or a value whose size word (before any "/line-height") is fine.
           if (prop === "font" && value !== "inherit") {
             const size = value

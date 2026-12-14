@@ -58,8 +58,11 @@ describe("Getting started", () => {
     const next = screen.getByRole("button", { name: en.start.next });
     fireEvent.click(next);
     expect(document.activeElement).toBe(first);
-    // The fieldset names the error, so a screen reader reads it with the choice.
-    expect(first.closest("fieldset")?.getAttribute("aria-describedby")).toContain("choice-missing");
+    // Every choice names the error itself (phone screen readers can skip a fieldset's
+    // description), so a second miss, when the alert does not repeat, still says it.
+    for (const choice of first.closest("fieldset")?.querySelectorAll("input") ?? []) {
+      expect(choice.getAttribute("aria-describedby")).toBe("choice-missing");
+    }
     next.focus();
     fireEvent.click(next);
     expect(document.activeElement).toBe(first);

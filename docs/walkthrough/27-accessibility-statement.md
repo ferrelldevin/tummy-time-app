@@ -19,7 +19,7 @@ Block 17 step 2 ends with "Write the accessibility statement." The hand audit on
 
 **Every claim was checked against the code, and the review found more.** For example, text sizes are in `rem`, so the browser's text size control works, but nothing in the styles uses Apple's system body font, so the iPhone-wide Larger Text setting does not reach the app. The statement says that, under "Known gaps", instead of claiming the phone's text setting works. The high-contrast claim is limited to Windows themes, and the known gaps say the styles are checked as code, not in a real theme. The independent review then found two style rules that set text below the base size (the bottom bar's labels and the lesson number badge), so the claim "none is smaller" was false. Both now use the smallest size token, and a new test in `src/design/tokens.test.ts` reads every stylesheet and fails on any smaller size. It also found that the reading-level, list and contrast lines claimed more than their tests check; they now say exactly what each test covers.
 
-A second review found that "the screen reader moves to the first problem" held for the account and log forms but not for Getting started, where focus stayed on Next. The root fix was in the screen, not the statement: Getting started now moves focus to the first choice, which a screen reader reads with the question and the error. The same review found the size test missed the `font:` shorthand, so the test now reads each rule through the shared CSS reader and checks both.
+A second review found that "the screen reader moves to the first problem" held for the account and log forms but not for Getting started, where focus stayed on Next. The root fix was in the screen, not the statement: Getting started now moves focus to the first choice, which a screen reader reads with the question and the error. The same review found the size test missed the `font:` shorthand, so the test now reads each rule through the shared CSS reader and checks both. A third review found that phone screen readers often skip a fieldset's description, so the error was not said on a second miss. Now each choice names the error itself, and Who is using this phone sends focus to its first choice as well.
 
 ### The code changes, old -> new
 
@@ -46,18 +46,28 @@ if (!answered) {
   return;
 }
 
-// new: also count the miss; an effect moves focus to the first choice each time
+// new: send focus to the first choice with the shared hook the account and log forms use
 if (!answered) {
   setMissing(true);
-  setMisses((n) => n + 1);
+  focusAfterSubmit(firstChoice);
   return;
 }
-useEffect(() => {
-  if (misses > 0) group.current?.querySelector<HTMLInputElement>("input")?.focus();
-}, [misses]);
 ```
 
-The size test (`tokens.test.ts`) is new. It reads every `.css` file under `src`, splits each into rules with `src/test/css-rules.ts` (which drops comments), and fails on any `font-size`, or size inside a `font` shorthand, that is not a `--font-size` token, `100%`, `inherit` or at least `1rem`. To see it work, change one size back to `0.875rem` and run it: it fails and names the rule.
+Each choice names the error itself (`Choice.tsx`, used by Getting started and Who is using this phone):
+
+```tsx
+// old: only the fieldset had aria-describedby, which phone screen readers often skip
+<input className="choice__input" type={type} name={name} checked={checked} ... />
+
+// new: while a problem shows, every choice points at the error
+<input ref={ref} className="choice__input" type={type} name={name} checked={checked}
+  {...(describedBy ? { "aria-describedby": describedBy } : {})} ... />
+```
+
+Who is using this phone used to send focus to the question's legend. It now sends it to the first choice too, so both choice forms work the same way.
+
+The size test (`tokens.test.ts`) is new. It reads every `.css` file under `src`, splits each into rules with `src/test/css-rules.ts` (which drops comments), and fails on any `font-size`, or size inside a `font` shorthand, that is not a `--font-size` token, `100%`, `inherit` or at least `1rem`, and on any rule outside `tokens.css` that sets a `--font-size` token again. To see it work, change one size back to `0.875rem` and run it: it fails and names the rule.
 
 **The W3C's structure.** The sections follow the W3C's guidance on accessibility statements: the goal, what works, how it is checked, known gaps, and how to give feedback. The contact is a marked gap for the study team.
 
@@ -68,6 +78,7 @@ The size test (`tokens.test.ts`) is new. It reads every `.css` file under `src`,
 3. Listed the known gaps from the build plan and the parked items.
 4. Fixed the first review's findings: raised two text sizes to the base size, added the stylesheet size test, and narrowed three lines to what their tests check.
 5. Fixed the second review's findings: focus on a missed answer in Getting started, the `font:` shorthand in the size test, and the old -> new code in this chapter.
+6. Fixed the third review's findings: every choice names the error, both choice forms use the shared focus hook and the same target, and the size test catches a token set again outside `tokens.css`.
 
 ## 4. Build it yourself
 
