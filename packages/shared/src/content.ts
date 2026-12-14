@@ -381,10 +381,22 @@ export const lessonSchema = z
     if (lesson.screens) {
       checkScreens(lesson.screens, ctx);
       // The guided player shows only the screens, so anything here would never reach a family.
+      // That includes the Markdown text under the settings (ADR 0017): it moves onto a "learn"
+      // screen, word for word. A video's captions and transcript go with it, on the screen.
+      if (lesson.body !== "") {
+        ctx.addIssue({
+          code: "custom",
+          path: ["body"],
+          message:
+            'a lesson with screens shows only its screens: move the text under the settings onto a "learn" screen, word for word',
+        });
+      }
       if (
         lesson.steps.length > 0 ||
         lesson.checks.length > 0 ||
         lesson.videoUrl !== undefined ||
+        lesson.captionsUrl !== undefined ||
+        lesson.transcript !== undefined ||
         lesson.videoPlanned !== undefined
       ) {
         ctx.addIssue({

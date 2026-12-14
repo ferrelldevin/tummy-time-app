@@ -1,6 +1,6 @@
 ---
 id: positions-to-try
-version: 2
+version: 3
 title: Different Ways to Do Tummy Time
 goal: Try tummy time on the floor and on your chest, and ask about your lap.
 status: placeholder
@@ -20,7 +20,10 @@ screens:
     text: There is more than one way to do tummy time. Let's look at a few.
   - type: learn
     heading: On the floor
-    text: Lay your baby on their tummy on a firm, flat surface, like a mat on the floor. Get down at your baby's eye level. Your face gives your baby a reason to look up.
+    text: |-
+      Baby awake, always watched.
+
+      Lay your baby on their tummy on a firm, flat surface, like a mat on the floor. Get down at your baby's eye level. Your face gives your baby a reason to look up.
     videoPlanned: About 20 seconds. A caregiver lies on the floor, face to face with a baby on a play mat.
   - type: learn
     heading: On your chest
@@ -63,5 +66,3 @@ screens:
     picture: guide
     text: Now you have more ways to try. Mix them up and see what your baby likes.
 ---
-
-Baby awake, always watched.

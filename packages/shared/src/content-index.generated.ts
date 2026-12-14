@@ -135,7 +135,7 @@ export const studyContentIndex: StudyContentIndex = {
       },
     },
     "fit-it-into-your-day": {
-      version: 3,
+      version: 4,
       versions: {
         "1": {
           screens: 7,
@@ -151,6 +151,12 @@ export const studyContentIndex: StudyContentIndex = {
         },
         "3": {
           screens: 8,
+          checks: [],
+          pictures: 0,
+          groups: 0,
+        },
+        "4": {
+          screens: 9,
           checks: [],
           pictures: 0,
           groups: 0,
@@ -232,7 +238,7 @@ export const studyContentIndex: StudyContentIndex = {
       },
     },
     "positions-to-try": {
-      version: 2,
+      version: 3,
       versions: {
         "1": {
           screens: 8,
@@ -241,6 +247,12 @@ export const studyContentIndex: StudyContentIndex = {
           groups: 2,
         },
         "2": {
+          screens: 8,
+          checks: [],
+          pictures: 3,
+          groups: 2,
+        },
+        "3": {
           screens: 8,
           checks: [],
           pictures: 3,
@@ -323,7 +335,7 @@ export const studyContentIndex: StudyContentIndex = {
       },
     },
     "what-counts-as-tummy-time": {
-      version: 3,
+      version: 4,
       versions: {
         "1": {
           screens: 6,
@@ -343,6 +355,12 @@ export const studyContentIndex: StudyContentIndex = {
           pictures: 3,
           groups: 3,
         },
+        "4": {
+          screens: 6,
+          checks: [],
+          pictures: 3,
+          groups: 3,
+        },
       },
     },
     "what-progress-looks-like": {
@@ -357,7 +375,7 @@ export const studyContentIndex: StudyContentIndex = {
       },
     },
     "when-and-how-long": {
-      version: 3,
+      version: 4,
       versions: {
         "1": {
           screens: 6,
@@ -377,10 +395,16 @@ export const studyContentIndex: StudyContentIndex = {
           pictures: 0,
           groups: 0,
         },
+        "4": {
+          screens: 7,
+          checks: [],
+          pictures: 0,
+          groups: 0,
+        },
       },
     },
     "when-baby-cries": {
-      version: 3,
+      version: 4,
       versions: {
         "1": {
           screens: 0,
@@ -396,6 +420,12 @@ export const studyContentIndex: StudyContentIndex = {
         },
         "3": {
           screens: 7,
+          checks: [],
+          pictures: 0,
+          groups: 0,
+        },
+        "4": {
+          screens: 8,
           checks: [],
           pictures: 0,
           groups: 0,

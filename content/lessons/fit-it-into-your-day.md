@@ -1,6 +1,6 @@
 ---
 id: fit-it-into-your-day
-version: 3
+version: 4
 title: Finding Time for Tummy Time in Daily Life
 goal: Make tummy time part of things you already do each day.
 status: placeholder
@@ -18,7 +18,10 @@ screens:
     text: Tummy time can fit into things you already do each day.
   - type: learn
     heading: Pair it with daily things
-    text: Try a little after a diaper change or a bath. Try a little after a nap. Small tries add up.
+    text: |-
+      Baby awake, always watched, on a firm, flat surface.
+
+      Try a little after a diaper change or a bath. Try a little after a nap. Small tries add up.
   - type: learn
     heading: Share the job
     text: Other family members can take turns. Show them what you learned. Whoever is with your baby stays right there.
@@ -26,6 +29,8 @@ screens:
     heading: Make it play
     text: Show a toy or a baby-safe mirror. Sing, talk or make faces. Play gives your baby a reason to lift their head.
     videoPlanned: About 30 seconds. Simple play during tummy time, such as a mirror, a toy and singing, with different family members.
+  - type: learn
+    text: Talk to your baby's care team about what your baby is ready for.
   - type: remember
     panels:
       - heading: Pair it
@@ -46,7 +51,3 @@ screens:
     picture: guide
     text: You have a plan. Every minute counts.
 ---
-
-Baby awake, always watched, on a firm, flat surface.
-
-Talk to your baby's care team about what your baby is ready for.

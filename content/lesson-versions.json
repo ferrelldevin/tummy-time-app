@@ -32,8 +32,8 @@
     "sha256": "3ff34a51bf645419e8e0ca79d715dec3eef6866ce1f90ac87c92af2ac001cb2a"
   },
   "fit-it-into-your-day.md": {
-    "version": 3,
-    "sha256": "605e6e5d80709c2fb380245cbeafca47bb96e972fedbc7c106cacebe0b6e52c8"
+    "version": 4,
+    "sha256": "4869d9296b43e2d40baa1590b28192a7a26728d522d478c78d9846ba81d25c34"
   },
   "head-turns.md": {
     "version": 2,
@@ -52,8 +52,8 @@
     "sha256": "18ed6720aaf050c088a19919d4d89c8abe2890bffe367b6fac776b936b8da0ce"
   },
   "positions-to-try.md": {
-    "version": 2,
-    "sha256": "253857b118cdacbac845b2d96c1ccaf49888b8c90c43292ee503c2c293b91097"
+    "version": 3,
+    "sha256": "8d7ee6df57ccd689b2298f4e92edeaf988a222747ab2a012f895d3526955b9c8"
   },
   "safe-setup.md": {
     "version": 4,
@@ -72,20 +72,20 @@
     "sha256": "e4f4fbd83fec30471d495d966686db6ea55685a225160f467b14a0f205938bb0"
   },
   "what-counts-as-tummy-time.md": {
-    "version": 3,
-    "sha256": "d3e8d813968eff4a27e23867a6ecd7469777b04eed75600d749f70b2c4c83e99"
+    "version": 4,
+    "sha256": "0342b918d416a92fe49c0027a2c06877d8f5fb719015e972181ed33a47ab4c8f"
   },
   "what-progress-looks-like.md": {
     "version": 1,
     "sha256": "1fb0f7e0362f92b19ad6f2e58cb79250363f6f5da934e1fa8aba65b46178329f"
   },
   "when-and-how-long.md": {
-    "version": 3,
-    "sha256": "1455c51575ed0ae6d0715b8037603196fd5fc02e260245197f00b79bde1204c2"
+    "version": 4,
+    "sha256": "b8d59d81a2ff41f8c9eb9d2ef9c49e2fa95ec650bfc69c91758e3377392b436f"
   },
   "when-baby-cries.md": {
-    "version": 3,
-    "sha256": "dd9d3ac291df82b8f9968a9d596166983784a59c2c3db25788c9b4bc7db695c5"
+    "version": 4,
+    "sha256": "4deb595d3a4f785e048cd65acaf96226c54e388bb8e0bce1c6e2ff803a92a737"
   },
   "when-to-begin.md": {
     "version": 2,

@@ -1,6 +1,6 @@
 ---
 id: when-baby-cries
-version: 3
+version: 4
 title: When Your Baby Cries or Resists Tummy Time
 goal: Know what to try when your baby cries during tummy time.
 status: placeholder
@@ -20,7 +20,10 @@ screens:
     text: Fussing is normal at first. It does not mean you are doing it wrong.
   - type: learn
     heading: Try one thing
-    text: Get down on the floor, face to face. Talk or sing. Or move your baby to your chest or across your lap.
+    text: |-
+      Baby awake, always watched, on a firm, flat surface.
+
+      Get down on the floor, face to face. Talk or sing. Or move your baby to your chest or across your lap.
     videoPlanned: A caregiver calmly trying two ideas when the baby fusses, then picking the baby up and trying again later.
   - type: learn
     heading: It's OK to stop
@@ -28,6 +31,8 @@ screens:
   - type: learn
     heading: Take care of you
     text: Tummy time is hard work for a small baby. It can be hard for you too. If you feel upset, it is OK to stop and take a breath.
+  - type: learn
+    text: Talk to your baby's care team if your baby cries a lot during tummy time.
   - type: remember
     panels:
       - heading: Try one thing
@@ -46,7 +51,3 @@ screens:
     picture: guide
     text: Fussing is normal. You are helping your baby get stronger, one short try at a time.
 ---
-
-Baby awake, always watched, on a firm, flat surface.
-
-Talk to your baby's care team if your baby cries a lot during tummy time.

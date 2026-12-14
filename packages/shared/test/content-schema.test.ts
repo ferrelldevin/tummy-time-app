@@ -318,7 +318,8 @@ describe("guided lesson screens (ADR 0011)", () => {
   - type: finish
     text: Well done.
 `;
-  const withScreens = (s: string) => lessonFile(s);
+  // No text under the settings: a lesson with screens shows only its screens (ADR 0017).
+  const withScreens = (s: string) => lessonFile(s, "");
 
   it("accepts a lesson with every screen type", () => {
     expect(errorsOf(withScreens(screens))).toEqual([]);
@@ -440,11 +441,29 @@ describe("screens for short, one-question steps (ADR 0017)", () => {
       "steps:\n  - text: Hidden step.\n",
       "checks:\n  - question: Hidden?\n    choices:\n      - text: A\n        right: true\n      - text: B\n    explain: Hidden.\n",
       "videoPlanned: A hidden video.\n",
+      // Captions and a transcript belong to a video, which goes on a learn screen with them.
+      "captionsUrl: /media/hidden.vtt\n",
+      "transcript: A hidden transcript.\n",
     ]) {
       expect(errorsOf(lessonFile(`${extra}${screens}`, "")).join(" ")).toMatch(
         /shows only its screens/,
       );
     }
+  });
+
+  it("refuses text under the settings of a guided lesson: the player would never show it", () => {
+    const errors = errorsOf(lessonFile(screens, "Baby awake, always watched."));
+    expect(errors).toEqual([
+      'body: a lesson with screens shows only its screens: move the text under the settings onto a "learn" screen, word for word',
+    ]);
+    // Only blank lines under the settings is no text at all.
+    expect(errorsOf(lessonFile(screens, "\n\n"))).toEqual([]);
+  });
+
+  it("still lets a scrolling lesson (no screens) keep its text, captions and transcript", () => {
+    const scrolling =
+      "videoUrl: /media/a.mp4\ncaptionsUrl: /media/a.vtt\ntranscript: What the video says.\n";
+    expect(errorsOf(lessonFile(scrolling, "Baby awake, always watched."))).toEqual([]);
   });
 
   it("takes an optional photo (path on our server, a word-list key, a credit) where a screen has a picture", () => {
