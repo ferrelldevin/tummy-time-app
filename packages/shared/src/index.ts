@@ -12,6 +12,9 @@ export {
   illustrationNames,
   lessonSchema,
   parseSafetyCardFile,
+  parseWordListSignOffsFile,
+  wordListGroups,
+  wordListSignOffsSchema,
   safetyCardSchema,
   screenSchema,
   type Lesson,
@@ -19,6 +22,8 @@ export {
   type LessonScreen,
   type ParseResult,
   type SafetyCard,
+  type WordListGroup,
+  type WordListSignOffs,
 } from "./content.js";
 export {
   API_REQUEST_HEADER,

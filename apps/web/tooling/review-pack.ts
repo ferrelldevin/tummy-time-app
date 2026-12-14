@@ -7,7 +7,7 @@
 // whenever content changes, so the clinician never signs an old copy.
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { parseSafetyCardFile } from "@tummy/shared";
+import { parseSafetyCardFile, parseWordListSignOffsFile } from "@tummy/shared";
 import { buildLessonIndex } from "@tummy/shared/lesson-files";
 import { reviewPackHtml } from "../src/content/review-pack";
 import { en } from "../src/strings/en";
@@ -32,10 +32,25 @@ if (!card.ok) {
   console.error(`review-pack: content/safety-card.json: ${card.errors.join("; ")}`);
   process.exit(1);
 }
+const wordList = parseWordListSignOffsFile(
+  readFileSync(resolve(root, "content/word-list-signoffs.json"), "utf8"),
+);
+if (!wordList.ok) {
+  console.error(`review-pack: content/word-list-signoffs.json: ${wordList.errors.join("; ")}`);
+  process.exit(1);
+}
 const outDir = resolve(root, "review-pack");
 mkdirSync(outDir, { recursive: true });
 const out = resolve(outDir, "teletummy-content-review.html");
-writeFileSync(out, reviewPackHtml({ lessons: index.lessons, card: card.value, strings: en }));
+writeFileSync(
+  out,
+  reviewPackHtml({
+    lessons: index.lessons,
+    card: card.value,
+    strings: en,
+    wordList: wordList.value,
+  }),
+);
 console.log(
   `review-pack: wrote ${out} (${String(index.lessons.length)} lessons). Open it and print.`,
 );

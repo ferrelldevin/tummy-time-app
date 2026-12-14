@@ -63,10 +63,10 @@ Today it lists every lesson, the When to call card, the coach and the every-less
 
 ## 6. What is not done
 
-- No way yet to record a sign-off for the coach and the every-lesson lines (they live in the word list). They keep any final release from passing until there is.
+- The coach and the every-lesson lines (in the word list) had no sign-off record here. Chapter 25 adds one.
 - Approving a lesson changes its `status:` line, so it needs a new `version:`, which research events then name. The words are the same, so this is harmless, but the version number moves.
 - A hand edit of `approvals.json` is caught only by the person reviewing the pull request.
-- The fingerprint covers the lesson as parsed, not the files it points to. Photo, video and caption files, and photo descriptions in the word list (`photoAlt`), are outside it. None exist yet; when they arrive, they need to join the fingerprint or the release list.
+- The fingerprint covers the lesson as parsed, not the files it points to. Photo, video and caption files are outside it. None exist yet. (Photo descriptions in the word list joined it in chapter 25.)
 - A change to a schema default (for example `minutes`) changes every approved fingerprint, and reads as "its words changed". That is a safe refusal; the item needs a new sign-off date.
 - Going back to words an earlier sign-off covered, with that date, passes. If a later sign-off was given because the old words were wrong, that revert would still count as approved. The clinician's process should say whether that is wanted.
 - The workflow has not run on a real tag.
