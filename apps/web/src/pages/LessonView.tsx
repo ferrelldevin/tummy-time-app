@@ -2,20 +2,18 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Lesson } from "@tummy/shared";
 import { Alert } from "../components/Alert";
 import { Icon } from "../components/Icon";
-import { LessonVideo, media } from "../components/LessonVideo";
+import { LessonVideo } from "../components/LessonVideo";
 import { Link } from "../components/Link";
 import { Markdown } from "../components/Markdown";
 import { Page } from "../components/Page";
 import { PhotoSlot } from "../components/PhotoSlot";
 import { QuickCheck } from "../components/QuickCheck";
+import { StepList } from "../components/StepList";
 import { Button } from "../components/Button";
 import { fill } from "../plan/format";
 import { planStore, usePlan } from "../plan/store";
 import { en } from "../strings/en";
 import { lessonEvents } from "../study/events";
-
-/** A step the care team still has to write starts with this. It is shown as a marked gap. */
-const CARE_TEAM_GAP = "CARE TEAM:";
 
 /**
  * One lesson: a drawing, the goal, the video (or its empty slot until the client records it),
@@ -76,30 +74,7 @@ export function LessonView({ lesson, next }: { lesson: Lesson; next?: Lesson | u
       {lesson.steps.length > 0 ? (
         <section className="stack" aria-labelledby="lesson-steps">
           <h2 id="lesson-steps">{en.lessons.steps}</h2>
-          <ol className="steps">
-            {lesson.steps.map((step, i) =>
-              step.text.startsWith(CARE_TEAM_GAP) ? (
-                <li key={i} className="steps__item steps__item--gap">
-                  <p>
-                    <strong>{en.lessons.careTeamNote}:</strong>{" "}
-                    {step.text.slice(CARE_TEAM_GAP.length).trim()}
-                  </p>
-                </li>
-              ) : (
-                <li key={i} className="steps__item">
-                  <p>{step.text}</p>
-                  {step.image && step.alt ? (
-                    <img
-                      className="step-image"
-                      src={media(step.image)}
-                      alt={step.alt}
-                      loading="lazy"
-                    />
-                  ) : null}
-                </li>
-              ),
-            )}
-          </ol>
+          <StepList steps={lesson.steps} />
         </section>
       ) : null}
 

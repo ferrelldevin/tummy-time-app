@@ -297,7 +297,14 @@ export const en = {
     checkInNotYet: "Not yet",
     checkInGo: "Try it now",
     checkInClose: "Close and don't ask again",
+    // Under a photo from the client on a lesson screen (ADR 0017). {credit} comes from the lesson file.
+    photoCredit: "Photo: {credit}",
   },
+  // What each lesson photo shows, for someone who cannot see it (ADR 0017). A lesson file names
+  // its photo's entry here by key (`photo.alt`), so the words are reviewed and translated with
+  // the rest. Empty until the client sends photos; a test checks that every key a lesson names
+  // is here, and a screen whose key is missing shows its drawing instead.
+  photoAlt: {} as Readonly<Record<string, string>>,
   log: {
     title: "Log",
     start: "Start tummy time",

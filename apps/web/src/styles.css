@@ -1796,6 +1796,18 @@ strong {
   border-radius: var(--radius-3);
   aspect-ratio: 16 / 10;
 }
+/* A client photo on a guided screen (ADR 0017): same shape as the drawing it replaces. */
+.screen-photo {
+  margin: 0;
+  display: grid;
+  gap: var(--space-1);
+}
+.screen-photo .photo-slot {
+  aspect-ratio: 16 / 10;
+}
+.remember__panel .screen-photo {
+  margin-bottom: var(--space-3);
+}
 .remember {
   display: grid;
   gap: var(--space-3);

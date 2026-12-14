@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { parseSafetyCardFile, studyContentIndex, type Lesson } from "@tummy/shared";
 import { parseLessonFile } from "@tummy/shared/lesson-files";
 import { describe, expect, it } from "vitest";
+import { en } from "../strings/en";
 import { gradeLevel } from "../strings/readability";
 import { lessonIndex } from "./lessons";
 import { safetyCard } from "./safety-card";
@@ -30,12 +31,14 @@ describe("content reading level", () => {
       throw new Error(result.errors.join("; "));
     }
     const lesson = result.value;
+    // Screens count too (ADR 0017): a scrolling lesson's body and steps moved onto them.
     const corpus = [
       lesson.title,
       lesson.goal,
       lesson.body,
       ...lesson.steps.map((s) => s.text),
       lesson.transcript ?? "",
+      ...textBlocks({ ...lesson, body: "", steps: [], checks: [] }).map((b) => b.text),
     ]
       .filter(Boolean)
       .map(sentence)
@@ -106,8 +109,17 @@ function textBlocks(lesson: Lesson): { where: string; text: string }[] {
         blocks.push({ where, text: screen.text });
         if (screen.careTeam) blocks.push({ where: `${where} care team`, text: screen.careTeam });
         break;
+      case "steps":
+        screen.steps.forEach((step, j) =>
+          blocks.push({ where: `${where} step ${String(j + 1)}`, text: step.text }),
+        );
+        break;
+      case "check":
+        blocks.push({ where: `${where} question`, text: screen.question });
+        blocks.push({ where: `${where} explain`, text: screen.explain });
+        break;
       default:
-        blocks.push({ where, text: screen.text });
+        blocks.push({ where, text: screen.text ?? "" });
     }
   });
   return blocks.filter((b) => b.text.trim() !== "");
@@ -166,6 +178,20 @@ describe("short screens", () => {
   });
 });
 
+describe("lesson photos (ADR 0017)", () => {
+  it("every photo a lesson names has its description in the word list", () => {
+    const missing = lessonIndex.lessons.flatMap((lesson) =>
+      (lesson.screens ?? [])
+        .flatMap((s) =>
+          s.type === "remember" ? s.panels.map((p) => p.photo) : "photo" in s ? [s.photo] : [],
+        )
+        .filter((p) => p !== undefined && !(p.alt in en.photoAlt))
+        .map((p) => `${lesson.id}: ${p?.alt ?? ""}`),
+    );
+    expect(missing).toEqual([]);
+  });
+});
+
 describe("the app finds content by itself", () => {
   it("lists every lesson file in content/lessons, found by the glob in content/index.ts", () => {
     expect(lessonIndex.problems).toEqual([]);
@@ -220,11 +246,13 @@ describe("content index for research events", () => {
     "%s: its current version is in the index as it is now (run pnpm content:versions)",
     (_id, lesson) => {
       const sorts = (lesson.screens ?? []).filter((s) => s.type === "sort");
+      // Check screens (ADR 0017) are numbered check-1, check-2 ... in screen order.
+      const checkScreens = (lesson.screens ?? []).filter((s) => s.type === "check");
       const entry = studyContentIndex.lessons[lesson.id];
       expect(entry?.version).toBe(lesson.version);
       expect(entry?.versions[String(lesson.version)]).toEqual({
         screens: lesson.screens?.length ?? 0,
-        checks: lesson.checks.map((c) => c.choices.length),
+        checks: [...lesson.checks, ...checkScreens].map((c) => c.choices.length),
         pictures: Math.max(0, ...sorts.map((s) => s.items.length)),
         groups: Math.max(0, ...sorts.map((s) => s.groups.length)),
       });

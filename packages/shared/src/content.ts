@@ -105,19 +105,18 @@ export const illustrationNames = [
  * nothing is sent anywhere. Exactly one choice is right. `explain` is shown once the right answer is picked; a wrong pick
  * says "Not quite" and invites another try.
  */
-const checkSchema = z
-  .strictObject({
-    question: text,
-    choices: z
-      .array(z.strictObject({ text, right: z.boolean().default(false) }))
-      .min(2, "needs at least 2 choices")
-      .max(4, "can have at most 4 choices"),
-    explain: text,
-  })
-  .refine((c) => c.choices.filter((choice) => choice.right).length === 1, {
-    message: "exactly one choice must have right: true",
-    path: ["choices"],
-  });
+const checkFields = {
+  question: text,
+  choices: z
+    .array(z.strictObject({ text, right: z.boolean().default(false) }))
+    .min(2, "needs at least 2 choices")
+    .max(4, "can have at most 4 choices"),
+  explain: text,
+};
+const oneRightChoice = (c: { choices: { right: boolean }[] }) =>
+  c.choices.filter((choice) => choice.right).length === 1;
+const oneRightMessage = { message: "exactly one choice must have right: true", path: ["choices"] };
+const checkSchema = z.strictObject(checkFields).refine(oneRightChoice, oneRightMessage);
 
 /**
  * Guided lessons (ADR 0011): an optional list of screens shown one at a time, in the client's
@@ -128,16 +127,40 @@ const checkSchema = z
 const picture = z.enum(illustrationNames);
 const altText = z.string().trim().min(1, "describe the picture for someone who cannot see it");
 
-const introScreen = z.strictObject({
-  type: z.literal("intro"),
-  text,
-  picture: picture.optional(),
+/**
+ * A photo from the client, for a screen that shows a drawing (ADR 0017). Until a screen has one,
+ * and whenever the photo cannot be loaded, the drawing shows in its place. The description is
+ * not written here: `alt` names it in the app's word list (apps/web/src/strings/en.ts,
+ * `photoAlt`), so it is reviewed and translated with every other word on screen. `credit` says
+ * who took it or owns it.
+ */
+const photo = z.strictObject({
+  src: sameOriginPath,
+  alt: z
+    .string()
+    .regex(
+      /^[a-z0-9]+(-[a-z0-9]+)*$/,
+      "is the name of the photo's description in the app's word list, in lowercase with dashes (for example chest-hold)",
+    ),
+  credit: text,
 });
 
+/** With no `text`, the intro shows the lesson's goal (ADR 0017). */
+const introScreen = z.strictObject({
+  type: z.literal("intro"),
+  text: text.optional(),
+  picture: picture.optional(),
+  photo: photo.optional(),
+});
+
+/**
+ * `heading` can be left out when the text has none of its own, such as text moved from a
+ * scrolling lesson (ADR 0017). A blank line in `text` starts a new paragraph.
+ */
 const learnScreen = z
   .strictObject({
     type: z.literal("learn"),
-    heading: text,
+    heading: text.optional(),
     text,
     videoUrl: sameOriginPath.optional(),
     captionsUrl: sameOriginPath.optional(),
@@ -201,7 +224,14 @@ const sortScreen = z
 const rememberScreen = z.strictObject({
   type: z.literal("remember"),
   panels: z
-    .array(z.strictObject({ heading: text, text, picture: picture.optional() }))
+    .array(
+      z.strictObject({
+        heading: text,
+        text,
+        picture: picture.optional(),
+        photo: photo.optional(),
+      }),
+    )
     .min(1, "needs at least 1 panel")
     .max(2, "can have at most 2 panels"),
   note: text.optional(),
@@ -213,21 +243,53 @@ const tryScreen = z.strictObject({
   heading: text,
   text,
   picture: picture.optional(),
+  photo: photo.optional(),
   /** What the care team still has to say (for example, how long). Shown as a marked gap. */
   careTeam: text.optional(),
 });
 
+/**
+ * Numbered steps, up to 3 on one screen (ADR 0017), so a scrolling lesson's steps can be shown a
+ * few at a time. Numbering carries on from the steps screens before it. A step that starts with
+ * "CARE TEAM:" is shown as a marked gap, as on the scrolling page.
+ */
+const stepsScreen = z.strictObject({
+  type: z.literal("steps"),
+  steps: z
+    .array(stepSchema)
+    .min(1, "needs at least 1 step")
+    .max(3, "can have at most 3 steps: put the rest on the next steps screen"),
+});
+
+/** One quick check on its own screen (ADR 0017): one question, its choices, feedback after a pick. */
+const checkScreen = z
+  .strictObject({ type: z.literal("check"), ...checkFields })
+  .refine(oneRightChoice, oneRightMessage);
+
+/** With no `text`, the last screen shows only the buttons and where to get help (ADR 0017). */
 const finishScreen = z.strictObject({
   type: z.literal("finish"),
-  text,
+  text: text.optional(),
   picture: picture.optional(),
+  photo: photo.optional(),
 });
 
 export const screenSchema = z.discriminatedUnion(
   "type",
-  [introScreen, learnScreen, sortScreen, rememberScreen, tryScreen, finishScreen],
-  { error: "type must be one of: intro, learn, sort, remember, try, finish" },
+  [
+    introScreen,
+    learnScreen,
+    sortScreen,
+    rememberScreen,
+    stepsScreen,
+    checkScreen,
+    tryScreen,
+    finishScreen,
+  ],
+  { error: "type must be one of: intro, learn, sort, remember, steps, check, try, finish" },
 );
+
+export type LessonPhoto = z.infer<typeof photo>;
 
 export type LessonScreen = z.infer<typeof screenSchema>;
 
@@ -316,7 +378,23 @@ export const lessonSchema = z
   })
   .superRefine((lesson, ctx) => {
     requireApproval(lesson, ctx);
-    if (lesson.screens) checkScreens(lesson.screens, ctx);
+    if (lesson.screens) {
+      checkScreens(lesson.screens, ctx);
+      // The guided player shows only the screens, so anything here would never reach a family.
+      if (
+        lesson.steps.length > 0 ||
+        lesson.checks.length > 0 ||
+        lesson.videoUrl !== undefined ||
+        lesson.videoPlanned !== undefined
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["screens"],
+          message:
+            'a lesson with screens shows only its screens: move its steps, quick checks and video onto screens ("steps", "check" and "learn")',
+        });
+      }
+    }
     if (
       lesson.planned &&
       (lesson.body !== "" ||

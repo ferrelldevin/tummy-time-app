@@ -25,9 +25,11 @@ const indexPath = resolve(dir, "../../packages/shared/src/content-index.generate
 /** One version of a lesson, as the API needs it to check a research event. */
 export function lessonShape(lesson) {
   const sorts = (lesson.screens ?? []).filter((s) => s.type === "sort");
+  // A guided lesson's quick checks are its "check" screens, numbered in screen order (ADR 0017).
+  const checkScreens = (lesson.screens ?? []).filter((s) => s.type === "check");
   return {
     screens: lesson.screens?.length ?? 0,
-    checks: lesson.checks.map((c) => c.choices.length),
+    checks: [...lesson.checks, ...checkScreens].map((c) => c.choices.length),
     pictures: Math.max(0, ...sorts.map((s) => s.items.length)),
     groups: Math.max(0, ...sorts.map((s) => s.groups.length)),
   };
