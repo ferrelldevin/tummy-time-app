@@ -1,31 +1,7 @@
-// Fails if any installed package has a license outside the lists below (polish block, Dec 2026).
-// Shipped code (production dependencies) may only use permissive licenses. Build and test tools
-// may also use the few weak or attribution licenses listed, which apply to the tools themselves
-// and put nothing into what the app ships. A new license means: check it, add it here with its
-// reason, and credit the package in CREDITS.md.
+// Fails if any installed package has a license outside the lists (polish block, Dec 2026).
+// The lists and the matching are in scripts/license-rules.mjs.
 import { execFileSync } from "node:child_process";
-
-const PERMISSIVE = new Set([
-  "MIT",
-  "MIT-0",
-  "ISC",
-  "BSD-2-Clause",
-  "BSD-3-Clause",
-  "Apache-2.0",
-  "0BSD",
-  "BlueOak-1.0.0",
-  "CC0-1.0",
-  "(MIT OR CC0-1.0)",
-]);
-const TOOLS_ONLY = new Map([
-  // axe-core (accessibility tests) and lightningcss (Vite's CSS minifier): file-level copyleft
-  // on their own files, used unchanged, never shipped to phones.
-  ["MPL-2.0", ["@axe-core/playwright", "axe-core", "lightningcss"]],
-  // caniuse-lite: browser support data read at build time. Credit in CREDITS.md.
-  ["CC-BY-4.0", ["caniuse-lite"]],
-  // argparse: a dependency of js-yaml in the lint and test tools.
-  ["Python-2.0", ["argparse"]],
-]);
+import { isAllowedTool, PERMISSIVE } from "./license-rules.mjs";
 
 function list(prodOnly) {
   const args = ["licenses", "list", "--json", ...(prodOnly ? ["--prod"] : [])];
@@ -40,15 +16,12 @@ for (const [license, packages] of Object.entries(list(true))) {
 }
 for (const [license, packages] of Object.entries(list(false))) {
   if (PERMISSIVE.has(license)) continue;
-  const allowed = TOOLS_ONLY.get(license) ?? [];
-  const others = packages
-    .map((p) => p.name)
-    .filter((name) => !allowed.some((a) => name === a || name.startsWith(`${a}-`)));
+  const others = packages.map((p) => p.name).filter((name) => !isAllowedTool(license, name));
   if (others.length > 0) problems.push(`tools: ${license}: ${others.join(", ")}`);
 }
 
 if (problems.length > 0) {
-  console.error("check-licenses: licenses not on the list in scripts/check-licenses.mjs:");
+  console.error("check-licenses: licenses not on the list in scripts/license-rules.mjs:");
   for (const p of problems) console.error(`  ${p}`);
   process.exit(1);
 }
