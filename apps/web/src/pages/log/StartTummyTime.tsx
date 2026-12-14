@@ -8,6 +8,7 @@ import { clockText, fill, lengthText } from "../../log/format";
 import { startLogSync } from "../../log/local-data";
 import { elapsedSeconds, timer } from "../../log/timer";
 import { useLogSync } from "../../log/useLogSync";
+import { useScreenWakeLock } from "../../log/useScreenWakeLock";
 import { useSession } from "../../session";
 import { en } from "../../strings/en";
 import { SyncStatusLine } from "./SyncStatusLine";
@@ -39,6 +40,8 @@ function useTimerView() {
   }, [startedAtMs]);
 
   const running = startedAtMs !== null;
+  // The screen stays on while the timer runs, and may sleep again once it stops.
+  useScreenWakeLock(running);
   const seconds = running ? elapsedSeconds(startedAtMs, now) : (last ?? 0);
   return { running, seconds, stopped: !running && last !== null, setLast };
 }
