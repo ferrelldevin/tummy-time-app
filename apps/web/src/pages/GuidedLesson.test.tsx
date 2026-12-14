@@ -76,6 +76,24 @@ describe("guided lesson player", () => {
     expect(screen.getByRole("heading", { name: "Sample learn" })).toBeDefined();
   });
 
+  it("Back to the first screen moves focus to the lesson's visible h1", () => {
+    // In the app the lesson sits inside <main>, which is where the player looks for the h1.
+    render(
+      <MemoryRouter>
+        <main>
+          <GuidedLesson lesson={lesson} screens={screens} />
+        </main>
+      </MemoryRouter>,
+    );
+    click(en.guided.start);
+    expect(screen.getByRole("heading", { name: "Sample learn" })).toBe(document.activeElement);
+    click(en.guided.back);
+    expect(screen.getByText("Sample intro.")).toBeDefined();
+    expect(screen.getByRole("heading", { level: 1, name: lesson.title })).toBe(
+      document.activeElement,
+    );
+  });
+
   it("sorts pictures with kind feedback, the right group, and no score", () => {
     const { container } = wrap(<GuidedLesson lesson={lesson} screens={screens} step="sort" />);
     const feedback = () => container.querySelector(".check__feedback")?.textContent;
