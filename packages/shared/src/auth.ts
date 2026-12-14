@@ -28,14 +28,4 @@ export const signUpFinishResponseSchema = z.strictObject({ familyCode: z.string(
 export const signInFinishResponseSchema = z.strictObject({ signedIn: z.literal(true) });
 export const signedOutResponseSchema = z.strictObject({ signedOut: z.literal(true) });
 
-/** GET /api/me: only what the screens need. No hashes, no counters. */
-export const meResponseSchema = z.strictObject({
-  signedIn: z.literal(true),
-  /** How many phones (sessions) are signed in to this account now, this one included. */
-  phonesSignedIn: z.number().int().min(1),
-});
-export type MeResponse = z.infer<typeof meResponseSchema>;
-
-/** DELETE /api/me asks for the PIN again. */
-export const deleteMeBodySchema = z.strictObject({ pin });
-export const deleteMeResponseSchema = z.strictObject({ deleted: z.literal(true) });
+/** GET /api/me and DELETE /api/me moved to owner.ts with ADR 0014. */

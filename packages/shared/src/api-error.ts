@@ -18,6 +18,12 @@ export const apiErrorCodes = [
   "sign_in_failed",
   "account_locked",
   "weak_pin",
+  // Block 11 (ADR 0014): the owner sign-in and family sharing.
+  "weak_password",
+  "email_taken",
+  "invalid_link",
+  "not_available",
+  "sign_in_again",
 ] as const;
 
 export type ApiErrorCode = (typeof apiErrorCodes)[number];
