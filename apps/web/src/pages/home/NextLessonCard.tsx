@@ -11,15 +11,16 @@ import { Progress } from "../Lessons";
 
 /**
  * Home: the next open lesson in the plan, with progress (planned lessons are not counted yet). Shown only once
- * there is a plan. When nothing is open but written lessons are still locked behind lessons that
- * are not written yet, it says more are coming instead of "You finished your plan".
+ * there is a plan. When nothing in the plan is open but written lessons in it are still locked, it
+ * does not say "You finished your plan". Since ADR 0017 a lesson that is not written yet never
+ * blocks, so that happens only when a plan lesson waits for a lesson outside the plan.
  */
 export function NextLessonCard({ lessons }: { lessons: readonly Lesson[] }) {
   const { profile, done } = usePlan();
   if (!profile) return null;
   const plan = planFor(profile, lessons);
   const steps = progress(plan, done);
-  const next = nextLesson(plan, done);
+  const next = nextLesson(plan, done, lessons);
   return (
     <section className="next-card" aria-labelledby="next-title">
       <div className="section-head">

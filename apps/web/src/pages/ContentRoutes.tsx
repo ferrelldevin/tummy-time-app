@@ -26,10 +26,10 @@ export function LessonRoute() {
   if (!lesson) return <NotFound />;
   // A locked lesson opened by its address (a bookmark, a shared link) says what opens it.
   // A lesson already done stays open, even if the path changed after it was done.
-  if (!done.includes(lesson.id) && !isOpen(lesson, done)) {
+  if (!done.includes(lesson.id) && !isOpen(lesson, done, all)) {
     const plan = profile ? planFor(profile, all) : all;
     return (
-      <LockedLesson lesson={lesson} lessons={all} done={done} start={nextLesson(plan, done)} />
+      <LockedLesson lesson={lesson} lessons={all} done={done} start={nextLesson(plan, done, all)} />
     );
   }
   // "Next" follows the caregiver's plan when the lesson is in it, else the list order. It is the
@@ -40,10 +40,11 @@ export function LessonRoute() {
   const order = plan.some((l) => l.id === lesson.id) ? plan : all;
   const at = order.findIndex((l) => l.id === lesson.id);
   const next =
-    nextLesson(order.slice(at + 1), done) ??
+    nextLesson(order.slice(at + 1), done, all) ??
     nextLesson(
       order.filter((l) => l.id !== lesson.id),
       done,
+      all,
     );
   return (
     <>

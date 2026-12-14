@@ -50,7 +50,7 @@ export const en = {
     progress: "{done} of {total} lessons done",
     allDone: "You finished your plan. You can read any lesson again.",
     // Shown instead of allDone when every open lesson is done but some lessons in the plan are
-    // still locked behind lessons that are not written yet (ADR 0013).
+    // still locked (ADR 0013). Since ADR 0017 that is only behind a lesson outside the plan.
     moreComing: "You finished every lesson that is open now. The rest are still being written.",
     setUpTitle: "Make it yours",
     setUpBody: "Answer 4 quick questions. We will pick the lessons that fit your baby.",
