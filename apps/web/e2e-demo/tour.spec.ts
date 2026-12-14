@@ -86,37 +86,60 @@ for (const theme of ["light", "dark"] as const) {
       if (overflow > 0) problems.push(`${name}: scrolls sideways by ${String(overflow)} px`);
       small.push(...(await smallTargets(page, name)));
     };
-    const open = async (path: string, name: string, heading: string | RegExp) => {
-      await page.goto(path);
+    // The demo uses an in-memory router (docs/demo.md), so a typed address always opens Home.
+    // Every screen is reached the way a person reaches it: by tapping a link on the screen.
+    const tap = async (path: string) => {
+      await page.locator(`a[href="${path}"]`).first().click();
+    };
+    const visit = async (path: string, name: string, heading: string | RegExp) => {
+      await tap(path);
       await shoot(name, heading);
     };
 
     // Signed out.
-    await open("/", "home", "TeleTummy");
-    await open("/getting-started", "getting-started", "Getting started");
-    await open("/lessons", "lessons", "Lessons");
-    await open("/lessons/why-tummy-time", "lesson-why", /.+/);
-    await open("/lessons/safe-setup", "lesson-safe-setup", /.+/);
-    await open("/when-to-call", "when-to-call", "When to call");
-    await open("/baby-crying", "baby-crying", "Baby crying? Try this");
-    await open("/start-tummy-time", "timer-signed-out", "Start tummy time");
-    await open("/log", "welcome", "Welcome");
-    await open("/sign-in", "sign-in", "Sign in");
-    await open("/sign-in/family-code", "sign-in-code", "Sign in with a family code");
-    await open("/create-family", "create-family", "Create a family");
-    await open("/create-account", "create-account", "Start without an email");
-    await open("/forgot-password", "forgot-password", "Forgot your password?");
-    await open("/about", "about", "About this app");
-    await open("/add-to-home-screen", "add-to-home-screen", "Add to your home screen");
-    await open("/no-such-page", "not-found", "Page not found");
+    await page.goto("/");
+    await shoot("home", "TeleTummy");
+    await visit("/getting-started", "getting-started", "Getting started");
+    await page.getByRole("button", { name: "Next" }).click();
+    await shoot("getting-started-missing-answer", "Getting started");
+    await page.getByLabel("2 to 4 months").check();
+    await page.getByRole("button", { name: "Next" }).click();
+    await page.getByLabel("Early (28 to 33 weeks)").check();
+    await page.getByRole("button", { name: "Next" }).click();
+    await page.getByLabel("None of these, or not sure").check();
+    await page.getByRole("button", { name: "Next" }).click();
+    await page.getByLabel("My baby cries or fusses").check();
+    await page.getByRole("button", { name: "See my plan" }).click();
+    await shoot("your-plan", "Your plan");
+    await tap("/");
+    await shoot("home-with-plan", "TeleTummy");
+    await visit("/lessons", "lessons", "Lessons");
+    await page.locator(".lesson-rows a").first().click();
+    await shoot("lesson-first", /.+/);
+    await visit("/when-to-call", "when-to-call", "When to call");
+    await tap("/");
+    await visit("/baby-crying", "baby-crying", "Baby crying? Try this");
+    await tap("/");
+    await visit("/start-tummy-time", "timer-signed-out", "Start tummy time");
+    await tap("/");
+    await visit("/about", "about", "About this app");
+    await tap("/");
+    await visit("/add-to-home-screen", "add-to-home-screen", "Add to your home screen");
+    await visit("/log", "welcome", "Welcome");
+    await visit("/create-family", "create-family", "Create a family");
+    await tap("/log");
+    await visit("/create-account", "create-account", "Start without an email");
+    await tap("/log");
+    await visit("/sign-in", "sign-in", "Sign in");
+    await visit("/forgot-password", "forgot-password", "Forgot your password?");
+    await tap("/log");
+    await visit("/sign-in/family-code", "sign-in-code", "Sign in with a family code");
 
     // Signed in as the sample family, with its made-up week.
-    await page.goto("/sign-in/family-code");
-    await page.getByLabel("Family code", { exact: true }).fill("DEMQ 2345 TEST");
+    await page.getByRole("textbox", { name: "Family code", exact: true }).fill("DEMQ 2345 TEST");
     await page.getByLabel("PIN", { exact: true }).fill("246810");
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
-    await page.goto("/log");
-    await shoot("who-is-using", "Who is using this phone?");
+    await visit("/log", "who-is-using", "Who is using this phone?");
     await page.getByRole("radio", { name: "I'm new here" }).check();
     await shoot("who-is-using-new", "Who is using this phone?");
     await page.getByLabel("Your first name or a nickname", { exact: true }).fill("Robin");
@@ -129,16 +152,21 @@ for (const theme of ["light", "dark"] as const) {
     await shoot("log", "Log");
     await page.locator(".log-entry a").first().click();
     await shoot("entry", "Tummy time");
-    await open("/log/add", "add-a-time", "Add a time");
-    await open("/start-tummy-time", "timer-signed-in", "Start tummy time");
-    await open("/account", "account", "Your account");
-    await open("/account/who-is-logging", "who-is-logging", "Who is logging");
+    await tap("/log");
+    await visit("/log/add", "add-a-time", "Add a time");
+    await tap("/");
+    await shoot("home-signed-in", "TeleTummy");
+    await visit("/start-tummy-time", "timer-signed-in", "Start tummy time");
+    await visit("/account", "account", "Your account");
+    await visit("/account/who-is-logging", "who-is-logging", "Who is logging");
     await page.locator(".caregiver-card__name a").first().click();
     await shoot("person-times", /^Times logged by /);
-    await open("/account/who-is-using", "change-who", "Who is using this phone?");
-    await open("/account/add-sign-in", "add-sign-in", "Add your own sign-in");
-    await open("/account/share", "share", "Share with a caregiver");
-    await open("/your-plan", "your-plan", "Your plan");
+    await tap("/account");
+    await visit("/account/who-is-using", "change-who", "Who is using this phone?");
+    await tap("/account");
+    await visit("/account/share", "share", "Share with a caregiver");
+    await tap("/account");
+    await visit("/account/add-sign-in", "add-sign-in", "Add your own sign-in");
 
     writeFileSync(resolve(OUT, `${prefix}-small-targets.json`), JSON.stringify(small, null, 2));
     expect(problems).toEqual([]);

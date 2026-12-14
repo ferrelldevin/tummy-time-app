@@ -45,7 +45,9 @@ test("the whole demo click path works, passes axe on every screen, with no error
   await scroller.evaluate((el) => {
     el.scrollTo(0, el.scrollHeight);
   });
-  expect(await scroller.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  // On a tall phone the last question can fit without scrolling; then there is nothing to scroll.
+  const canScroll = await scroller.evaluate((el) => el.scrollHeight > el.clientHeight + 1);
+  if (canScroll) expect(await scroller.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
   await page.getByRole("button", { name: "See my plan" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Your plan" })).toBeFocused();
   // A new screen opens at the top, header in sight, even from far down the last one.
@@ -162,7 +164,7 @@ test("the whole demo click path works, passes axe on every screen, with no error
   // Sign in as the sample family; the log shows the made-up week; start and stop the timer.
   await nav(page).getByRole("link", { name: "Log" }).click();
   await page.getByRole("link", { name: "Sign in with a family code" }).click();
-  await page.getByLabel("Family code").fill("DEMQ 2345 TEST");
+  await page.getByRole("textbox", { name: "Family code", exact: true }).fill("DEMQ 2345 TEST");
   await page.getByLabel("PIN", { exact: true }).fill("246810");
   await page.getByRole("button", { name: "Sign in" }).click();
   await nav(page).getByRole("link", { name: "Log" }).click();
@@ -251,7 +253,7 @@ test("nothing sticks out at 200% text size on a lesson, the timer and the signed
   await page.getByRole("link", { name: "Sign in with a family code" }).click();
   await expect(h1).toHaveText("Sign in with a family code");
   await fits("Sign in with a family code");
-  await page.getByLabel("Family code").fill("DEMQ 2345 TEST");
+  await page.getByRole("textbox", { name: "Family code", exact: true }).fill("DEMQ 2345 TEST");
   await page.getByLabel("PIN", { exact: true }).fill("246810");
   await page.getByRole("button", { name: "Sign in" }).click();
   await nav(page).getByRole("link", { name: "Log" }).click();
@@ -433,7 +435,9 @@ test("each Getting started question opens at the top, from far down the last one
     await scroller.evaluate((el) => {
       el.scrollTo(0, el.scrollHeight);
     });
-    expect(await scroller.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    // On a tall phone the last question can fit without scrolling; then there is nothing to scroll.
+    const canScroll = await scroller.evaluate((el) => el.scrollHeight > el.clientHeight + 1);
+    if (canScroll) expect(await scroller.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
     await page.getByRole("button", { name: "Next" }).click();
     await expect(page.getByText(next)).toBeInViewport();
     expect(await scroller.evaluate((el) => el.scrollTop)).toBe(0);
