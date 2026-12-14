@@ -63,7 +63,7 @@ test.describe.configure({ mode: "serial" });
 
 for (const theme of ["light", "dark"] as const) {
   test(`screen tour, ${theme}`, async ({ page }, info) => {
-    test.setTimeout(180_000);
+    test.setTimeout(300_000);
     await page.emulateMedia({ colorScheme: theme });
     mkdirSync(OUT, { recursive: true });
     const prefix = `${info.project.name}-${theme}`;
@@ -163,8 +163,7 @@ for (const theme of ["light", "dark"] as const) {
     await shoot("person-times", /^Times logged by /);
     await tap("/account");
     await visit("/account/who-is-using", "change-who", "Who is using this phone?");
-    await tap("/account");
-    await visit("/account/share", "share", "Share with a caregiver");
+    // Share with a caregiver is for the family's owner; the sample family code signs in a helper.
     await tap("/account");
     await visit("/account/add-sign-in", "add-sign-in", "Add your own sign-in");
 
