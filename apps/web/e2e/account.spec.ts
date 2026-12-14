@@ -40,7 +40,7 @@ async function tabTo(page: Page, role: "button" | "link" | "textbox", name: stri
 /** Creates an account with the keyboard only. Returns the family code read from the screen. */
 async function signUpWithKeyboard(page: Page, pin = PIN): Promise<string> {
   await page.goto("/create-account");
-  await checkScreen(page, "Create account");
+  await checkScreen(page, "Start without an email");
   await expect(
     page.getByText("This app does not replace advice from your baby's care team."),
   ).toBeVisible();
@@ -57,8 +57,8 @@ async function signUpWithKeyboard(page: Page, pin = PIN): Promise<string> {
 }
 
 async function signInWithKeyboard(page: Page, code: string, pin = PIN): Promise<void> {
-  await page.goto("/sign-in");
-  await checkScreen(page, "Sign in");
+  await page.goto("/sign-in/family-code");
+  await checkScreen(page, "Sign in with a family code");
   await tabTo(page, "textbox", "Family code");
   await page.keyboard.type(code);
   await tabTo(page, "textbox", "PIN");
@@ -190,8 +190,10 @@ test("two phones on one account: sign out on one leaves the other; sign out ever
 test("errors are shown in words, announced, tied to the fields, and take focus", async ({
   page,
 }) => {
-  await page.goto("/sign-in");
-  await expect(page.getByRole("heading", { level: 1, name: "Sign in" })).toBeVisible();
+  await page.goto("/sign-in/family-code");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Sign in with a family code" }),
+  ).toBeVisible();
 
   // Nothing typed: focus goes to the first field with a problem.
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
@@ -244,7 +246,11 @@ test("new screens hold at 320 px, have 44 px targets and keep When to call one t
   for (const [path, title] of [
     ["/welcome", "Welcome"],
     ["/sign-in", "Sign in"],
-    ["/create-account", "Create account"],
+    ["/sign-in/family-code", "Sign in with a family code"],
+    ["/create-family", "Create a family"],
+    ["/forgot-password", "Forgot your password?"],
+    ["/reset-password", "This link does not work"],
+    ["/create-account", "Start without an email"],
     ["/signed-out", "Signed out"],
   ] as const) {
     await page.goto(path);
