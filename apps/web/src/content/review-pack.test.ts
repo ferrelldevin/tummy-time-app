@@ -100,6 +100,7 @@ describe("clinical review pack", () => {
       ...t.ideas,
       t.ideasDraft,
       t.startTimer,
+      t.backToTimer,
       t.better,
       t.stillCrying,
       t.callLink,

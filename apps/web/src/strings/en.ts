@@ -122,6 +122,8 @@ export const en = {
     goodBody: "You and your baby worked through it together.",
     backHome: "Go to Home",
     startTimer: "Start the timer",
+    // Shown instead of "Start the timer" when a timer is already running (opened from the timer).
+    backToTimer: "Back to the timer",
     again: "Try another idea",
     callLink: "Worried? See When to call",
   },

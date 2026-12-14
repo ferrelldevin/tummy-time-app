@@ -79,6 +79,31 @@ describe("Start tummy time", () => {
     expect(localStorage.length).toBe(0);
   });
 
+  // Block 13: the coach is reachable from a running timer, and the timer keeps going while it is open.
+  it.each([true, false])(
+    "offers the crying coach while the timer runs, and keeps timing there (signed in: %s)",
+    async (signedIn) => {
+      stubApi({ signedIn });
+      const { container } = renderAt("/start-tummy-time");
+      await screen.findByRole("heading", { level: 1, name: en.startTummyTime.title });
+      expect(screen.queryByRole("link", { name: en.babyCrying.title })).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: en.startTummyTime.start }));
+      const coach = screen.getByRole("link", { name: en.babyCrying.title });
+      expect(coach.getAttribute("href")).toBe("/baby-crying");
+      expect(await axeViolations(container)).toEqual([]);
+      fireEvent.click(coach);
+      await screen.findByRole("heading", { level: 1, name: en.babyCrying.title });
+      expect(timer.isRunning()).toBe(true);
+      fireEvent.click(screen.getByRole("link", { name: en.babyCrying.backToTimer }));
+      await screen.findByRole("heading", { level: 1, name: en.startTummyTime.title });
+      expect(
+        screen.getByRole("button", {
+          name: signedIn ? en.startTummyTime.stop : en.startTummyTime.stopSignedOut,
+        }),
+      ).toBeDefined();
+    },
+  );
+
   it("still works when the sign-in check fails, because the timer needs no server", async () => {
     stubApi({
       signedIn: true,

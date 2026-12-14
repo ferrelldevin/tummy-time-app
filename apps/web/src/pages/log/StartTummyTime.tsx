@@ -2,6 +2,7 @@ import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import { LOG_MAX_DURATION_SECONDS, LOG_MIN_DURATION_SECONDS } from "@tummy/shared";
 import { Alert } from "../../components/Alert";
 import { Button } from "../../components/Button";
+import { Icon } from "../../components/Icon";
 import { Link } from "../../components/Link";
 import { Page } from "../../components/Page";
 import { clockText, fill, lengthText } from "../../log/format";
@@ -44,6 +45,20 @@ function useTimerView() {
   useScreenWakeLock(running);
   const seconds = running ? elapsedSeconds(startedAtMs, now) : (last ?? 0);
   return { running, seconds, stopped: !running && last !== null, setLast };
+}
+
+/**
+ * The crying coach, one tap away while the timer runs (Block 13). Same words as Home's card. The
+ * timer keeps going while the coach is open, and the coach links back here.
+ */
+function CoachLink({ running }: { running: boolean }) {
+  if (!running) return null;
+  return (
+    <Link to="/baby-crying" appearance="secondary" block>
+      <Icon name="heart" />
+      {en.babyCrying.title}
+    </Link>
+  );
 }
 
 /**
@@ -156,6 +171,7 @@ export function StartTummyTime() {
         message={message}
         onToggle={() => void toggle()}
       />
+      <CoachLink running={running} />
       {unsaved !== null ? (
         <Link to="/log/add" appearance="secondary" block>
           {t.addInstead}
@@ -228,6 +244,7 @@ export function TryTummyTime() {
         message={message}
         onToggle={toggle}
       />
+      <CoachLink running={running} />
       {checkFailed ? null : (
         <Link to="/welcome" appearance="secondary" block>
           {t.signInToSave}
