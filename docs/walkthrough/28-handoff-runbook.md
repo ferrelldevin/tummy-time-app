@@ -49,7 +49,8 @@ Sections 28 and 29 are new. Read them in `docs/runbook.md`.
 3. Listed every outside account the settings point at.
 4. Read `.github/dependabot.yml`, the CI audit job and the closed and open update pull requests, and wrote the routine from what they showed. Found that Dependabot does not update the `postgres` image in CI, and added a step for it.
 5. Fixed section 27, which still said word-list sign-offs could not be recorded.
-6. Fixed the first review's findings: a "who holds it" column and rows for the `CODE_LOOKUP_SECRET` backup, the backups folder, the deploy key and the Caddy volume; the `CODE_LOOKUP_SECRET` row now points at section 17 instead of a second procedure; the routine says merges follow `CLAUDE.md`, allows for PR #53, runs the audit itself (CI has no schedule) and changes all five `postgres` copies together; the staging host, team board, first demo host and alert contact were added.
+6. Fixed the first review's findings: a "who holds it" column and rows for the `CODE_LOOKUP_SECRET` backup, the backups folder and the deploy key; the `CODE_LOOKUP_SECRET` row now points at section 17 instead of a second procedure; the routine says merges follow `CLAUDE.md`, allows for PR #53, runs the audit itself (CI has no schedule) and changes the `postgres` image in CI too; the staging host, team board, first demo host and alert contact were added.
+7. Fixed the second review's findings: the token line names CodeQL's upload permission; a burned secret is replaced as the table says; the certificate row names the Caddy volume and its backup; the `postgres` step names all five places the image is pinned.
 
 ## 5. Build it yourself
 
