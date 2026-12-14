@@ -900,7 +900,7 @@ export const en = {
       log: "Each tummy time: when it started, how long it lasted, and who logged it.",
       people:
         "The first name or nickname of each person in your family. Also who they are to the baby, and if they did the short start.",
-      code: "Your family code and PIN, locked. No one can read the PIN back. Only the person who set up the family can see the code again.",
+      code: "Your family code and PIN, locked. No one can read the PIN back. Only someone who signs in with an email, Google or Microsoft can see the code again.",
       email:
         "If you sign in with an email: a scrambled copy of the email and your password. We cannot read either one back.",
       reset:
@@ -914,7 +914,7 @@ export const en = {
     phoneTitle: "What stays on this phone",
     phone: {
       answers:
-        'Your "Getting started" answers, as ranges like "2 to 4 months". Never a birth date.',
+        'Your "Getting started" answers, like an age range ("2 to 4 months") and the topics you picked. Never a birth date.',
       progress: "Which lessons you finished, and what you said about each activity.",
       copy: "A copy of your tummy time log, so the app works with no signal. It does not hold names.",
       signedIn: "A small file that keeps you signed in.",
@@ -926,15 +926,15 @@ export const en = {
       dates: "Birth dates or due dates.",
       contact: "Your email, phone number or home address in a form we can read.",
       notes: "Notes you type.",
-      where: "Where you are, or an ID for your phone.",
+      where: "Your exact location, or an ID for your phone.",
       media: "Photos, sound or video of you or your baby.",
     },
     whoTitle: "Who can see it",
     who: {
       family:
-        "Everyone in your family sees the tummy time log and who logged each one. They also see the first names in your family.",
+        "Everyone in your family sees the tummy time log and who logged each one. They also see each first name, who each person is to the baby, and who signs in.",
       owner:
-        'Some families are set up by one person who signs in. Only that person sees the family code and the "Who is logging" page.',
+        'Some families have one person who signs in with an email, Google or Microsoft. Then only that person sees the code and the "Who is logging" page.',
       others: "No one in any other family can see what is yours.",
       server:
         "The people who run the server can see what is saved there. That includes first names, but never contact details.",
@@ -945,7 +945,7 @@ export const en = {
     removeTitle: "Removing what we keep",
     remove: {
       account:
-        "On the Your account screen, the person who set up the family can delete it. In a family set up with just a code, anyone with the PIN can. This removes its log, names and sign-ins for good.",
+        "You can delete the family on the Your account screen. If one person signs in with an email, Google or Microsoft, only they can. If not, anyone with the PIN can. This removes the log, names and sign-ins for good.",
       backups:
         "We keep backup copies and a security record. The plan is to wipe them after a while.",
       oneEntry:
@@ -955,6 +955,9 @@ export const en = {
         "Signing out removes the copy of the log, your answers and your progress from this phone.",
       phone: '"Start over on this phone" on the About screen clears your answers and progress.',
     },
+    // Shown only in the demo build, where a pretend server on this phone keeps made-up details.
+    demoNote:
+      "This is a demo. Its pretend server lives on this phone and keeps made-up details in plain form.",
     contactTitle: "Questions",
     // GAP: the study team names who families contact about privacy. Until then the line says so.
     contact: "STUDY TEAM TO ADD: who to ask about privacy.",
@@ -968,7 +971,7 @@ export const en = {
     notAdvice: "This app does not replace advice from your baby's care team.",
     privacyTitle: "What this app keeps",
     privacyBody:
-      "No full names or birth dates. Your tummy time log and the first names of the people who log for your baby are saved with your family. Your answers and lesson progress stay on this phone.",
+      "No birth dates, and we ask only for first names. Your tummy time log and the first names of the people who log for your baby are saved with your family. Your answers and lesson progress stay on this phone.",
     privacyLink: "Read what we keep and who can see it",
     startOver: "Start over on this phone",
     startOverDone: "Your answers and progress on this phone are cleared.",

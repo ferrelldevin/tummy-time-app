@@ -11,6 +11,7 @@ import { axeViolations } from "../test/axe";
 
 const t = en.privacy;
 const dataMap = readFileSync(join(import.meta.dirname, "../../../../docs/data-map.md"), "utf8");
+const schema = readFileSync(join(import.meta.dirname, "../../../api/src/db/schema.ts"), "utf8");
 
 /** The text of the data map between a "## " heading and the next one. */
 function part(heading: string): string {
@@ -40,11 +41,17 @@ afterEach(() => {
 
 describe("the privacy notice matches the data map", () => {
   it("names a line for every server table, and no table that is not in the map", () => {
-    const tables = [...part("On the server (database)").matchAll(/^### (\S+)$/gm)].map(
+    const tables = [...part("On the server (database)").matchAll(/^### (.+)$/gm)].map(
       (m) => m[1] ?? "",
     );
     expect(tables.length).toBeGreaterThan(0);
     expect([...tables].sort()).toEqual(Object.keys(SERVER_TABLES).sort());
+  });
+
+  it("covers every table the database actually has", () => {
+    const real = [...schema.matchAll(/pgTable\(\s*"([a-z_]+)"/g)].map((m) => m[1] ?? "");
+    expect(real.length).toBeGreaterThan(0);
+    expect([...real].sort()).toEqual(Object.keys(SERVER_TABLES).sort());
   });
 
   it("names a line for every row of the phone tables, in the map's order", () => {
@@ -113,6 +120,7 @@ describe("the Your privacy screen", () => {
 
   it("About no longer says that no names are kept", () => {
     expect(en.about.privacyBody).not.toMatch(/^No names/);
+    expect(en.about.privacyBody).not.toMatch(/full names/i);
     expect(en.about.privacyBody).toMatch(/first names/);
   });
 });

@@ -35,6 +35,7 @@ export function PrivacyNotice() {
         {t.draft}
       </Alert>
       <p>{t.intro}</p>
+      {__DEMO__ ? <p>{t.demoNote}</p> : null}
       <Section id="privacy-saved" title={t.savedTitle}>
         <List items={t.saved} />
       </Section>
