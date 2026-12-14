@@ -160,7 +160,7 @@ One row per person who uses the family: the owner, and each helper who used the 
 
 ## Who is using the family code (ADR 0015)
 
-**Waiting for Devin's OK on the plan pull request (ADR 0015).** The caregivers table and the two caregiver_id columns above are built in the pull request after it, and stay unmerged until he says yes.
+**Approved by Devin on 14 Dec 2026** (storing a caregiver's first name or nickname on the server, ADR 0015, PR #63). The caregivers table and the two caregiver_id columns above are built in the pull request after it; merging still waits on his word.
 
 ### Research use: off until the IRB rules
 Using these tags for research (comparing caregivers, linking a caregiver to a study participant, exporting logs by caregiver) waits for the IRB, like every study field. `caregivers` is never joined to `study_participants` or `study_events`. The app itself never compares or ranks caregivers.
