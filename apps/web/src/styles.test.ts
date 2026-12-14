@@ -55,6 +55,23 @@ function rules(text: string): Rule[] {
 }
 
 const all = rules(css);
+const FORCED = "@media (forced-colors: active)";
+
+/** The declarations for a selector inside the forced-colors block, joined. */
+function forced(selector: string): string {
+  return all
+    .filter(
+      (r) =>
+        r.within.includes(FORCED) &&
+        r.prelude
+          .split(",")
+          .map((s) => s.trim())
+          .includes(selector),
+    )
+    .map((r) => r.body)
+    .join(";");
+}
+
 describe("styles.css on real phones", () => {
   it("reads every rule (the parser is not fooled)", () => {
     expect(all.length).toBeGreaterThan(200);
@@ -67,4 +84,35 @@ describe("styles.css on real phones", () => {
     const loose = hover.filter((r) => !r.within.some((w) => /\(hover:\s*hover\)/.test(w)));
     expect(loose.map((r) => r.prelude)).toEqual([]);
   });
+});
+
+describe("Windows contrast themes (forced colors)", () => {
+  it("has a forced-colors block", () => {
+    expect(all.some((r) => r.within.includes(FORCED))).toBe(true);
+  });
+
+  it("marks a picked choice with an outline, not only a fill and a shadow", () => {
+    expect(forced(".choice--on")).toMatch(/outline:[^;]*\S/);
+    expect(forced(".check__choice--right")).toMatch(/outline:/);
+    expect(forced(".check__choice--wrong")).toMatch(/outline:/);
+  });
+
+  it("hides the tick of a choice that is not picked, instead of drawing it in a clear color", () => {
+    // A contrast theme repaints color: transparent, so the tick would show on every choice.
+    const box = all.find((r) => r.prelude === ".choice__box" && r.within.length === 0);
+    expect(box?.body).not.toMatch(/color:\s*transparent/);
+    const tick = all.find((r) => r.prelude === ".choice__box .icon" && r.within.length === 0);
+    expect(tick?.body).toMatch(/visibility:\s*hidden/);
+    const on = all.find((r) => r.prelude === ".choice--on .choice__box .icon");
+    expect(on?.body).toMatch(/visibility:\s*visible/);
+  });
+
+  it.each([".week-chart__bar", ".progress__fill"])(
+    "keeps %s visible: a system color it is allowed to keep",
+    (selector) => {
+      const body = forced(selector);
+      expect(body).toMatch(/forced-color-adjust:\s*none/);
+      expect(body).toMatch(/background:\s*(CanvasText|Highlight)\b/);
+    },
+  );
 });

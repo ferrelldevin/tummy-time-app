@@ -1264,8 +1264,15 @@ strong {
   flex: none;
   border: var(--border-width) solid var(--color-border);
   border-radius: 50%;
-  color: transparent;
   background: var(--color-surface);
+}
+/* The tick is hidden, not drawn in a transparent color: a Windows contrast theme repaints every
+   text color, which would show a tick on a choice that is not picked. */
+.choice__box .icon {
+  visibility: hidden;
+}
+.choice--on .choice__box .icon {
+  visibility: visible;
 }
 .choice:has(input[type="checkbox"]) .choice__box {
   border-radius: var(--radius-0);
@@ -1820,6 +1827,38 @@ strong {
   align-items: center;
   min-height: var(--target-min);
   cursor: pointer;
+}
+
+/* Windows contrast themes (forced colors). The browser repaints colors with a few system colors
+   and drops backgrounds and shadows, so anything shown only by a fill or a shadow must also get
+   a border, an outline or a system color here. */
+@media (forced-colors: active) {
+  /* Picked: a thick outline as well as the border, since the fill and inner shadow are gone. */
+  .choice--on,
+  .check__choice--right,
+  .check__choice--wrong {
+    outline: var(--focus-width) solid Highlight;
+    outline-offset: -0.25rem;
+  }
+  .choice--on .choice__box {
+    forced-color-adjust: none;
+    background: Highlight;
+    border-color: Highlight;
+    color: HighlightText;
+  }
+  /* Bars and the progress fill are drawn by their background alone: keep them, in system colors. */
+  .week-chart__track,
+  .progress {
+    border: 1px solid CanvasText;
+  }
+  .week-chart__bar,
+  .progress__fill {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  .week-chart__day--today .week-chart__bar {
+    background: Highlight;
+  }
 }
 
 /* A short screen (a phone on its side, or 200% text): the bottom bar keeps to one slim row,
