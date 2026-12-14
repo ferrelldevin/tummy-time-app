@@ -22,7 +22,7 @@ import {
   signUp,
   type AuthTestApp,
 } from "../auth/helpers.js";
-import { deleteLog, newId, putLog, sampleEntry } from "../logs/helpers.js";
+import { deleteLog, editLog, newId, putLog, sampleEntry } from "../logs/helpers.js";
 
 /**
  * Who is using the family code, and who logged each tummy time (ADR 0015), through the real
@@ -169,6 +169,35 @@ describe("a helper says who they are the first time", () => {
     const deleted = await deleteLog(t, helper, id);
     expect(deleted.statusCode).toBe(200);
     expect(logEntrySchema.parse(deleted.json()).caregiverId).toBe(owner.id);
+  });
+
+  it("an edit (If-Match: *) by a helper keeps who logged it, and cannot bring back an entry the owner deleted", async () => {
+    const f = await ownerFamily();
+    const owner = await add(f.owner, "Alex", "mother");
+    const helper = await phone(f.familyCode, f.pin);
+    await add(helper, "Kai", "other-caregiver");
+
+    const live = newId();
+    expect((await putLog(t, f.owner, live, sampleEntry(t))).statusCode).toBe(200);
+    const edited = await editLog(t, helper, live, sampleEntry(t, 45, 900));
+    expect(edited.statusCode).toBe(200);
+    expect(logEntrySchema.parse(edited.json())).toMatchObject({
+      durationSeconds: 900,
+      caregiverId: owner.id,
+    });
+
+    // The owner deletes an entry; the helper's edit of it arrives afterwards and is refused.
+    const gone = newId();
+    expect((await putLog(t, f.owner, gone, sampleEntry(t))).statusCode).toBe(200);
+    expect((await deleteLog(t, f.owner, gone)).statusCode).toBe(200);
+    expect((await editLog(t, helper, gone, sampleEntry(t, 45, 900))).statusCode).toBe(412);
+    const { rows } = await t.raw.query<{ deleted_at: Date | null; caregiver_id: string }>(
+      "SELECT deleted_at, caregiver_id FROM tummy_logs WHERE id = $1",
+      [gone],
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.deleted_at).not.toBeNull();
+    expect(rows[0]?.caregiver_id).toBe(owner.id);
   });
 
   it("on another phone a helper picks their own name, never the owner's", async () => {

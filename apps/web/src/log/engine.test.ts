@@ -13,6 +13,7 @@ interface Request {
   method: string;
   path: string;
   body?: unknown;
+  ifMatch?: string;
 }
 
 /** A tiny server with the same rules as the real one: one rev counter, last write wins. */
@@ -25,6 +26,8 @@ function fakeServer() {
   let pageSize = 500;
   /** While true, every request fails as if there were no network. */
   const state = { down: false };
+  /** When set, the next request is stored at once but its answer waits until this resolves. */
+  let hold: Promise<void> | null = null;
 
   /** Stores an entry as the server would. Who logged it is not known here, as on a new phone. */
   function write(
@@ -39,19 +42,27 @@ function fakeServer() {
   const call = <T>(
     path: string,
     schema: Parser<T>,
-    options: { method?: string; body?: unknown } = {},
+    options: { method?: string; body?: unknown; ifMatch?: string } = {},
   ): Promise<ApiResult<T>> => {
     const method = options.method ?? "GET";
-    requests.push({ method, path, ...(options.body !== undefined ? { body: options.body } : {}) });
+    requests.push({
+      method,
+      path,
+      ...(options.body !== undefined ? { body: options.body } : {}),
+      ...(options.ifMatch !== undefined ? { ifMatch: options.ifMatch } : {}),
+    });
     const failure = state.down ? "network" : failNext.shift();
     if (failure !== undefined && failure !== "ok") {
       return Promise.resolve({ ok: false, error: failure });
     }
+    const waitFor = hold;
+    hold = null;
     const answer = (data: unknown): Promise<ApiResult<T>> => {
       const parsed = schema.safeParse(data);
-      return Promise.resolve(
-        parsed.success ? { ok: true, data: parsed.data } : { ok: false, error: "unexpected" },
-      );
+      const result: ApiResult<T> = parsed.success
+        ? { ok: true, data: parsed.data }
+        : { ok: false, error: "unexpected" };
+      return waitFor ? waitFor.then(() => result) : Promise.resolve(result);
     };
     if (method === "GET") {
       const since = Number(new URL(path, "http://x").searchParams.get("since"));
@@ -66,6 +77,11 @@ function fakeServer() {
     const id = path.split("/").at(-1) ?? "";
     if (method === "PUT") {
       const body = options.body as PutLogBody;
+      // As on the real server (ADR 0016): with If-Match, change only an entry that is live.
+      const live = rows.get(id);
+      if (options.ifMatch !== undefined && live?.deletedAt !== null) {
+        return Promise.resolve({ ok: false, error: "precondition_failed" });
+      }
       // As on the real server, an edit keeps who logged the entry (ADR 0015).
       const caregiverId = rows.get(id)?.caregiverId ?? null;
       return answer(write({ id, ...body, deletedAt: null, caregiverId }));
@@ -85,6 +101,14 @@ function fakeServer() {
     write,
     setPageSize(n: number) {
       pageSize = n;
+    },
+    /** Holds the answer to the next request until the returned function is called. */
+    holdNext(): () => void {
+      let release: () => void = () => undefined;
+      hold = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      return release;
     },
   };
 }
@@ -271,15 +295,21 @@ describe("the outbox", () => {
     expect(s.engine.getState().entries).toMatchObject([
       { id, startedAt: later, durationSeconds: 600, caregiverId: NANA },
     ]);
-    expect(await s.store().nextChange()).toMatchObject({ id, op: "put", body: body(600, later) });
+    expect(await s.store().nextChange()).toMatchObject({
+      id,
+      op: "put",
+      body: body(600, later),
+      ifExists: true,
+    });
     await settle();
     expect(await s.store().pendingCount()).toBe(1);
     s.server.requests.length = 0;
     s.server.state.down = false;
     s.timers.fire();
     await settle();
+    // Sent as an edit: change it only if it is still there (ADR 0016).
     expect(s.server.requests.filter((r) => r.method !== "GET")).toEqual([
-      { method: "PUT", path: `/api/logs/${id}`, body: body(600, later) },
+      { method: "PUT", path: `/api/logs/${id}`, body: body(600, later), ifMatch: "*" },
     ]);
     expect(await s.store().pendingCount()).toBe(0);
     expect(s.server.rows.get(id)).toMatchObject({ durationSeconds: 600, caregiverId: NANA });
@@ -299,6 +329,172 @@ describe("the outbox", () => {
     ).toBeUndefined();
     expect((await s.store().nextChange())?.op).toBe("delete");
     expect(s.engine.getState().entries).toEqual([]);
+  });
+
+  it("an edit of an entry whose first save is still queued is one plain PUT that creates it", async () => {
+    const s = setup();
+    s.engine.start();
+    await settle();
+    s.server.state.down = true;
+    const entry = await s.engine.add(body(60));
+    await settle();
+    await s.engine.update(entry.id, body(900));
+    // One change waits, and it is still the create: no If-Match, or the server would refuse it.
+    expect(await s.store().pendingCount()).toBe(1);
+    const queued = await s.store().nextChange();
+    expect(queued).toMatchObject({ op: "put", body: body(900) });
+    expect(queued).not.toHaveProperty("ifExists");
+    s.server.requests.length = 0;
+    s.server.state.down = false;
+    s.timers.fire();
+    await settle();
+    expect(s.server.requests.filter((r) => r.method !== "GET")).toEqual([
+      { method: "PUT", path: `/api/logs/${entry.id}`, body: body(900) },
+    ]);
+    expect(s.server.rows.get(entry.id)).toMatchObject({ durationSeconds: 900, deletedAt: null });
+    expect(s.engine.getState().entries).toMatchObject([
+      { id: entry.id, durationSeconds: 900, notSaved: false },
+    ]);
+  });
+
+  it("an edit made while the first save is on its way ends with the server holding the edit", async () => {
+    const s = setup();
+    s.engine.start();
+    await settle();
+    s.server.requests.length = 0;
+    // The first save reaches the server, but its answer is slow.
+    const release = s.server.holdNext();
+    const entry = await s.engine.add(body(60));
+    await settle();
+    expect(s.server.requests.filter((r) => r.method === "PUT")).toHaveLength(1);
+    await s.engine.update(entry.id, body(900));
+    // The queued row was replaced; it stays a plain PUT, since the server never confirmed it here.
+    expect(await s.store().nextChange()).not.toHaveProperty("ifExists");
+    release();
+    await settle();
+    // The slow answer (60 s) did not overwrite the edit here, and the edit was then sent.
+    const puts = s.server.requests.filter((r) => r.method === "PUT");
+    expect(puts).toEqual([
+      { method: "PUT", path: `/api/logs/${entry.id}`, body: body(60) },
+      { method: "PUT", path: `/api/logs/${entry.id}`, body: body(900) },
+    ]);
+    expect(s.server.rows.get(entry.id)).toMatchObject({ durationSeconds: 900, deletedAt: null });
+    expect(await s.store().pendingCount()).toBe(0);
+    expect(s.engine.getState().entries).toMatchObject([
+      { id: entry.id, durationSeconds: 900, notSaved: false },
+    ]);
+    expect(s.engine.getState().entries[0]?.rev).toBe(s.server.rows.get(entry.id)?.rev);
+  });
+
+  it("editing a time marked not saved clears the mark and queues a new PUT that creates it", async () => {
+    const s = setup();
+    s.engine.start();
+    await settle();
+    s.server.failNext.push("bad_request");
+    const entry = await s.engine.add(body(60));
+    await settle();
+    expect(s.engine.getState().entries[0]?.notSaved).toBe(true);
+    expect(await s.store().pendingCount()).toBe(0);
+    s.server.state.down = true;
+    const edited = await s.engine.update(entry.id, body(900));
+    expect(edited?.notSaved).toBe(false);
+    expect(s.engine.getState().entries[0]).toMatchObject({ notSaved: false, durationSeconds: 900 });
+    // The server never had it, so this is a plain PUT, not an edit.
+    const queued = await s.store().nextChange();
+    expect(queued).toMatchObject({ id: entry.id, op: "put", body: body(900) });
+    expect(queued).not.toHaveProperty("ifExists");
+    await settle();
+    s.server.state.down = false;
+    s.timers.fire();
+    await settle();
+    expect(s.server.rows.get(entry.id)).toMatchObject({ durationSeconds: 900 });
+    expect(s.engine.getState().entries[0]).toMatchObject({ notSaved: false, durationSeconds: 900 });
+  });
+
+  it("an Undo still waiting to go stays a plain PUT when the time is then edited", async () => {
+    const s = setup();
+    s.engine.start();
+    await settle();
+    const entry = await s.engine.add(body(60));
+    await settle();
+    const before = s.server.rows.get(entry.id);
+    if (!before) throw new Error("not on the server");
+    s.server.write({ ...before, deletedAt: "2026-11-10T10:00:00.000Z" });
+    s.server.state.down = true;
+    // Deleted on the server (this phone did it, its answer was lost); this phone undoes, then edits.
+    const removed = await s.engine.remove(entry.id);
+    if (!removed) throw new Error("not on this phone");
+    await s.engine.restore(removed);
+    await s.engine.update(entry.id, body(900));
+    expect(await s.store().nextChange()).not.toHaveProperty("ifExists");
+    await settle();
+    s.server.state.down = false;
+    s.timers.fire();
+    await settle();
+    expect(s.server.rows.get(entry.id)).toMatchObject({ durationSeconds: 900, deletedAt: null });
+    expect(s.engine.getState().entries).toMatchObject([{ id: entry.id, durationSeconds: 900 }]);
+  });
+
+  it("an edit of an entry another phone deleted is refused, and the entry goes from this phone too", async () => {
+    const s = setup();
+    s.engine.start();
+    await settle();
+    const entry = await s.engine.add(body(60));
+    await settle();
+    const stored = s.server.rows.get(entry.id);
+    if (!stored) throw new Error("not on the server");
+    // Another phone deletes it; this phone has not pulled yet, and edits it offline.
+    const deleted = s.server.write({ ...stored, deletedAt: "2026-11-10T10:00:00.000Z" });
+    s.server.state.down = true;
+    await s.engine.update(entry.id, body(900));
+    await settle();
+    // A pull made meanwhile (the edit was saved while one ran) passes the delete's rev, but the
+    // delete is held back because this phone's change is still waiting.
+    await s.store().applyPull([deleted], deleted.rev);
+    expect(s.engine.getState().entries).toHaveLength(1);
+    s.server.requests.length = 0;
+    s.server.state.down = false;
+    s.timers.fire();
+    await settle();
+    expect(s.server.requests.filter((r) => r.method === "PUT")).toEqual([
+      { method: "PUT", path: `/api/logs/${entry.id}`, body: body(900), ifMatch: "*" },
+    ]);
+    // The server kept it deleted, and this phone shows it gone: no ghost marked "not saved".
+    expect(s.server.rows.get(entry.id)).toMatchObject({ durationSeconds: 60 });
+    expect(s.server.rows.get(entry.id)?.deletedAt).not.toBeNull();
+    expect(await s.store().pendingCount()).toBe(0);
+    expect(await s.store().allEntries()).toEqual([]);
+    expect(s.engine.getState().entries).toEqual([]);
+    expect(s.timers.pending).toHaveLength(0);
+    // And it stays gone after the next pull.
+    s.events.document.dispatchEvent(new Event("visibilitychange"));
+    await settle();
+    expect(s.engine.getState().entries).toEqual([]);
+  });
+
+  it("a queued row from before the edit mark existed is sent as a plain PUT", async () => {
+    const s = setup();
+    s.engine.start();
+    await settle();
+    const entry = await s.engine.add(body(60));
+    await settle();
+    s.server.state.down = true;
+    const confirmed = (await s.store().allEntries())[0];
+    if (!confirmed) throw new Error("not on this phone");
+    // An outbox row saved by an older build: a put with no ifExists.
+    await s.store().saveChange(
+      { ...confirmed, durationSeconds: 120 },
+      {
+        op: "put",
+        body: body(120),
+      },
+    );
+    s.server.requests.length = 0;
+    s.server.state.down = false;
+    expect(await s.engine.sendNow()).toBe(0);
+    expect(s.server.requests.filter((r) => r.method === "PUT")).toEqual([
+      { method: "PUT", path: `/api/logs/${entry.id}`, body: body(120) },
+    ]);
   });
 
   it("retries with growing waits while the server cannot be reached, then sends", async () => {

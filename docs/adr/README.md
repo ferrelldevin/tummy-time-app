@@ -23,5 +23,6 @@ All nine are **Proposed** as of Nov 10, 2026. Dr. Gupta approves the platform; D
 | [0013](0013-lesson-order.md) | Lesson order: a gate, a choice, and what opens next | Proposed |
 | [0014](0014-accounts-and-family-code.md) | An owner sign-in for the family, and the family code for everyone else | Proposed |
 | [0015](0015-caregivers-in-a-shared-family.md) | Who is using the family code, and who logged each tummy time | Proposed |
+| [0016](0016-edit-only-changes-a-live-entry.md) | An edit (`If-Match: *`) only changes an entry that is still there | Proposed |
 
 To add one: copy the newest file, give it the next number, and add a row here. Never edit an Accepted record's decision; write a new one that supersedes it.

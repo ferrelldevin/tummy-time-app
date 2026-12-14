@@ -112,6 +112,8 @@ const nextRev = sql<number>`nextval('tummy_logs_rev_seq')`;
 export type LogWriteResult =
   | { outcome: "written" | "unchanged"; entry: TummyLog }
   | { outcome: "not_found" }
+  /** An edit (ADR 0016) found no live entry with that ID for this account. Nothing changed. */
+  | { outcome: "not_live" }
   | { outcome: "no_account" };
 
 export interface LogChanges {
@@ -286,6 +288,34 @@ export function forAccount(db: Queryable, accountId: AccountId) {
             .returning();
           const entry = rows[0];
           return entry ? { outcome: "written", entry } : { outcome: "not_found" };
+        });
+        return result === NO_ACCOUNT ? { outcome: "no_account" } : result;
+      },
+
+      /**
+       * PUT /api/logs/:id with If-Match: * (ADR 0016), the phone's "Change this time". Changes
+       * the entry only if this account has it and it is not deleted: one UPDATE, filtered by the
+       * account, the ID and deleted_at IS NULL. It never inserts and never brings a deleted entry
+       * back, so an edit that reaches the server after another phone deleted the entry changes
+       * nothing and answers not_live. Who logged it is never touched. A new rev, as for any write.
+       */
+      async edit(
+        values: Pick<NewTummyLog, "id" | "startedAt" | "durationSeconds">,
+        now: Date,
+      ): Promise<LogWriteResult> {
+        const result = await lockedLogWrite(async (tx): Promise<LogWriteResult> => {
+          const rows = await tx
+            .update(tummyLogs)
+            .set({
+              startedAt: values.startedAt,
+              durationSeconds: values.durationSeconds,
+              rev: nextRev,
+              updatedAt: now,
+            })
+            .where(ownLog(and(eq(tummyLogs.id, values.id), isNull(tummyLogs.deletedAt))))
+            .returning();
+          const entry = rows[0];
+          return entry ? { outcome: "written", entry } : { outcome: "not_live" };
         });
         return result === NO_ACCOUNT ? { outcome: "no_account" } : result;
       },

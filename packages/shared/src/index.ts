@@ -79,6 +79,7 @@ export {
   type SignInProvider,
 } from "./owner.js";
 export {
+  LOG_EDIT_IF_MATCH,
   LOG_MAX_AGE_MS,
   LOG_MAX_DURATION_SECONDS,
   LOG_MAX_FUTURE_MS,

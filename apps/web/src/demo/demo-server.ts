@@ -2,6 +2,7 @@ import {
   EMAIL_MAX_LENGTH,
   FAMILY_CODE_ALPHABET,
   FAMILY_CODE_LENGTH,
+  LOG_EDIT_IF_MATCH,
   LOG_PAGE_SIZE,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
@@ -615,6 +616,15 @@ export function handle(method: string, url: URL, init?: RequestInit): Response {
       const parsed = putLogBodySchema.safeParse(body);
       if (!parsed.success || !isAllowedStartTime(new Date(parsed.data.startedAt), new Date())) {
         return fail("bad_request", 400, "Check the time.");
+      }
+      // Same rule as the real API (ADR 0016): with If-Match, an edit changes only an entry that
+      // is there and not deleted, and only "*" can match; it never creates or brings one back.
+      const ifMatch = new Headers(init?.headers).get("if-match");
+      if (
+        ifMatch !== null &&
+        (ifMatch.trim() !== LOG_EDIT_IF_MATCH || existing?.deletedAt !== null)
+      ) {
+        return fail("precondition_failed", 412, "That entry is no longer there to change.");
       }
       account.rev += 1;
       // The first save tags the entry with who is using this phone; an edit keeps that tag.
