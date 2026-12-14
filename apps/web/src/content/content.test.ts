@@ -205,13 +205,14 @@ describe("short screens", () => {
 });
 
 /**
- * The demo path (walkthrough chapter 13) is one screen at a time, about three sentences and at
+ * The demo path (walkthrough chapter 13), and the written lessons that open right after it, go one
+ * screen at a time, about three sentences and at
  * most one question a screen (client's call notes, ADR 0017). The limit is 4, as above, so a
  * safety line never has to be cut. A screen listed in UNSPLIT holds more and could not be split
  * without rewording the client-facing words; each says why, and the test fails if it changes, so
  * the list cannot quietly grow or go stale.
  */
-const DEMO_PATH = [
+const SHORT_SCREEN_LESSONS = [
   "what-counts-as-tummy-time",
   "why-tummy-time",
   "when-to-begin",
@@ -238,13 +239,13 @@ const UNSPLIT: Record<string, { where: string; sentences: number; why: string }[
   ],
 };
 
-describe("one screen at a time on the demo path", () => {
-  it.each(DEMO_PATH)("%s is a guided lesson, shown one screen at a time", (id) => {
+describe("one screen at a time on the demo path and the lessons after it", () => {
+  it.each(SHORT_SCREEN_LESSONS)("%s is a guided lesson, shown one screen at a time", (id) => {
     const lesson = lessonIndex.lessons.find((l) => l.id === id);
     expect(lesson?.screens, `${id} has screens`).toBeDefined();
   });
 
-  it.each(DEMO_PATH)(
+  it.each(SHORT_SCREEN_LESSONS)(
     `%s: each screen has at most ${String(MAX_SENTENCES_PER_SCREEN)} sentences and 1 question`,
     (id) => {
       const lesson = lessonIndex.lessons.find((l) => l.id === id);
