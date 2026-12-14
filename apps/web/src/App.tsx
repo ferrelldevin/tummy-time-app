@@ -4,6 +4,7 @@ import { Route, Routes } from "react-router";
 import { AppShell } from "./components/AppShell";
 import { LoadingState } from "./components/StateViews";
 import { WhenToCallRoute } from "./pages/WhenToCallRoute";
+import { CaregiverGate } from "./pages/caregivers/CaregiverGate";
 import { Account } from "./pages/account/Account";
 import { CreateAccount } from "./pages/account/CreateAccount";
 import { CreateFamily } from "./pages/account/CreateFamily";
@@ -51,6 +52,25 @@ const LogRoute = lazy(() => import("./pages/log/LogRoutes").then((m) => ({ defau
 const AddTimeRoute = lazy(() =>
   import("./pages/log/LogRoutes").then((m) => ({ default: m.AddTime })),
 );
+// Who is using the family's phones (ADR 0015), in the same file as the log.
+const WhoIsUsingRoute = lazy(() =>
+  import("./pages/log/LogRoutes").then((m) => ({ default: m.WhoIsUsing })),
+);
+const BasicsRoute = lazy(() =>
+  import("./pages/log/LogRoutes").then((m) => ({ default: m.Basics })),
+);
+const HowToLogRoute = lazy(() =>
+  import("./pages/log/LogRoutes").then((m) => ({ default: m.HowToLog })),
+);
+const EntryDetailRoute = lazy(() =>
+  import("./pages/log/LogRoutes").then((m) => ({ default: m.EntryDetail })),
+);
+const WhoIsLoggingRoute = lazy(() =>
+  import("./pages/log/LogRoutes").then((m) => ({ default: m.WhoIsLogging })),
+);
+const TimesByPersonRoute = lazy(() =>
+  import("./pages/log/LogRoutes").then((m) => ({ default: m.TimesByPerson })),
+);
 
 // Owner screens a family opens rarely (ADR 0014) load as their own files, to keep first load small.
 const ForgotPassword = lazy(() =>
@@ -77,6 +97,15 @@ function SignedInLazy({ children }: { children: ReactNode }) {
   );
 }
 
+/** Signed in, and has said who they are (ADR 0015): the log, the timer and the short start. */
+function SignedInAsSomeone({ children }: { children: ReactNode }) {
+  return (
+    <SignedInLazy>
+      <CaregiverGate>{children}</CaregiverGate>
+    </SignedInLazy>
+  );
+}
+
 /**
  * Like SignedInLazy, but a person who is signed out gets `signedOut` instead of the Welcome
  * screen. So does one whose sign-in could not be checked ("error"): the timer needs no server,
@@ -87,7 +116,7 @@ function SignedInOr({ children, signedOut }: { children: ReactNode; signedOut: R
   if (status === "signedOut" || status === "error") {
     return <Suspense fallback={<LoadingState />}>{signedOut}</Suspense>;
   }
-  return <SignedInLazy>{children}</SignedInLazy>;
+  return <SignedInAsSomeone>{children}</SignedInAsSomeone>;
 }
 
 export function App() {
@@ -149,17 +178,41 @@ function AppRoutes() {
         <Route
           path="log"
           element={
-            <SignedInLazy>
+            <SignedInAsSomeone>
               <LogRoute />
-            </SignedInLazy>
+            </SignedInAsSomeone>
           }
         />
         <Route
           path="log/add"
           element={
-            <SignedInLazy>
+            <SignedInAsSomeone>
               <AddTimeRoute />
+            </SignedInAsSomeone>
+          }
+        />
+        <Route
+          path="log/entries/:id"
+          element={
+            <SignedInLazy>
+              <EntryDetailRoute />
             </SignedInLazy>
+          }
+        />
+        <Route
+          path="new-caregiver/basics"
+          element={
+            <SignedInAsSomeone>
+              <BasicsRoute />
+            </SignedInAsSomeone>
+          }
+        />
+        <Route
+          path="new-caregiver/how-to-log"
+          element={
+            <SignedInAsSomeone>
+              <HowToLogRoute />
+            </SignedInAsSomeone>
           }
         />
         <Route path="add-to-home-screen" element={<AddToHomeScreen />} />
@@ -208,6 +261,30 @@ function AppRoutes() {
           element={
             <SignedInLazy>
               <ChangePassword />
+            </SignedInLazy>
+          }
+        />
+        <Route
+          path="account/who-is-logging"
+          element={
+            <SignedInLazy>
+              <WhoIsLoggingRoute />
+            </SignedInLazy>
+          }
+        />
+        <Route
+          path="account/who-is-logging/:id"
+          element={
+            <SignedInLazy>
+              <TimesByPersonRoute />
+            </SignedInLazy>
+          }
+        />
+        <Route
+          path="account/who-is-using"
+          element={
+            <SignedInLazy>
+              <WhoIsUsingRoute changing />
             </SignedInLazy>
           }
         />

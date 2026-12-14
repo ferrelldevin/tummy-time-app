@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { axeViolations } from "../e2e/axe";
+import { sayWhoIAm } from "../e2e/caregiver-helpers";
 import { doubleTextSize, sidewaysOverflow } from "../e2e/layout";
 
 const nav = (page: Page) => page.getByRole("navigation", { name: "Main" });
@@ -165,6 +166,8 @@ test("the whole demo click path works, passes axe on every screen, with no error
   await page.getByLabel("PIN", { exact: true }).fill("246810");
   await page.getByRole("button", { name: "Sign in" }).click();
   await nav(page).getByRole("link", { name: "Log" }).click();
+  // A family code phone says who is using it first; Jordan is one of the sample caregivers.
+  await sayWhoIAm(page, "Jordan");
   await expect(page.getByRole("heading", { level: 2, name: "This week" })).toBeVisible();
   await noViolations(page);
   await page.getByRole("link", { name: "Start tummy time" }).click();
@@ -252,6 +255,10 @@ test("nothing sticks out at 200% text size on a lesson, the timer and the signed
   await page.getByLabel("PIN", { exact: true }).fill("246810");
   await page.getByRole("button", { name: "Sign in" }).click();
   await nav(page).getByRole("link", { name: "Log" }).click();
+  await expect(h1).toHaveText("Who is using this phone?");
+  await expect(page.getByRole("button", { name: "Continue" })).toBeVisible();
+  await fits("Who is using this phone?");
+  await sayWhoIAm(page, "Jordan");
   await expect(page.getByRole("heading", { level: 2, name: "This week" })).toBeVisible();
   await fits("Log, signed in");
   await page.getByRole("link", { name: "Start tummy time" }).click();

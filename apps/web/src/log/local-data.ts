@@ -18,6 +18,16 @@ let running: Promise<LogSync> | null = null;
 /** The same engine as `running`, once it has loaded, for callers that cannot wait. */
 let loaded: LogSync | null = null;
 let onUnauthorized: () => void = () => undefined;
+/** The caregiver using this phone (ADR 0015), from /api/me. Memory only. */
+let caregiverId: string | null = null;
+
+/**
+ * Who is using this phone, so a new entry shows their name before the server confirms it. The
+ * server tags the entry itself, from the session; this is only for the screen.
+ */
+export function setCurrentCaregiver(id: string | null): void {
+  caregiverId = id;
+}
 
 /** The session layer says what to do when the server answers 401 to a sync request. */
 export function setUnauthorizedHandler(handler: () => void): void {
@@ -32,6 +42,7 @@ export function startLogSync(): Promise<LogSync> {
         onUnauthorized: () => {
           onUnauthorized();
         },
+        currentCaregiverId: () => caregiverId,
       });
       engine.start();
       loaded = engine;
@@ -86,6 +97,7 @@ function deleteDatabase(name: string): Promise<void> {
  * stopped first, so nothing can write to the database (or make a new one) after it is gone.
  */
 export async function wipeLocalData(): Promise<void> {
+  caregiverId = null;
   const engine = running;
   running = null;
   loaded = null;

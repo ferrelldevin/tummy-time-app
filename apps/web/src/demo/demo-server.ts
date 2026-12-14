@@ -6,6 +6,9 @@ import {
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
   PIN_PATTERN,
+  CAREGIVERS_MAX,
+  addCaregiverBodySchema,
+  caregiverParamsSchema,
   formatFamilyCode,
   isAllowedStartTime,
   logIdSchema,
@@ -14,8 +17,8 @@ import {
   passwordLength,
   putLogBodySchema,
 } from "@tummy/shared";
-import type { FamilyRole, LogEntry } from "@tummy/shared";
-import { sampleWeek } from "./sample-data";
+import type { Caregiver, CaregiverRelationship, FamilyRole, LogEntry } from "@tummy/shared";
+import { SAMPLE_CAREGIVERS, sampleWeek } from "./sample-data";
 
 /**
  * DEMO BUILD ONLY (DEMO=1, see docs/demo.md). A pretend API that lives in the browser, so the demo runs from
@@ -43,6 +46,17 @@ interface DemoAccount {
   entries: LogEntry[];
   /** The owner's sign-in email, if the family has one. Made-up demo data. No password here. */
   owner?: { email: string } | null;
+  /** Who uses the family (ADR 0015). Missing in demo data saved before caregivers existed. */
+  caregivers?: DemoCaregiver[];
+}
+
+/** A caregiver as the demo keeps it: the same fields the API sends (made-up names only). */
+interface DemoCaregiver {
+  id: string;
+  name: string;
+  relationship: CaregiverRelationship;
+  isOwner: boolean;
+  basicsDone: boolean;
 }
 
 export interface DemoState {
@@ -54,6 +68,8 @@ export interface DemoState {
   ownerSession?: boolean;
   /** The local day ("YYYY-MM-DD") the sample week was last placed on, so it can move forward. */
   sampleDay?: string;
+  /** The caregiver this browser picked on the "Who is using this phone?" screen (code sessions). */
+  caregiverId?: string | null;
 }
 
 function localDay(d: Date): string {
@@ -119,7 +135,7 @@ export function loadState(now = new Date()): DemoState {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as DemoState;
-      const fresh = refreshSampleWeek(withoutPasswords(parsed), now);
+      const fresh = refreshSampleWeek(withCaregiverFields(withoutPasswords(parsed)), now);
       if (fresh !== parsed) localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
       return fresh;
     }
@@ -145,10 +161,35 @@ function withoutPasswords(saved: DemoState): DemoState {
   return { ...saved, accounts };
 }
 
+/**
+ * Fills in what demo data saved before caregivers existed lacks (ADR 0015): an empty caregiver
+ * list, and no caregiver on each entry. Answers the same object when nothing was missing.
+ */
+function withCaregiverFields(saved: DemoState): DemoState {
+  const missing = Object.values(saved.accounts).some(
+    (a) => !a.caregivers || a.entries.some((e) => !("caregiverId" in e)),
+  );
+  if (!missing) return saved;
+  const accounts = Object.fromEntries(
+    Object.entries(saved.accounts).map(([code, a]) => [
+      code,
+      {
+        ...a,
+        caregivers: a.caregivers ?? [],
+        entries: a.entries.map((e) => ({ ...e, caregiverId: e.caregiverId ?? null })),
+      },
+    ]),
+  );
+  return { ...saved, accounts };
+}
+
 function seed(now = new Date()): DemoState {
   const entries = sampleWeek(now).map((e, i) => ({ ...e, rev: i + 1, deletedAt: null }));
+  const caregivers = SAMPLE_CAREGIVERS.map((c) => ({ ...c, isOwner: false, basicsDone: true }));
   return {
-    accounts: { [DEMO_FAMILY_CODE]: { pin: DEMO_PIN, rev: entries.length, entries } },
+    accounts: {
+      [DEMO_FAMILY_CODE]: { pin: DEMO_PIN, rev: entries.length, entries, caregivers },
+    },
     session: null,
     sampleDay: localDay(now),
   };
@@ -261,13 +302,32 @@ function emailTaken(email: string): boolean {
 function signIn(code: string, asOwner: boolean): void {
   state.session = code;
   state.ownerSession = asOwner;
+  state.caregiverId = null;
   save();
 }
 
 function signOut(): void {
   state.session = null;
   state.ownerSession = false;
+  state.caregiverId = null;
   save();
+}
+
+/** The caregiver using this browser, worked out the way the API does (ADR 0015). */
+function currentCaregiver(account: DemoAccount): DemoCaregiver | null {
+  const list = account.caregivers ?? [];
+  if (state.ownerSession) return list.find((c) => c.isOwner) ?? null;
+  return list.find((c) => c.id === state.caregiverId && !c.isOwner) ?? null;
+}
+
+function wireCaregiver(c: DemoCaregiver): Caregiver {
+  return {
+    id: c.id,
+    name: c.name,
+    relationship: c.relationship,
+    isOwner: c.isOwner,
+    basicsDone: c.basicsDone,
+  };
 }
 
 /** Answers one request the way apps/api would. Exported for its unit test. */
@@ -388,6 +448,10 @@ export function handle(method: string, url: URL, init?: RequestInit): Response {
       codePhones: role === "owner" ? 0 : 1,
       pinSet: account.pin !== null,
       ownerSignIn: role === "owner" ? { email: true, providers: [] } : null,
+      caregiver: (() => {
+        const me = currentCaregiver(account);
+        return me ? wireCaregiver(me) : null;
+      })(),
     });
   }
 
@@ -402,8 +466,12 @@ export function handle(method: string, url: URL, init?: RequestInit): Response {
     if (emailTaken(email)) return fail("email_taken", 409, "That email already has a sign-in.");
     account.owner = { email };
     passwords.set(email, b.password);
-    // The person who added the sign-in is its owner from now on, on this phone too.
+    // The person who added the sign-in is its owner from now on, on this phone too, and the
+    // caregiver this phone picked becomes the owner's caregiver (as the API's promoteToOwner).
+    const me = currentCaregiver(account);
+    if (me && !(account.caregivers ?? []).some((c) => c.isOwner)) me.isOwner = true;
     state.ownerSession = true;
+    state.caregiverId = null;
     save();
     return json({ ownerAdded: true });
   }
@@ -454,6 +522,59 @@ export function handle(method: string, url: URL, init?: RequestInit): Response {
     }
   }
 
+  // Who is using the family (ADR 0015). The same rules as apps/api/src/caregivers/routes.ts.
+  if (path === "/api/caregivers" || path.startsWith("/api/caregivers/")) {
+    if (!account) return fail("unauthorized", 401, "Please sign in.");
+    const list = (account.caregivers ??= []);
+    if (path === "/api/caregivers" && method === "GET") {
+      return json({ caregivers: list.map(wireCaregiver) });
+    }
+    if (path === "/api/caregivers" && method === "POST") {
+      const parsed = addCaregiverBodySchema.safeParse(body);
+      if (!parsed.success) return fail("bad_request", 400, "Bad request.");
+      if (state.ownerSession && list.some((c) => c.isOwner)) {
+        return fail("bad_request", 400, "Bad request.");
+      }
+      if (list.length >= CAREGIVERS_MAX) {
+        return fail(
+          "too_many_caregivers",
+          400,
+          "This family already has as many caregivers as it can hold.",
+        );
+      }
+      const added: DemoCaregiver = {
+        id: crypto.randomUUID(),
+        name: parsed.data.name,
+        relationship: parsed.data.relationship,
+        isOwner: state.ownerSession === true,
+        basicsDone: false,
+      };
+      list.push(added);
+      if (!state.ownerSession) state.caregiverId = added.id;
+      save();
+      return json(wireCaregiver(added));
+    }
+    if (path === "/api/caregivers/me/basics-done" && method === "POST") {
+      const me = currentCaregiver(account);
+      if (!me) return fail("bad_request", 400, "Bad request.");
+      me.basicsDone = true;
+      save();
+      return json(wireCaregiver(me));
+    }
+    const choose = /^\/api\/caregivers\/([^/]+)\/choose$/.exec(path);
+    if (choose?.[1] && method === "POST") {
+      if (state.ownerSession) return fail("forbidden", 403, "Only the owner can do that.");
+      const params = caregiverParamsSchema.safeParse({ id: choose[1] });
+      if (!params.success) return fail("bad_request", 400, "Bad request.");
+      const picked = list.find((c) => c.id === params.data.id && !c.isOwner);
+      if (!picked) return fail("not_found", 404, "Not found.");
+      state.caregiverId = picked.id;
+      save();
+      return json(wireCaregiver(picked));
+    }
+    return fail("not_found", 404, "Not found.");
+  }
+
   if (path === "/api/logs" && method === "GET") {
     if (!account) return fail("unauthorized", 401, "Please sign in.");
     const query = logsQuerySchema.safeParse(Object.fromEntries(url.searchParams));
@@ -479,7 +600,15 @@ export function handle(method: string, url: URL, init?: RequestInit): Response {
         return fail("bad_request", 400, "Check the time.");
       }
       account.rev += 1;
-      const entry: LogEntry = { id, ...parsed.data, rev: account.rev, deletedAt: null };
+      // The first save tags the entry with who is using this phone; an edit keeps that tag.
+      const caregiverId = existing ? existing.caregiverId : (currentCaregiver(account)?.id ?? null);
+      const entry: LogEntry = {
+        id,
+        ...parsed.data,
+        caregiverId,
+        rev: account.rev,
+        deletedAt: null,
+      };
       account.entries = [...account.entries.filter((e) => e.id !== id), entry];
       save();
       return json(entry);

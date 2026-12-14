@@ -27,6 +27,19 @@ export const helperMe: Partial<MeResponse> = {
   ownerSignIn: null,
 };
 
+/**
+ * The caregiver /api/me reports by default: a made-up person who already said who they are and
+ * finished the basics, so tests of other screens are not held at "Who is using this phone?"
+ * (ADR 0015). Pass `me: { caregiver: null }` to test that screen.
+ */
+export const sampleCaregiver = {
+  id: "0d3e5a10-0000-4000-8000-c0000000000a",
+  name: "Sam",
+  relationship: "other-family",
+  isOwner: false,
+  basicsDone: true,
+} as const;
+
 /** URLs whose success signs this phone in, as the real API does. */
 const signInUrls = new Set([
   "/api/auth/sign-in/finish",
@@ -87,6 +100,10 @@ export function stubApi(
               pinSet: true,
               ownerSignIn: null,
               ...options.me,
+              caregiver:
+                options.me && "caregiver" in options.me
+                  ? options.me.caregiver
+                  : { ...sampleCaregiver, isOwner: options.me?.role === "owner" },
             })
           : Response.json(
               { error: { code: "unauthorized", message: "Please sign in." } },

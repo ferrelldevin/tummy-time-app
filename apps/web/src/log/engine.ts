@@ -62,6 +62,8 @@ export interface SyncDeps {
   newId?: () => string;
   /** Where to listen for "online" and "visibilitychange". */
   events?: { window: EventTarget; document: Document };
+  /** Who is using this phone (ADR 0015), shown on a new entry until the server confirms it. */
+  currentCaregiverId?: () => string | null;
 }
 
 export const FIRST_RETRY_MS = 2000;
@@ -352,6 +354,7 @@ export function createLogSync(deps: SyncDeps): LogSync {
         deletedAt: null,
         rev: null,
         notSaved: false,
+        caregiverId: deps.currentCaregiverId?.() ?? null,
       };
       await change(entry, { op: "put", body });
       // Research event (Block 10): how long, never when. Nothing unless the study is on.

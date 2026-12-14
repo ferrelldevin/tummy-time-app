@@ -2,6 +2,8 @@ import { useId, useRef, useState } from "react";
 import type { RefObject, SyntheticEvent } from "react";
 import { useNavigate } from "react-router";
 import { deleteMeResponseSchema, signedOutResponseSchema } from "@tummy/shared";
+import { nameWithRelationship } from "../../caregivers/caregivers";
+import { fill } from "../../log/format";
 import type { MeResponse, SignInProvider } from "@tummy/shared";
 import { apiCall } from "../../api";
 import { Alert } from "../../components/Alert";
@@ -176,6 +178,7 @@ export function Account() {
           <p>{t.helperCan}</p>
         </Card>
       ) : null}
+      <CaregiversCard />
       {role === "family" ? (
         <Card title={t.addSignInTitle}>
           <p>{t.addSignInBody}</p>
@@ -413,6 +416,34 @@ function OwnerDelete({
           {t.providerDeleteStart}
         </Button>
       )}
+    </Card>
+  );
+}
+
+/**
+ * Who is using this phone, and the ways to the caregiver screens (ADR 0015): "Who is logging" for
+ * the owner or a family with no owner, and "Change who is using this phone" for a family-code
+ * phone. Shown once the server has answered, since names come from the server.
+ */
+function CaregiversCard() {
+  const { role, confirmed, caregiver } = useSession();
+  if (!confirmed || role === null) return null;
+  const c = en.caregivers;
+  return (
+    <Card title={c.accountTitle}>
+      <p>
+        {caregiver ? fill(c.onThisPhone, { name: nameWithRelationship(caregiver) }) : c.nobodyYet}
+      </p>
+      {role === "owner" || role === "family" ? (
+        <Link to="/account/who-is-logging" appearance="secondary" block>
+          {c.whoLogging.accountLink}
+        </Link>
+      ) : null}
+      {role !== "owner" ? (
+        <Link to="/account/who-is-using" appearance="secondary" block>
+          {c.changePerson}
+        </Link>
+      ) : null}
     </Card>
   );
 }
