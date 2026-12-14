@@ -2,6 +2,7 @@ import { lazy, Suspense, useState } from "react";
 import { Alert } from "../components/Alert";
 import { Button } from "../components/Button";
 import { Illustration } from "../components/Illustration";
+import { Link } from "../components/Link";
 import { Page } from "../components/Page";
 import { planStore } from "../plan/store";
 import { en } from "../strings/en";
@@ -32,6 +33,9 @@ export function About() {
       <section className="stack" aria-labelledby="about-privacy">
         <h2 id="about-privacy">{en.about.privacyTitle}</h2>
         <p>{en.about.privacyBody}</p>
+        <p>
+          <Link to="/privacy">{en.about.privacyLink}</Link>
+        </p>
         <Button
           variant="secondary"
           onClick={() => {

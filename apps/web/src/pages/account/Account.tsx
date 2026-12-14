@@ -257,6 +257,9 @@ export function Account() {
       <p>
         <Link to="/add-to-home-screen">{t.addToHomeScreen}</Link>
       </p>
+      <p>
+        <Link to="/privacy">{en.privacy.link}</Link>
+      </p>
     </Page>
   );
 }
