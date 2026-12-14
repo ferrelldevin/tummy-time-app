@@ -6,7 +6,7 @@ The short reference for anyone changing how the app looks. The values live in on
 
 A calm, warm nursery at night. The person using the app is tired, often holding a baby, often in the dark. So:
 
-- **Few colors, used with discipline.** Warm paper, one night-teal for actions, one clay accent for small marks, soft tints for grouping. The urgent red means "When to call" and nothing else.
+- **Few colors, used with discipline.** Oat paper, one sage green for actions, one clay accent for small marks, soft tints for grouping. The urgent red means "When to call" and nothing else.
 - **Strong type hierarchy.** A warm serif for headings, a low-vision typeface for every word a caregiver reads or taps.
 - **Soft but precise shapes.** One radius scale, one shadow scale, a 4 px rhythm.
 - **Quiet motion.** Things settle in once and then stay still. Nothing moves when the phone asks for reduced motion.
@@ -17,12 +17,12 @@ Every color is a token. Never type a hex value outside `tokens.css`. Write token
 
 | Token | Day | Night | Use it for |
 |---|---|---|---|
-| `--color-bg` | warm paper | deep blue-green | The page |
-| `--color-surface` | warm white | lifted blue-green | Cards, fields, the bottom bar |
+| `--color-bg` | oat paper | deep sage green | The page |
+| `--color-surface` | white | lifted sage green | Cards, fields, the bottom bar |
 | `--color-surface-sunk` | darker paper | darker than the page | Tracks: progress bars, chart rails, the family code |
 | `--color-text` | ink | warm off-white | All body text |
 | `--color-text-muted` | grey-green | soft grey | Hints, meta lines, inactive tabs |
-| `--color-primary` | night-teal | soft teal | Buttons, links, the current tab, done trail |
+| `--color-primary` | sage | soft sage | Buttons, links, the current tab, done trail |
 | `--color-accent` | clay | amber-peach | Small marks only: kicker labels, the next lesson's ring, today's bar, icon badges |
 | `--color-urgent` | crimson | crimson | "When to call" only |
 | `--color-teal-soft`, `--color-sun-soft`, `--color-sage-soft`, `--color-lilac-soft` | pale tints | deep tints | Grouping cards and illustration backgrounds. `sun-soft` is the clay accent's tint |
@@ -85,7 +85,7 @@ Copy the result and `ex/package/LICENSE` (as `OFL-Fraunces.txt`) into `apps/web/
 | Scale | Tokens | Values |
 |---|---|---|
 | Space | `--space-1` to `--space-7` | 4, 8, 12, 16, 24, 32, 48 px |
-| Radius | `--radius-0`, `-1`, `-2`, `-3`, `-pill` | 8 (small parts), 12 (controls), 20 (cards), 28 (hero art), pill (buttons) |
+| Radius | `--radius-0`, `-1`, `-2`, `-3`, `-pill` | 8 (small parts, chips, tags), 12 (buttons, controls), 16 (cards), 28 (hero art), pill (progress bars, dots, the tab icon). Material 3's corner scale |
 | Elevation | `--shadow-1`, `-2`, `-3` | Rests on the page; lifted (main action, next lesson, timer); floating (dialog) |
 | Tap target | `--target-min` | 45 px, one more than the 44 px minimum |
 
@@ -106,7 +106,7 @@ Every animation and transition sits inside `@media (prefers-reduced-motion: no-p
 
 | Component | Notes |
 |---|---|
-| Button / Link | Primary (teal fill) and secondary (white with teal edge), pill shaped. `btn--hero` is the one big Home action. A link that goes somewhere is a link, even when it looks like a button |
+| Button / Link | Primary (sage fill) and secondary (white with sage edge), 12 px corners. `btn--hero` is the one big Home action. A link that goes somewhere is a link, even when it looks like a button |
 | Card, soft-card | White card with hairline, or a tinted card without shadow |
 | Alert | Tinted panel with a thick left edge, an icon and a word ("Note", "Done", "Problem") |
 | TextField, PinField | Visible label, hint above, error in words below |

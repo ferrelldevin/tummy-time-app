@@ -2,9 +2,11 @@
  * Design tokens: the one place for colors, type, spacing, radius, depth and motion.
  * The full reference, with usage rules, is docs/design/README.md.
  *
- * The feeling: a calm, warm nursery at night. Warm paper, a deep night-teal for actions, one
- * clay accent, and soft sage and lilac tints used sparingly. The urgent red belongs to
- * "When to call" alone, so it keeps its meaning.
+ * The feeling: "Oat and sage", the working pick from the TeleTummy design studio (14 Dec, not
+ * final). Oat paper behind white cards, sage for actions, one clay accent, and soft tints used
+ * sparingly. The urgent red belongs to "When to call" alone, so it keeps its meaning.
+ * Basis: colour roles and the corner scale follow Material Design 3; type sizes and the 44 px
+ * target follow Apple's Human Interface Guidelines. Swap the palette by changing the values here.
  *
  * Two themes: day (below) and night (the dark block after it), which follows the phone's own
  * dark mode setting. Parents use this app at 3 AM; a bright white screen in a dark nursery is
@@ -16,42 +18,42 @@
 :root {
   color-scheme: light;
   /* Color: surfaces. Warm paper, not white: easier on the eyes, and it lets white cards lift. */
-  --color-bg: #f7f2ea;
-  --color-surface: #fffcf7;
+  --color-bg: #f4f1ea;
+  --color-surface: #ffffff;
   /* A sunken well: tracks, bar chart rails, the inside of a progress bar. */
-  --color-surface-sunk: #efe7da;
-  --color-info-bg: #e2eeec;
+  --color-surface-sunk: #ebe6dc;
+  --color-info-bg: #eaefec;
   --color-success-bg: #e3eedc;
   --color-danger-bg: #fae6e1;
   /* Soft tints for cards and illustrations. Text on them is --color-text.
-     teal: the app's own tint. sun: the clay accent's tint (warm peach). sage and lilac: sparing. */
-  --color-teal-soft: #dceae6;
+     teal: the app's own tint (now a sage tint; the name stays so nothing else changes). sun: the clay accent's tint (warm peach). sage and lilac: sparing. */
+  --color-teal-soft: #e4eae7;
   --color-sun-soft: #f8e4d4;
   --color-sage-soft: #e4ebd9;
   --color-lilac-soft: #ebe5f0;
 
   /* Color: text */
-  --color-text: #1a2a2e;
-  --color-text-muted: #4e5b5c;
-  --color-link: #0c5660;
+  --color-text: #1f2a24;
+  --color-text-muted: #56625b;
+  --color-link: #3d6b54;
   --color-danger: #a3202b;
   --color-success: #2b6538;
 
-  /* Color: actions. Night-teal is the one action color. */
-  --color-primary: #0c5660;
-  --color-primary-strong: #08414a;
-  --color-on-primary: #fffcf7;
+  /* Color: actions. Sage is the one action color. */
+  --color-primary: #3d6b54;
+  --color-primary-strong: #2e503f;
+  --color-on-primary: #ffffff;
   /* Clay: the one warm accent. Small marks only (the next lesson, a kicker, a chart's today).
      Never a button fill, so it is never mistaken for the urgent red. */
   --color-accent: #9c4f1e;
-  --color-on-accent: #fffcf7;
+  --color-on-accent: #ffffff;
   /* Urgent: "When to call" only. Crimson, a different hue from clay, and used nowhere else. */
   --color-urgent: #b0172f;
-  --color-on-urgent: #fffcf7;
+  --color-on-urgent: #ffffff;
 
   /* Color: lines and focus (non-text, need 3:1) */
-  --color-border: #727c79;
-  --color-hairline: #e3d9ca;
+  --color-border: #717c75;
+  --color-hairline: #ddd6c9;
   --color-focus: #1d4ed8;
 
   /* Color: illustrations (decorative only, never carry meaning). Three skin tones, always. */
@@ -60,13 +62,13 @@
   --color-ill-skin-3: #f0c9a2;
   --color-ill-hair: #2b211c;
   --color-ill-blush: #e79a83;
-  --color-ill-mat: #eeb08f;
+  --color-ill-mat: #e9a27a;
   --color-ill-cloth: #7eaba3;
   --color-ill-cloth-2: #b6a6d4;
   --color-ill-leaf: #9db58c;
-  --color-ill-light: #fffcf7;
+  --color-ill-light: #ffffff;
   /* Week chart bars: at least 3:1 on the card, the page and the sunken rail, so each bar is seen (WCAG 1.4.11). */
-  --color-chart-bar: #5b8c84;
+  --color-chart-bar: #648976;
 
   /* Type. Atkinson Hyperlegible Next was drawn by the Braille Institute for readers with low
      vision; it sets every word a caregiver reads or taps. Fraunces, a soft old-style serif, sets
@@ -98,10 +100,11 @@
   --space-6: 2rem;
   --space-7: 3rem;
 
-  /* Radius: one scale. 8 small parts, 12 controls, 20 cards, 28 hero art, pill buttons. */
+  /* Radius: one scale, Material 3's: 8 small parts and labels, 12 buttons and controls,
+     16 cards, 28 hero art. Capsules (pill) only for progress bars, dots and the tab icon. */
   --radius-0: 0.5rem;
   --radius-1: 0.75rem;
-  --radius-2: 1.25rem;
+  --radius-2: 1rem;
   --radius-3: 1.75rem;
   --radius-pill: 999rem;
 
@@ -128,40 +131,40 @@
 
 /*
  * Night theme. Only colors and shadows change, never sizes. Same token names, so every component
- * follows. Surfaces are a deep blue-green, not black, and text is a warm off-white, like paper
+ * follows. Surfaces are a deep sage green, not black, and text is a warm off-white, like paper
  * under a lamp, which is easier on eyes that have adjusted to the dark. tokens.test.ts checks
  * every pair here as well.
  */
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --color-bg: #0e1d21;
-    --color-surface: #15292d;
-    --color-surface-sunk: #0a171a;
-    --color-info-bg: #14323a;
+    --color-bg: #121815;
+    --color-surface: #1b231f;
+    --color-surface-sunk: #0d110f;
+    --color-info-bg: #29362f;
     --color-success-bg: #163222;
     --color-danger-bg: #3d1b1d;
-    --color-teal-soft: #173a3c;
+    --color-teal-soft: #2d3d34;
     --color-sun-soft: #3b2a20;
     --color-sage-soft: #1f3527;
     --color-lilac-soft: #2a2a42;
 
-    --color-text: #efe8dc;
-    --color-text-muted: #b7bdb4;
-    --color-link: #8dd2cd;
+    --color-text: #edf2ee;
+    --color-text-muted: #a7b4ac;
+    --color-link: #8cc4a5;
     --color-danger: #ffa198;
     --color-success: #9fd8a8;
 
-    --color-primary: #83cdc8;
-    --color-primary-strong: #a8e0dc;
-    --color-on-primary: #0a2427;
+    --color-primary: #8cc4a5;
+    --color-primary-strong: #a9d3bc;
+    --color-on-primary: #19231e;
     --color-accent: #e9a46b;
     --color-on-accent: #2a1209;
     --color-urgent: #c42f3c;
     --color-on-urgent: #ffffff;
 
     --color-border: #84948f;
-    --color-hairline: #24393d;
+    --color-hairline: #2e3a33;
     --color-focus: #9dbcff;
 
     /* The drawings dim a little at night, so they never glow brighter than the text. */
@@ -175,7 +178,7 @@
     --color-ill-cloth-2: #8d7fb3;
     --color-ill-leaf: #78906a;
     --color-ill-light: #c9c1b2;
-    --color-chart-bar: #5f8f88;
+    --color-chart-bar: #6a947d;
 
     --shadow-1: 0 1px 1px rgb(0 0 0 / 30%), 0 2px 8px rgb(0 0 0 / 24%);
     --shadow-2: 0 1px 2px rgb(0 0 0 / 34%), 0 8px 24px rgb(0 0 0 / 36%);

@@ -15,6 +15,7 @@ Planning, documents and code in this repo are produced with AI assistance (Anthr
 - NIST SP 800-63B, Digital Identity Guidelines.
 - W3C Web Content Accessibility Guidelines (WCAG) 2.2.
 - W3C Web Application Manifest (how relative addresses and `id` are read), used in scripts/demo-manifest.mjs.
+- Material Design 3 (Google), corner scale and colour roles, used in apps/web/src/design/tokens.css. Apple Human Interface Guidelines, type sizes and 44 point targets. Reference only; no assets copied.
 - Michael Nygard's Architecture Decision Record format (docs/adr).
 - STRIDE threat modeling (Microsoft), used in docs/threat-model.md.
 - PostgreSQL documentation (roles and privileges, pg_dump, pg_restore), used for infra/db/ and the backup scripts. PostgreSQL License.
