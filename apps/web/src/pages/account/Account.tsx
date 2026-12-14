@@ -17,6 +17,7 @@ import { sendBeforeSignOut } from "../../log/local-data";
 import { useSession, type SignedOutReason } from "../../session";
 import { en } from "../../strings/en";
 import { useOnline } from "../../useOnline";
+import { LinkProviders } from "./LinkProviders";
 import { useSubmitOnce } from "../../useSubmitOnce";
 import {
   cleanPin,
@@ -284,7 +285,7 @@ function OwnerParts({ ownerSignIn }: { ownerSignIn: NonNullable<MeResponse["owne
             <Link to="/account/password">{t.changePassword}</Link>
           </p>
         ) : null}
-        <ProviderButtons providers={notLinked} mode="link" label={en.account.providers.linkWith} />
+        <LinkProviders providers={notLinked} />
       </Card>
     </>
   );
@@ -395,7 +396,6 @@ function OwnerDelete({
       {signInAgain ? (
         <ProviderButtons
           providers={providers}
-          mode="sign-in"
           sameFamily
           label={en.account.providers.signInAgainWith}
         />

@@ -684,6 +684,14 @@ export const en = {
         "Add an email and password to manage this family. Then you can share it, change the code and PIN, and see the code again.",
       addSignIn: "Add your own sign-in",
     },
+    /** Confirming it is the owner before changing a way in (ADR 0018). */
+    confirm: {
+      needed: "For your safety, please type your password to make this change.",
+      label: "Your password, to confirm",
+      empty: "Please type your password.",
+      signInAgain:
+        "For your safety, please sign in again to make this change. Then come back here.",
+    },
     share: {
       title: "Share with a caregiver",
       intro:
@@ -766,6 +774,9 @@ export const en = {
       failed: "That sign-in did not work. Please try again.",
       alreadyLinked: "That sign-in is already linked to a family.",
       notAllowed: "That sign-in cannot be used here.",
+      signedInAgain: "You are signed in again. Please go back and try that again.",
+      otherAccount:
+        "That is not the account that manages this family, so nothing changed. Please sign in again with the same account.",
       goToLog: "Go to the log",
     },
     pin: {

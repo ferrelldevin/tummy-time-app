@@ -272,3 +272,139 @@ describe("a real sign-up, sign-in and sign-out leave no PIN, code, token or cook
     }
   });
 });
+
+describe("a real owner sign-up, sign-in, password change, reset and helper leave no email, password, link or name in any log line", () => {
+  it("logs at the most detailed level and finds none of them", async () => {
+    const { memoryMailer } = await import("../src/auth/mail.js");
+    const { sessionIdHash } = await import("../src/auth/sessions.js");
+    const auth = await import("./auth/helpers.js");
+    const { lines, stream } = capture();
+    const mailer = memoryMailer();
+    const t = await auth.authTestApp({ mailer, app: { LOG_LEVEL: "trace", logStream: stream } });
+    const post = (url: string, payload: object | undefined, token?: string) =>
+      t.app.inject({
+        method: "POST",
+        url,
+        headers: { ...SAME_SITE, ...(token ? auth.cookieHeader(token) : {}) },
+        ...(payload === undefined ? {} : { payload }),
+      });
+    try {
+      // Made up for this run, each on the reserved .test domain or plainly not a real person.
+      const email = `log-gate-${String(Date.now())}@example.test`;
+      const password = "velvet canyon marble seventeen";
+      const newPassword = "amber lighthouse falcon thirty";
+      const resetPassword = "silver orchard compass eighty";
+      const helperName = "Zephyrine";
+
+      const up = await post("/api/auth/owner/sign-up", { email, password });
+      expect(up.statusCode, up.body).toBe(201);
+      const familyCode = up.json<{ familyCode: string }>().familyCode;
+      const firstToken = auth.sessionToken(up) ?? "";
+      const accountId = await auth.accountIdFor(t.raw, familyCode);
+      if (accountId) t.made.push(accountId);
+
+      expect(
+        (
+          await post("/api/auth/owner/sign-in", {
+            email,
+            password: "not the right password at all",
+          })
+        ).statusCode,
+      ).toBe(401);
+      const signIn = await post("/api/auth/owner/sign-in", {
+        email: email.toUpperCase(),
+        password,
+      });
+      expect(signIn.statusCode, signIn.body).toBe(200);
+      const token = auth.sessionToken(signIn) ?? "";
+
+      const changed = await post(
+        "/api/me/password",
+        { currentPassword: password, newPassword },
+        token,
+      );
+      expect(changed.statusCode, changed.body).toBe(200);
+
+      const pin = auth.okPin();
+      expect((await post("/api/family/pin", { pin }, token)).statusCode).toBe(200);
+      const helper = await post(
+        "/api/caregivers",
+        { name: helperName, relationship: "grandparent" },
+        token,
+      );
+      expect(helper.statusCode, helper.body).toBe(200);
+
+      expect((await post("/api/auth/password/forgot", { email })).statusCode).toBe(200);
+      const deadline = Date.now() + 5000;
+      while (!mailer.sent.some((m) => m.to === email)) {
+        if (Date.now() > deadline) throw new Error("no reset email arrived");
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+      const resetToken =
+        /#token=([A-Za-z0-9_-]{43})/.exec(
+          mailer.sent.find((m) => m.to === email)?.text ?? "",
+        )?.[1] ?? "";
+      const reset = await post("/api/auth/password/reset", {
+        token: resetToken,
+        password: resetPassword,
+      });
+      expect(reset.statusCode, reset.body).toBe(200);
+
+      const output = lines.join("");
+      expect(lines.length).toBeGreaterThan(10);
+      const secrets = {
+        email,
+        emailLocalPart: email.split("@")[0] ?? "",
+        password,
+        newPassword,
+        resetPassword,
+        helperName,
+        pin,
+        familyCode,
+        firstToken,
+        token,
+        tokenHash: sessionIdHash(token),
+        resetToken,
+      };
+      for (const [name, secret] of Object.entries(secrets)) {
+        expect(secret.length, name).toBeGreaterThan(5);
+        expect(output, `${name} reached the log`).not.toContain(secret);
+      }
+      expect(output).not.toContain("127.0.0.1");
+    } finally {
+      await t.close();
+    }
+  });
+
+  it("hides the owner's secrets and personal details when a route logs them on purpose", async () => {
+    const owner = {
+      email: "zephyrine-logs@example.test",
+      name: "Zephyrine",
+      currentPassword: "OLD-quiet harbor lantern",
+      newPassword: "NEW-quiet harbor lantern",
+    };
+    async function logWith(redact?: string[]): Promise<string> {
+      const { lines, stream } = capture();
+      const options = loggerOptions({ level: "info", stream });
+      const app = Fastify({ logger: redact ? { ...(options as object), redact } : options });
+      await app.ready();
+      app.log.info({ ...owner, body: { ...owner } }, "owner probe");
+      await app.close();
+      return lines.join("");
+    }
+    const safe = await logWith();
+    expect(safe).toContain('"msg":"owner probe"');
+    for (const [field, value] of Object.entries(owner)) {
+      expect(safe, `${field} reached the log`).not.toContain(value);
+    }
+    // Canary: with redaction off the same line does carry them, so the check above can fail.
+    const unsafe = await logWith([]);
+    for (const value of Object.values(owner)) expect(unsafe).toContain(value);
+  });
+
+  it("the redaction list names the owner's secrets and personal details", () => {
+    for (const path of ["password", "currentPassword", "newPassword", "email", "name", "token"]) {
+      expect(REDACT_PATHS).toContain(path);
+    }
+  });
+});

@@ -20,14 +20,8 @@ import type { SessionState } from "../../session";
 import { en } from "../../strings/en";
 import { useOnline } from "../../useOnline";
 import { useSubmitOnce } from "../../useSubmitOnce";
-import {
-  cleanPin,
-  ErrorSummary,
-  failureText,
-  NeedsConnection,
-  pinProblem,
-  useFocusAfterSubmit,
-} from "./forms";
+import { cleanPin, ErrorSummary, NeedsConnection, pinProblem, useFocusAfterSubmit } from "./forms";
+import { ConfirmPasswordField, useOwnerConfirm } from "./confirm-owner";
 import { FamilyCodeDisplay } from "./YourFamilyCode";
 
 const t = en.account.share;
@@ -208,6 +202,7 @@ function PinSection({
   const summaryRef = useRef<HTMLDivElement>(null);
   const focusAfterSubmit = useFocusAfterSubmit();
   const submitOnce = useSubmitOnce();
+  const owner = useOwnerConfirm();
 
   async function submit() {
     setSaved(false);
@@ -229,15 +224,21 @@ function PinSection({
       focusAfterSubmit(confirmRef);
       return;
     }
+    const passwordMissing = owner.check();
+    if (passwordMissing) {
+      focusAfterSubmit(passwordMissing);
+      return;
+    }
     setBusy(true);
     const result = await apiCall("/api/family/pin", familyPinResponseSchema, {
       method: "POST",
-      body: { pin: cleanPin(pin) },
+      body: { pin: cleanPin(pin), ...owner.body() },
     });
     setBusy(false);
     if (result.ok) {
       setPin("");
       setConfirm("");
+      owner.done();
       setSaved(true);
       await refresh();
       return;
@@ -247,11 +248,18 @@ function PinSection({
       focusAfterSubmit(pinRef);
       return;
     }
-    setServerError(failureText(result.error, en.account.errors.unexpected));
+    const passwordField = owner.handle(result.error);
+    if (passwordField) {
+      focusAfterSubmit(passwordField);
+      return;
+    }
+    setServerError(owner.message(result.error));
     focusAfterSubmit(summaryRef);
   }
 
-  const problems = [errors.pin, errors.confirm, serverError].filter((p): p is string => !!p);
+  const problems = [errors.pin, errors.confirm, owner.error, serverError].filter(
+    (p): p is string => !!p,
+  );
   return (
     <section className="stack" aria-labelledby="share-pin">
       <h2 id="share-pin">{t.pinTitle}</h2>
@@ -283,7 +291,7 @@ function PinSection({
           ref={pinRef}
         />
         <PinField
-          enterKeyHint="done"
+          enterKeyHint={owner.needed ? "next" : "done"}
           label={t.confirmLabel}
           {...(errors.confirm ? { error: errors.confirm } : {})}
           value={confirm}
@@ -291,6 +299,7 @@ function PinSection({
           autoComplete="new-password"
           ref={confirmRef}
         />
+        <ConfirmPasswordField confirm={owner} />
         <Button type="submit" block busy={busy}>
           {busy ? t.working : pinSet ? t.changePin : t.setPin}
         </Button>
@@ -315,24 +324,37 @@ function NewCodeSection({
   const sureRef = useRef<HTMLDivElement>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
   const focusAfterSubmit = useFocusAfterSubmit();
+  const owner = useOwnerConfirm();
 
   async function rotate() {
     if (!online) {
       focusAfterSubmit(offlineRef);
       return;
     }
-    setBusy(true);
     setProblem(null);
+    const passwordMissing = owner.check();
+    if (passwordMissing) {
+      focusAfterSubmit(passwordMissing);
+      return;
+    }
+    setBusy(true);
     const result = await apiCall("/api/family/code/rotate", familyCodeRotateResponseSchema, {
       method: "POST",
+      body: owner.body(),
     });
     setBusy(false);
     if (result.ok) {
       setAsking(false);
+      owner.done();
       onNewCode(result.data.familyCode);
       return;
     }
-    setProblem(failureText(result.error, en.account.errors.unexpected));
+    const passwordField = owner.handle(result.error);
+    if (passwordField) {
+      focusAfterSubmit(passwordField);
+      return;
+    }
+    setProblem(owner.message(result.error));
     focusAfterSubmit(summaryRef);
   }
 
@@ -340,10 +362,15 @@ function NewCodeSection({
     <section className="stack" aria-labelledby="share-new-code">
       <h2 id="share-new-code">{t.newCodeTitle}</h2>
       <p>{t.newCodeBody}</p>
-      <ErrorSummary id={summaryId} problems={problem ? [problem] : []} ref={summaryRef} />
+      <ErrorSummary
+        id={summaryId}
+        problems={[owner.error, problem].filter((p): p is string => !!p)}
+        ref={summaryRef}
+      />
       {asking ? (
         <div className="stack" ref={sureRef} tabIndex={-1}>
           <Alert kind="info">{t.newCodeSure}</Alert>
+          <ConfirmPasswordField confirm={owner} />
           <Button block busy={busy} onClick={() => void rotate()}>
             {busy ? t.working : t.newCodeYes}
           </Button>
@@ -352,6 +379,8 @@ function NewCodeSection({
             block
             onClick={() => {
               setAsking(false);
+              setProblem(null);
+              owner.done();
             }}
           >
             {t.newCodeNo}

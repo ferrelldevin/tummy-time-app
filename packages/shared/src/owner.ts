@@ -101,12 +101,32 @@ export const passwordChangeResponseSchema = z.strictObject({ changed: z.literal(
 /** GET /api/family/code (owner only). Null for a family made before the code was kept. */
 export const familyCodeResponseSchema = z.strictObject({ familyCode: z.string().nullable() });
 
+/**
+ * The owner's password, to confirm a change to the family's ways in (ADR 0018). Optional: within
+ * 10 minutes of signing in it is not asked; after that the API answers "password_needed", or
+ * "sign_in_again" for an owner with no password (provider only).
+ */
+const confirmPassword = z
+  .string()
+  .min(1)
+  .max(PASSWORD_MAX_LENGTH * 4)
+  .optional();
+
 /** POST /api/family/pin (owner only): turn on sharing, or change the PIN. */
-export const familyPinBodySchema = z.strictObject({ pin });
+export const familyPinBodySchema = z.strictObject({ pin, password: confirmPassword });
 export const familyPinResponseSchema = z.strictObject({ pinSet: z.literal(true) });
 
 /** POST /api/family/code/rotate (owner only). Every helper phone is signed out. */
+export const familyCodeRotateBodySchema = z.strictObject({ password: confirmPassword });
 export const familyCodeRotateResponseSchema = z.strictObject({ familyCode: z.string() });
+
+/**
+ * POST /api/auth/providers/:provider/link (owner only, ADR 0018): starts adding a "sign in with"
+ * provider to the owner's login. A POST, so the password never goes in an address; the answer is
+ * where to send the phone, and the round-trip cookie is set with it.
+ */
+export const providerLinkBodySchema = z.strictObject({ password: confirmPassword });
+export const providerLinkResponseSchema = z.strictObject({ location: z.string().min(1) });
 
 /** GET /api/me, from ADR 0014 on. */
 export const meResponseSchema = z.strictObject({
@@ -149,9 +169,16 @@ export const deleteMeBodySchema = z.strictObject({
 });
 export const deleteMeResponseSchema = z.strictObject({ deleted: z.literal(true) });
 
-/** "Sign in with" round trip: GET /api/auth/providers/:provider/start?mode=… */
+/**
+ * "Sign in with" round trip: GET /api/auth/providers/:provider/start?mode=… . Only a sign-in
+ * starts here; mode=link is answered "not allowed", because linking starts with the POST above.
+ */
 export const providerStartQuerySchema = z.strictObject({
-  mode: z.enum(["sign-in", "link"]).default("sign-in"),
+  /**
+   * "again": the owner signing in again to the family already on this phone (ADR 0018). It
+   * needs that owner's session, and only the same login may come back.
+   */
+  mode: z.enum(["sign-in", "link", "again"]).default("sign-in"),
 });
 export const providerParamsSchema = z.strictObject({ provider: z.enum(signInProviders) });
 
@@ -166,5 +193,7 @@ export const providerResults = [
   "failed",
   "already-linked",
   "not-allowed",
+  "signed-in-again",
+  "other-account",
 ] as const;
 export type ProviderResult = (typeof providerResults)[number];

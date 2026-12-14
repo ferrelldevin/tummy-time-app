@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router";
 import type { MeResponse } from "@tummy/shared";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -499,6 +499,119 @@ describe("Share with a caregiver", () => {
     expect(api.calls.some((c) => c.url === "/api/family/pin")).toBe(false);
   });
 
+  it("asks for the password when the server wants it, then sends it with the PIN (ADR 0018)", async () => {
+    const api = stubApi({
+      signedIn: true,
+      me: { ...ownerMe, pinSet: true },
+      replies: {
+        "GET /api/family/code": [{ status: 200, body: { familyCode: "ABCD EFGH JKMN" } }],
+        "POST /api/family/pin": [
+          apiError("password_needed", 403),
+          apiError("sign_in_failed", 401),
+          { status: 200, body: { pinSet: true } },
+        ],
+      },
+    });
+    const { container } = renderAt("/account/share");
+    await heading(a.share.title);
+    expect(screen.queryByLabelText(a.confirm.label)).toBeNull();
+    fireEvent.change(field(a.share.pinLabel), { target: { value: "482916" } });
+    fireEvent.change(field(a.share.confirmLabel), { target: { value: "482916" } });
+    fireEvent.click(screen.getByRole("button", { name: a.share.changePin }));
+    expect(await screen.findByText(a.confirm.needed)).toBeDefined();
+    const password = field(a.confirm.label);
+    expect(password.getAttribute("autocomplete")).toBe("current-password");
+    await waitFor(() => {
+      expect(document.activeElement).toBe(password);
+    });
+    expect(await axeViolations(container)).toEqual([]);
+
+    // Empty: said at once, nothing sent.
+    fireEvent.click(screen.getByRole("button", { name: a.share.changePin }));
+    expect((await screen.findByRole("alert")).textContent).toContain(a.confirm.empty);
+    expect(api.calls.filter((c) => c.url === "/api/family/pin")).toHaveLength(1);
+
+    fireEvent.change(field(a.confirm.label), { target: { value: "not my password at all" } });
+    fireEvent.click(screen.getByRole("button", { name: a.share.changePin }));
+    await waitFor(() => {
+      expect(screen.getByRole("alert").textContent).toContain(a.errors.wrongPassword);
+    });
+    fireEvent.change(field(a.confirm.label), { target: { value: "quiet harbor lantern ninety" } });
+    fireEvent.click(screen.getByRole("button", { name: a.share.changePin }));
+    expect(await screen.findByText(a.share.pinSaved)).toBeDefined();
+    expect(api.calls.filter((c) => c.url === "/api/family/pin").at(-1)?.body).toEqual({
+      pin: "482916",
+      password: "quiet harbor lantern ninety",
+    });
+    expect(screen.queryByLabelText(a.confirm.label)).toBeNull();
+  });
+
+  it("an owner with no password is asked to sign in again before a new code", async () => {
+    stubApi({
+      signedIn: true,
+      me: { ...ownerMe, pinSet: true, ownerSignIn: { email: false, providers: ["google"] } },
+      replies: {
+        "GET /api/family/code": [{ status: 200, body: { familyCode: "ABCD EFGH JKMN" } }],
+        "POST /api/family/code/rotate": [apiError("sign_in_again", 403)],
+      },
+    });
+    renderAt("/account/share");
+    await screen.findByTestId("family-code");
+    fireEvent.click(screen.getByRole("button", { name: a.share.newCode }));
+    fireEvent.click(screen.getByRole("button", { name: a.share.newCodeYes }));
+    expect((await screen.findByRole("alert")).textContent).toContain(a.confirm.signInAgain);
+    expect(screen.queryByLabelText(a.confirm.label)).toBeNull();
+    expect(screen.getByRole("link", { name: "Sign in again with Google" })).toBeDefined();
+    expect(screen.getByTestId("family-code").textContent).toBe("ABCD EFGH JKMN");
+  });
+
+  it("a new code with the password the server asked for", async () => {
+    const api = stubApi({
+      signedIn: true,
+      me: { ...ownerMe, pinSet: true },
+      replies: {
+        "GET /api/family/code": [{ status: 200, body: { familyCode: "ABCD EFGH JKMN" } }],
+        "POST /api/family/code/rotate": [
+          apiError("password_needed", 403),
+          { status: 200, body: { familyCode: "PQRS TUVW XYZ2" } },
+        ],
+      },
+    });
+    renderAt("/account/share");
+    await screen.findByTestId("family-code");
+    fireEvent.click(screen.getByRole("button", { name: a.share.newCode }));
+    fireEvent.click(screen.getByRole("button", { name: a.share.newCodeYes }));
+    fireEvent.change(await screen.findByLabelText(a.confirm.label, { selector: "input" }), {
+      target: { value: "quiet harbor lantern ninety" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: a.share.newCodeYes }));
+    expect(await screen.findByText(a.share.newCodeDone)).toBeDefined();
+    const sent = api.calls.filter((c) => c.url === "/api/family/code/rotate");
+    expect(sent.map((c) => c.body)).toEqual([{}, { password: "quiet harbor lantern ninety" }]);
+  });
+
+  it("cancelling a new code takes away the password field and its error", async () => {
+    stubApi({
+      signedIn: true,
+      me: { ...ownerMe, pinSet: true },
+      replies: {
+        "GET /api/family/code": [{ status: 200, body: { familyCode: "ABCD EFGH JKMN" } }],
+        "POST /api/family/code/rotate": [apiError("password_needed", 403)],
+      },
+    });
+    renderAt("/account/share");
+    await screen.findByTestId("family-code");
+    fireEvent.click(screen.getByRole("button", { name: a.share.newCode }));
+    fireEvent.click(screen.getByRole("button", { name: a.share.newCodeYes }));
+    await screen.findByLabelText(a.confirm.label, { selector: "input" });
+    fireEvent.click(screen.getByRole("button", { name: a.share.newCodeYes }));
+    expect((await screen.findByRole("alert")).textContent).toContain(a.confirm.empty);
+    fireEvent.click(screen.getByRole("button", { name: a.share.newCodeNo }));
+    expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: a.share.newCode }));
+    expect(screen.queryByLabelText(a.confirm.label)).toBeNull();
+  });
+
   it("a PIN the server says is too easy goes on the PIN field", async () => {
     stubApi({
       signedIn: true,
@@ -603,8 +716,9 @@ describe("Your account, by role", () => {
     expect(screen.getByRole("link", { name: a.manage.changePassword }).getAttribute("href")).toBe(
       "/account/password",
     );
-    const link = await screen.findByRole("link", { name: "Link Google" });
-    expect(link.getAttribute("href")).toBe("/api/auth/providers/google/start?mode=link");
+    // Linking starts with a POST from the app (ADR 0018), never a plain link.
+    expect(await screen.findByRole("button", { name: "Link Google" })).toBeDefined();
+    expect(screen.queryByRole("link", { name: "Link Google" })).toBeNull();
     expect(screen.queryByLabelText(a.manage.deletePinLabel)).toBeNull();
     const password = field(a.manage.ownerDeletePasswordLabel);
     expect(password.getAttribute("autocomplete")).toBe("current-password");
@@ -621,8 +735,101 @@ describe("Your account, by role", () => {
     renderAt("/account");
     await heading(a.manage.title);
     expect(screen.getByText("Google: linked")).toBeDefined();
-    expect(await screen.findByRole("link", { name: "Link Microsoft" })).toBeDefined();
-    expect(screen.queryByRole("link", { name: "Link Google" })).toBeNull();
+    expect(await screen.findByRole("button", { name: "Link Microsoft" })).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Link Google" })).toBeNull();
+  });
+
+  it("owner: linking asks for the password when the server wants it, then sends it", async () => {
+    const api = stubApi({
+      signedIn: true,
+      me: ownerMe,
+      authOptions: { providers: ["google"] },
+      replies: {
+        "POST /api/auth/providers/google/link": [
+          apiError("password_needed", 403),
+          { status: 200, body: { location: "https://accounts.example.test/authorize?x=1" } },
+        ],
+      },
+    });
+    const { container } = renderAt("/account");
+    await heading(a.manage.title);
+    fireEvent.click(await screen.findByRole("button", { name: "Link Google" }));
+    expect(await screen.findByText(a.confirm.needed)).toBeDefined();
+    expect(await axeViolations(container)).toEqual([]);
+    fireEvent.change(field(a.confirm.label), { target: { value: "quiet harbor lantern ninety" } });
+    fireEvent.click(screen.getByRole("button", { name: "Link Google" }));
+    await waitFor(() => {
+      expect(api.calls.filter((c) => c.url === "/api/auth/providers/google/link")).toHaveLength(2);
+    });
+    const sent = api.calls.filter((c) => c.url === "/api/auth/providers/google/link");
+    expect(sent.map((c) => [c.method, c.body])).toEqual([
+      ["POST", {}],
+      ["POST", { password: "quiet harbor lantern ninety" }],
+    ]);
+  });
+
+  it("owner: linking sends the phone to the provider, one round trip at a time", async () => {
+    const authorize = "https://accounts.example.test/authorize?x=1";
+    const api = stubApi({
+      signedIn: true,
+      me: ownerMe,
+      authOptions: { providers: ["google", "microsoft"] },
+      replies: {
+        "POST /api/auth/providers/google/link": [
+          { status: 200, body: { location: authorize } },
+          { status: 200, body: { location: authorize } },
+        ],
+      },
+    });
+    renderAt("/account");
+    await heading(a.manage.title);
+    const google = await screen.findByRole("button", { name: "Link Google" });
+    const assign = vi.fn();
+    const real = window.location;
+    const stand = Object.create(real) as Location;
+    Object.defineProperty(stand, "assign", { value: assign });
+    const spy = vi.spyOn(window, "location", "get").mockReturnValue(stand);
+    const linkCalls = () =>
+      api.calls.filter((c) => c.url.startsWith("/api/auth/providers/")).map((c) => c.url);
+    try {
+      fireEvent.click(google);
+      // A second press while the first is on its way would replace the first one's cookie.
+      fireEvent.click(screen.getByRole("button", { name: "Link Microsoft" }));
+      await waitFor(() => {
+        expect(assign).toHaveBeenCalledWith(authorize);
+      });
+      expect(linkCalls()).toEqual(["/api/auth/providers/google/link"]);
+
+      // Back from the provider's page, restored from the browser's memory: pressing works again.
+      act(() => {
+        window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+      });
+      fireEvent.click(google);
+      await waitFor(() => {
+        expect(assign).toHaveBeenCalledTimes(2);
+      });
+      expect(linkCalls()).toHaveLength(2);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("owner with no password: linking an old sign-in offers their own provider to sign in again", async () => {
+    stubApi({
+      signedIn: true,
+      me: { ...ownerMe, ownerSignIn: { email: false, providers: ["google"] } },
+      authOptions: { providers: ["google", "microsoft"] },
+      replies: { "POST /api/auth/providers/microsoft/link": [apiError("sign_in_again", 403)] },
+    });
+    const { container } = renderAt("/account");
+    await heading(a.manage.title);
+    fireEvent.click(await screen.findByRole("button", { name: "Link Microsoft" }));
+    expect((await screen.findByRole("alert")).textContent).toContain(a.confirm.signInAgain);
+    expect(
+      screen.getByRole("link", { name: "Sign in again with Google" }).getAttribute("href"),
+    ).toBe("/api/auth/providers/google/start?mode=again");
+    expect(screen.queryByLabelText(a.confirm.label)).toBeNull();
+    expect(await axeViolations(container)).toEqual([]);
   });
 
   it("owner: delete sends the password; a wrong one is announced; the right one deletes", async () => {
@@ -699,7 +906,7 @@ describe("Your account, by role", () => {
     });
     expect(
       screen.getByRole("link", { name: "Sign in again with Microsoft" }).getAttribute("href"),
-    ).toBe("/api/auth/providers/microsoft/start?mode=sign-in");
+    ).toBe("/api/auth/providers/microsoft/start?mode=again");
     expect(screen.getByRole("heading", { level: 1, name: a.manage.title })).toBeDefined();
     expect(await axeViolations(container)).toEqual([]);
   });
@@ -736,6 +943,8 @@ describe("Your account, by role", () => {
   it.each([
     ["linked", a.signInResult.linked, "status"],
     ["already-linked", a.signInResult.alreadyLinked, "alert"],
+    ["signed-in-again", a.signInResult.signedInAgain, "status"],
+    ["other-account", a.signInResult.otherAccount, "alert"],
   ] as const)(
     "?signin=%s on Account is shown and taken out of the address",
     async (result, text, role) => {

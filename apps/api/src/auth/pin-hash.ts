@@ -30,18 +30,26 @@ export interface PinHasher {
   verifyDummy(pin: string): Promise<false>;
 }
 
+/**
+ * Secrets are hashed and checked in Unicode NFC form, so the same accented letter typed on two
+ * phones' keyboards (one character, or a letter plus an accent mark) gives the same secret
+ * (ASVS v5.0.0-6.2.8 asks that nothing else is changed: no cut-off, no lower-casing). A PIN is
+ * digits only, so this changes nothing for it.
+ */
+export const normalizeSecret = (secret: string): string => secret.normalize("NFC");
+
 export async function createPinHasher(): Promise<PinHasher> {
   // A hash of 32 random bytes nobody knows, made with the same parameters as real ones.
   const dummyHash = await argon2.hash(randomBytes(32), ARGON2_OPTIONS);
   const verify = async (hash: string, pin: string): Promise<boolean> => {
     try {
-      return await argon2.verify(hash, pin);
+      return await argon2.verify(hash, normalizeSecret(pin));
     } catch {
       return false;
     }
   };
   return {
-    hash: (pin) => argon2.hash(pin, ARGON2_OPTIONS),
+    hash: (pin) => argon2.hash(normalizeSecret(pin), ARGON2_OPTIONS),
     verify,
     async verifyDummy(pin) {
       await verify(dummyHash, pin);
