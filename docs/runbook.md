@@ -880,15 +880,15 @@ Status: **not yet run on a schedule.** Dependabot opens update pull requests eac
 | Node (the `node` image, `.nvmrc`, `engines`, `@types/node`) or PostgreSQL, a major version | Not a bump. It is a decision: write an ADR first. Node must change on every machine at once, and a PostgreSQL major needs a data upgrade and must match the ODU server. Once #53 merges, Dependabot skips these; if one appears anyway, close it with a link to the ADR or the issue. |
 | The CodeQL `init` and `analyze` steps | They must stay on the same version. Once #53 merges they arrive as one pull request; until then, merge both together. |
 
-4. When the `postgres` image changes in `infra/`, change the same tag and digest in both CI jobs in `.github/workflows/ci.yml` and in `infra/docker-compose.prod.yml`, in the same pull request. Dependabot does not update the CI copies, which is why #35 passed while CI still tested on 17.
+4. When the `postgres` image changes, change it in all five places in the same pull request: `db` and `dbtools` in `infra/docker-compose.prod.yml` (tag and digest), `infra/docker-compose.yml` (tag), and both CI jobs in `.github/workflows/ci.yml` (tag and digest). Dependabot does not update the CI copies, which is why #35 passed while CI still tested on 17.
 5. To put merged updates on the server: tag (section 27), then deploy (section 14).
 6. **Security alerts** (GitHub's Security tab, or a red audit in step 1) do not wait for the weekly pass. Fix them the same week, or write down in the issue why the risk does not apply to this app.
 
 ## 29. Every account and secret, and who holds it (Block 17)
 
-This lists **what** exists and **where** it is set, never a value. Names are blank on purpose, as in section 24: fill them in, in the private copy, once they are known. Any secret that is ever pasted into a chat, an issue, a log or this repo is burned: rotate it (section 17), except `CODE_LOOKUP_SECRET`, which has its own steps there.
+This lists **what** exists and **where** it is set, never a value. Names are blank on purpose, as in section 24: fill them in, in the private copy, once they are known. Any secret that is ever pasted into a chat, an issue, a log or this repo is burned: replace it as the table's "How to replace it" column says. `CODE_LOOKUP_SECRET` is the exception, with its own steps in section 17.
 
-The GitHub workflows use no repository secrets, only GitHub's built-in token with read access.
+The GitHub workflows use no repository secrets, only GitHub's built-in token: read access, plus permission for CodeQL to upload its scan results.
 
 **Accounts**
 
@@ -916,7 +916,7 @@ The GitHub workflows use no repository secrets, only GitHub's built-in token wit
 | `SMTP_URL` | The mail account's password, inside the address | Change the password at the mail service, then in `infra/.env`, then deploy | _(blank)_ |
 | `GOOGLE_CLIENT_SECRET` | The Google sign-in client | Make a new secret in Google Cloud, put it in `infra/.env`, deploy, then delete the old one there | _(blank)_ |
 | `MICROSOFT_CLIENT_SECRET` | The Microsoft sign-in app | The same, in Microsoft Entra. Entra secrets expire: note when, in the private copy | _(blank)_ |
-| The HTTPS certificate | The site's address | Caddy renews it by itself, or ODU's process, which is not written yet (section 17) | _(blank)_ |
+| The HTTPS certificate, in the Docker volume `tummy-time-prod_caddy-data` | The site's address; the volume also holds the private key and Caddy's account with the certificate authority | Caddy renews it by itself, or ODU's process, which is not written yet (section 17). Back the volume up with the other secrets (section 12) | _(blank)_ |
 | The backups in `BACKUP_DIR` | Unencrypted copies of every family's logs | Not replaced: limit who can read the folder (section 20) | _(blank: who can read it)_ |
 | `STUDY_IRB_APPROVAL` | Not a secret: the IRB reference that turns the study on (section 25) | Set only after the IRB approves | _(blank)_ |
 
