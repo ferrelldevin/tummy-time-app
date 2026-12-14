@@ -94,3 +94,32 @@ describe("web app manifest", () => {
     for (const color of used) expect(allowed).toContain(color);
   });
 });
+
+describe("index.html at a night launch", () => {
+  /** A color token's value in the night theme (the prefers-color-scheme: dark block). */
+  function nightToken(name: string): string {
+    const night = tokens.slice(tokens.indexOf("@media (prefers-color-scheme: dark)"));
+    const match = new RegExp(`${name}:\\s*(#[0-9a-fA-F]{6})\\s*;`).exec(night);
+    if (!match?.[1]) throw new Error(`Missing night token ${name}`);
+    return match[1].toLowerCase();
+  }
+
+  it("says the page has a night theme before any CSS arrives, so a dark phone does not flash white", () => {
+    expect(html).toContain('<meta name="color-scheme" content="light dark" />');
+    // Before the head's other tags, so the browser knows it from the start.
+    expect(html.indexOf('name="color-scheme"')).toBeLessThan(html.indexOf('rel="manifest"'));
+  });
+
+  it("the night status bar color is the night ground color", () => {
+    const meta =
+      /<meta name="theme-color" media="\(prefers-color-scheme: dark\)" content="(#[0-9a-fA-F]{6})"/.exec(
+        html,
+      );
+    expect(meta?.[1]?.toLowerCase()).toBe(nightToken("--color-bg"));
+  });
+
+  it("has no inline <style>: the security policy allows styles from our own files only", () => {
+    // infra/nginx-security-headers.conf: style-src 'self'. An inline block would be refused.
+    expect(html).not.toMatch(/<style[\s>]/);
+  });
+});
