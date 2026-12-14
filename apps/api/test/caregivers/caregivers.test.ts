@@ -298,11 +298,14 @@ describe("a family made with the code alone gets an owner", () => {
     const mine = await add(family.token, "Alex", "mother");
     const res = await post(
       "/api/auth/owner/add",
-      { email: newEmail(), password: PASSWORD },
+      { email: newEmail(), password: PASSWORD, pin: family.pin },
       family.token,
     );
     expect(res.statusCode, res.body).toBe(200);
-    const after = await meOf(family.token);
+    // Adding an owner ends the code session and starts an owner session with a new token.
+    const ownerToken = sessionToken(res) ?? "";
+    expect(ownerToken).not.toBe(family.token);
+    const after = await meOf(ownerToken);
     expect(after.role).toBe("owner");
     expect(after.caregiver).toMatchObject({ id: mine.id, isOwner: true });
   });
@@ -319,10 +322,14 @@ describe("a family made with the code alone gets an owner", () => {
 
     const res = await post(
       "/api/auth/owner/add",
-      { email: newEmail(), password: PASSWORD },
+      { email: newEmail(), password: PASSWORD, pin: family.pin },
       family.token,
     );
     expect(res.statusCode, res.body).toBe(200);
+    expect((await meOf(sessionToken(res) ?? "")).caregiver).toMatchObject({
+      id: mine.id,
+      isOwner: true,
+    });
 
     // The other phone is a helper now and is asked "Who is using this phone?" again.
     const otherMe = await meOf(other);

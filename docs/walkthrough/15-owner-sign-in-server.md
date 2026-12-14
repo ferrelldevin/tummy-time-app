@@ -26,7 +26,7 @@ The three roles decide what a session may do:
 |---|---|---|
 | owner | Signed in with the email and password, or with a provider | Everything: see and share the code, set the PIN, rotate the code, change the password, delete the family |
 | helper | Signed in with the family code, in a family that has an owner | Use the log and lessons. Nothing above |
-| family | Signed in with the family code, in a family with no owner (every family before this block) | What a family could always do, including deleting with the PIN |
+| family | Signed in with the family code, in a family with no owner (every family before this block) | What a family could always do, including deleting with the PIN. Can add an owner sign-in, also with the PIN |
 
 ## 2. Why it is built this way
 
@@ -46,6 +46,10 @@ The three roles decide what a session may do:
 
 **Why does a helper get a 403 for "sign out everywhere"?** It would sign out the owner too. Only the owner may do that.
 
+**Why does adding an owner ask for the PIN again?** The owner can delete the family, make a new code and change the PIN. Before this block, deleting needed the PIN typed again. Without the PIN, anyone holding a phone that was left signed in could make themselves the owner and then delete the family with no PIN at all. So adding an owner runs the same PIN check as deleting: the same count of wrong tries, the same lock and the same answers.
+
+**Why does the phone get a new token when it becomes the owner?** Every sign-in ends the old token and starts a new one (`startSession` in `routes.ts`), so a token someone else saw or planted earlier never gains new rights. Becoming the owner is a sign-in in that sense, so it does the same.
+
 ## 3. The steps, in order
 
 1. ADR 0014, the data-map rows and the threat-model rows, in their own pull request for Devin's OK (the repo rule: change the map first).
@@ -55,14 +59,14 @@ The three roles decide what a session may do:
 5. The credential store and the account scope: new queries, each one either filtered by the account or listed in the guard test's allowlist with its reason.
 6. The password check, the mailer, the provider module.
 7. The routes, then `/api/me` and `DELETE /api/me` updated for the three roles.
-8. Tests: 23 for the owner routes, 28 for keys, rules, settings and redirects, 13 for the provider round trip against a stand-in issuer, 1 for the cleanup.
+8. Tests: 27 for the owner routes, 28 for keys, rules, settings and redirects, 14 for the provider round trip against a stand-in issuer, 1 for the cleanup.
 
 ## 4. How would I build it myself?
 
 The order above is the order to follow. Two things are easy to get wrong:
 
 - **The reset link goes in the address's `#fragment`** (`/reset-password#token=...`). The part after `#` never reaches a server log or another site's Referer header. The page reads it and posts it.
-- **Same answer, same work.** Sign-in with an unknown email still runs one Argon2id check (`verifyDummy`), so an attacker cannot tell from the time taken which emails have a login. Forgot-password answers `{ sent: true }` whether the email exists or not, and sends without waiting.
+- **Same answer, same work.** Sign-in with an unknown email still runs one Argon2id check (`verifyDummy`), so an attacker cannot tell from the time taken which emails have a login. Forgot-password answers `{ sent: true }` whether the email exists or not, and waits for neither the reset row nor the email: both happen after the answer, so a known email does the same work in the request (one lookup) as an unknown one.
 
 ## 5. How do I open it and follow along?
 

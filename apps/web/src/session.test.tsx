@@ -5,7 +5,7 @@ import { App } from "./App";
 import { LOCAL_DB_NAME, startLogSync, wipeLocalData } from "./log/local-data";
 import { openLogStore } from "./log/store";
 import { en } from "./strings/en";
-import { apiError, stubApi } from "./test/api-stub";
+import { apiError, ownerMe, stubApi } from "./test/api-stub";
 import { axeViolations } from "./test/axe";
 
 /**
@@ -178,4 +178,57 @@ describe("the server cannot be reached when the app opens", () => {
     fireEvent.click(screen.getByRole("button", { name: en.states.tryAgain }));
     expect(await screen.findByRole("heading", { level: 1, name: en.log.title })).toBeDefined();
   });
+});
+
+describe("screens for one role, opened before the server has said the role", () => {
+  const a = en.account;
+  // Each screen, the role it is for, its "needs a connection" sentence, the wrong-role note it
+  // must not show yet, and something only the real screen shows.
+  const screens = [
+    {
+      path: "/account/share",
+      title: a.share.title,
+      me: ownerMe,
+      needsConnection: a.share.needsConnection,
+      wrongRole: a.share.onlyOwner,
+      real: a.share.intro,
+    },
+    {
+      path: "/account/password",
+      title: a.changePassword.title,
+      me: ownerMe,
+      needsConnection: a.changePassword.needsConnection,
+      wrongRole: a.changePassword.onlyEmail,
+      real: a.changePassword.intro,
+    },
+    {
+      path: "/account/add-sign-in",
+      title: a.addSignIn.title,
+      me: {},
+      needsConnection: a.addSignIn.needsConnection,
+      wrongRole: a.addSignIn.notNeeded,
+      real: a.addSignIn.intro,
+    },
+  ] as const;
+
+  it.each(screens)(
+    "$path says it needs a connection, not that this phone has the wrong role",
+    async ({ path, title, me, needsConnection, wrongRole, real }) => {
+      await copyOfTheLog();
+      online = false;
+      const api = stubApi({ signedIn: true, me, replies: { "GET /api/me": ["network-error"] } });
+      const { container } = renderAt(path);
+      expect(await screen.findByRole("heading", { level: 1, name: title })).toBeDefined();
+      expect(await screen.findByText(needsConnection)).toBeDefined();
+      expect(screen.queryByText(wrongRole)).toBeNull();
+      expect(screen.queryByText(real)).toBeNull();
+      expect(api.calls.some((c) => c.url.startsWith("/api/family"))).toBe(false);
+      expect(await axeViolations(container)).toEqual([]);
+
+      // Back online, the server says this phone has the right role: the screen itself shows.
+      goOnline();
+      expect(await screen.findByText(real)).toBeDefined();
+      expect(screen.queryByText(wrongRole)).toBeNull();
+    },
+  );
 });

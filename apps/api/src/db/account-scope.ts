@@ -404,8 +404,12 @@ export function forAccount(db: Queryable, accountId: AccountId) {
         return rows.length;
       },
 
-      /** Makes this session an owner session (a family-code phone that just added an owner). */
-      async promoteToOwner(idHash: string, loginId: string): Promise<void> {
+      /**
+       * A family-code phone just added an owner: the caregiver this phone had picked becomes the
+       * owner's row (ADR 0015). Call it before the phone's code session is replaced by the new
+       * owner session, which finds its caregiver through caregivers.login_id.
+       */
+      async handCaregiverToOwner(idHash: string, loginId: string): Promise<void> {
         await db.transaction(async (tx) => {
           const before = await tx
             .select({ caregiverId: sessions.caregiverId })
@@ -413,9 +417,7 @@ export function forAccount(db: Queryable, accountId: AccountId) {
             .where(ownSession(eq(sessions.idHash, idHash)))
             .limit(1);
           const caregiverId = before[0]?.caregiverId ?? null;
-          // The caregiver this phone had picked becomes the owner's row (ADR 0015), so the new
-          // owner is not asked "Who is using this phone?" again. Owner sessions find their
-          // caregiver through caregivers.login_id, so the session's own pointer is cleared.
+          // So the new owner is not asked "Who is using this phone?" again.
           if (caregiverId !== null) {
             const taken = await tx
               .select({ id: caregivers.id })
@@ -444,10 +446,6 @@ export function forAccount(db: Queryable, accountId: AccountId) {
               }
             }
           }
-          await tx
-            .update(sessions)
-            .set({ loginId, caregiverId: null })
-            .where(ownSession(eq(sessions.idHash, idHash)));
         });
       },
 

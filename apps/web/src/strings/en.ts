@@ -730,6 +730,8 @@ export const en = {
       emailLabel: "Email",
       passwordLabel: "Password",
       confirmLabel: "Type the password again",
+      pinLabel: "Your PIN",
+      pinHint: "The PIN you use with the family code. It shows this is really you.",
       submit: "Add sign-in",
       submitting: "Adding...",
       done: "Done. You now manage this family.",

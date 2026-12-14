@@ -328,7 +328,9 @@ describe("demo server: the owner sign-in and family sharing (ADR 0014)", () => {
     }
     expect((await call("POST", "/api/family/pin", { pin: "111111" })).status).toBe(403);
     expect((await call("DELETE", "/api/me", { pin: "482916" })).status).toBe(403);
-    expect((await call("POST", "/api/auth/owner/add", OWNER)).status).toBe(403);
+    expect((await call("POST", "/api/auth/owner/add", { ...OWNER, pin: "482916" })).status).toBe(
+      403,
+    );
     expect((await call("POST", "/api/auth/sign-out-everywhere")).status).toBe(403);
     // A helper still reads and adds tummy times.
     expect((await call("GET", "/api/logs?since=0")).status).toBe(200);
@@ -338,7 +340,13 @@ describe("demo server: the owner sign-in and family sharing (ADR 0014)", () => {
     await call("POST", "/api/auth/sign-in/finish", { familyCode: DEMO_FAMILY_CODE, pin: DEMO_PIN });
     expect((await call("GET", "/api/me")).body).toMatchObject({ role: "family", pinSet: true });
     expect((await call("GET", "/api/family/code")).status).toBe(403);
-    const added = await call("POST", "/api/auth/owner/add", OWNER);
+    // The family PIN is asked again, as by the real API: none, or a wrong one, adds nothing.
+    expect((await call("POST", "/api/auth/owner/add", OWNER)).status).toBe(400);
+    const wrong = await call("POST", "/api/auth/owner/add", { ...OWNER, pin: "135790" });
+    expect(wrong.status).toBe(401);
+    expect((wrong.body.error as { code: string }).code).toBe("sign_in_failed");
+    expect((await call("GET", "/api/me")).body.role).toBe("family");
+    const added = await call("POST", "/api/auth/owner/add", { ...OWNER, pin: DEMO_PIN });
     expect(added.body).toEqual({ ownerAdded: true });
     expect((await call("GET", "/api/me")).body.role).toBe("owner");
     // From now on the code signs in helpers.
@@ -590,7 +598,9 @@ describe("demo server: who is using the family (ADR 0015)", () => {
   it("adding an owner sign-in makes this phone's caregiver the owner", async () => {
     await signInWithCode();
     await call("POST", `/api/caregivers/${JORDAN}/choose`);
-    await call("POST", "/api/auth/owner/add", OWNER);
+    expect((await call("POST", "/api/auth/owner/add", { ...OWNER, pin: DEMO_PIN })).status).toBe(
+      200,
+    );
     expect((await call("GET", "/api/me")).body.caregiver).toMatchObject({
       name: "Jordan",
       isOwner: true,
