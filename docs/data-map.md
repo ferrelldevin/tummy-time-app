@@ -145,7 +145,7 @@ Not in any study table: names, free-text notes, exact dates of birth or due date
 
 ## Proposed: who is using the family code, and who logged each tummy time (ADR 0015)
 
-**Waiting for Devin's OK in this pull request.** Nothing below is in the database yet, so these rows sit outside "On the server (database)" and the data-map test does not read them. The pull request that builds it moves them into that section, together with the migration.
+**Approved by Devin on 14 Dec 2026** (storing a caregiver's first name or nickname on the server, for PR #63). Nothing below is in the database yet, so these rows sit outside "On the server (database)" and the data-map test does not read them. The pull request that builds it moves them into that section, together with the migration.
 
 ### caregivers
 One row per person who uses the family: the owner, and each helper who used the family code.
