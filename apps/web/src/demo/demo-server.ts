@@ -22,8 +22,10 @@ import { sampleWeek } from "./sample-data";
  * any static host with no server and no database. It answers the same paths, with the same
  * shapes (the shared Zod schemas), as apps/api, so every screen runs its real code.
  *
- * What it is not: secure. PINs, and the owner's made-up email and password (ADR 0014), are kept
- * in plain text in this browser's localStorage, there is no rate limit and no cookie. That is fine for made-up sample data in a demo and is never
+ * What it is not: secure. PINs and the owner's made-up email (ADR 0014) are kept in plain text
+ * in this browser's localStorage, there is no rate limit and no cookie. Passwords are never
+ * saved: they live in this page's memory only (see passwords below), because a visitor may type
+ * a real one despite the note asking for a made-up one. That is fine for made-up sample data in a demo and is never
  * shipped in the real build: main.tsx loads this file only when the build-time constant
  * __DEMO__ is true, and Vite drops the import from every other build.
  */
@@ -39,8 +41,8 @@ interface DemoAccount {
   pin: string | null;
   rev: number;
   entries: LogEntry[];
-  /** The owner's sign-in, if the family has one. Made-up demo data, in plain text. */
-  owner?: { email: string; password: string } | null;
+  /** The owner's sign-in email, if the family has one. Made-up demo data. No password here. */
+  owner?: { email: string } | null;
 }
 
 export interface DemoState {
@@ -116,15 +118,31 @@ export function loadState(now = new Date()): DemoState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
-      const saved = JSON.parse(raw) as DemoState;
-      const fresh = refreshSampleWeek(saved, now);
-      if (fresh !== saved) localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
+      const parsed = JSON.parse(raw) as DemoState;
+      const fresh = refreshSampleWeek(withoutPasswords(parsed), now);
+      if (fresh !== parsed) localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
       return fresh;
     }
   } catch {
     // Storage blocked or unreadable: start fresh in memory.
   }
   return seed(now);
+}
+
+/**
+ * Drops a password left in demo data saved by an earlier build, so it is not kept or saved again.
+ * Answers the same object when there was none.
+ */
+function withoutPasswords(saved: DemoState): DemoState {
+  const hasPassword = Object.values(saved.accounts).some((a) => a.owner && "password" in a.owner);
+  if (!hasPassword) return saved;
+  const accounts = Object.fromEntries(
+    Object.entries(saved.accounts).map(([code, a]) => [
+      code,
+      a.owner ? { ...a, owner: { email: a.owner.email } } : a,
+    ]),
+  );
+  return { ...saved, accounts };
 }
 
 function seed(now = new Date()): DemoState {
@@ -138,6 +156,23 @@ function seed(now = new Date()): DemoState {
 
 let state: DemoState = loadState();
 
+/**
+ * Owner passwords, by email, for this page visit only: never written to localStorage. After a
+ * reload the demo has forgotten them, so the first password that passes the length rule for that
+ * email becomes its password again. A stand-in that keeps typed passwords off the device.
+ */
+const passwords = new Map<string, string>();
+
+function passwordMatches(email: string, typed: unknown): boolean {
+  const known = passwords.get(email);
+  if (known === undefined) {
+    if (!passwordOk(typed, email)) return false;
+    passwords.set(email, typed);
+    return true;
+  }
+  return typed === known;
+}
+
 function save(): void {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -149,6 +184,7 @@ function save(): void {
 /** Puts the demo back to its starting point: the sample family only, signed out. */
 export function resetDemoServer(): void {
   state = seed();
+  passwords.clear();
   save();
 }
 
@@ -296,8 +332,9 @@ export function handle(method: string, url: URL, init?: RequestInit): Response {
       pin: null,
       rev: 0,
       entries: [],
-      owner: { email, password: b.password },
+      owner: { email },
     };
+    passwords.set(email, b.password);
     signIn(code, true);
     return json({ familyCode: formatFamilyCode(code) }, 201);
   }
@@ -305,9 +342,11 @@ export function handle(method: string, url: URL, init?: RequestInit): Response {
     const b = body as { email?: unknown; password?: unknown } | undefined;
     const email = normalEmail(b?.email);
     const found = Object.entries(state.accounts).find(
-      ([, a]) => email !== null && a.owner?.email === email && a.owner.password === b?.password,
+      ([, a]) => email !== null && a.owner?.email === email,
     );
-    if (!found) return fail("sign_in_failed", 401, "That email and password do not match.");
+    if (!found || email === null || !passwordMatches(email, b?.password)) {
+      return fail("sign_in_failed", 401, "That email and password do not match.");
+    }
     signIn(found[0], true);
     return json({ signedIn: true });
   }
@@ -327,12 +366,13 @@ export function handle(method: string, url: URL, init?: RequestInit): Response {
       const b = body as { pin?: unknown; password?: unknown } | undefined;
       if (role === "helper") return fail("forbidden", 403, "Only the owner can do that.");
       if (role === "owner") {
-        if (b?.password !== account.owner?.password) {
+        if (!account.owner || !passwordMatches(account.owner.email, b?.password)) {
           return fail("sign_in_failed", 401, "That password is not right.");
         }
       } else if (b?.pin !== account.pin) {
         return fail("sign_in_failed", 401, "That PIN is not right.");
       }
+      if (account.owner) passwords.delete(account.owner.email);
       const gone = state.session;
       state.accounts = Object.fromEntries(
         Object.entries(state.accounts).filter(([code]) => code !== gone),
@@ -360,7 +400,8 @@ export function handle(method: string, url: URL, init?: RequestInit): Response {
     if (!passwordOk(b?.password, email))
       return fail("weak_password", 400, "Pick another password.");
     if (emailTaken(email)) return fail("email_taken", 409, "That email already has a sign-in.");
-    account.owner = { email, password: b.password };
+    account.owner = { email };
+    passwords.set(email, b.password);
     // The person who added the sign-in is its owner from now on, on this phone too.
     state.ownerSession = true;
     save();
@@ -376,14 +417,14 @@ export function handle(method: string, url: URL, init?: RequestInit): Response {
     }
     if (path === "/api/me/password" && method === "POST") {
       const b = body as { currentPassword?: unknown; newPassword?: unknown } | undefined;
-      if (b?.currentPassword !== account.owner.password) {
+      if (!passwordMatches(account.owner.email, b?.currentPassword)) {
         return fail("sign_in_failed", 401, "That password is not right.");
       }
-      if (!passwordOk(b.newPassword, account.owner.email)) {
+      const newPassword = b?.newPassword;
+      if (!passwordOk(newPassword, account.owner.email)) {
         return fail("weak_password", 400, "Pick another password.");
       }
-      account.owner = { ...account.owner, password: b.newPassword };
-      save();
+      passwords.set(account.owner.email, newPassword);
       return json({ changed: true });
     }
     if (path === "/api/family/code" && method === "GET") {

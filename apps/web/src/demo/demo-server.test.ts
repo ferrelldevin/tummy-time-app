@@ -408,4 +408,37 @@ describe("demo server: the owner sign-in and family sharing (ADR 0014)", () => {
     expect((await call("GET", "/api/me")).status).toBe(401);
     expect((await call("POST", "/api/auth/owner/sign-in", OWNER)).status).toBe(401);
   });
+  it("never writes a password to this browser's storage", async () => {
+    const stored = () => localStorage.getItem("tummy-demo-server") ?? "";
+    await call("POST", "/api/auth/owner/sign-up", OWNER);
+    expect(stored()).toContain("sam@example.test");
+    expect(stored()).not.toContain(OWNER.password);
+    const newPassword = "quiet rivers hum all night";
+    expect(
+      (await call("POST", "/api/me/password", { currentPassword: OWNER.password, newPassword }))
+        .status,
+    ).toBe(200);
+    expect(stored()).not.toContain(newPassword);
+    expect(stored()).not.toContain("password");
+  });
+
+  it("drops a password left in demo data saved by an earlier build", () => {
+    const old = loadState();
+    const withPassword = {
+      ...old,
+      accounts: {
+        ...old.accounts,
+        ABCDEFGHJKMN: {
+          pin: null,
+          rev: 0,
+          entries: [],
+          owner: { email: "old@example.test", password: OWNER.password },
+        },
+      },
+    };
+    localStorage.setItem("tummy-demo-server", JSON.stringify(withPassword));
+    const loaded = loadState();
+    expect(loaded.accounts.ABCDEFGHJKMN?.owner).toEqual({ email: "old@example.test" });
+    expect(localStorage.getItem("tummy-demo-server")).not.toContain(OWNER.password);
+  });
 });

@@ -46,7 +46,7 @@ The About screen shows it, with a **Reset the demo** button.
 - Family code: `DEMQ 2345 TEST`
 - PIN: `246810`
 
-These open a made-up family with a made-up week of tummy time. The sample family has no owner, so its Account screen offers "Add your own sign-in". Making a new family also works, with the code alone or with an email and password (ADR 0014); it lives only in that browser. Use a made-up email such as `sam@example.test`: the pretend server keeps it and the password in plain text in `localStorage`, like the PINs. There are no "Sign in with" buttons in the demo, and "Forgot your password?" says reset mail is not ready, as on a server with no mail service.
+These open a made-up family with a made-up week of tummy time. The sample family has no owner, so its Account screen offers "Add your own sign-in". Making a new family also works, with the code alone or with an email and password (ADR 0014); it lives only in that browser. Use a made-up email such as `sam@example.test`: the pretend server keeps it in plain text in `localStorage`, like the PINs. It never saves the password: that stays in the page's memory, so after a reload the first password of 15 or more letters for that email becomes its password again. There are no "Sign in with" buttons in the demo, and "Forgot your password?" says reset mail is not ready, as on a server with no mail service.
 
 To see a helper's view: create a family with an email, open "Share with a caregiver", set a PIN, sign out, then sign in with that family code and PIN.
 

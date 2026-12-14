@@ -349,7 +349,7 @@ export const en = {
     headerSignIn: "Sign in",
     headerAccount: "Account",
     demoMadeUp:
-      "This is a demo. Use a made-up email and password: the demo keeps them on this device exactly as you type them.",
+      "This is a demo. Use a made-up email and password. The demo keeps the email on this device as you type it.",
     welcome: {
       title: "Welcome",
       intro: "Sign in to keep a log of tummy time. Your log can be on more than one phone.",
