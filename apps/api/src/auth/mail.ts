@@ -29,9 +29,19 @@ export const noMailer: Mailer = {
   },
 };
 
+/**
+ * The SMTP settings: the address from SMTP_URL, and encryption always on. A reset link is a key to
+ * the owner's login, so it never travels to the mail service unencrypted: smtps:// is encrypted
+ * from the start, and smtp:// must switch to encryption (STARTTLS) before sending, or the send
+ * fails (ASVS v5.0.0-12.3.1).
+ */
+export function smtpTransportOptions(smtpUrl: string): { url: string; requireTLS: true } {
+  return { url: smtpUrl, requireTLS: true };
+}
+
 /** A real mail service, through nodemailer's SMTP transport. */
 export function smtpMailer(smtpUrl: string, from: string): Mailer {
-  const transport = nodemailer.createTransport(smtpUrl);
+  const transport = nodemailer.createTransport(smtpTransportOptions(smtpUrl));
   return {
     enabled: true,
     async send(message) {

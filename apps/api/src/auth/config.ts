@@ -103,13 +103,27 @@ const httpsUrl = z.string().refine((value) => {
   }
 }, "must be an https address");
 
-const smtpUrl = z.string().refine((value) => {
-  try {
-    return ["smtp:", "smtps:"].includes(new URL(value).protocol);
-  } catch {
-    return false;
-  }
-}, "must start with smtp:// or smtps://");
+const smtpUrl = z
+  .string()
+  .refine((value) => {
+    try {
+      return ["smtp:", "smtps:"].includes(new URL(value).protocol);
+    } catch {
+      return false;
+    }
+  }, "must start with smtp:// or smtps://")
+  .refine((value) => {
+    try {
+      // Settings in the address would win over the mailer's "encryption always on" (mail.ts).
+      // nodemailer reads these keys, and any "tls." key into its TLS options.
+      const blocked = new Set(["ignoreTLS", "requireTLS", "secure", "opportunisticTLS", "tls"]);
+      return [...new URL(value).searchParams.keys()].every(
+        (key) => !blocked.has(key) && !key.startsWith("tls."),
+      );
+    } catch {
+      return false;
+    }
+  }, "must not turn off encryption (no ignoreTLS, requireTLS, secure or tls settings in it)");
 
 const authSchema = z.object({
   NODE_ENV: z.string().optional(),

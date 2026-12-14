@@ -234,7 +234,7 @@ All seven are optional. Each feature stays off, and the app works without it, un
 
 | Setting | Turns on | Notes |
 |---|---|---|
-| `SMTP_URL`, `MAIL_FROM` | "Forgot password" emails | `smtps://user:password@host:465` (or `smtp://` with STARTTLS on 587). The password is a secret: same rules as `CODE_LOOKUP_SECRET`. `MAIL_FROM` is the sender address. Waits on an ODU mail account |
+| `SMTP_URL`, `MAIL_FROM` | "Forgot password" emails | `smtps://user:password@host:465` (or `smtp://` on 587, which must switch to encryption before sending or the send fails). Settings after a `?` that turn encryption off (`ignoreTLS`, `requireTLS`, `secure`, `tls.*`) are refused at start-up. The password is a secret: same rules as `CODE_LOOKUP_SECRET`. `MAIL_FROM` is the sender address. Waits on an ODU mail account |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | "Sign in with Google" | Made in a Google Cloud project. Redirect address: `<APP_ORIGIN>/api/auth/providers/google/callback`. Ask only for the `openid` scope. Needs Devin's account and his OK on Google's terms |
 | `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET` | "Sign in with Microsoft" | Made as an app registration in Microsoft Entra. Redirect address: `<APP_ORIGIN>/api/auth/providers/microsoft/callback`. Needs Devin's account and his OK |
 | `MICROSOFT_ISSUER` | Which Microsoft accounts may sign in | Leave it out for personal Microsoft accounts. For ODU accounts only, the ODU tenant's issuer address, from ODU IT |

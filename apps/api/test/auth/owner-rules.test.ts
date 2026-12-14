@@ -148,6 +148,28 @@ describe("owner sign-in settings", () => {
     expect(() => loadAuthSettings({ ...base, ...extra })).toThrow(message);
   });
 
+  it.each(["ignoreTLS=true", "requireTLS=false", "secure=false", "tls.rejectUnauthorized=false"])(
+    "refuses an SMTP_URL that turns mail encryption off (%s)",
+    (query) => {
+      expect(() =>
+        loadAuthSettings({
+          ...base,
+          SMTP_URL: `smtp://mail.example.test:587?${query}`,
+          MAIL_FROM: "a@b.test",
+        }),
+      ).toThrow(/encryption/);
+    },
+  );
+
+  it("keeps other mail settings in the address", () => {
+    const s = loadAuthSettings({
+      ...base,
+      SMTP_URL: "smtp://mail.example.test:587?pool=true",
+      MAIL_FROM: "a@b.test",
+    });
+    expect(s.mail?.from).toBe("a@b.test");
+  });
+
   it("never prints a client secret", () => {
     const secretValue = "made-up-secret-that-must-not-print";
     expect(() => loadAuthSettings({ ...base, GOOGLE_CLIENT_SECRET: secretValue })).toThrow(
