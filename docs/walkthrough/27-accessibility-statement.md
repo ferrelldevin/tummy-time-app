@@ -12,6 +12,8 @@ Block 17 step 2 ends with "Write the accessibility statement." The hand audit on
 | The bottom bar's labels and the lesson number badge at the smallest text size, not below it | `apps/web/src/styles.css` |
 | A test that no stylesheet sets text below 1rem | `apps/web/src/design/tokens.test.ts` |
 | Getting started moves focus to the first choice after Next with no answer | `apps/web/src/pages/start/GettingStarted.tsx`, test in `apps/web/src/pages/demo-screens.test.tsx` |
+| A choice can name the form's error and take a ref | `apps/web/src/components/Choice.tsx` |
+| Who is using this phone focuses its first choice after a missed answer, and clears the error once one is picked | `apps/web/src/pages/caregivers/WhoIsUsing.tsx`, tests in `apps/web/src/pages/caregivers/caregivers.test.tsx` |
 
 ## 2. Why this way
 
@@ -65,7 +67,21 @@ Each choice names the error itself (`Choice.tsx`, used by Getting started and Wh
   {...(describedBy ? { "aria-describedby": describedBy } : {})} ... />
 ```
 
-Who is using this phone used to send focus to the question's legend. It now sends it to the first choice too, so both choice forms work the same way.
+Who is using this phone used to send focus to the question's legend. It now sends it to the first choice too, so both choice forms work the same way (`WhoIsUsing.tsx`):
+
+```tsx
+// old: the ref sat on the legend
+const relationshipRef = useRef<HTMLLegendElement>(null);
+<legend ref={relationshipRef} tabIndex={-1} className="question__title">
+
+// new: the ref sits on the first choice, and every choice names the error
+const relationshipRef = useRef<HTMLInputElement>(null);
+<legend className="question__title">
+<Choice {...(i === 0 ? { ref: relationshipRef } : {})}
+  {...(problems.relationship ? { describedBy: summaryId } : {})} ... />
+```
+
+Picking a relationship now clears that error, as picking a name already did, so no choice keeps naming an error that is fixed.
 
 The size test (`tokens.test.ts`) is new. It reads every `.css` file under `src`, splits each into rules with `src/test/css-rules.ts` (which drops comments), and fails on any `font-size`, or size inside a `font` shorthand, that is not a `--font-size` token, `100%`, `inherit` or at least `1rem`, and on any rule outside `tokens.css` that sets a `--font-size` token again. To see it work, change one size back to `0.875rem` and run it: it fails and names the rule.
 

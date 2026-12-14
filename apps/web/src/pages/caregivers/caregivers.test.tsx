@@ -198,8 +198,14 @@ describe("Who is using this phone?", () => {
     const errorId = firstRelationship?.getAttribute("aria-describedby") ?? "";
     expect(document.getElementById(errorId)?.textContent).toContain(c.errors.relationshipMissing);
 
-    // A full family is told so in words.
+    // Picking one clears that error, so no choice still names it.
     fireEvent.click(screen.getByRole("radio", { name: c.relationships.grandparent }));
+    expect(screen.queryAllByText(c.errors.relationshipMissing, { exact: false })).toHaveLength(0);
+    for (const radio of screen.getAllByRole("radio")) {
+      expect(radio.getAttribute("aria-describedby")).toBeNull();
+    }
+
+    // A full family is told so in words.
     fireEvent.click(screen.getByRole("button", { name: c.submit }));
     expect(await screen.findByText(c.errors.tooMany, { exact: false })).toBeDefined();
   });

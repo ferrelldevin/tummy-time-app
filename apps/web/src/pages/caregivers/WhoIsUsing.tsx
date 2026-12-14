@@ -242,6 +242,13 @@ export function WhoIsUsing({ changing = false }: { changing?: boolean }) {
                   checked={relationship === r}
                   onChange={() => {
                     setRelationship(r);
+                    // The answer is given, so its error goes, like the pick list's. A name
+                    // problem, if any, stays until the next submit.
+                    setProblems((p) => {
+                      const rest = { ...p };
+                      delete rest.relationship;
+                      return rest;
+                    });
                   }}
                 />
               ))}

@@ -51,12 +51,11 @@ export function GettingStarted() {
     legend.current?.focus({ preventScroll: Boolean(scroller) });
   }, [step]);
 
-  // What each choice gets: the first holds the ref that focus moves to after Next with no
-  // answer, and while the error shows every choice names it (see Choice).
-  const choiceExtras = (i: number) => ({
-    ...(i === 0 ? { ref: firstChoice } : {}),
-    ...(missing ? { describedBy: "choice-missing" } : {}),
-  });
+  // While the error shows, every choice names it (see Choice).
+  const errorLink = missing ? { describedBy: "choice-missing" } : {};
+  // The first choice of each question holds the ref that focus moves to after Next with no
+  // answer, and names the error like the rest.
+  const choiceExtras = (i: number) => ({ ...(i === 0 ? { ref: firstChoice } : {}), ...errorLink });
 
   const answered = [age, born, topics, going][step - 1] !== null;
 
@@ -185,7 +184,7 @@ export function GettingStarted() {
                 />
               ))}
               <Choice
-                {...choiceExtras(1)}
+                {...errorLink}
                 type="checkbox"
                 name="topics-none"
                 label={t.topics.none}
