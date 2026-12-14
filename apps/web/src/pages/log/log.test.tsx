@@ -653,6 +653,34 @@ describe("this phone's copy is deleted when it is no longer signed in (threat mo
     });
   });
 
+  // The screen-on lock follows the timer (KeepScreenOnWhileTiming), so signing out, which stops
+  // the timer, lets the screen sleep again even though the timer screen was never open.
+  it("signing out with a timer running stops it and lets the screen sleep", async () => {
+    stubApi({
+      signedIn: true,
+      replies: { "POST /api/auth/sign-out": [{ status: 200, body: { signedOut: true } }] },
+    });
+    const release = vi.fn(() => Promise.resolve());
+    const request = vi.fn(() => Promise.resolve({ released: false, release }));
+    Object.defineProperty(navigator, "wakeLock", { configurable: true, value: { request } });
+    try {
+      timer.start(Date.now());
+      renderAt("/account");
+      await waitFor(() => {
+        expect(request).toHaveBeenCalledWith("screen");
+      });
+      await act(async () => {
+        await Promise.resolve();
+      });
+      fireEvent.click(await screen.findByRole("button", { name: en.account.manage.signOut }));
+      expect(await screen.findByText(en.account.signedOut.thisPhone)).toBeDefined();
+      expect(timer.isRunning()).toBe(false);
+      expect(release).toHaveBeenCalledOnce();
+    } finally {
+      Reflect.deleteProperty(navigator, "wakeLock");
+    }
+  });
+
   it("before signing out with unsent times, it says so and lets the person stay", async () => {
     stubApi({
       signedIn: true,

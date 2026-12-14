@@ -2,7 +2,7 @@
 
 The build plan (Block 13) says the "Baby crying? Try this" coach is reachable "from home and from a running timer". It was only on Home. A caregiver whose baby starts crying mid-session had to leave the timer, find Home, and had no clear way back. The clinician review pack already said the coach was "Shown from Home and from a running timer", so the app did not match what the clinician would read. This chapter closes that gap. Read chapter 06 (log and sync) and chapter 12 first.
 
-**Where this stands.** Unit tests with axe (956 in the web app), lint, types, build and size check. Browser tests run in CI. Not yet tried on a real phone.
+**Where this stands.** Unit tests with axe (957 in the web app), lint, types, build and size check. Browser tests run in CI. Not yet tried on a real phone.
 
 ## 1. What was built
 
