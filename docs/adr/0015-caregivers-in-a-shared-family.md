@@ -1,6 +1,6 @@
 # 0015: Who is using the family code, and who logged each tummy time
 
-Status: Proposed (Dec 14, 2026). Devin OK'd storing a first name or nickname on the server on 14 Dec 2026; accepted when this pull request merges. Builds on ADR 0014.
+Status: Proposed (Dec 14, 2026). Devin OK'd storing a first name or nickname on the server on 14 Dec 2026; accepted when the pull request that adds this record merges. Builds on ADR 0014. Built, unmerged: see "As built" at the end.
 
 ## Context
 - ADR 0014 lets an owner share the family code and PIN with helpers: a grandparent, a sitter, the other parent. Every code session looks the same to the server, so the family log cannot say who did which tummy time.
@@ -62,3 +62,16 @@ Status: Proposed (Dec 14, 2026). Devin OK'd storing a first name or nickname on 
 - Someone asks for one caregiver's name to be removed, or a name needs correcting: build "remove or rename one caregiver" (owner only).
 - A family needs more than 20 helpers.
 - The IRB rules on using caregiver tags for research (Block 15).
+
+## As built (Dec 14, 2026)
+Built in the pull request after the one that adds this record, on top of it. Where the build differs from the text above:
+- **Per-person view instead of a filter.** "Who is logging" lists each caregiver; tapping a name opens that person's own times (`/account/who-is-logging/:id`). The family's full list stays on the Log, where every entry now says "By {name}" and opens on its own screen (`/log/entries/:id`). A filter on one long list was harder to use on a phone and with a screen reader.
+- **No visible empty tips slot.** `tipsFor(caregiver)` exists in `apps/web/src/caregivers/caregivers.ts` and answers nothing; nothing is drawn for it. An empty box on screen would read as broken. A test checks that it stays empty, and its type takes one caregiver, so it cannot compare two.
+- **The owner's view lists people in the order they joined,** never by how much they logged.
+- **Offline, nobody is stopped.** The "Who is using this phone?" screen shows only once the server has confirmed the session. Offline, the log works as before and new entries carry the caregiver this phone already picked, or none.
+- **Names stay off the phone's storage.** IndexedDB keeps each entry's caregiver ID; names are fetched and held in memory only.
+- **The server keeps the owner's view to the owner.** In a family with an owner, a helper phone is told whether someone had the basics for its own caregiver only.
+- **The owner is never locked out by a full family.** The limit of 20 counts helpers only; the owner's own row is always allowed.
+- **Adding an owner hands over the caregiver.** The caregiver the phone had picked becomes the owner's row, and every other phone that had picked that person is asked "Who is using this phone?" again, so no code session points at the owner. The new login, this handover and the audit row are saved in one transaction, and only then does the phone get its owner session, so a failure part way changes nothing.
+
+Where it lives: `packages/shared/src/caregivers.ts` (limits and schemas), `apps/api/src/caregivers/routes.ts` and migration `0003_caregivers`, `apps/web/src/pages/caregivers/` (the screens), `apps/web/src/demo/demo-server.ts` (the demo's copy of the rules). Tests: API tests, demo server tests, screen tests with axe, and the demo flow test that walks a helper from the code to the log. Walkthrough chapter 17.

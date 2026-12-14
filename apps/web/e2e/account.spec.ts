@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { axeViolations } from "./axe";
+import { sayWhoIAm, sayWhoIAmWithKeyboard } from "./caregiver-helpers";
 import { sidewaysOverflow } from "./layout";
 
 /**
@@ -64,7 +65,7 @@ async function signInWithKeyboard(page: Page, code: string, pin = PIN): Promise<
   await tabTo(page, "textbox", "PIN");
   await page.keyboard.type(pin);
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { level: 1, name: "Log" })).toBeVisible();
+  await sayWhoIAmWithKeyboard(page);
 }
 
 test("keyboard only: create an account, see the code once, sign out, sign in again", async ({
@@ -106,7 +107,8 @@ test("keyboard only: create an account, see the code once, sign out, sign in aga
 
   await tabTo(page, "button", "I saved my code");
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { level: 1, name: "Log" })).toBeFocused();
+  // First time on this phone: say who is using it, then the log.
+  await sayWhoIAmWithKeyboard(page);
 
   // Reload: the code is gone for good from this phone, the session stays.
   await page.reload();
@@ -151,7 +153,7 @@ test("two phones on one account: sign out on one leaves the other; sign out ever
   try {
     const code = await signUpWithKeyboard(a, "730518");
     await a.getByRole("button", { name: "I saved my code" }).click();
-    await expect(a.getByRole("heading", { level: 1, name: "Log" })).toBeVisible();
+    await sayWhoIAm(a);
 
     await signInWithKeyboard(b, code, "730518");
     // Different phones, different sessions.

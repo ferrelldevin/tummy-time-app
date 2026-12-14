@@ -88,6 +88,22 @@ describe("demo: an owner makes a family and shares it with a helper", () => {
     fireEvent.change(field(a.signIn.codeLabel), { target: { value: code } });
     fireEvent.change(field(a.signIn.pinLabel), { target: { value: "482916" } });
     fireEvent.click(screen.getByRole("button", { name: a.signIn.submit }));
+
+    // First time with the code (ADR 0015): say who you are, then the short start, then the log.
+    const c = en.caregivers;
+    const who = await screen.findByRole("heading", { level: 1, name: c.whoTitle });
+    expect(screen.getByText(c.sharedNotice)).toBeDefined();
+    expect(await axeViolations(who.closest("main") ?? document.body)).toEqual([]);
+    fireEvent.change(field(c.nameLabel), { target: { value: "Kai" } });
+    fireEvent.click(screen.getByRole("radio", { name: c.relationships["other-caregiver"] }));
+    fireEvent.click(screen.getByRole("button", { name: c.submit }));
+    const basics = await screen.findByRole("heading", { level: 1, name: c.basics.title });
+    expect(screen.getByText(en.draftLabel)).toBeDefined();
+    expect(await axeViolations(basics.closest("main") ?? document.body)).toEqual([]);
+    fireEvent.click(main().getByRole("link", { name: c.basics.next }));
+    const howTo = await screen.findByRole("heading", { level: 1, name: c.howToLog.title });
+    expect(await axeViolations(howTo.closest("main") ?? document.body)).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: c.howToLog.done }));
     await screen.findByRole("heading", { level: 1, name: en.log.title });
 
     cleanup();
@@ -95,6 +111,10 @@ describe("demo: an owner makes a family and shares it with a helper", () => {
     await screen.findByRole("heading", { level: 1, name: a.manage.title });
     expect(await screen.findByText(a.manage.helperBody)).toBeDefined();
     expect(screen.queryByRole("button", { name: a.manage.deleteSubmit })).toBeNull();
+    // A helper sees who is on this phone and can change it, but not the family's list.
+    expect(await screen.findByText(/Kai \(Sitter or other caregiver\)/)).toBeDefined();
+    expect(main().queryByRole("link", { name: en.caregivers.whoLogging.accountLink })).toBeNull();
+    expect(main().getByRole("link", { name: en.caregivers.changePerson })).toBeDefined();
   });
 
   it("Forgot your password? says reset mail is not ready in the demo", async () => {

@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import { sayWhoIAm } from "./caregiver-helpers";
 
 /**
  * Helpers for the offline and update tests (Block 7). The sign-up, sign-in and add-a-time steps
@@ -64,7 +65,7 @@ export async function signUp(page: Page, pin: string): Promise<string> {
   await page.getByRole("button", { name: "Make my family code" }).click();
   const code = (await page.getByTestId("family-code").innerText()).trim();
   await page.getByRole("button", { name: "I saved my code" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Log" })).toBeVisible();
+  await sayWhoIAm(page);
   return code;
 }
 
@@ -73,7 +74,7 @@ export async function signIn(page: Page, code: string, pin: string): Promise<voi
   await page.getByLabel("Family code", { exact: true }).fill(code);
   await page.getByLabel("PIN", { exact: true }).fill(pin);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Log" })).toBeVisible();
+  await sayWhoIAm(page);
 }
 
 /** "Add a time" through the form, from the Log screen. */

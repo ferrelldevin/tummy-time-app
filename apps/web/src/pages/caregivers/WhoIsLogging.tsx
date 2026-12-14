@@ -1,0 +1,256 @@
+import type { ReactNode } from "react";
+import { useParams } from "react-router";
+import type { CaregiverListItem } from "@tummy/shared";
+import { Alert } from "../../components/Alert";
+import { Card } from "../../components/Card";
+import { Link } from "../../components/Link";
+import { Page } from "../../components/Page";
+import { ErrorState, LoadingState } from "../../components/StateViews";
+import {
+  loggedByName,
+  nameWithRelationship,
+  useCaregivers,
+  type CaregiverList,
+} from "../../caregivers/caregivers";
+import { dayHeading, fill, lengthText, sessionsText, timeOfDayText } from "../../log/format";
+import type { LocalEntry } from "../../log/store";
+import { useLogSync } from "../../log/useLogSync";
+import { useSession } from "../../session";
+import { en } from "../../strings/en";
+
+const t = en.caregivers;
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** "Today, 9:15 AM". */
+export function whenText(startedAt: string, now: Date): string {
+  const start = new Date(startedAt);
+  return `${dayHeading(start, now)}, ${timeOfDayText(start)}`;
+}
+
+/** Newest first, as the log keeps them. */
+function entriesBy(entries: LocalEntry[], caregiverId: string): LocalEntry[] {
+  return entries.filter((e) => e.caregiverId === caregiverId);
+}
+
+/** Owner, or a family with no owner (whoever uses the code runs it). Never a helper. */
+function canSeeEveryone(role: ReturnType<typeof useSession>["role"]): boolean {
+  return role === "owner" || role === "family";
+}
+
+/** The states every screen here shares: who may look, and the list still loading or failed. */
+function Gatekeeper({
+  title,
+  list,
+  children,
+}: {
+  title: string;
+  list: CaregiverList;
+  children: (list: Extract<CaregiverList, { state: "ready" }>) => ReactNode;
+}) {
+  const { role, confirmed } = useSession();
+  if (!confirmed || role === null) {
+    return (
+      <Page title={title}>
+        <Alert kind="info">{t.whoLogging.needsConnection}</Alert>
+      </Page>
+    );
+  }
+  if (!canSeeEveryone(role)) {
+    return (
+      <Page title={title}>
+        <Alert kind="info">{t.whoLogging.onlyManager}</Alert>
+        <Link to="/account" appearance="primary" block large>
+          {en.account.share.backToAccount}
+        </Link>
+      </Page>
+    );
+  }
+  if (list.state === "loading") return <LoadingState />;
+  if (list.state === "failed") {
+    return list.offline ? (
+      <Page title={title}>
+        <Alert kind="info">{t.whoLogging.needsConnection}</Alert>
+      </Page>
+    ) : (
+      <ErrorState
+        onRetry={() => {
+          window.location.reload();
+        }}
+      />
+    );
+  }
+  return <>{children(list)}</>;
+}
+
+/**
+ * "Who is logging" (ADR 0015): for the person who manages the family. Each caregiver with who
+ * they are to the baby, whether they had the basics, how many times they logged in the last 7
+ * days and when they last did. Facts about each person only: nothing here ranks people, compares
+ * them, or says whose tummy time works better. Research use of who-logged-what waits on the IRB.
+ *
+ * The counts come from this phone's copy of the log, which holds the whole family's log.
+ */
+export function WhoIsLogging() {
+  const list = useCaregivers();
+  const { state } = useLogSync();
+  const now = new Date();
+  return (
+    <Gatekeeper title={t.whoLogging.title} list={list}>
+      {(ready) => (
+        <Page title={t.whoLogging.title}>
+          <p>{t.whoLogging.intro}</p>
+          {ready.caregivers.length === 0 ? (
+            <p>{t.whoLogging.empty}</p>
+          ) : (
+            <ul className="caregiver-list">
+              {ready.caregivers.map((c) => (
+                <li key={c.id}>
+                  <CaregiverCard
+                    caregiver={c}
+                    entries={state.ready ? entriesBy(state.entries, c.id) : null}
+                    now={now}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+        </Page>
+      )}
+    </Gatekeeper>
+  );
+}
+
+function CaregiverCard({
+  caregiver,
+  entries,
+  now,
+}: {
+  caregiver: CaregiverListItem;
+  entries: LocalEntry[] | null;
+  now: Date;
+}) {
+  const week = entries?.filter((e) => now.getTime() - Date.parse(e.startedAt) < WEEK_MS) ?? [];
+  const last = entries?.[0];
+  return (
+    <Card>
+      <h2 className="caregiver-card__name">
+        <Link to={`/account/who-is-logging/${caregiver.id}`}>
+          {nameWithRelationship(caregiver)}
+        </Link>
+      </h2>
+      <ul className="caregiver-card__facts">
+        {caregiver.isOwner ? <li>{t.whoLogging.manager}</li> : null}
+        {/* Null when the server keeps it from this phone (only the owner's view has it). */}
+        {caregiver.basicsDone === null ? null : (
+          <li>{caregiver.basicsDone ? t.whoLogging.basicsDone : t.whoLogging.basicsNotDone}</li>
+        )}
+        {entries === null ? null : (
+          <>
+            <li>{fill(t.whoLogging.thisWeek, { sessions: sessionsText(week.length) })}</li>
+            <li>
+              {last
+                ? fill(t.whoLogging.last, { time: whenText(last.startedAt, now) })
+                : t.whoLogging.never}
+            </li>
+          </>
+        )}
+      </ul>
+    </Card>
+  );
+}
+
+/** One caregiver's tummy times, newest first, each opening the entry. */
+export function TimesByPerson() {
+  const { id } = useParams();
+  const list = useCaregivers();
+  const { state } = useLogSync();
+  const now = new Date();
+  return (
+    <Gatekeeper title={t.whoLogging.title} list={list}>
+      {(ready) => {
+        const caregiver = id === undefined ? undefined : ready.byId.get(id);
+        if (!caregiver) {
+          return (
+            <Page title={t.whoLogging.title}>
+              <Alert kind="info">{t.byPerson.notFound}</Alert>
+              <Link to="/account/who-is-logging" appearance="primary" block>
+                {t.byPerson.back}
+              </Link>
+            </Page>
+          );
+        }
+        const mine = state.ready ? entriesBy(state.entries, caregiver.id) : null;
+        return (
+          <Page title={fill(t.byPerson.title, { name: caregiver.name })}>
+            <p>{nameWithRelationship(caregiver)}</p>
+            {mine === null ? <LoadingState /> : null}
+            {mine?.length === 0 ? <p>{fill(t.byPerson.empty, { name: caregiver.name })}</p> : null}
+            {mine && mine.length > 0 ? (
+              <ul className="log-list">
+                {mine.map((e) => (
+                  <li key={e.id} className="log-entry">
+                    <Link to={`/log/entries/${e.id}`}>
+                      {whenText(e.startedAt, now)}, {lengthText(e.durationSeconds)}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            <Link to="/account/who-is-logging" appearance="secondary" block>
+              {t.byPerson.back}
+            </Link>
+          </Page>
+        );
+      }}
+    </Gatekeeper>
+  );
+}
+
+/**
+ * One tummy time: when it started, how long, and who logged it. Anyone in the family can open
+ * it from the log; the owner also from "Who is logging".
+ */
+export function EntryDetail() {
+  const { id } = useParams();
+  const list = useCaregivers();
+  const { state, failed } = useLogSync();
+  if (failed) {
+    return (
+      <ErrorState
+        onRetry={() => {
+          window.location.reload();
+        }}
+      />
+    );
+  }
+  if (!state.ready) return <LoadingState />;
+  const entry = state.entries.find((e) => e.id === id);
+  if (!entry) {
+    return (
+      <Page title={t.entry.title}>
+        <Alert kind="info">{t.entry.notFound}</Alert>
+        <Link to="/log" appearance="primary" block>
+          {t.entry.back}
+        </Link>
+      </Page>
+    );
+  }
+  return (
+    <Page title={t.entry.title}>
+      <dl className="entry-detail">
+        <dt>{t.entry.started}</dt>
+        <dd>{whenText(entry.startedAt, new Date())}</dd>
+        <dt>{t.entry.length}</dt>
+        <dd>{lengthText(entry.durationSeconds)}</dd>
+        <dt>{t.entry.by}</dt>
+        <dd>
+          {list.state === "loading" ? en.states.loading : loggedByName(list, entry.caregiverId)}
+        </dd>
+      </dl>
+      {entry.notSaved ? <p className="log-entry__warning">{en.log.notSaved}</p> : null}
+      <Link to="/log" appearance="secondary" block>
+        {t.entry.back}
+      </Link>
+    </Page>
+  );
+}

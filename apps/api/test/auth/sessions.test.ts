@@ -145,6 +145,7 @@ describe("two phones, sign-out and sign-out everywhere", () => {
       codePhones: 2,
       pinSet: true,
       ownerSignIn: null,
+      caregiver: null,
     });
 
     const out = await t.app.inject({
@@ -170,6 +171,7 @@ describe("two phones, sign-out and sign-out everywhere", () => {
       codePhones: 1,
       pinSet: true,
       ownerSignIn: null,
+      caregiver: null,
     });
     expect(await auditTypes(t.raw, acct.accountId)).toContain("sign_out");
   });

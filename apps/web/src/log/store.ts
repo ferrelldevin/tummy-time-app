@@ -24,6 +24,11 @@ export interface LocalEntry {
   rev: number | null;
   /** The server refused this change for good (400 or 404), so the screen says it was not saved. */
   notSaved: boolean;
+  /**
+   * Who logged it (ADR 0015), as the server said, or this phone's caregiver until the server
+   * confirms it. Null when not known; missing on entries stored before ADR 0015.
+   */
+  caregiverId?: string | null;
 }
 
 export type OutboxChange =
@@ -70,6 +75,7 @@ function fromServer(entry: LogEntry): LocalEntry {
     deletedAt: entry.deletedAt,
     rev: entry.rev,
     notSaved: false,
+    caregiverId: entry.caregiverId,
   };
 }
 

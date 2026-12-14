@@ -67,6 +67,7 @@ describe("GET /api/me", () => {
       codePhones: 1,
       pinSet: true,
       ownerSignIn: null,
+      caregiver: null,
     });
     expect(res.body).not.toContain(acct.accountId);
     expect(res.body).not.toMatch(/hash|attempt|lock|argon|[0-9a-f]{64}/i);
@@ -165,6 +166,7 @@ describe("one account cannot read or change another's data", () => {
       codePhones: 2,
       pinSet: true,
       ownerSignIn: null,
+      caregiver: null,
     });
     expect((await me(t, b.token)).json()).toEqual({
       signedIn: true,
@@ -173,6 +175,7 @@ describe("one account cannot read or change another's data", () => {
       codePhones: 1,
       pinSet: true,
       ownerSignIn: null,
+      caregiver: null,
     });
 
     // A's "sign out everywhere" ends only A's sessions.

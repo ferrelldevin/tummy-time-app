@@ -1,4 +1,4 @@
-import { FAMILY_CODE_ALPHABET } from "@tummy/shared";
+import { CAREGIVERS_MAX, FAMILY_CODE_ALPHABET } from "@tummy/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   DEMO_FAMILY_CODE,
@@ -9,7 +9,7 @@ import {
   resetDemoServer,
 } from "./demo-server";
 import type { DemoState } from "./demo-server";
-import { sampleWeek } from "./sample-data";
+import { SAMPLE_CAREGIVERS, sampleWeek } from "./sample-data";
 
 const base = "https://demo.invalid";
 async function call(method: string, path: string, body?: unknown) {
@@ -111,6 +111,7 @@ describe("demo server", () => {
       id: "11111111-2222-4333-8444-555555555555",
       startedAt: day1.toISOString(),
       durationSeconds: 60,
+      caregiverId: null,
       rev: entries.length + 1,
       deletedAt: null,
     };
@@ -248,6 +249,7 @@ describe("demo server: the owner sign-in and family sharing (ADR 0014)", () => {
       codePhones: 0,
       pinSet: false,
       ownerSignIn: { email: true, providers: [] },
+      caregiver: null,
     });
     expect((await call("GET", "/api/family/code")).body).toEqual({ familyCode: code });
   });
@@ -448,5 +450,185 @@ describe("demo server: the owner sign-in and family sharing (ADR 0014)", () => {
     const loaded = loadState();
     expect(loaded.accounts.ABCDEFGHJKMN?.owner).toEqual({ email: "old@example.test" });
     expect(localStorage.getItem("tummy-demo-server")).not.toContain(OWNER.password);
+  });
+});
+
+describe("demo server: who is using the family (ADR 0015)", () => {
+  const OWNER = { email: "Sam@Example.test", password: "green boats sing at noon" };
+  const JORDAN = SAMPLE_CAREGIVERS[0].id;
+
+  beforeEach(() => {
+    localStorage.clear();
+    resetDemoServer();
+  });
+
+  async function signInWithCode() {
+    await call("POST", "/api/auth/sign-in/finish", { familyCode: DEMO_FAMILY_CODE, pin: DEMO_PIN });
+  }
+
+  it("a code phone starts as nobody, then picks a made-up sample caregiver", async () => {
+    await signInWithCode();
+    expect((await call("GET", "/api/me")).body.caregiver).toBeNull();
+    const list = await call("GET", "/api/caregivers");
+    expect((list.body.caregivers as { name: string }[]).map((c) => c.name)).toEqual([
+      "Jordan",
+      "Nana",
+    ]);
+    expect((await call("POST", `/api/caregivers/${JORDAN}/choose`)).status).toBe(200);
+    expect((await call("GET", "/api/me")).body.caregiver).toMatchObject({
+      name: "Jordan",
+      relationship: "mother",
+      isOwner: false,
+    });
+  });
+
+  it("tags a new entry with who is using the phone, and an edit keeps the first tag", async () => {
+    await signInWithCode();
+    const added = await call("POST", "/api/caregivers", {
+      name: " Abuela ",
+      relationship: "grandparent",
+    });
+    expect(added.body).toMatchObject({ name: "Abuela", basicsDone: false });
+    const id = "11111111-2222-4333-8444-555555555555";
+    const startedAt = new Date(Date.now() - 60_000).toISOString();
+    const saved = await call("PUT", `/api/logs/${id}`, { startedAt, durationSeconds: 120 });
+    expect(saved.body.caregiverId).toBe(added.body.id);
+    await call("POST", `/api/caregivers/${JORDAN}/choose`);
+    const edited = await call("PUT", `/api/logs/${id}`, { startedAt, durationSeconds: 180 });
+    expect(edited.body.caregiverId).toBe(added.body.id);
+    // The phone cannot set the tag itself: the body is strict.
+    const forged = await call("PUT", `/api/logs/${id}`, {
+      startedAt,
+      durationSeconds: 60,
+      caregiverId: JORDAN,
+    });
+    expect(forged.status).toBe(400);
+  });
+
+  it("marks the basics done only for someone who said who they are", async () => {
+    await signInWithCode();
+    expect((await call("POST", "/api/caregivers/me/basics-done")).status).toBe(400);
+    await call("POST", "/api/caregivers", { name: "Kai", relationship: "other-caregiver" });
+    expect((await call("POST", "/api/caregivers/me/basics-done")).body.basicsDone).toBe(true);
+  });
+
+  it("refuses a bad name or relationship, an unknown pick, and anyone signed out", async () => {
+    await signInWithCode();
+    for (const body of [
+      { name: "", relationship: "mother" },
+      { name: "x".repeat(41), relationship: "mother" },
+      { name: "Kai", relationship: "boss" },
+    ]) {
+      expect((await call("POST", "/api/caregivers", body)).status).toBe(400);
+    }
+    const unknown = "22222222-2222-4333-8444-555555555555";
+    expect((await call("POST", `/api/caregivers/${unknown}/choose`)).status).toBe(404);
+    await call("POST", "/api/auth/sign-out");
+    expect((await call("GET", "/api/caregivers")).status).toBe(401);
+  });
+
+  it("an owner gets one row; a helper can never pick it, and the owner cannot pick", async () => {
+    await call("POST", "/api/auth/owner/sign-up", OWNER);
+    const me = await call("POST", "/api/caregivers", { name: "Sam", relationship: "father" });
+    expect(me.body.isOwner).toBe(true);
+    expect(
+      (await call("POST", "/api/caregivers", { name: "Sam", relationship: "father" })).status,
+    ).toBe(400);
+    expect((await call("POST", `/api/caregivers/${String(me.body.id)}/choose`)).status).toBe(403);
+    await call("POST", "/api/family/pin", { pin: "482916" });
+    const code = (await call("GET", "/api/family/code")).body.familyCode as string;
+    await call("POST", "/api/auth/sign-out");
+    await call("POST", "/api/auth/sign-in/finish", { familyCode: code, pin: "482916" });
+    expect((await call("POST", `/api/caregivers/${String(me.body.id)}/choose`)).status).toBe(404);
+  });
+
+  /** An owner family with a PIN; this browser ends signed in with its code, as a helper. */
+  async function ownerFamilyAsHelper(): Promise<void> {
+    await call("POST", "/api/auth/owner/sign-up", OWNER);
+    await call("POST", "/api/family/pin", { pin: "482916" });
+    const code = (await call("GET", "/api/family/code")).body.familyCode as string;
+    await call("POST", "/api/auth/sign-out");
+    await call("POST", "/api/auth/sign-in/finish", { familyCode: code, pin: "482916" });
+  }
+
+  it("a helper sees who had the basics for their own row only, as the API", async () => {
+    await call("POST", "/api/auth/owner/sign-up", OWNER);
+    await call("POST", "/api/caregivers", { name: "Sam", relationship: "father" });
+    await call("POST", "/api/caregivers/me/basics-done");
+    await call("POST", "/api/family/pin", { pin: "482916" });
+    const code = (await call("GET", "/api/family/code")).body.familyCode as string;
+    await call("POST", "/api/auth/sign-out");
+    await call("POST", "/api/auth/sign-in/finish", { familyCode: code, pin: "482916" });
+    await call("POST", "/api/caregivers", { name: "Kai", relationship: "other-caregiver" });
+    const seen = (await call("GET", "/api/caregivers")).body.caregivers as {
+      name: string;
+      basicsDone: boolean | null;
+    }[];
+    expect(seen.map((c) => [c.name, c.basicsDone])).toEqual([
+      ["Sam", null],
+      ["Kai", false],
+    ]);
+    await call("POST", "/api/auth/owner/sign-in", OWNER);
+    const owner = (await call("GET", "/api/caregivers")).body.caregivers as {
+      basicsDone: boolean | null;
+    }[];
+    expect(owner.map((c) => c.basicsDone)).toEqual([true, false]);
+  });
+
+  it(`${String(CAREGIVERS_MAX)} helpers never lock the owner out; a helper's next one is refused`, async () => {
+    await ownerFamilyAsHelper();
+    for (let i = 0; i < CAREGIVERS_MAX; i += 1) {
+      const res = await call("POST", "/api/caregivers", {
+        name: `Helper ${String(i)}`,
+        relationship: "other-family",
+      });
+      expect(res.status).toBe(200);
+    }
+    const over = await call("POST", "/api/caregivers", {
+      name: "More",
+      relationship: "other-family",
+    });
+    expect(over.status).toBe(400);
+    await call("POST", "/api/auth/owner/sign-in", OWNER);
+    const mine = await call("POST", "/api/caregivers", { name: "Sam", relationship: "father" });
+    expect(mine.status).toBe(200);
+    expect(mine.body.isOwner).toBe(true);
+  });
+
+  it("adding an owner sign-in makes this phone's caregiver the owner", async () => {
+    await signInWithCode();
+    await call("POST", `/api/caregivers/${JORDAN}/choose`);
+    expect((await call("POST", "/api/auth/owner/add", { ...OWNER, pin: DEMO_PIN })).status).toBe(
+      200,
+    );
+    expect((await call("GET", "/api/me")).body.caregiver).toMatchObject({
+      name: "Jordan",
+      isOwner: true,
+    });
+  });
+
+  it("fills in caregiver fields missing from demo data saved by an earlier build", () => {
+    // Written the way a build from before caregivers saved it: no caregiver list on the family,
+    // and no caregiverId on any entry. Built from the sample week rather than from loadState(),
+    // so the test does not depend on what today's build would save.
+    const now = new Date();
+    const entries = sampleWeek(now).map((e, i) => ({
+      id: e.id,
+      startedAt: e.startedAt,
+      durationSeconds: e.durationSeconds,
+      rev: i + 1,
+      deletedAt: null,
+    }));
+    const saved = {
+      accounts: { [DEMO_FAMILY_CODE]: { pin: DEMO_PIN, rev: entries.length, entries } },
+      session: null,
+      // Today's local day, as the old build saved it, so the sample week is not moved.
+      sampleDay: `${String(now.getFullYear())}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`,
+    };
+    localStorage.setItem("tummy-demo-server", JSON.stringify(saved));
+    const loaded = loadState().accounts[DEMO_FAMILY_CODE];
+    expect(loaded?.caregivers).toEqual([]);
+    expect(loaded?.entries).toHaveLength(entries.length);
+    expect(loaded?.entries.every((e) => e.caregiverId === null)).toBe(true);
   });
 });

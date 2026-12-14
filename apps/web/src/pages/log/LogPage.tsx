@@ -15,6 +15,8 @@ import {
   timeOfDayText,
 } from "../../log/format";
 import { useLogSync } from "../../log/useLogSync";
+import { loggedByName, useCaregivers } from "../../caregivers/caregivers";
+import { useSession } from "../../session";
 import { en } from "../../strings/en";
 import { lastSevenDays } from "../../log/week";
 import { SyncStatusLine } from "./SyncStatusLine";
@@ -54,6 +56,8 @@ const deleteButtonId = (id: string) => `delete-${id}`;
  */
 export function LogPage() {
   const { sync, state, failed } = useLogSync();
+  const { caregiver } = useSession();
+  const caregivers = useCaregivers();
   const location = useLocation();
   const navigate = useNavigate();
   const [notice, setNotice] = useState("");
@@ -130,8 +134,15 @@ export function LogPage() {
             return (
               <li key={entry.id} className="log-entry">
                 <p className="log-entry__text">
-                  <span className="log-entry__time">{timeOfDayText(start)}</span>{" "}
-                  <span>{lengthText(entry.durationSeconds)}</span>
+                  <Link to={`/log/entries/${entry.id}`}>
+                    <span className="log-entry__time">{timeOfDayText(start)}</span>{" "}
+                    <span>{lengthText(entry.durationSeconds)}</span>
+                  </Link>
+                </p>
+                <p className="log-entry__by">
+                  {fill(en.caregivers.loggedBy, {
+                    name: loggedByName(caregivers, entry.caregiverId),
+                  })}
                 </p>
                 {entry.notSaved ? <p className="log-entry__warning">{t.notSaved}</p> : null}
                 <Button
@@ -153,6 +164,11 @@ export function LogPage() {
   return (
     <Page title={t.title}>
       <SyncStatusLine state={state} />
+      {caregiver && !caregiver.basicsDone ? (
+        <Link to="/new-caregiver/basics" state={{ from: "/log" }} appearance="secondary" block>
+          {en.caregivers.finishBasics}
+        </Link>
+      ) : null}
       <Link to="/start-tummy-time" appearance="primary" block large>
         {t.start}
       </Link>

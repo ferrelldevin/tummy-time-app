@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { apiErrorSchema, meResponseSchema, type MeResponse } from "@tummy/shared";
 import { LOCK_DURATION_MS, MAX_FAILED_ATTEMPTS } from "../../src/auth/pin-check.js";
 import { memoryMailer } from "../../src/auth/mail.js";
+import { migratorSettings, rawPool } from "../db/helpers.js";
 import { SAME_SITE } from "../same-site.js";
 import {
   accountIdFor,
@@ -123,6 +124,7 @@ describe("owner sign-up", () => {
       codePhones: 0,
       pinSet: false,
       ownerSignIn: { email: true, providers: [] },
+      caregiver: null,
     });
     expect(await auditTypes(t.raw, owner.accountId)).toEqual(["sign_up"]);
   });
@@ -317,6 +319,56 @@ describe("sharing the family code", () => {
 });
 
 describe("adding an owner to a family made with the code alone", () => {
+  it("saves nothing if a step fails part way: no owner, and this phone keeps its code session", async () => {
+    const family = await signUp(t);
+    // Make the last write in the step (the audit row) fail, as a real database error would. The
+    // migrator user owns the tables, so it can add a trigger; the app user cannot.
+    const owner = rawPool(migratorSettings());
+    try {
+      await owner.query(`
+        CREATE OR REPLACE FUNCTION test_fail_owner_added() RETURNS trigger AS $$
+        BEGIN
+          IF NEW.type = 'owner_added' AND NEW.account_id = '${family.accountId}' THEN
+            RAISE EXCEPTION 'test: audit write failed';
+          END IF;
+          RETURN NEW;
+        END $$ LANGUAGE plpgsql;
+        CREATE OR REPLACE TRIGGER test_fail_owner_added BEFORE INSERT ON audit_events
+          FOR EACH ROW EXECUTE FUNCTION test_fail_owner_added();
+      `);
+      try {
+        const res = await post(
+          "/api/auth/owner/add",
+          { email: newEmail(), password: PASSWORD, pin: family.pin },
+          family.token,
+        );
+        expect(res.statusCode).toBe(500);
+        expect(sessionToken(res)).toBeUndefined();
+      } finally {
+        await owner.query(`
+          DROP TRIGGER IF EXISTS test_fail_owner_added ON audit_events;
+          DROP FUNCTION IF EXISTS test_fail_owner_added();
+        `);
+      }
+    } finally {
+      // Its own finally, so the pool closes even if adding or dropping the trigger fails.
+      await owner.end();
+    }
+    const logins = await t.raw.query(
+      "SELECT count(*)::int AS n FROM logins WHERE account_id = $1",
+      [family.accountId],
+    );
+    expect(logins.rows[0]).toEqual({ n: 0 });
+    // The phone is still signed in with the code, so it can simply try again.
+    expect((await meOf(family.token)).role).toBe("family");
+    const retry = await post(
+      "/api/auth/owner/add",
+      { email: newEmail(), password: PASSWORD, pin: family.pin },
+      family.token,
+    );
+    expect(retry.statusCode, retry.body).toBe(200);
+  });
+
   it("turns this phone into the owner's; other code phones become helpers", async () => {
     const family = await signUp(t);
     const other = await helperSignIn(family.familyCode, family.pin);

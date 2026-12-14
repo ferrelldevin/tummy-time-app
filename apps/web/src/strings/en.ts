@@ -328,6 +328,118 @@ export const en = {
     // Under each day in the log. {sessions} is a count such as "3 sessions", {time} a length.
     dayTotal: "{sessions}, {time} in all",
   },
+  // Who is using the family code, and who logged each tummy time (ADR 0015).
+  caregivers: {
+    whoTitle: "Who is using this phone?",
+    // Shown to someone signed in with the family code of a family that has a manager.
+    sharedNotice:
+      "This is a shared family log. You can log tummy time and read the lessons. Only the person who manages the family can change the code, the PIN or the account.",
+    whoIntro: "Tell us who you are. Your family will see who logged each tummy time.",
+    pickLegend: "Pick your name",
+    someoneNew: "I'm new here",
+    nameLabel: "Your first name or a nickname",
+    nameHint: "Just a first name or a nickname. Not your full name.",
+    relationshipLegend: "Who are you to the baby?",
+    // The fixed list from docs/data-map.md (caregivers.relationship). Words, not the stored values.
+    relationships: {
+      mother: "Mom",
+      father: "Dad",
+      "other-parent": "Other parent",
+      grandparent: "Grandparent",
+      "other-family": "Other family",
+      "other-caregiver": "Sitter or other caregiver",
+    },
+    // {name} is a first name or nickname, {relationship} one of the words above.
+    nameWithRelationship: "{name} ({relationship})",
+    submit: "Continue",
+    submitting: "Saving...",
+    needsConnection: "You need a connection to say who you are.",
+    errors: {
+      pickMissing: "Pick your name, or pick I'm new here.",
+      nameMissing: "Type your first name or a nickname.",
+      nameTooLong: "Use 40 letters or fewer.",
+      nameNotAllowed: "Some of those characters cannot be used in a name.",
+      relationshipMissing: "Pick who you are to the baby.",
+      tooMany:
+        "This family has the most people it can hold. Ask the person who manages it for help.",
+    },
+    // The short start for someone new. Safety lines are word for word from
+    // docs/knowledge/content-style-guide.md and carry the draft label until a clinician signs off.
+    basics: {
+      eyebrow: "Step 1 of 2",
+      title: "The basics",
+      intro: "A quick start before your first tummy time.",
+      setUp: "Baby awake, always watched, on a firm, flat surface.",
+      fussing: "Fussing is normal at first.",
+      asleepLead: "If your baby falls asleep:",
+      asleep: "Lay your baby on their back in their sleep space.",
+      emergency: "Trouble breathing or turning blue: call 911.",
+      getHelp: "Talk to your baby's care team.",
+      moreTitle: "Read more",
+      lessonSafeSetup: "Lesson: a safe place for tummy time",
+      lessonCrying: "Lesson: when your baby cries",
+      whenToCall: "When to call the care team",
+      next: "Next: how to log",
+      skip: "Skip for now",
+    },
+    howToLog: {
+      eyebrow: "Step 2 of 2",
+      title: "How to log tummy time",
+      steps: [
+        "Tap Start tummy time when your baby starts.",
+        "Tap Stop and save when you are done.",
+        "Forgot to time it? Tap Add a time on the Log.",
+        "Saved the wrong time? Tap Delete. You can tap Undo right after.",
+      ],
+      yourName: "Each time you log shows your name, so your family knows who did it.",
+      done: "Done",
+      saving: "Saving...",
+      skip: "Skip for now",
+      failed: "That did not save. Please try again.",
+    },
+    finishBasics: "Finish the basics",
+    // On each entry in the log. {name} is a first name or nickname.
+    loggedBy: "By {name}",
+    // An entry saved before names were added, or by someone no longer in the list.
+    someone: "Someone",
+    changePerson: "Change who is using this phone",
+    // On the Account screen. {name} is "Nana (Grandparent)".
+    accountTitle: "Caregivers",
+    onThisPhone: "On this phone: {name}",
+    nobodyYet: "No one on this phone has said who they are yet.",
+    // The manager's view (ADR 0015). Never compares or ranks people.
+    whoLogging: {
+      title: "Who is logging",
+      intro: "See who in your family logs tummy time. Tap a name to see their times.",
+      onlyManager: "Only the person who manages the family can see this.",
+      needsConnection: "You need a connection to see names.",
+      empty: "No one has said who they are yet.",
+      manager: "Manages the family",
+      basicsDone: "Has had the basics",
+      basicsNotDone: "Has not had the basics yet",
+      // {sessions} is a count such as "3 sessions".
+      thisWeek: "Last 7 days: {sessions}",
+      // {time} is a day and time, such as "Today, 9:15 AM".
+      last: "Last time: {time}",
+      never: "No tummy time logged yet",
+      accountLink: "Who is logging",
+    },
+    byPerson: {
+      // {name} is a first name or nickname.
+      title: "Times logged by {name}",
+      empty: "No tummy time logged by {name} yet.",
+      notFound: "We could not find that person.",
+      back: "Back to Who is logging",
+    },
+    entry: {
+      title: "Tummy time",
+      started: "Started",
+      length: "How long",
+      by: "Logged by",
+      notFound: "We could not find that tummy time. It may have been deleted.",
+      back: "Back to the log",
+    },
+  },
   addTime: {
     title: "Add a time",
     intro: "Add a tummy time you did not time with the app.",

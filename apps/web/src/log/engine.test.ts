@@ -26,9 +26,12 @@ function fakeServer() {
   /** While true, every request fails as if there were no network. */
   const state = { down: false };
 
-  function write(entry: Omit<LogEntry, "rev">): LogEntry {
+  /** Stores an entry as the server would. Who logged it is not known here, as on a new phone. */
+  function write(
+    entry: Omit<LogEntry, "rev" | "caregiverId"> & { caregiverId?: string | null },
+  ): LogEntry {
     rev += 1;
-    const stored = { ...entry, rev };
+    const stored = { caregiverId: null, ...entry, rev };
     rows.set(entry.id, stored);
     return stored;
   }
@@ -418,7 +421,12 @@ describe("pulling", () => {
     await settle();
     // Meanwhile another phone changed the same entry on the server.
     s.server.write({ id: mine.id, startedAt: START, durationSeconds: 999, deletedAt: null });
-    await s.store().applyPull([{ ...mine, durationSeconds: 999, rev: 50, deletedAt: null }], 50);
+    await s
+      .store()
+      .applyPull(
+        [{ ...mine, durationSeconds: 999, rev: 50, deletedAt: null, caregiverId: null }],
+        50,
+      );
     expect((await s.store().allEntries())[0]?.durationSeconds).toBe(60);
     // Then this phone's change reaches the server, and is the last write: it wins there too.
     s.timers.fire();
@@ -438,6 +446,7 @@ describe("pulling", () => {
       durationSeconds: 300,
       rev: 10,
       deletedAt: null,
+      caregiverId: null,
     };
     await s.store().applyPull([newer], 10);
     await s.store().applyPull([{ ...newer, durationSeconds: 100, rev: 9 }], 10);

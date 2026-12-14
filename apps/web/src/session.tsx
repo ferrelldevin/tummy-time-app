@@ -17,6 +17,7 @@ import { planStore } from "./plan/store";
 import {
   localDataExists,
   setUnauthorizedHandler,
+  setCurrentCaregiver,
   startLogSync,
   stopLogSync,
   wipeLocalData,
@@ -80,6 +81,11 @@ export interface SessionState {
   pinSet: boolean;
   /** The owner's own ways in. Null for everyone but the owner. */
   ownerSignIn: MeResponse["ownerSignIn"];
+  /**
+   * The person using this phone (ADR 0015): a first name or nickname and who they are to the
+   * baby. Null until they say who they are, and while the server cannot be reached.
+   */
+  caregiver: MeResponse["caregiver"];
   /** Why the last sign-out happened, for the Signed out screen. Memory only. */
   signedOutReason: SignedOutReason | null;
   refresh: () => Promise<void>;
@@ -169,6 +175,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       signedInLocally.current = false;
       setPhones(data.phonesSignedIn);
       setMe(data);
+      setCurrentCaregiver(data.caregiver?.id ?? null);
       setReason(null);
       setConfirmed(true);
       setStatus("signedIn");
@@ -307,6 +314,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       codePhones: me?.codePhones ?? 0,
       pinSet: me?.pinSet ?? false,
       ownerSignIn: me?.ownerSignIn ?? null,
+      caregiver: me?.caregiver ?? null,
       signedOutReason,
       refresh,
       markSignedOut,

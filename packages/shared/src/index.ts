@@ -128,3 +128,22 @@ export {
   type StudyStatus,
 } from "./events.js";
 export { studyContentIndex } from "./content-index.generated.js";
+export {
+  CAREGIVERS_MAX,
+  CAREGIVER_NAME_MAX,
+  addCaregiverBodySchema,
+  caregiverIdSchema,
+  caregiverListItemSchema,
+  caregiverNameLength,
+  caregiverNameSchema,
+  caregiverParamsSchema,
+  caregiverRelationships,
+  caregiverResponseSchema,
+  caregiverSchema,
+  caregiversResponseSchema,
+  isAllowedCaregiverName,
+  type Caregiver,
+  type CaregiverListItem,
+  type CaregiverRelationship,
+  type CaregiversResponse,
+} from "./caregivers.js";

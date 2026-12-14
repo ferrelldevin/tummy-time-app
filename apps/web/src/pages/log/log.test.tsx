@@ -571,7 +571,10 @@ function logWritesFailWith401Once(): unknown[] {
         );
       }
       const id = url.slice("/api/logs/".length);
-      return Promise.resolve(Response.json({ id, ...body, rev: 1, deletedAt: null }));
+      // The server sets who logged it (ADR 0015); this phone has picked no one.
+      return Promise.resolve(
+        Response.json({ id, ...body, rev: 1, deletedAt: null, caregiverId: null }),
+      );
     }
     return inner(input, init);
   });

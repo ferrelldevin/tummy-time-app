@@ -219,18 +219,28 @@ export function registerOwnerRoutes(app: FastifyInstance, deps: AuthDeps): void 
       if (isWeakPassword(body.password, body.email)) {
         throw new ApiError(400, "weak_password");
       }
-      const added = await account.owner.add({
-        emailLookup: emailLookup(deps.keys, body.email),
-        passwordHash: await deps.hasher.hash(body.password),
+      const passwordHash = await deps.hasher.hash(body.password);
+      // One transaction: the login, handing this phone's caregiver to the owner (ADR 0015) and the
+      // audit row all happen, or none do. A failure part way can then never leave an owner whose
+      // phone is still a code session, or a duplicate caregiver row for the owner.
+      const loginId = await deps.db.transaction(async (tx) => {
+        const scope = forAccount(tx, account.accountId);
+        const added = await scope.owner.add({
+          emailLookup: emailLookup(deps.keys, body.email),
+          passwordHash,
+        });
+        if (added.result === "email_taken") throw new ApiError(409, "email_taken");
+        if (added.result === "already_owned" || added.loginId === undefined) {
+          throw new ApiError(403, "forbidden");
+        }
+        // Read from the code session before startSession ends it.
+        await scope.sessions.handCaregiverToOwner(session.idHash, added.loginId);
+        await scope.audit.record("owner_added");
+        return added.loginId;
       });
-      if (added.result === "email_taken") throw new ApiError(409, "email_taken");
-      if (added.result === "already_owned" || added.loginId === undefined) {
-        throw new ApiError(403, "forbidden");
-      }
-      // A new token for the new rights, as at every sign-in: the code session's token ends and an
-      // owner session starts in its place ("new token at every sign-in", threat model #4).
-      await startSession(deps, request, reply, account.accountId, added.loginId);
-      await account.audit.record("owner_added");
+      // Last, once the change is saved: a new token for the new rights, as at every sign-in. The
+      // code session's token ends and an owner session starts in its place (threat model #4).
+      await startSession(deps, request, reply, account.accountId, loginId);
       return { ownerAdded: true as const };
     },
   });

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { Button } from "../../components/Button";
 import { Icon } from "../../components/Icon";
+import { Choice } from "../../components/Choice";
 import { Page } from "../../components/Page";
 import { ageChoices, bornChoices } from "../../plan/corrected-age";
 import type { AgeChoice, BornChoice } from "../../plan/corrected-age";
@@ -211,37 +212,5 @@ export function GettingStarted() {
       </form>
       <p className="fine-print">{t.privacy}</p>
     </Page>
-  );
-}
-
-function Choice({
-  type,
-  name,
-  label,
-  checked,
-  onChange,
-}: {
-  type: "radio" | "checkbox";
-  name: string;
-  label: string;
-  checked: boolean;
-  onChange: (checked: boolean) => void;
-}) {
-  return (
-    <label className={checked ? "choice choice--on" : "choice"}>
-      <input
-        className="choice__input"
-        type={type}
-        name={name}
-        checked={checked}
-        onChange={(e) => {
-          onChange(e.target.checked);
-        }}
-      />
-      <span className="choice__box" aria-hidden="true">
-        <Icon name="check" size={18} />
-      </span>
-      <span className="choice__label">{label}</span>
-    </label>
   );
 }

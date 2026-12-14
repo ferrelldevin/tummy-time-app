@@ -8,10 +8,10 @@ Status: Proposed for the walking skeleton (Blocks 3 to 7). All data is made-up s
 
 ## What we deliberately do not store
 
-- Names of caregivers or babies on the server. An optional display name may stay on the phone only (below). ADR 0015 proposes a caregiver's first name or nickname, below
+- Names of caregivers or babies on the server. An optional display name may stay on the phone only (below). A caregiver's first name or nickname is the one exception (ADR 0015, caregivers below)
 - Email addresses in readable form, phone numbers, home addresses. An owner's email is kept only as a keyed hash (ADR 0014); a reset mail goes to the address the person types, if its hash matches
 - Anything a "sign in with" provider could tell us besides its account number: email, name, picture, contacts
-- Names or sign-ins for helpers who use the family code (ADR 0015 proposes a first name or nickname and who they are to the baby, below; never a sign-in)
+- Sign-ins for helpers who use the family code. ADR 0015 keeps only a first name or nickname and who they are to the baby (caregivers below); a helper never has a sign-in
 - Birth dates (if age is ever needed, it is asked as a range)
 - Free-text notes (people type names and health details into notes)
 - Network (IP) addresses, device IDs, location
@@ -44,6 +44,7 @@ One row per signed-in phone.
 | last_seen_at | Last use | 30-day idle limit | No |
 | expires_at | When it ends | Expiry | No |
 | login_id | Which owner sign-in started this session (ADR 0014). Empty for a session started with the family code | Tell owner sessions from helper sessions; end a login's other sessions after a password change, and all of them after a reset | No |
+| caregiver_id | Which caregiver is using this family-code phone. Empty until they pick or add themselves, and always empty for owner sessions (they use caregivers.login_id) | Tag what this phone logs | No |
 
 ### tummy_logs
 One row per tummy time.
@@ -57,6 +58,7 @@ One row per tummy time.
 | rev | Server counter value at the last change | Sync | No |
 | updated_at | When it last changed | Sync, support | No |
 | deleted_at | Set when deleted | Lets a delete reach the other phone | No |
+| caregiver_id | Who logged it. **Set by the server from the session when the entry is first saved, never from what the phone sends;** an edit or undo never changes it. Empty for entries saved before this change | Show who did each tummy time; the owner's view | Low: points at a first name inside the family |
 
 ### audit_events
 A security record of account events.
@@ -143,10 +145,6 @@ Switched off with the table above. Each event's fields go into these columns; th
 
 Not in any study table: names, free-text notes, exact dates of birth or due dates, device IDs, network addresses. A separate contact list for future contact, if the IRB allows one, is never joined to these tables.
 
-## Proposed: who is using the family code, and who logged each tummy time (ADR 0015)
-
-**Approved by Devin on 14 Dec 2026** (storing a caregiver's first name or nickname on the server, for PR #63). Nothing below is in the database yet, so these rows sit outside "On the server (database)" and the data-map test does not read them. The pull request that builds it moves them into that section, together with the migration.
-
 ### caregivers
 One row per person who uses the family: the owner, and each helper who used the family code. A family can have at most 20 helper caregivers; the owner's own row does not count toward that limit.
 
@@ -160,26 +158,21 @@ One row per person who uses the family: the owner, and each helper who used the 
 | basics_done_at | When this person finished the short start (the basics, how to log). Empty until then | Show the owner who has had the basics; stop reminding the person | Low: a time |
 | created_at | When the row was made | Support | No |
 
-### sessions (changes)
+## Who is using the family code (ADR 0015)
 
-| Field | What it is | Why we need it | Personal? |
-|---|---|---|---|
-| caregiver_id | Which caregiver is using this family-code phone. Empty until they pick or add themselves, and always empty for owner sessions (they use caregivers.login_id) | Tag what this phone logs | No |
-
-### tummy_logs (changes)
-
-| Field | What it is | Why we need it | Personal? |
-|---|---|---|---|
-| caregiver_id | Who logged it. **Set by the server from the session when the entry is first saved, never from what the phone sends;** an edit or undo never changes it. Empty for entries saved before this change | Show who did each tummy time; the owner's view | Low: points at a first name inside the family |
+**Approved by Devin on 14 Dec 2026** (storing a caregiver's first name or nickname on the server, ADR 0015, PR #63). The caregivers table and the two caregiver_id columns above are built in the pull request after it; merging still waits on his word.
 
 ### Research use: off until the IRB rules
-Using these tags for research (comparing caregivers, linking a caregiver to a study participant, exporting logs by caregiver) waits for the IRB, like every study field. `caregivers` is never joined to `study_participants` or `study_events`.
+Using these tags for research (comparing caregivers, linking a caregiver to a study participant, exporting logs by caregiver) waits for the IRB, like every study field. `caregivers` is never joined to `study_participants` or `study_events`. The app itself never compares or ranks caregivers.
 
-### Who can read what (changes)
-Everyone signed in to the family sees its caregivers' first names or nicknames and who they are to the baby (a helper needs the list to pick themselves on a new phone). Whether someone has finished the basics is shown only to the owner, or to anyone in a family with no owner; a helper phone sees that fact for its own caregiver and no one else's. The owner's view "Who is logging" is for the owner, or anyone in a family with no owner; not for helpers.
+### Who can read what
+Everyone signed in to the family sees its caregivers' first names or nicknames and who they are to the baby (a helper needs the list to pick themselves on a new phone). The owner's view "Who is logging" is for the owner, or anyone in a family with no owner; not for helpers. The server holds to this, not only the screen: a helper in a family with an owner is told whether someone had the basics for their own row only.
 
 ### Kept until
-Deleted with the family, with its tummy times. **One caregiver's name cannot be removed on its own yet:** there is no way to delete or rename a single caregiver, so a name stays until the whole family is deleted. Building that is listed in ADR 0015.
+Deleted with the family, with its tummy times. One caregiver's name cannot be removed on its own yet: only deleting the family removes it.
+
+### How many
+At most 20 helpers per family (a limit that stops a script from filling the table), plus the owner's own row, which is always allowed.
 
 ## On the phone
 
@@ -187,8 +180,17 @@ Deleted with the family, with its tummy times. **One caregiver's name cannot be 
 |---|---|---|---|
 | Cookie | Session token (HttpOnly, so page scripts cannot read it) | Stay signed in | Sign-out, expiry |
 | Cookie `__Host-tummy_oidc` | Only during a "sign in with" round trip: the provider, a random state value, a nonce and the PKCE verifier, signed by the server (HttpOnly) (ADR 0014) | Check that the answer from Google or Microsoft belongs to the sign-in this phone started | When the round trip ends, or after 10 minutes |
-| IndexedDB | This account's tummy logs (the same fields as the server, plus a "could not be saved" mark), the outbox of unsent changes (which entry, save or delete, and its order in line), the last `rev` seen | Work offline, sync | Sign-out here or everywhere, account deletion, the server saying this phone is no longer signed in, and before a new sign-in or sign-up |
+| IndexedDB | This account's tummy logs (the same fields as the server, including the caregiver ID that says who logged each one, plus a "could not be saved" mark; caregivers' names are never stored here, only held in memory while the app is open), the outbox of unsent changes (which entry, save or delete, and its order in line), the last `rev` seen | Work offline, sync | Sign-out here or everywhere, account deletion, the server saying this phone is no longer signed in, and before a new sign-in or sign-up |
 | Cache storage | The app's own built files only: page, scripts (lessons and When to call are compiled into them), styles, manifest, icons. Never an answer from the API; a build check and a browser test enforce that | Open without signal | Replaced as a whole when the app updates. Kept on sign-out, because it holds no account data |
+
+### Not stored, on purpose
+- The email address in readable form. A reset mail goes to the address the person types, if its hash matches.
+- Anything the provider could tell us besides its account number: email, name, picture, contacts.
+- A sign-in for each helper. Helpers still use the family code and PIN, with no sign-in of their own. Their first names or nicknames are stored on the server, in `caregivers` above (ADR 0015), and never on the phone.
+
+### Kept until
+- Logins and linked providers: deleted with the family.
+- Reset links: removed by the daily cleanup once they have run out or been used.
 
 ### Phone-only plan data (approved by Devin: Getting started and lessons done on 29 Nov 2026, lesson activities on 3 Dec 2026, display name on 4 Dec 2026)
 
@@ -210,7 +212,7 @@ Request method, path, status, duration, a random request ID. Never: PIN, family 
 | Who | Can read |
 |---|---|
 | A signed-in phone | Only its own account's rows |
-| A helper (signed in with the family code, in a family that has an owner) | The family's logs. Not the family code, the PIN or the owner's sign-in, and cannot delete the family (ADR 0014) |
+| A helper (signed in with the family code, in a family that has an owner) | The family's logs and its caregivers' first names. Not the owner's view "Who is logging", the family code, the PIN or the owner's sign-in, and cannot delete the family (ADR 0014) |
 | The app's database user | Rows in these tables. Cannot change the tables themselves |
 | The migration database user | Table structure. Used only during deploys |
 | Whoever administers the server | Everything in the database. This is why nothing here identifies a person |
