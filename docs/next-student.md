@@ -173,3 +173,4 @@ If your change adds a library, a stored field, medical wording or a setting, sto
 - The message names the problem more often than you expect. Read it twice, then look it up in [runbook.md](runbook.md), section 9.
 - Two tries at the same step is the limit: after that, stop and ask, with what you ran and what it printed. (Do not paste a secret into the message.)
 - If something on this page was wrong or missing, fixing the page is a good first pull request.
+- Once you own the repo: the weekly dependency routine is [runbook.md](runbook.md), section 28, and every account and secret, with who holds it, is section 29.
