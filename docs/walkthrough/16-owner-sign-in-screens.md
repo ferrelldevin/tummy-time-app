@@ -1,0 +1,107 @@
+# The owner sign-in screens
+
+This chapter covers the web half of ADR 0014: the screens for a family's owner (email and password, or "sign in with"), the screen where the owner shares the family code with helpers, and the Account screen that changes with the role. The API half is built in a separate branch against the same contract; read ADR 0014 first, then chapter 4 (the family code sign-in this builds on). Section 5 tells you how to run it.
+
+**Where this stands.** Built in a branch for Devin's review, against the shared contract in `packages/shared/src/owner.ts`, not against the real server code (which was being written at the same time). Checked by unit tests with axe on every new screen and role, and by unit tests of the demo's pretend server. The browser tests were updated to the new routes but not run, because the browsers could not be installed where this was built. Not yet checked on a real phone or with a screen reader by a person.
+
+## 1. What was built
+
+| Screen | Address | Who sees it | What it does |
+|---|---|---|---|
+| Welcome | `/welcome` | Signed out | Create a family, Sign in, a "Sign in with" button per configured provider, then "Got a family code?", then a quiet "Start without an email" |
+| Create a family | `/create-family` | Anyone | Email and a new password make a family owned by this person |
+| Your family is ready | (same address) | Right after | "Share with a caregiver" or "Go to the log" |
+| Sign in | `/sign-in` | Anyone | Email and password, "Forgot your password?", providers, and the family code one tap away |
+| Sign in with a family code | `/sign-in/family-code` | Helpers, and families with no email | The chapter 4 screen, moved |
+| Start without an email | `/create-account` | Anyone | The chapter 4 code-only sign-up, renamed |
+| Forgot your password? | `/forgot-password` | Anyone | Says reset mail is not ready yet (no mail service), or sends the link |
+| Choose a new password | `/reset-password?token=…` | From the emailed link | Sets a new password with the link's token |
+| Share with a caregiver | `/account/share` | Owner | The family code, set or change the PIN, phones using the code, make a new code |
+| Change your password | `/account/password` | Owner with an email sign-in | Current password, new password |
+| Add your own sign-in | `/account/add-sign-in` | Family with no owner | Makes this person the owner |
+| Your account | `/account` | Signed in | Changes by role (below) |
+
+The three roles, as the server reports them in `GET /api/me`:
+
+| Role | Who | Account screen shows |
+|---|---|---|
+| `owner` | Signed in with email and password or a provider | How you sign in, Link buttons for providers not linked yet, Change your password, Share with a caregiver, delete with the password |
+| `helper` | Signed in with the code of a family that has an owner | Who manages the family, sign out. No delete, no sharing |
+| `family` | Signed in with the code of a family with no owner yet | The old screen (delete with the PIN) plus "Add your own sign-in" |
+
+Supporting pieces:
+
+| Piece | Where |
+|---|---|
+| The role and sharing state, kept in memory | `apps/web/src/session.tsx` |
+| Show/hide password field | `apps/web/src/components/PasswordField.tsx` |
+| Email and password checks, error words | `apps/web/src/pages/account/forms.tsx` |
+| Auth options, provider buttons, `?signin=` results | `apps/web/src/pages/account/owner-shared.tsx` |
+| Every new sentence | `apps/web/src/strings/en.ts` (`account.*`) |
+| The demo's pretend server | `apps/web/src/demo/demo-server.ts` |
+
+## 2. Why this way
+
+- **Build against the contract, not the server.** The request and answer shapes live in `packages/shared`. Both halves import the same Zod schemas, so if the server and the screens disagree, the type checker or a schema check says so. That is what let two people build the two halves at once.
+- **The owner's way in comes first, the family code stays.** Devin chose email and password or "sign in with", and the client asked to keep the family code. So Welcome leads with the owner path, and the family code is the clear second path for grandparents and sitters, who never have to manage a sign-in. A family that wants no email at all can still start with just a code.
+- **The role decides what to show; the server decides what is allowed.** The phone never sends its role. The Account screen hides the delete button from a helper so they are not offered something that will fail, but the server refuses a helper's delete either way. Hiding a button is not security.
+- **Passwords: long, not complicated.** The rule is 15 to 128 characters with no "one number, one symbol" rules (NIST SP 800-63B-4). The screen counts characters the same way the API does, with `passwordLength` from the shared package, so an accented letter counts once. The hint suggests a short phrase. Paste is allowed and there is no length cap on the input, so password managers work and a long password is never cut short without a word.
+- **The password is typed twice.** Many sign-up forms drop the second box when there is a "show" button. We kept it because there is no reset mail yet: a typo when making the family would lock the owner out, and only the team could help.
+- **The right `autocomplete` values.** `email` and `new-password` when making a sign-in, `username` and `current-password` when signing in. This is how a password manager knows to offer a new strong password, or which saved one to fill.
+- **"Sign in with" is a link, not a fetch.** The provider round trip leaves our site and comes back. A plain link does a full page load; the server's redirect does the rest. The answer comes back as `?signin=<result>`, which the screen shows once and takes out of the address.
+- **The reset token leaves the address at once.** The screen reads `?token=` into memory and replaces the address, so Back, history and a screenshot do not show it.
+- **Make a new code asks first.** It signs out every phone that used the old code, so the screen says that before doing it. That is also the only way to remove one helper: helpers have no names, so they are signed out together and the owner shares the new code with the people who should stay.
+- **The demo has no fake Google.** The pretend server offers no providers and no reset mail, exactly like a real server where nothing is configured. A demo that showed a working "Sign in with Google" would promise something the lab has not set up.
+
+## 3. Each step, in order
+
+1. **Read the contract.** `owner.ts` lists every route, body and answer, and the new error codes in `api-error.ts`. Each error code gets plain words in the string catalog.
+2. **Keep the role in the session.** `session.tsx` already asked `/api/me`; it now keeps `role`, `codePhones`, `pinSet` and `ownerSignIn` in memory too, and forgets them on every sign-out.
+3. **Teach the test stub the new answers.** `test/api-stub.ts` answers `/api/auth/options`, takes any `/api/me` field, and treats the owner sign-in like the code sign-in.
+4. **Shared form pieces.** `PasswordField` (like `PinField`), and `emailProblem`, `newPasswordProblem`, `currentPasswordProblem` in `forms.tsx`.
+5. **Screens, one at a time,** each with its tests: Welcome, Create a family, Sign in, Forgot, Reset, Share, Change password, Add your own sign-in, then Account by role. Every form follows chapter 4's pattern: words for each problem, a summary at the top, focus on the first problem or on the summary when the server answered.
+6. **Move the family code sign-in** to `/sign-in/family-code`, because `/sign-in` is where a provider round trip comes back to. Update the two old tests whose behavior really changed.
+7. **Load the rare screens on demand.** Forgot, Reset, Share, Change password and Add your own sign-in are their own files, so first load stays well under the 150 KB budget.
+8. **The pretend server.** Every new route in `demo-server.ts`, in the same `localStorage` blob, then a test that drives the real screens against it: make a family, set a PIN, sign in as a helper.
+9. **Browser tests and docs.** The e2e specs follow the new addresses and labels; `docs/demo.md` and this chapter.
+
+## 4. Build it yourself
+
+To add a third provider later (say Apple, once the lab has a membership), the screens need almost nothing:
+
+1. The API adds `"apple"` to `signInProviders` in `packages/shared/src/owner.ts`.
+2. Add `apple: "Apple"` to `account.providers` in `strings/en.ts`. The type checker tells you if you forget, because `providerName` reads that list by the provider's name.
+3. Nothing else: Welcome, Sign in and Account already show a button for each provider `/api/auth/options` lists.
+
+To see how a screen reacts to a role, open `pages/account/owner.test.tsx` and find "helper: who manages the family". It sets `me: helperMe` on the stub and checks what the Account screen shows and hides. Change `helperMe` to `ownerMe` and watch which checks fail.
+
+## 5. Open it and follow along
+
+Runs in: a terminal, in the repo folder
+
+```bash
+pnpm install
+pnpm build:demo
+DEMO=1 pnpm --filter @tummy/web exec vite preview --port 4175
+```
+
+Open `http://127.0.0.1:4175` and tap Log.
+
+1. **Owner.** Create a family with a made-up email such as `sam@example.test` and a phrase of at least 15 characters. Tap "Share with a caregiver": the code is there, with a note that it does not work until there is a PIN. Set one.
+2. **Helper.** Go to Account, sign out, then "Sign in with a family code" with that code and PIN. Account now says someone else manages the family, with no delete button.
+3. **Family with no owner.** Reset the demo on About and sign in with the sample family code. Account offers "Add your own sign-in".
+
+The tests:
+
+```bash
+pnpm --filter @tummy/web exec vitest run src/pages/account src/demo
+```
+
+## 6. What is still not proven
+
+- **The real server.** These screens were built against the contract. They have not talked to the real API yet; that happens when both branches meet.
+- **The browser tests.** Updated, not run here.
+- **"Sign in with" end to end.** Needs the lab's Google and Microsoft clients (Devin's step), then a real round trip in a browser.
+- **A person on a real phone.** VoiceOver and TalkBack have not been run on the new screens, and the password hint has not been read by a caregiver.
+
+Written with AI assistance. Waiting for review by Devin Ferrell.
