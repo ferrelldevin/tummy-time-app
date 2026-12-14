@@ -83,7 +83,7 @@ To see the fixes on a phone, put the test site on the home screen and follow `do
 
 - **The manual pass has not been run.** Nobody has yet used the app on a real iPhone with VoiceOver or a real Android phone with TalkBack.
 - The browser tests were updated but not run here; CI runs them.
-- The bottom bar's "this screen" pill is drawn by a background, so in a contrast theme only the heavier word weight shows which screen you are on. It was not part of this audit.
+- Fixed after the first pass: the bottom bar's "this screen" pill was drawn by a background alone, so in a contrast theme only the heavier word weight showed which screen you were on. The forced-colors block now gives it a border in the system highlight color.
 - The 911 phone link waits for the client's or a clinician's OK.
 
 Written with AI assistance. Waiting for review by Devin Ferrell.

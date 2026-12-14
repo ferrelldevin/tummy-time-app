@@ -149,4 +149,8 @@ describe("Windows contrast themes (forced colors)", () => {
       expect(body).toMatch(/background:\s*(CanvasText|Highlight)\b/);
     },
   );
+
+  it("marks the current screen in the bottom bar with a border, not only a fill", () => {
+    expect(forced('.bar-item[aria-current="page"]')).toMatch(/border:[^;]*Highlight/);
+  });
 });

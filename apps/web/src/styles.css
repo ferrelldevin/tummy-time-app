@@ -1872,6 +1872,10 @@ strong {
   .week-chart__day--today .week-chart__bar {
     background: Highlight;
   }
+  /* The current screen's pill in the bottom bar is a fill alone: mark it with a border too. */
+  .bar-item[aria-current="page"] {
+    border: 2px solid Highlight;
+  }
 }
 
 /* A short screen (a phone on its side, or 200% text): the bottom bar keeps to one slim row,
