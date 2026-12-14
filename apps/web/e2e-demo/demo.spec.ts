@@ -318,7 +318,8 @@ test("the night theme follows the phone's dark mode and passes axe, contrast inc
   // There is no server in the demo, so Home says what is true: it is a demo with sample data.
   await expect(page.getByText(/^Demo with sample data\./)).toBeVisible();
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  expect(bg).toBe("rgb(14, 29, 33)");
+  // The night --color-bg in src/design/tokens.css (#121815), so the night theme is the one shown.
+  expect(bg).toBe("rgb(18, 24, 21)");
   await noViolations(page);
   // Signed out, Log opens Welcome.
   for (const [name, heading] of [

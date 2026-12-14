@@ -41,6 +41,7 @@ A study guide for the project, written for a CS student. One chapter per build b
 | 17 | [A plain-language privacy page from the data map](26-privacy-notice.md) | Written. Branch for review; app unit tests, lint, types |
 | 17 | [Writing the accessibility statement](27-accessibility-statement.md) | Written. Draft for review; the hand check on real phones is not done |
 | 17 | [Handoff: the dependency routine and the list of accounts and secrets](28-handoff-runbook.md) | Written. Docs only; names and ownership are marked gaps |
+| Design | [Swapping the palette to Oat and sage](29-oat-and-sage-palette.md) | Written. Draft for review; unit, lint, types and the demo browser tests with axe |
 
 ## Open the project on your own computer
 
