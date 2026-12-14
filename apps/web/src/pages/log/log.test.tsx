@@ -403,6 +403,53 @@ describe("this phone's copy is deleted when it is no longer signed in (threat mo
     });
   });
 
+  it("not when a sync 401 came from a cookie just replaced: /api/me says signed in, so nothing goes", async () => {
+    // Adding an owner ends the old token and sets a new cookie. A log write already on its way
+    // with the old cookie gets 401, but the phone is still signed in.
+    const api = stubApi({ signedIn: true });
+    renderAt("/log");
+    await screen.findByText(en.log.emptyTitle);
+    const puts = logWritesFailWith401Once();
+    const first = await startLogSync();
+    await addEntry(10, 300);
+    // The 401 was checked with /api/me, and the same unsent change was sent again and saved.
+    await waitFor(() => {
+      expect(puts).toHaveLength(2);
+    });
+    expect(puts[1]).toEqual(puts[0]);
+    expect(api.calls.filter((c) => c.url === "/api/me").length).toBeGreaterThanOrEqual(2);
+    const again = await startLogSync();
+    expect(again).not.toBe(first);
+    await waitFor(() => {
+      expect(again.getState().pending).toBe(0);
+    });
+    expect(again.getState().entries).toHaveLength(1);
+    // The log screen follows the new sync engine: the entry shows as sent, not as still waiting
+    // on this phone (which is what the stopped engine last said). Nobody was signed out.
+    expect(await screen.findByText("5 minutes")).toBeDefined();
+    await waitFor(() => {
+      expect(screen.queryByText(en.log.sync.local)).toBeNull();
+    });
+    expect(screen.getByText(en.log.sync.saved)).toBeDefined();
+    expect(screen.queryByText(en.account.signedOut.plain)).toBeNull();
+    expect(await databaseNames()).toContain(LOCAL_DB_NAME);
+  });
+
+  it("not while /api/me cannot answer after a sync 401: the unsent change waits", async () => {
+    const api = stubApi({ signedIn: true });
+    renderAt("/log");
+    await screen.findByText(en.log.emptyTitle);
+    logWritesFailWith401();
+    meFailsWithNoNetwork();
+    await addEntry(10, 300);
+    await waitFor(() => {
+      expect(api.calls.filter((c) => c.url === "/api/me").length).toBeGreaterThanOrEqual(1);
+    });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByText(en.account.signedOut.plain)).toBeNull();
+    expect(await databaseNames()).toContain(LOCAL_DB_NAME);
+  });
+
   it("when the app opens and the server says this phone is signed out", async () => {
     stubApi({ signedIn: true });
     await withData();
@@ -452,6 +499,54 @@ function logWritesFailWith401(): void {
           { status: 401 },
         ),
       );
+    }
+    return inner(input, init);
+  });
+}
+
+/**
+ * The first log write answers 401 (its cookie was just replaced); later ones succeed, as the real
+ * API does with the new cookie. Answers the bodies of the writes, in order.
+ */
+function logWritesFailWith401Once(): unknown[] {
+  const inner = globalThis.fetch;
+  const bodies: unknown[] = [];
+  vi.stubGlobal("fetch", (input: RequestInfo | URL, init: RequestInit = {}) => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    if (url.startsWith("/api/logs/") && init.method === "PUT") {
+      const body = JSON.parse(typeof init.body === "string" ? init.body : "{}") as {
+        startedAt: string;
+        durationSeconds: number;
+      };
+      bodies.push(body);
+      if (bodies.length === 1) {
+        return Promise.resolve(
+          Response.json(
+            { error: { code: "unauthorized", message: "Please sign in." } },
+            { status: 401 },
+          ),
+        );
+      }
+      const id = url.slice("/api/logs/".length);
+      // The server sets who logged it (ADR 0015); this phone has picked no one.
+      return Promise.resolve(
+        Response.json({ id, ...body, rev: 1, deletedAt: null, caregiverId: null }),
+      );
+    }
+    return inner(input, init);
+  });
+  return bodies;
+}
+
+/** Every GET /api/me from now on fails as if there were no network. */
+function meFailsWithNoNetwork(): void {
+  const inner = globalThis.fetch;
+  vi.stubGlobal("fetch", (input: RequestInfo | URL, init: RequestInit = {}) => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    if (url === "/api/me") {
+      // Recorded by the stub underneath, then failed.
+      void inner(input, init);
+      return Promise.reject(new TypeError("Failed to fetch"));
     }
     return inner(input, init);
   });

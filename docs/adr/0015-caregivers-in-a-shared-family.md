@@ -72,6 +72,6 @@ Built in the pull request after the one that adds this record, on top of it. Whe
 - **Names stay off the phone's storage.** IndexedDB keeps each entry's caregiver ID; names are fetched and held in memory only.
 - **The server keeps the owner's view to the owner.** In a family with an owner, a helper phone is told whether someone had the basics for its own caregiver only.
 - **The owner is never locked out by a full family.** The limit of 20 counts helpers only; the owner's own row is always allowed.
-- **Adding an owner hands over the caregiver.** The caregiver the phone had picked becomes the owner's row, and every other phone that had picked that person is asked "Who is using this phone?" again, so no code session points at the owner.
+- **Adding an owner hands over the caregiver.** The caregiver the phone had picked becomes the owner's row, and every other phone that had picked that person is asked "Who is using this phone?" again, so no code session points at the owner. The new login, this handover and the audit row are saved in one transaction, and only then does the phone get its owner session, so a failure part way changes nothing.
 
 Where it lives: `packages/shared/src/caregivers.ts` (limits and schemas), `apps/api/src/caregivers/routes.ts` and migration `0003_caregivers`, `apps/web/src/pages/caregivers/` (the screens), `apps/web/src/demo/demo-server.ts` (the demo's copy of the rules). Tests: API tests, demo server tests, screen tests with axe, and the demo flow test that walks a helper from the code to the log. Walkthrough chapter 17.

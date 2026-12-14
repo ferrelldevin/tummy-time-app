@@ -11,7 +11,7 @@ Status: Proposed for the walking skeleton (Blocks 3 to 7). All data is made-up s
 - Names of caregivers or babies on the server. An optional display name may stay on the phone only (below). A caregiver's first name or nickname is the one exception (ADR 0015, caregivers below)
 - Email addresses in readable form, phone numbers, home addresses. An owner's email is kept only as a keyed hash (ADR 0014); a reset mail goes to the address the person types, if its hash matches
 - Anything a "sign in with" provider could tell us besides its account number: email, name, picture, contacts
-- Names or sign-ins for helpers who use the family code (ADR 0015 keeps only a first name or nickname and who they are to the baby; never a sign-in)
+- Sign-ins for helpers who use the family code. ADR 0015 keeps only a first name or nickname and who they are to the baby (caregivers below); a helper never has a sign-in
 - Birth dates (if age is ever needed, it is asked as a range)
 - Free-text notes (people type names and health details into notes)
 - Network (IP) addresses, device IDs, location
