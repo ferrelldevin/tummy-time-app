@@ -148,15 +148,27 @@ describe("clinical review pack", () => {
     }
   });
 
-  // A sign-off covers exactly the words in wordListWords (ADR 0019), so the clinician must see
-  // every one of them in the pack, or an approved group could hide words nobody reviewed.
-  it.each([
-    ["baby-crying", "baby-crying"],
-    ["every-lesson", "every-lesson"],
-  ] as const)("word-list group %s: every word its sign-off covers is in the pack", (group, id) => {
-    const own = sectionText(html, id);
-    for (const piece of leaves(wordListWords(en)[group])) expect(own).toContain(flat(piece));
-  });
+  // A sign-off covers exactly the words in wordListWords (ADR 0019). The clinician must see each
+  // of them, and nothing else, in the group's section: a missing word would be approved unseen,
+  // and an extra one would look approved while the fingerprint does not cover it.
+  it.each(["baby-crying", "every-lesson"] as const)(
+    "word-list group %s: its rows are exactly the words its sign-off covers",
+    (group) => {
+      const start = html.indexOf(`<section class="item" id="${group}">`);
+      const section = html.slice(start, html.indexOf("</section>", start));
+      const rows = [...section.matchAll(/<span class="text">([^<]*)<\/span>/g)].map((m) =>
+        visible(m[1] ?? "").trim(),
+      );
+      const covered = leaves(wordListWords(en)[group]).map((w) =>
+        w
+          .replace(/\[([^\]]*)\]\(([^)]*)\)/g, "$1 ($2)")
+          .replace(/\s+/g, " ")
+          .trim(),
+      );
+      expect(rows.length).toBeGreaterThan(0);
+      expect([...rows].sort()).toEqual([...covered].sort());
+    },
+  );
 
   it("says where each word-list group is signed off, and its status", () => {
     const signed = pack(lessonIndex.lessons, safetyCard, {

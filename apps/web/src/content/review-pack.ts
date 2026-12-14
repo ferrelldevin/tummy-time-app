@@ -198,6 +198,10 @@ const decision = () => `<div class="decision">
 <div class="sign"><span>Name</span><span>Signature</span><span>Date</span></div>
 </div>`;
 
+// The coach and the every-lesson lines are signed off as word-list groups (ADR 0019). Each row
+// is one string of the group, as written, so the pack shows exactly the words the sign-off
+// covers: a test compares these rows with wordListWords in both directions.
+
 function coachSection(
   t: (typeof en)["babyCrying"],
   signOff: WordListSignOffs["baby-crying"],
@@ -206,11 +210,15 @@ function coachSection(
     line("Screen title", t.title),
     line("Opening", t.intro),
     line("Step counter", t.stepLabel),
-    line("Step: breathe", `${t.breatheTitle}. ${t.breatheBody}`),
-    line("Breathing prompts", `${t.breatheIn} / ${t.breatheOut}`),
+    line("Step: breathe, heading", t.breatheTitle),
+    line("Step: breathe, text", t.breatheBody),
+    line("Breathing prompt", t.breatheIn),
+    line("Breathing prompt", t.breatheOut),
     line("Read aloud by screen readers during breathing", t.breatheCount),
-    line("Buttons", `${t.breatheStart} / ${t.breatheDone}`),
-    line("Step: try one thing", `${t.tryTitle}. ${t.tryBody}`),
+    line("Button", t.breatheStart),
+    line("Button, when the breaths are done", t.breatheDone),
+    line("Step: try one thing, heading", t.tryTitle),
+    line("Step: try one thing, text", t.tryBody),
     ...t.ideas.map((idea, i) => line(`Idea ${String(i + 1)}`, idea)),
     line("Label under the ideas", t.ideasDraft),
     line("Button", t.startTimer),
@@ -219,9 +227,12 @@ function coachSection(
     line("Button", t.better),
     line("Button", t.stillCrying),
     line("Link", t.callLink),
-    line("If still crying", `${t.stopTitle}. ${t.stopBody} ${t.stopCounts}`),
+    line("If still crying, heading", t.stopTitle),
+    line("If still crying, text", t.stopBody),
+    line("If still crying, under the text", t.stopCounts),
     line("Button", t.again),
-    line("If better", `${t.goodTitle}. ${t.goodBody}`),
+    line("If better, heading", t.goodTitle),
+    line("If better, text", t.goodBody),
     line("Button", t.backHome),
   ];
   return `<section class="item" id="baby-crying">
@@ -234,14 +245,23 @@ ${decision()}
 
 /** Lines the app shows on every lesson, whatever the lesson. One approval covers them all. */
 function sharedSection(strings: typeof en, signOff: WordListSignOffs["every-lesson"]): string {
-  const how = Object.values(strings.guided.how);
+  const { lessons, guided } = strings;
   const rows = [
-    line("On every unapproved screen", strings.draftLabel),
-    line("End of every lesson", strings.lessons.getHelp),
-    line("Next to a care-team gap", strings.lessons.careTeamNote),
-    line("Where a video will go", `${strings.lessons.videoSoon}. ${strings.lessons.videoSoonBody}`),
-    line("After a try-it activity: question", strings.guided.howTitle),
-    ...how.map((choice, i) => line(`After a try-it activity: answer ${String(i + 1)}`, choice)),
+    line("On every unapproved screen and on the coach", strings.draftLabel),
+    line("End of every lesson", lessons.getHelp),
+    line("Next to a care-team gap", lessons.careTeamNote),
+    line("Where a video will go, heading", lessons.videoSoon),
+    line("Where a video will go, text", lessons.videoSoonBody),
+    line("Where a video will go, after the text", lessons.captionsSoon),
+    line("Before a planned video's description", lessons.videoPlannedLabel),
+    line("Under a photo ({credit} is the photo's credit)", guided.photoCredit),
+    line("After a try-it activity: question", guided.howTitle),
+    ...Object.values(guided.how).map((choice, i) =>
+      line(`After a try-it activity: answer ${String(i + 1)}`, choice),
+    ),
+    line("After a try-it activity: button", guided.howSkip),
+    line("After an answer", guided.savedDone),
+    line("After skipping or saving for later", guided.savedLater),
   ];
   return `<section class="item" id="every-lesson">
 <h2>Lines shown on every lesson</h2>

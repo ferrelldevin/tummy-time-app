@@ -15,11 +15,11 @@ Chapter 23 gave lessons and the "When to call" card a sign-off record that fails
 | The scripts read the word list itself | `scripts/word-list-input.mjs` |
 | The release list names each unsigned group and its file | `releaseBlockers` in the same file |
 | The review pack shows every covered word and each group's status | `apps/web/src/content/review-pack.ts` |
-| The coach's "Draft ideas" label goes once the coach is signed off | `apps/web/src/pages/BabyCrying.tsx` |
+| The coach's draft notice and "Draft ideas" label go once the coach is signed off | `apps/web/src/pages/BabyCrying.tsx` |
 
 ## 2. Why this way
 
-**One list of covered words, read by everyone.** A sign-off means "these exact words". If the fingerprint covered one set of words and the review pack showed another, a clinician could approve words they never saw. So `wordListWords` is the only place that says what a group covers. The fingerprint hashes what it returns, and a test walks every string it returns and checks that each one is in the group's review-pack section. Checking the coach against that list found nine strings (the step counter, the breathing prompts, the buttons) that the pack did not show. They are in it now.
+**One list of covered words, read by everyone.** A sign-off means "these exact words". If the fingerprint covered one set of words and the review pack showed another, a clinician could approve words they never saw. So `wordListWords` is the only place that says what a group covers. The fingerprint hashes what it returns. The review pack shows one row per string, and a test compares the rows with that list exactly, both ways. Checking the coach against the list found nine strings (the step counter, the breathing prompts, the buttons) that the pack did not show. The independent review then found six lesson-frame lines next to covered ones (the captions note, the planned-video label, the photo credit, the skip button and the two replies after "how did it go") that were in neither. All are in both now.
 
 **The words stay where the screen reads them.** The word list is typed and will be translated as a whole. Only the sign-off status moved into a JSON file, where the same schema rule as a lesson's applies: `approved` needs a name and a date.
 
@@ -36,14 +36,14 @@ Chapter 23 gave lessons and the "When to call" card a sign-off record that fails
 5. Changed `releaseBlockers` to list a group until its status is `approved`.
 6. Wrote `loadWordList` and passed its result through `content-versions.mjs` and `check-release.mjs`.
 7. Added the missing coach rows to the review pack, and each group's sign-off file and status.
-8. Hid the coach's draft label once `baby-crying` is approved.
-9. Tests: the schema; items, fingerprints, `SIGN_OFF` and the release list; the review pack's full coverage; the real files; the draft label both ways. Each was checked by breaking the code it guards and watching it fail.
+8. Hid the coach's draft notice and draft-ideas label once `baby-crying` is approved.
+9. Tests: the schema; items, fingerprints, `SIGN_OFF` and the release list; the review pack's rows against the covered words, both ways; the real files; the draft labels both ways. Each was checked by breaking the code it guards and watching it fail.
 
 ## 4. Build it yourself
 
 - Start from `approvalItems` in chapter 23. Add an optional third argument and append items; keep the two-argument call working so older tests still describe the old behaviour.
 - To find photos anywhere in a lesson, walk the parsed object and collect every `photo.alt`. Sort the names so the fingerprint does not depend on screen order.
-- Write the coverage test before trusting the pack: flatten the group to its strings and expect each in the section.
+- Write the coverage test before trusting the pack: flatten the group to its strings, read the section's rows, and compare the two lists exactly. A substring check against the whole section can pass on a short word like "Done" that appears in another row.
 
 ## 5. Run it
 

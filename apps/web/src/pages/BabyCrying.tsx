@@ -151,7 +151,8 @@ export function BabyCrying() {
           {t.backToTimer}
         </Link>
       ) : null}
-      <Alert kind="info">{en.draftLabel}</Alert>
+      {/* Like a lesson's, the draft notice goes once the coach is signed off (ADR 0019). */}
+      {wordListApproved("baby-crying") ? null : <Alert kind="info">{en.draftLabel}</Alert>}
       <Link to="/when-to-call" appearance="secondary" block>
         <Icon name="phone" />
         {t.callLink}

@@ -5,7 +5,8 @@ import { App } from "../App";
 import { en } from "../strings/en";
 import { stubApi } from "../test/api-stub";
 
-// The coach's "draft ideas" label goes only once a clinician signs off the coach (ADR 0019).
+// The coach's draft notice and "draft ideas" label go only once a clinician signs off the coach
+// (ADR 0019).
 const signOff = vi.hoisted(() => ({ approved: false }));
 vi.mock("../content/word-list-signoffs", () => ({
   wordListApproved: (group: string) => group === "baby-crying" && signOff.approved,
@@ -41,14 +42,16 @@ async function reachIdeas() {
 }
 
 describe("Baby crying? coach sign-off", () => {
-  it("says the ideas are drafts until the coach is signed off", async () => {
+  it("says the coach and its ideas are drafts until the coach is signed off", async () => {
     await reachIdeas();
     expect(screen.getByText(en.babyCrying.ideasDraft)).toBeDefined();
+    expect(screen.getByText(en.draftLabel)).toBeDefined();
   });
 
-  it("drops the draft label once the coach is signed off", async () => {
+  it("drops both draft labels once the coach is signed off", async () => {
     signOff.approved = true;
     await reachIdeas();
     expect(screen.queryByText(en.babyCrying.ideasDraft)).toBeNull();
+    expect(screen.queryByText(en.draftLabel)).toBeNull();
   });
 });
