@@ -77,6 +77,11 @@ Round 2 (the badge):
 11. Restored `CLAUDE.md` to `main`'s text.
 12. Changed the tests (section 6) and proved the new contrast test fails on a bad color.
 
+Round 3 (the CI fix):
+
+13. The phone-width browser test timed out at all three widths. Its call log showed why: the step "a tap outside closes it" clicked the page heading, but the open popover floats over the top of the page and covers that heading, so the browser kept finding the popover's own words under the click and waited until the 60 s ran out. The app is right (a popover covers what is under it); the test aimed at the wrong spot. It now taps the page's left gutter, level with the middle of the popover, and first checks that this spot is outside the popover and not on a link, button or field, so the step still fails if the popover does not close or grows over the gutter.
+14. Split that test into one test per width (360, 390 and 430 px), each with the normal time budget, instead of one test walking all three widths under a raised one.
+
 ## 4. Old -> new
 
 `apps/web/src/components/AppShell.tsx`, the header row:
@@ -200,6 +205,17 @@ round 1:  draftTag: strings.lessons.draftTag,
 round 2:  (nothing: status marks are left out, like progress marks)
 ```
 
+`apps/web/e2e-demo/demo.spec.ts`, the tap outside:
+
+```
+await page.getByRole("heading", { level: 1 }).click();   ->  await tapBesidePopover(page, at);
+  (the heading is under the popover: the click             (taps x = 4 px, level with the middle
+   never lands, and the test times out)                     of the popover, after checking that
+                                                            spot is plain page outside it)
+test("… at 360, 390 and 430 px", …)                      ->  for (const width of [360, 390, 430])
+  { test.setTimeout(60_000); for (const width …) { … } }      test(`… at ${width} px`, …)
+```
+
 `CLAUDE.md`: round 1 added one sentence to the placeholder-label rule; round 2 put back `main`'s text exactly. The sentence is in the pull request under "For Devin to decide".
 
 ## 5. Build it yourself
@@ -226,7 +242,7 @@ round 2:  (nothing: status marks are left out, like progress marks)
 | `e2e/home.spec.ts` | (nothing) | The real Home's header has the Draft badge; no draft words and no About link in the page; open, the draft line and no test-site line; axe closed and open |
 | `e2e/screens.spec.ts` | The draft label on the lesson list and a lesson | Every screen has the badge in its header; safety screens keep the label; lesson screens show the Draft tag and no label |
 | `e2e/offline.spec.ts` | Opened Add to home screen from Home's footer | Opens it from the badge's popover |
-| `e2e-demo/demo.spec.ts` | The strip on Home | The click path opens and closes the badge on Home and reaches About through it. A new test at 360, 390 and 430 px: badge 44 px, on the Sign in and logo row; tap opens with focus inside, both lines and both links, all on screen and 44 px tall, axe; a tap outside closes; Enter opens, Escape closes with focus back; Space opens, Tab reaches Close, Enter closes with focus back; no footer links or fine print on Home; scrolled to the end, nothing on Home under the tab bar; no sideways scroll. Another new test at 768 and 1280 px: the page, the header and the tab bar are one centered column no wider than 40rem plus gutters |
+| `e2e-demo/demo.spec.ts` | The strip on Home | The click path opens and closes the badge on Home and reaches About through it. Three new tests, one each at 360, 390 and 430 px: badge 44 px, on the Sign in and logo row; tap opens with focus inside, both lines and both links, all on screen and 44 px tall, axe; a tap in the page gutter beside the popover (checked to be outside it and not on a control) closes it; Enter opens, Escape closes with focus back; Space opens, Tab reaches Close, Enter closes with focus back; no footer links or fine print on Home; scrolled to the end, nothing on Home under the tab bar; no sideways scroll. Another new test at 768 and 1280 px: the page, the header and the tab bar are one centered column no wider than 40rem plus gutters |
 | `e2e-demo/tour.spec.ts` | Reached About and Add to home screen from Home's footer | Reaches them from the badge, and adds a picture of Home with the popover open (with axe, sideways and 44 px checks) |
 
 The browser tests run in CI only. Their screenshots are in the `screen-tour` artifact.

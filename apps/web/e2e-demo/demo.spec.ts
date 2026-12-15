@@ -260,14 +260,48 @@ test("the whole demo click path works, passes axe on every screen, with no error
   expect(errors).toEqual([]);
 });
 
+/**
+ * Taps the page just beside the open popover: in the page's left gutter, level with the middle of
+ * the popover. The popover is a card that floats over the top of the page, so the heading and the
+ * first lines of Home sit under it; a tap aimed at them would land on the popover itself. This
+ * spot is never under the popover (its left edge stays at least a gutter in from the screen's
+ * edge), and the check below fails if it ever is, or if it lands on a link, button or field, so
+ * "a tap outside closes it" cannot pass by tapping the popover or by opening another screen.
+ */
+async function tapBesidePopover(page: Page, at: string) {
+  const p = await popover(page).boundingBox();
+  if (!p) throw new Error(`popover not drawn ${at}`);
+  const x = 4;
+  const y = Math.round(p.y + p.height / 2);
+  expect(x, `the tap is left of the popover ${at}`).toBeLessThan(p.x);
+  const spot = await page.evaluate(
+    ({ px, py }) => {
+      const el = document.elementFromPoint(px, py);
+      return {
+        found: el !== null,
+        inBadge: Boolean(el?.closest(".draft-badge-wrap")),
+        acts: Boolean(
+          el?.closest('a, button, input, select, textarea, [tabindex]:not([tabindex="-1"])'),
+        ),
+      };
+    },
+    { px: x, py: y },
+  );
+  expect(spot, `the tap lands on plain page, outside the popover ${at}`).toEqual({
+    found: true,
+    inBadge: false,
+    acts: false,
+  });
+  await page.mouse.click(x, y);
+}
+
 // The Draft badge in the header (components/DraftBadge.tsx) and Home without its footer, at the
-// three phone widths Devin checks. Each width is set here, so the checks do not depend on which
-// phone project runs them.
-test("the Draft badge opens and closes by tap and keyboard, and Home has no footer, at 360, 390 and 430 px", async ({
-  page,
-}) => {
-  test.setTimeout(60_000);
-  for (const width of [360, 390, 430]) {
+// three phone widths Devin checks, one test per width so each has its own result and time budget.
+// Each width is set here, so the checks do not depend on which phone project runs them.
+for (const width of [360, 390, 430]) {
+  test(`the Draft badge opens and closes by tap and keyboard, and Home has no footer, at ${String(width)} px`, async ({
+    page,
+  }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/");
     const at = `at ${String(width)} px`;
@@ -321,7 +355,7 @@ test("the Draft badge opens and closes by tap and keyboard, and Home has no foot
     await noViolations(page);
 
     // A tap outside closes it.
-    await page.getByRole("heading", { level: 1 }).click();
+    await tapBesidePopover(page, at);
     await expect(panel, at).toHaveCount(0);
     await expect(button, at).toHaveAttribute("aria-expanded", "false");
 
@@ -372,8 +406,8 @@ test("the Draft badge opens and closes by tap and keyboard, and Home has no foot
     expect(edges.scrollBottom, at).toBeLessThanOrEqual(edges.barTop + 0.5);
     expect(edges.barTop, at).toBeGreaterThan(0);
     expect(await sidewaysOverflow(page), at).toBeLessThanOrEqual(0);
-  }
-});
+  });
+}
 
 // Devin: "we don't always need to take up the entire width". On a tablet or a computer the page
 // is one centered column (--measure, 40rem, plus its gutters), and the header and tab bar line up
