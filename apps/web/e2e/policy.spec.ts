@@ -60,7 +60,8 @@ test("the policy is live: an inline script and code made from text are both refu
 }) => {
   const seen = await watchPolicy(page);
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  // Home's h1 is screen-reader only (the header shows the name): wait for it to be in the page.
+  await expect(page.getByRole("heading", { level: 1 })).toBeAttached();
 
   // Both are started from here but run by the page itself a moment later, so the browser treats
   // them as the page's own doing. (Code a test runs directly is let through by the browser's

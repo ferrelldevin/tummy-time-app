@@ -657,7 +657,7 @@ strong {
 .timer-panel {
   display: flex;
   flex-direction: column;
-  align-items: stretch;
+  align-items: center;
   gap: var(--space-3);
   padding: var(--space-6) var(--space-4) var(--space-4);
   background: var(--color-surface);
@@ -680,10 +680,27 @@ strong {
   overflow-wrap: anywhere;
   color: var(--color-text);
 }
-/* Much bigger than the 44 px minimum: it is tapped with one hand, often while holding a baby. */
+/* Much bigger than the 44 px minimum: it is tapped with one hand, often while holding a baby.
+   A centered pill sized to its words, with a floor on its width, not a bar across the card. */
 .timer-panel__button {
   min-height: 6rem;
+  min-width: min(100%, 16rem);
+  padding-inline: var(--space-7);
   font-size: var(--font-size-h2);
+}
+.timer-panel__time,
+.timer-panel__message {
+  max-width: 100%;
+}
+/* The timer screen's other links: centered, each the size of its words, one under another. */
+.timer-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+.timer-actions:empty {
+  display: none;
 }
 .timer-panel__message {
   margin: 0;
@@ -988,30 +1005,120 @@ strong {
 }
 
 /* Home */
-.hero-actions {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-3);
+/* Home's h1 is for screen readers only (Page titleHidden), so the first thing seen in the main
+   area, "Start tummy time", sits at the top with no gap left over from the hidden title. */
+.page > .page-heading.visually-hidden:not(:focus-visible) + * {
+  margin-top: 0;
 }
-/* "Start tummy time": the one big action. The icon sits in a soft round badge. */
-.btn--hero {
-  min-height: 4.75rem;
-  justify-content: flex-start;
-  padding-inline: var(--space-3) var(--space-5);
-  gap: var(--space-3);
+/* Page moves focus to the h1 after a navigation, as on every screen. With the keyboard, every
+   other screen then shows its h1 with the focus ring (.page-heading:focus-visible). A hidden h1
+   would hold that ring out of sight, so a keyboard user could not see where they are. So when it
+   has keyboard focus, the hidden h1 is drawn like any other screen's, ring and all, and it hides
+   again when focus moves on. A tap or click never shows it: :focus-visible stays off then. */
+.page-heading.visually-hidden:focus-visible {
+  position: static;
+  width: auto;
+  height: auto;
+  margin: 0;
+  overflow: visible;
+  clip-path: none;
+  white-space: normal;
+}
+/* Home's lead (Devin's decision, above the studio's sections): one primary action and one quiet
+   one, centered, each sized to its words. A bar that fills the screen's width reads as a banner
+   and makes the words look off to one side; a button the size of its words, like the primary
+   buttons in Apple Health and Headspace, reads as the one thing to tap. Each keeps max-width:
+   100%, so at 200% text it wraps, never spills. */
+.home-lead {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-5);
+  text-align: center;
+}
+/* "Start tummy time": the one primary action. A pill, taller than the 44 px minimum because it
+   is tapped one-handed, with a floor on its width so it never looks like a small chip. */
+.btn--lead {
+  min-height: 3.5rem;
+  min-width: min(100%, 15rem);
+  padding-inline: var(--space-6);
   font-size: var(--font-size-h3);
-  text-align: left;
-  border-radius: var(--radius-2);
   box-shadow: var(--shadow-2);
 }
-.btn--hero > .icon {
-  box-sizing: content-box;
-  padding: 0.6875rem;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--color-on-primary) 16%, transparent);
+/* A pill's icon and words as one run of text, not separate flex items. When the words wrap
+   (large text, a small phone), each line is centered in the pill, the icons ride along with the
+   word beside them, and lines are balanced so no word is left alone. With the icon as a flex item
+   beside a wrapped block, the lines centered in what was left of the pill, off its middle. */
+.pill-label {
+  display: block;
+  min-width: 0;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.pill-label > .icon {
+  display: inline-block;
+  vertical-align: -0.1875em;
+}
+.pill-label > .icon:first-child {
+  margin-inline-end: var(--space-2);
+}
+.pill-label > .icon:last-child:not(:first-child) {
+  margin-inline-start: var(--space-2);
+}
+/* "Baby crying? Try this": clearly second. A small tinted pill with no shadow, and its hint as a
+   plain line under it. The whole link (pill and hint) is the target, so the hint is part of its
+   name for a screen reader, as before. */
+.crying-link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 100%;
+  color: var(--color-text);
+  text-decoration: none;
+  border-radius: var(--radius-2);
+  overflow-wrap: anywhere;
+}
+.crying-link__chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  max-width: 100%;
+  min-height: var(--target-min);
+  padding: var(--space-2) var(--space-5);
+  border-radius: var(--radius-pill);
+  background: var(--color-lilac-soft);
+  font-weight: 800;
+  line-height: 1.25;
+}
+/* Clay, not red: the urgent red belongs to "When to call" alone. Decorative; the words say it. */
+.crying-link__chip .pill-label > .icon:first-child {
+  color: var(--color-accent);
+}
+.crying-link__chip .pill-label > .icon:last-child {
+  color: var(--color-text-muted);
+}
+.crying-link__hint {
+  color: var(--color-text-muted);
+}
+@media (hover: hover) {
+  .crying-link:hover .crying-link__chip {
+    background: color-mix(in srgb, var(--color-lilac-soft) 92%, var(--color-text));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .crying-link__chip {
+    transition:
+      background-color var(--duration-1) ease,
+      transform var(--duration-1) var(--ease-out);
+  }
+  .crying-link:active .crying-link__chip {
+    transform: scale(0.98);
+  }
 }
 .calm-card,
-.next-card__lesson,
 .lesson-row {
   display: flex;
   align-items: center;
@@ -1048,7 +1155,6 @@ strong {
   color: var(--color-accent);
 }
 .calm-card__text,
-.next-card__text,
 .lesson-row__text,
 .choice__label {
   overflow-wrap: anywhere;
@@ -1081,42 +1187,78 @@ strong {
 .setup-card__art {
   aspect-ratio: 16 / 8;
 }
+@media (hover: hover) {
+  .lesson-row:hover {
+    border-color: var(--color-border);
+  }
+}
+/* The next lesson card: the design studio's "hero", "stacked" (the picture on top, full width,
+   then the words). With a lesson to start it is one white card with the lifted shadow; with none
+   (all done, or waiting) it is a plain section. */
 .next-card {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
 }
-.next-card__lesson {
-  align-items: stretch;
+.next-card--lesson {
+  gap: 0;
   overflow: hidden;
+  border-radius: var(--radius-2);
   background: var(--color-surface);
   box-shadow: var(--shadow-2);
-  border: var(--border-width) solid transparent;
+  border: var(--border-width) solid var(--color-card-edge);
 }
-@media (hover: hover) {
-  .next-card__lesson:hover,
-  .lesson-row:hover {
-    border-color: var(--color-border);
-  }
-}
-/* "Stacked" (the design studio's pick): the picture on top, full width, in its own frame; the
-   words and the arrow under it. */
-.next-card__lesson {
-  flex-direction: column;
-  gap: 0;
-}
-.next-card__lesson .illustration {
+.next-card--lesson > .illustration {
   width: 100%;
   height: auto;
   aspect-ratio: 16 / 7;
-  flex: none;
   background: var(--color-surface-sunk);
 }
 .next-card__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-4) var(--space-5);
+  overflow-wrap: anywhere;
+}
+/* "Your next lesson · 3 min": the studio's small clay kicker over the title. */
+.next-card__kicker {
   display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+  color: var(--color-accent);
+  font-weight: 800;
+}
+.next-card__kicker > h2 {
+  margin: 0;
+  font-size: var(--font-size-body);
+  color: inherit;
+}
+.next-card__title,
+.next-card__goal,
+.next-card__count,
+.next-card__meta {
+  margin: 0;
+}
+.next-card__title {
+  font-size: var(--font-size-h3);
+}
+.next-card__progress {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4) var(--space-4);
+  gap: var(--space-2) var(--space-3);
+}
+.next-card__count {
+  color: var(--color-text-muted);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+/* Start: a pill the size of its words, like the lead, at the card's start edge. */
+.next-card__start {
+  justify-self: start;
+  margin-top: var(--space-2);
 }
 /* Plan lessons still locked behind lessons outside the plan, each with what it opens after. */
 .next-card__waiting {
@@ -1131,14 +1273,8 @@ strong {
   flex-direction: column;
   overflow-wrap: anywhere;
 }
-.next-card__text {
-  padding: var(--space-3) 0;
-  gap: var(--space-1);
-  /* When there is less than this beside the drawing (200% text on a small phone), the words
-     move below it and get the card's full width instead of one word per line. */
-  flex: 1 1 6rem;
-  padding-inline: var(--space-3);
-}
+/* The small muted line under a title: minutes and the Done or Draft tag on a lesson row, and the
+   next lesson card's lines. home-styles.test.ts checks both keep it. */
 .next-card__meta,
 .lesson-row__meta {
   display: flex;
@@ -1147,18 +1283,27 @@ strong {
   gap: var(--space-2);
   color: var(--color-text-muted);
 }
-.next-card__go {
+/* "See all lessons", at the end of the section's heading row. */
+.section-head__link {
+  font-weight: 700;
+}
+/* Today's round play button (the studio's): starts tummy time. 48 px, above the 44 px floor. */
+.today-go {
   display: grid;
   place-items: center;
-  align-self: center;
-  /* If it wraps to a row of its own (200% text on a small phone), it stays on the right. */
-  margin-left: auto;
-  margin-right: var(--space-3);
-  width: 2.5rem;
-  height: 2.5rem;
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+  margin-inline-start: auto;
   border-radius: 50%;
   background: var(--color-primary);
   color: var(--color-on-primary);
+  box-shadow: var(--shadow-1);
+}
+@media (hover: hover) {
+  .today-go:hover {
+    background: var(--color-primary-strong);
+  }
 }
 .today-line {
   margin: 0;
@@ -1906,7 +2051,6 @@ strong {
   .idea,
   .lesson-row,
   .calm-card,
-  .next-card__lesson,
   .check__choice {
     transition:
       border-color var(--duration-1) ease,
@@ -1918,7 +2062,6 @@ strong {
   .idea:active,
   .lesson-row:active,
   .calm-card:active,
-  .next-card__lesson:active,
   .btn:active {
     transform: scale(0.98);
   }

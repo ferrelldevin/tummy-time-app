@@ -4,11 +4,13 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { planStore, type Profile } from "../plan/store";
 import { Lessons } from "./Lessons";
+import { YourLessons } from "./home/YourLessons";
 import { YourPlan } from "./start/YourPlan";
 
 /**
- * The "next" look on a lesson row (a lifted card with a clay ring): Lessons and Your plan pass
- * `next` to the plan's next lesson, and a lesson already done never gets it.
+ * The "next" look on a lesson row (a lifted card with a clay ring): Lessons, Your plan and Home's
+ * "Your lessons" pass `next` to the plan's next lesson, and a lesson already done never gets it.
+ * The same row carries aria-current="step", so a screen reader hears what the ring shows.
  */
 
 const lesson = (id: string, title: string, order: number): Lesson => ({
@@ -48,6 +50,7 @@ afterEach(() => {
 const screens = [
   ["Lessons", () => <Lessons lessons={lessons} />],
   ["Your plan", () => <YourPlan lessons={lessons} />],
+  ["Home, Your lessons", () => <YourLessons lessons={lessons} />],
 ] as const;
 
 /** The links in the plan that carry the "next" look. */
@@ -55,6 +58,13 @@ function nextRows(): string[] {
   return [...document.querySelectorAll("a.lesson-row--next")].map(
     (a) => a.querySelector(".lesson-row__title")?.textContent ?? "",
   );
+}
+
+/** The links a screen reader hears as the current step. Always the same rows as the look. */
+function currentRows(): string[] {
+  const current = [...document.querySelectorAll("[aria-current]")];
+  for (const el of current) expect(el.getAttribute("aria-current")).toBe("step");
+  return current.map((a) => a.querySelector(".lesson-row__title")?.textContent ?? "");
 }
 
 describe.each(screens)("%s: the next lesson's look", (_name, Screen) => {
@@ -65,6 +75,7 @@ describe.each(screens)("%s: the next lesson's look", (_name, Screen) => {
       </MemoryRouter>,
     );
     expect(nextRows()).toEqual(["First sample"]);
+    expect(currentRows()).toEqual(["First sample"]);
   });
 
   it("moves to the next lesson, and never marks one that is done", () => {
@@ -77,6 +88,7 @@ describe.each(screens)("%s: the next lesson's look", (_name, Screen) => {
       </MemoryRouter>,
     );
     expect(nextRows()).toEqual(["Second sample"]);
+    expect(currentRows()).toEqual(["Second sample"]);
     const done = screen.getByRole("link", { name: /^First sample/ });
     expect(done.classList.contains("lesson-row--done")).toBe(true);
     expect(done.classList.contains("lesson-row--next")).toBe(false);
@@ -92,6 +104,7 @@ describe.each(screens)("%s: the next lesson's look", (_name, Screen) => {
       </MemoryRouter>,
     );
     expect(nextRows()).toEqual([]);
+    expect(currentRows()).toEqual([]);
     expect(document.querySelectorAll("a.lesson-row--done")).toHaveLength(3);
   });
 });
