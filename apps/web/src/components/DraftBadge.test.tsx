@@ -15,6 +15,10 @@ function renderBadge(props: { testSite?: boolean; draft: boolean }) {
         <a href="#elsewhere">Something else on the page</a>
       </p>
       <p>Plain words on the page</p>
+      {/* Stands in for .app-scroll: Chrome focuses a scrolling area that is tapped. */}
+      <div data-testid="scroller" tabIndex={-1}>
+        Scrolling area
+      </div>
       <label>
         Sample field <input type="text" />
       </label>
@@ -130,6 +134,20 @@ describe("DraftBadge", () => {
     fireEvent.pointerDown(plain);
     expect(popover()).toBeNull();
     fireEvent.click(plain);
+    expect(document.activeElement).toBe(badge());
+  });
+
+  // In Chrome a tap on plain page can focus the scrolling area it lands in (a scroller is
+  // focusable there), not <body>. That is still not a control, so focus goes back to the badge.
+  it("after a tap outside that focuses the page's scrolling area, focus goes back to the badge", () => {
+    renderBadge({ testSite: false, draft: true });
+    fireEvent.click(badge());
+    const scroller = screen.getByTestId("scroller");
+    fireEvent.pointerDown(scroller);
+    act(() => {
+      scroller.focus();
+    });
+    fireEvent.click(scroller);
     expect(document.activeElement).toBe(badge());
   });
 

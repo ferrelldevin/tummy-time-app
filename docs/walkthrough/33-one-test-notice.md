@@ -320,7 +320,20 @@ const onPointer = (event: PointerEvent) => {
   if (focusWasInside) refocusAfterTap(buttonRef);
 };
 ```
-`refocusAfterTap` listens for that `click` or `pointercancel`, and puts focus on the badge only if it is on nothing. The next `pointerdown` or key cancels it, so a dragged-off tap never moves focus later.
+`refocusAfterTap` listens for that `click` or `pointercancel`, and puts focus on the badge unless it is on a control (a link, button, field, or anything in the Tab order). The next `pointerdown` or key cancels it, so a dragged-off tap never moves focus later.
+
+The first try checked only for `<body>`. It passed in jsdom and failed in CI at every width: in Chrome, a tap on plain page focuses the scrolling area it lands in (`.app-scroll`, which Chrome makes focusable because it scrolls), so focus was on that `div`, not on `<body>`. The check is now "not a control", and a unit test stands in a focusable scrolling area for it.
+
+Old:
+```ts
+if (active === null || active === document.body) button.current?.focus();
+```
+New:
+```ts
+if (!active?.matches(CONTROL)) button.current?.focus();
+```
+
+The lesson tag change also broke two browser checks that looked for the word "Draft" as the tag's whole text, and for "no draft box" as "the full label is nowhere on the page" (the tag now holds it). Both now use `e2e/draft-tag.ts`: `expectDraftTag` checks the tag's text is the whole label with the rest clipped to 1 px on screen, and `draftBoxes` finds the full label anywhere but inside a tag.
 
 **320 px.** The browser test now runs at 320, 360, 390 and 430 px. At 320 the badge shows its icon only. The test checks that the word is hidden on screen there, the badge is a round 44 px button, and the logo, badge and Sign in fit on one row with no sideways scroll.
 
@@ -330,6 +343,7 @@ const onPointer = (event: PointerEvent) => {
 | `Lessons.test.tsx`, `GuidedLesson.test.tsx`, `App.test.tsx` | The tag's text was "Draft" | Every lesson Draft tag's text contains "not yet reviewed by a clinician"; the lesson link's name holds it |
 | `pages/account/account.test.tsx` | (none) | Account and Welcome each have a plain About this app link row in the page, at least 45 px tall by its rule |
 | `components/DraftBadge.test.tsx` | A tap outside closes it | Also: after a tap on plain page, or one that turns into a scroll, focus is on the badge; after a tap on a field, focus stays on the field; a dragged-off tap moves no focus later |
+| `e2e/screens.spec.ts`, `e2e-demo/demo.spec.ts` (lesson tags) | The tag's text is "Draft"; the full label is nowhere on the page | `expectDraftTag` and `draftBoxes` (`e2e/draft-tag.ts`) |
 | `e2e-demo/demo.spec.ts` | 360, 390 and 430 px | Also 320 px (icon only, fits); after the tap beside the popover the badge has focus; the click path checks the About row on Account is 44 px tall |
 
 Run the new unit tests:

@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { axeViolations } from "./axe";
 import { doubleTextSize, sidewaysOverflow } from "./layout";
+import { draftBoxes, expectDraftTag } from "./draft-tag";
 
 // draft: "label" for a safety screen that keeps its own draft label, "tag" for a lesson screen,
 // which shows no draft box (the Draft badge in the header says it) but marks each draft lesson with the
@@ -42,12 +43,13 @@ for (const { path, title, draft } of screens) {
       await expect(page.getByText("Draft. Not yet reviewed by a clinician.")).toBeVisible();
     }
     if (draft === "tag") {
-      await expect(page.getByText("Draft. Not yet reviewed by a clinician.")).toHaveCount(0);
-      // Opened straight from its address, a lesson still says it is a draft (CLAUDE.md).
-      await expect(page.locator("main .tag--draft").first()).toHaveText("Draft");
+      await expect(draftBoxes(page)).toHaveCount(0);
+      // Opened straight from its address, a lesson still says it is a draft (CLAUDE.md): "Draft"
+      // on screen, the whole label to screen readers.
+      await expectDraftTag(page.locator("main .tag--draft").first());
     }
     if (path === "/lessons") {
-      await expect(page.locator(".lesson-rows .tag--draft").first()).toHaveText("Draft");
+      await expectDraftTag(page.locator(".lesson-rows .tag--draft").first());
     }
     expect(await axeViolations(page)).toEqual([]);
   });

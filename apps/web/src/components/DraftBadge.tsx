@@ -32,7 +32,7 @@ export function hasDraftLessons(lessons: readonly Lesson[]): boolean {
  * A disclosure button with a non-modal popover (the WAI-ARIA disclosure pattern, with the panel as
  * a labelled dialog): aria-expanded and aria-controls on the button; focus moves into the panel when
  * it opens and back to the button when Escape, the close button or the badge closes it; a tap
- * outside closes it, leaves focus on whatever focusable thing the tap landed on, and otherwise
+ * outside closes it, leaves focus on the link, button or field the tap landed on, and otherwise
  * (a tap on plain page) puts it back on the button. The panel is only in the page while
  * open, so its words are never found twice on a screen that shows the draft label itself.
  *
@@ -41,8 +41,17 @@ export function hasDraftLessons(lessons: readonly Lesson[]): boolean {
  * without rebuilding.
  */
 /**
- * After a tap outside closed the popover that held focus: once the tap is over, if focus was left
- * on nothing (<body>), put it on the badge. "Over" is the tap's click, or its cancel (a scroll on a
+ * What a tap is meant to focus: a link, button, field, or anything in the Tab order. A tap on plain
+ * page leaves focus on something else: <body>, or in Chrome the scrolling area the tap landed in
+ * (.app-scroll, which Chrome makes focusable because it scrolls), or a heading that takes focus
+ * only from code (tabindex -1).
+ */
+const CONTROL =
+  'a[href], button, input, select, textarea, summary, [contenteditable=""], [contenteditable="true"], [tabindex]:not([tabindex="-1"])';
+
+/**
+ * After a tap outside closed the popover that held focus: once the tap is over, if focus is not on
+ * a control (CONTROL), put it on the badge. "Over" is the tap's click, or its cancel (a scroll on a
  * touch screen). A phone fires the focus change of a tap after the finger lifts, later than
  * pointerdown, so focus cannot be set at pointerdown: the tap would take it away again. If neither
  * comes (a mouse dragged off and let go), the next press or key starts something new, and this
@@ -58,7 +67,7 @@ function refocusAfterTap(button: RefObject<HTMLButtonElement | null>) {
   function settle() {
     stop();
     const active = document.activeElement;
-    if (active === null || active === document.body) button.current?.focus();
+    if (!active?.matches(CONTROL)) button.current?.focus();
   }
   document.addEventListener("click", settle, true);
   document.addEventListener("pointercancel", settle, true);
@@ -104,8 +113,8 @@ export function DraftBadge({
       }
     };
     // A tap or click anywhere else closes it. A tap on a link, button or field keeps the focus it
-    // gives. A tap on plain page would leave focus nowhere (on <body>, as the popover that held it
-    // is gone), so when focus was in the popover it goes back to the badge.
+    // gives. A tap on plain page would leave focus on <body> or on the page's scrolling area, so
+    // when focus was in the popover it goes back to the badge.
     const onPointer = (event: PointerEvent) => {
       if (wrapRef.current?.contains(event.target as Node)) return;
       const focusWasInside = panelRef.current?.contains(document.activeElement) ?? false;

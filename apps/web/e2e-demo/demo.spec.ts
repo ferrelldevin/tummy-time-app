@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { axeViolations } from "../e2e/axe";
 import { sayWhoIAm } from "../e2e/caregiver-helpers";
+import { draftBoxes, expectDraftTag } from "../e2e/draft-tag";
 import { doubleTextSize, sidewaysOverflow } from "../e2e/layout";
 import { rootAddresses } from "../../../scripts/demo-manifest.mjs";
 import { shortCommit } from "../src/buildCommit";
@@ -90,7 +91,7 @@ test("the whole demo click path works, passes axe on every screen, with no error
   await noViolations(page);
 
   // Each draft lesson in the plan is marked with the Draft tag where it is picked.
-  await expect(page.locator("main").getByText("Draft", { exact: true }).first()).toBeVisible();
+  await expectDraftTag(page.locator("main .tag--draft").first());
 
   // The guided lesson (ADR 0011): one screen at a time, axe on every screen with real colors.
   await page.getByRole("link", { name: "Start the first lesson" }).click();
@@ -98,8 +99,8 @@ test("the whole demo click path works, passes axe on every screen, with no error
   await expect(page.getByText("Step 1 of 6")).toBeVisible();
   // On a lesson screen: no draft box, only the small Draft tag by the step count (and the badge).
   await expect(page.getByText("Test site. Sample data.")).toHaveCount(0);
-  await expect(page.getByText("Draft. Not yet reviewed by a clinician.")).toHaveCount(0);
-  await expect(page.locator(".guided-progress .tag--draft")).toHaveText("Draft");
+  await expect(draftBoxes(page)).toHaveCount(0);
+  await expectDraftTag(page.locator(".guided-progress .tag--draft"));
   await noViolations(page);
   await page.getByRole("button", { name: "Let's go" }).click();
   await expect(page.getByRole("heading", { level: 2, name: /^Awake to play/ })).toBeFocused();
@@ -381,11 +382,15 @@ for (const width of [320, 360, 390, 430]) {
     await noViolations(page);
 
     // A tap outside, on plain page, closes it and puts focus back on the badge (focus was in the
-    // popover, and would otherwise be left on nothing).
+    // popover, and would otherwise be left on <body> or the page's scrolling area).
     await tapBesidePopover(page, at);
     await expect(panel, at).toHaveCount(0);
     await expect(button, at).toHaveAttribute("aria-expanded", "false");
-    await expect(button, at).toBeFocused();
+    const focused = await page.evaluate(() => {
+      const el = document.activeElement;
+      return el ? `${el.tagName.toLowerCase()}.${el.className}` : "nothing";
+    });
+    await expect(button, `focus back on the badge, not on ${focused}, ${at}`).toBeFocused();
 
     // Keyboard: Enter opens, Escape closes and gives focus back; Space opens, the close button
     // closes and gives focus back.
