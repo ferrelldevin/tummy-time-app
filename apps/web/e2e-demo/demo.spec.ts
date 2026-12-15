@@ -240,6 +240,7 @@ test("nothing scrolls sideways at 200% text size on the main screens", async ({ 
   // Wait for each screen's own heading, so the check measures that screen and not a loading one.
   for (const [name, heading] of [
     ["Lessons", "Lessons"],
+    ["Timer", "Start tummy time"],
     ["Log", "Welcome"],
     ["When to call", "When to call"],
     ["Home", "TeleTummy"],

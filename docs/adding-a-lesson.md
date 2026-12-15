@@ -85,7 +85,7 @@ Rules the check enforces:
 - The first screen is `intro` and the last is `finish`. At most one `try`. Between 3 and 12 screens.
 - Every sort `answer` is one of that sort's `groups`, spelled the same.
 - Every sort picture has `alt` text: describe it for someone who cannot see it.
-- `picture` is one of the app's drawings: `welcome`, `mat`, `chest`, `calm`, `path`, `idea`, `lap`, `crib`, `mat-asleep`, `chest-asleep`, `guide`.
+- `picture` is one of the app's drawings: `welcome`, `mat`, `chest`, `calm`, `path`, `idea`, `lap`, `crib`, `tubes`, `mat-asleep`, `chest-asleep`, `guide`.
 - Button words are not in the file. They come from the app, so every lesson matches.
 - `careTeam` is what the care team still has to say (for example how long). It shows as "Ask your care team:".
 - A picture sort teaches by its pictures. Each one is checked by the clinician before sign-off.

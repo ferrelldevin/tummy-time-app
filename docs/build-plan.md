@@ -445,7 +445,7 @@ Steps
 1. Define design tokens in one file: colors (every text pair at 4.5:1 contrast or better), type scale (body text 16 px minimum, in `rem`), spacing, radius. Light theme only for now.
 2. Build base components, each with its own tests and axe check: Button, Link, TextField with label and error, Card, Dialog, Alert, Skip link, Spinner with a text alternative.
 3. Every tap target is at least 44 by 44 px. Every focus state is clearly visible. Nothing depends on color alone.
-4. Build the app shell: a header, a main area, a bottom bar with Home, Lessons, Log, and a "When to call" button that is reachable in one tap from every screen.
+4. Build the app shell: a header, a main area, and a bottom bar of five tabs: Home, Lessons, Timer (in the middle), Log, and "When to call", which stays reachable in one tap from every screen. (Changed 15 Dec 2026, Devin: he asked for the five-tab bar with the timer in the middle, as in the design studio's bar; it was four tabs.)
 5. Build the home screen with two primary actions: "Start tummy time" and "Baby crying? Try this". Both lead to placeholder screens for now.
 6. Build the standard states once and reuse them: loading, empty, error with a way forward, offline notice.
 7. Put every piece of screen text in a string catalog (`apps/web/src/strings/en.ts`). No text typed inside components.
