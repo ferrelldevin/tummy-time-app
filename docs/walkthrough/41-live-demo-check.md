@@ -15,7 +15,7 @@ The public demo link now changes as work lands, and it is on phones' home screen
 
 ## 2. What it checks
 
-Six looks: a phone (390 px wide, Chrome's engine), an iPhone 13 (Safari's engine) and a desktop screen (1280 px), each with the phone or computer set to day and to night. On each look it opens Home, then every link in the bottom bar, and on every screen checks that:
+Six looks: a phone (390 px wide, Chrome's engine), an iPhone 13 (WebKit, the engine under Safari) and a desktop screen (1280 px), each with the phone or computer set to day and to night. On each look it opens Home, then every link in the bottom bar, and on every screen checks that:
 
 - the screen has its main heading,
 - nothing scrolls sideways or sticks out past the edge,
@@ -23,7 +23,7 @@ Six looks: a phone (390 px wide, Chrome's engine), an iPhone 13 (Safari's engine
 - axe finds no accessibility problems,
 - no script error or console error was raised, and every file loaded.
 
-A second test checks that the page did not come from a service worker's cache, so a phone with the demo on its home screen gets the newest version on its next open.
+A second test checks that no service worker was registered and that a second open still comes from the network, so a phone with the demo on its home screen gets the newest version every time it opens.
 
 A picture of every screen is kept in the run's artifacts for 30 days.
 
@@ -33,17 +33,19 @@ A picture of every screen is kept in the run's artifacts for 30 days.
 
 **Wait for the new version first.** GitHub Pages takes a minute or so to publish and can serve an old page for up to ten minutes. The wait script compares the live `index.html` with the one on `gh-pages`, asking with a new query string each time so the cache does not answer, and gives up after 20 minutes. A version that never appears fails the run but puts nothing back, because the check never looked at it.
 
-**Pass moves `demo-verified`; fail puts it back.** On a pass, the commit becomes `demo-verified` (chapter 39). On a fail, the workflow runs the same restore script as "Restore the demo", so the link goes back to the last version that passed. It does not put back when the failed version is already the verified one, because there is nothing better to go to.
+**Two jobs: one checks, one writes.** The check job installs packages and runs the browsers with a read-only token. Only the second job can write, and it installs nothing, so no package install script ever sees a token that can change the demo. The second job also holds the `gh-pages-writes` turn for minutes, not the whole check.
+
+**The page opened is the one waited for.** The wait script and the browser both ask with the version's commit in the query string, so neither gets an old copy from the host's cache.
+
+**Pass moves `demo-verified`; fail puts it back.** On a pass, the commit becomes `demo-verified` (chapter 39). On a fail, the workflow runs the same restore script as "Restore the demo", so the link goes back to the last version that passed. It does not put back when the failed version is already the verified one, because there is nothing better to go to, or when `gh-pages` has moved on since, because the newer version gets its own check. The version put back is not checked again by itself, because a push made by a workflow starts no new run; it is the version that passed last time.
 
 **One retry.** The live site is on the open internet. One retry stops a dropped connection from pulling a good demo; a real fault fails both tries.
 
 **Wait for each screen to settle.** A tab can lead on to another screen (Log asks who you are first). The check waits until the heading changes and then holds still for half a second, so it never measures a screen in passing. The first version measured too soon and failed on a good demo; that was the check's fault, not the app's, and it was fixed before this was merged.
 
-**Takes turns with other writers.** The live job joins the `gh-pages-writes` group, the same as "Restore the demo".
-
 **Pull requests test the check.** A pull request that changes the check runs it against a copy of `gh-pages` served at the same `/tummy-time-app/` path on the CI machine. It writes nothing.
 
-**Proved both ways.** On today's demo it passed three runs in a row on the phone and desktop looks. With one stylesheet removed from a copy, it failed: the page scrolled sideways and the missing file was reported (HTTP 404).
+**Proved both ways.** On a copy of today's demo it passed every run on the phone and desktop looks. The iPhone looks run in CI only (WebKit is not available on the build machine). With one stylesheet removed from a copy, it failed: the page scrolled sideways and the missing file was reported (HTTP 404). With a service worker added to a copy, the second test failed.
 
 ## 4. How to build it yourself
 

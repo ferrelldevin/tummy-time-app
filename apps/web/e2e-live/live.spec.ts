@@ -26,13 +26,28 @@ function watch(page: Page): string[] {
   return problems;
 }
 
-/** True when the page color is dark (its brightness is under half). */
+/**
+ * True when the page color is dark (its brightness is under half). Reads the body, or the page
+ * behind it when the body has no color of its own; with no color at all the theme is broken.
+ */
 async function pageIsDark(page: Page): Promise<boolean> {
-  const rgb = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  const [r, g, b] = (rgb.match(/\d+/g) ?? []).map(Number);
-  if (r === undefined || g === undefined || b === undefined) throw new Error(`no color: ${rgb}`);
+  const rgba = await page.evaluate(() =>
+    [document.body, document.documentElement]
+      .map((el) => getComputedStyle(el).backgroundColor)
+      .find((c) => !/^rgba\(.*,\s*0\)$/.test(c) && c !== "transparent"),
+  );
+  if (!rgba) throw new Error("the page has no background color");
+  const [r, g, b] = (rgba.match(/\d+(\.\d+)?/g) ?? []).map(Number);
+  if (r === undefined || g === undefined || b === undefined) throw new Error(`no color: ${rgba}`);
   return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 < 0.5;
 }
+
+/**
+ * The address to open. The workflow passes the version it waited for, so the query string asks
+ * past the host's cache for that exact copy (the demo's screens live in memory, so the app ignores
+ * it). Run by hand, a timestamp does the same.
+ */
+const start = `./?v=${process.env.LIVE_SHA ?? String(Date.now())}`;
 
 /** Waits until the main heading reads the same three times in a row, a quarter second apart. */
 async function settledHeading(page: Page): Promise<void> {
@@ -71,7 +86,7 @@ test("every screen in the bottom bar opens, fits, matches the theme and passes a
 }, testInfo) => {
   test.setTimeout(120_000);
   const problems = watch(page);
-  await page.goto("./");
+  await page.goto(start);
   await expect(page.getByRole("heading", { level: 1, name: "TeleTummy" })).toBeVisible();
   await checkScreen(page, testInfo, "Home");
 
@@ -94,12 +109,21 @@ test("every screen in the bottom bar opens, fits, matches the theme and passes a
   expect(problems).toEqual([]);
 });
 
-test("a fresh open loads the newest files, not a stale copy", async ({ page }) => {
-  // The installed home-screen app has no service worker (ADR 0010), so every open asks the
-  // server again. This checks the page did not come from a worker's cache.
+test("no service worker: every open of the home-screen app asks for the newest files", async ({
+  page,
+}) => {
+  // The demo has no service worker (ADR 0010), so the installed home-screen app loads the newest
+  // version each time it opens. A worker registered on the first open only takes over on the
+  // next, so check that none was registered, then open again and check the page came from the
+  // network.
   const problems = watch(page);
-  const response = await page.goto("./");
-  expect(response?.fromServiceWorker()).toBe(false);
+  await page.goto(start);
+  await expect(page.getByRole("heading", { level: 1, name: "TeleTummy" })).toBeVisible();
+  expect(
+    await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length),
+  ).toBe(0);
+  const again = await page.reload();
+  expect(again?.fromServiceWorker()).toBe(false);
   expect(await page.evaluate(() => navigator.serviceWorker.controller)).toBeNull();
   const manifest = await page.request.get("manifest.webmanifest");
   expect(manifest.ok()).toBe(true);

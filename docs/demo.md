@@ -63,7 +63,7 @@ Before sharing a link with anyone outside the team, read it once as the client w
 
 ## After every change to the live link
 
-The **Live demo check** workflow runs by itself each time GitHub Pages publishes the `gh-pages` branch. It waits until the public link shows the new version, then opens it on a phone, an iPhone (Safari's engine) and a desktop screen, each in the day and the night theme. On every screen in the bottom bar it checks that the screen opens, fits with no sideways scrolling, matches the theme, loads every file, raises no errors and passes axe.
+The **Live demo check** workflow runs by itself each time GitHub Pages publishes the `gh-pages` branch. It waits until the public link shows the new version, then opens it on a phone, an iPhone (WebKit, the engine under Safari) and a desktop screen, each in the day and the night theme. On every screen in the bottom bar it checks that the screen opens, fits with no sideways scrolling, matches the theme, loads every file, raises no errors and passes axe.
 
 - **Pass:** that `gh-pages` commit becomes `demo-verified`, the version "Restore the demo" puts back.
 - **Fail:** the last verified version is put back on the link at once, as a new commit. The failed version stays in the history; the run's artifacts hold a picture of every screen and the report.

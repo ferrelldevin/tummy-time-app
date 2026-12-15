@@ -6,9 +6,11 @@ name: Live demo check
 #   fail  the last verified version is put back on the link at once, as a new gh-pages commit;
 #         the failed one stays in the history to look at, with the pictures and the report in
 #         this run's artifacts
-# It checks a phone, an iPhone (Safari's engine) and a desktop screen, each in the day and the
+# It checks a phone, an iPhone (WebKit) and a desktop screen, each in the day and the
 # night theme: every screen in the bottom bar opens, fits with no sideways scrolling, matches
 # the theme, loads every file, raises no errors and passes axe (apps/web/e2e-live).
+# The version put back is not checked again by itself (a push made by a workflow starts no new
+# run); it is the version that passed last time.
 # Pull requests that change the check run it against a local copy of gh-pages; nothing is written.
 on:
   page_build:
@@ -35,34 +37,35 @@ env:
   LIVE_URL: https://ferrelldevin.github.io/tummy-time-app/
 
 jobs:
-  live:
+  # Read-only: wait for the new version, then open it and check it. Installs run here, so this
+  # job holds no token that can write.
+  check:
     name: Check the live demo (phone, iPhone, desktop; day and night)
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    # Never two writers to gh-pages at once (the same group as "Restore the demo").
-    concurrency:
-      group: gh-pages-writes
-      cancel-in-progress: false
-    permissions:
-      contents: write
+    timeout-minutes: 40
+    outputs:
+      sha: ${{ steps.version.outputs.sha }}
+      verified: ${{ steps.version.outputs.verified }}
+      result: ${{ steps.result.outputs.result }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
           persist-credentials: false
+      # The commit GitHub Pages built, when the event names it; else the newest gh-pages.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: gh-pages
+          ref: ${{ github.event.build.commit || 'gh-pages' }}
           path: site
           fetch-depth: 1
+          persist-credentials: false
       - name: Note which version is being checked
         id: version
         working-directory: site
         run: |
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-          git fetch --no-tags --depth=1 origin refs/heads/demo-verified:refs/remotes/origin/demo-verified
-          echo "verified=$(git rev-parse origin/demo-verified)" >> "$GITHUB_OUTPUT"
+          echo "verified=$(git ls-remote origin refs/heads/demo-verified | cut -f1)" >> "$GITHUB_OUTPUT"
       - name: Wait until the live link shows it
         run: bash scripts/wait-for-live.sh "$LIVE_URL" site/index.html 20
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -74,9 +77,11 @@ jobs:
       - run: pnpm --filter @tummy/web exec playwright install --with-deps chromium webkit
       - name: Open the live demo and check every screen
         id: check
+        env:
+          LIVE_SHA: ${{ steps.version.outputs.sha }}
         run: pnpm --filter @tummy/web test:e2e:live
       - name: Keep the pictures and the report
-        if: always() && steps.check.outcome != 'skipped'
+        if: ${{ !cancelled() && steps.check.outcome != 'skipped' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: live-check-${{ steps.version.outputs.sha }}
@@ -84,28 +89,74 @@ jobs:
             apps/web/live-report
             apps/web/live-results
           retention-days: 30
+      # Only a check that ran gives a result. A version that never showed up gives none, so the
+      # next job does nothing.
+      - name: Record the result
+        id: result
+        if: ${{ !cancelled() && (steps.check.outcome == 'success' || steps.check.outcome == 'failure') }}
+        env:
+          OUTCOME: ${{ steps.check.outcome }}
+        run: echo "result=${OUTCOME}" >> "$GITHUB_OUTPUT"
+
+  # Writes: mark the version verified, or put the last verified one back. Nothing is installed.
+  act:
+    name: Mark verified, or put the last verified version back
+    needs: check
+    if: ${{ !cancelled() && needs.check.outputs.result != '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    # Never two writers to gh-pages at once (the same group as "Restore the demo").
+    concurrency:
+      group: gh-pages-writes
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          path: tools
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: gh-pages
+          path: site
+          fetch-depth: 1
       - name: Mark this version as verified
-        if: steps.check.outcome == 'success'
+        if: needs.check.outputs.result == 'success'
         working-directory: site
         env:
-          SHA: ${{ steps.version.outputs.sha }}
+          SHA: ${{ needs.check.outputs.sha }}
         run: |
+          git fetch --no-tags --depth=1 origin "$SHA"
           git push origin "${SHA}:refs/heads/demo-verified"
           echo "Live demo ${SHA::7} checked and marked verified." >> "$GITHUB_STEP_SUMMARY"
       - name: Put the last verified version back
+        id: restore
         if: >-
-          failure() && steps.check.outcome == 'failure'
+          needs.check.outputs.result == 'failure'
           && (github.event_name != 'workflow_dispatch' || inputs.put_back)
-          && steps.version.outputs.sha != steps.version.outputs.verified
+          && needs.check.outputs.sha != needs.check.outputs.verified
         working-directory: site
         env:
-          SHA: ${{ steps.version.outputs.sha }}
+          SHA: ${{ needs.check.outputs.sha }}
         run: |
-          bash ../scripts/restore-demo.sh demo-verified
+          # Only if the failed version is still the one on the link. A newer publish gets its own check.
+          if [ "$(git rev-parse HEAD)" != "$SHA" ]; then
+            echo "gh-pages has moved on since ${SHA::7}; its own check will run." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          bash ../tools/scripts/restore-demo.sh demo-verified
+          echo "put_back=yes" >> "$GITHUB_OUTPUT"
           echo "Live demo ${SHA::7} failed the check; the last verified version was put back." >> "$GITHUB_STEP_SUMMARY"
       - name: Wait until the live link shows the version put back
-        if: failure() && steps.check.outcome == 'failure'
-        run: bash scripts/wait-for-live.sh "$LIVE_URL" site/index.html 20
+        if: steps.restore.outputs.put_back == 'yes'
+        run: bash tools/scripts/wait-for-live.sh "$LIVE_URL" site/index.html 15
+      - name: Fail the run so the failed check shows
+        if: needs.check.outputs.result == 'failure'
+        run: |
+          echo "::error::The live demo failed its check. See the check job's artifacts for pictures."
+          exit 1
 
   self-test:
     name: Live check runs on a local copy of the demo
