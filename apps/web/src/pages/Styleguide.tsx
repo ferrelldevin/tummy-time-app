@@ -32,7 +32,13 @@ const colorGroups = [
   ],
   [
     t.colorGroups.actions,
-    ["--color-primary", "--color-primary-strong", "--color-accent", "--color-urgent"],
+    [
+      "--color-primary",
+      "--color-primary-strong",
+      "--color-accent",
+      "--color-urgent",
+      "--color-urgent-strong",
+    ],
   ],
   [t.colorGroups.lines, ["--color-border", "--color-hairline", "--color-focus"]],
   [
