@@ -34,6 +34,7 @@ Each was checked by CI and reviewed by a reviewer that did not write it; the rev
 
 | PR | Branch | What | State |
 |---|---|---|---|
+| 114 | `claude/project-thread-0w47y3` | Home: lesson card first, Start tummy time and Baby crying in one row (Devin's feedback) | Reviewed, findings fixed; waiting on CI and on Devin's look on a phone, then merge |
 | 94 | `claude/visual-gate` | Picture-compare gate plus iPhone 13 and iPhone SE WebKit runs | After the call: regenerate baselines on final main (label `update-visual-baselines`), then merge |
 | 105 | `claude/call-911-button` | Call 911 change | On hold |
 | 100 | `claude/argos-visual-review` | Review board (Argos) | Owned by the review-board work; rebases once main is final |
