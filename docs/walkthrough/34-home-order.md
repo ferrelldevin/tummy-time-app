@@ -2,7 +2,7 @@
 
 Devin asked for the app to use the design studio's current settings. The studio's saved Home order is `hero`, `today`, `call`, `journey`. In the studio's own code those keys mean: the next lesson card, today's tummy time, the "When to call" card, and "Your lessons" (a short list of lesson rows). By Devin's decision, Home leads with "Start tummy time" and a small "Baby crying?" pill above those four. This chapter checks the studio's saved state into the repo, draws Home from it, and adds a test that checks both the order and what each section is.
 
-**Where this stands.** Sections 1 to 5 and 8: Home's sections follow the studio's order and meaning; the next lesson card comes right under the lead, and "Your lessons" is back as the last section. Section 6: the top of Home shows the app's name once (in the header) and leads with "Start tummy time". Section 7: the lead pills are centered and sized to their words; a browser test checks it at 360, 390 and 430 px, and at 200% text checks that each wrapped line stays centered. No data, routes or stored fields changed. New words: "Start lesson", "Your lessons", "See all lessons" and "Begin tummy time" (the name of Today's play button), all in `en.ts`.
+**Where this stands.** Sections 1 to 5 and 8: Home's sections follow the studio's order and meaning; the next lesson card comes right under the lead, and "Your lessons" is back as the last section. Section 6: the top of Home shows the app's name once (in the header) and leads with "Start tummy time". Section 7: the lead pills are centered and sized to their words; a browser test checks it at 360, 390 and 430 px, and at 200% text checks that each wrapped line stays centered. No data, routes or stored fields changed. Section 9: a second review's fixes (lesson row meta line styled again, Today's play button named "Start tummy time" like the lead, "up next" read out, a stricter order test). New words: "Start lesson", "Your lessons" and "See all lessons", all in `en.ts`.
 
 ## 1. What was built
 
@@ -261,7 +261,7 @@ Or open Home with `pnpm --filter @tummy/web dev` at a phone size: Start sits in 
 **What changed.**
 
 - `studio-picks.json` is rebuilt from the studio's saved state (version 170): its own field names and values (`hero: "stacked"`, `cele: "toast"`, `header: "large"`, `order`, and the rest), what each Home key means in the studio's code (`homeSections`), the studio's tabs and the app's, an up-to-date `tabsStatus`, and `departures`.
-- Home: the lead, then the next lesson card, Today (with the studio's round play button, named "Begin tummy time" so it is not a second link with the lead's name), the "When to call" card, and "Your lessons".
+- Home: the lead, then the next lesson card, Today (with the studio's round play button, named "Start tummy time" like the lead; see section 9), the "When to call" card, and "Your lessons".
 - The next lesson card is one white card with the picture on top, the clay kicker "Your next lesson · 3 min", the title and goal, the dots with "N of M lessons done", and a "Start lesson" pill. Before, the whole card was one link with an arrow; the studio has a Start button, and a button that says what it does is clearer than a card that is secretly a link.
 - "Your lessons" shows four lesson rows from the plan, keeping the next one in view, and "See all lessons". It reuses `LessonRow`, so done, up next, open and locked look and read as on the Lessons screen.
 - The lead's class names no longer say "hero": `.hero-actions` is `.home-lead` and `.btn--hero` is `.btn--lead`.
@@ -284,7 +284,7 @@ Or open Home with `pnpm --filter @tummy/web dev` at a phone size: Start sits in 
 
 ```
 hero:    <div className="hero-actions">Start, Baby crying</div>   ->  hero:    <NextLesson /> (or "Make it yours" before a plan)
-today:   <h2>Today</h2> ...                                       ->  today:   <h2>Today</h2> <a class="today-go" aria-label="Begin tummy time"> ...
+today:   <h2>Today</h2> ...                                       ->  today:   <h2>Today</h2> <a class="today-go" aria-label="Start tummy time"> ...
 journey: <NextLesson /> (or "Make it yours")                      ->  journey: <YourLessons />
 (lead drawn as the hero section)                                  ->  <div className="home-lead" data-home-lead=""> above the sections
 <Fragment key={key}>                                              ->  <div key={key} data-studio={key}>
@@ -329,6 +329,72 @@ cd apps/web && npx playwright test -c playwright.demo.config.ts e2e-demo/hero-si
 ```
 
 The browser checks run in CI. Open Home with `pnpm --filter @tummy/web dev`, set up a plan, and check the order: lead, next lesson card, Today, When to call, Your lessons. Then set the browser's text to 200% on a narrow window and check the lead pills' lines sit in the middle.
+
+## 9. Fix: a second review round
+
+**What the review found.**
+
+- The first change took `.lesson-row__meta` out of the rule it shared with `.next-card__meta`, and nothing else styled it. `LessonRow` still uses it, so on the Lessons screen and in Home's "Your lessons" the minutes and the Done or Draft tag lost their gap, their wrapping and their muted color. No test saw it: the class was still on the page; it just had no rule.
+- Today's round play button was named "Begin tummy time", the lead pill "Start tummy time", and the tab "Timer": one place, three names. WCAG 3.2.4 (consistent identification) asks for one name for one function. The two links on Home now share it; the tab keeps its short label "Timer" (the bottom bar is not this chapter's).
+- The "up next" lesson row showed only by its clay ring. A screen reader heard nothing.
+- The order test checked the four studio wrappers, but an extra or duplicate section drawn outside them would still pass.
+
+**What changed, and why each way.**
+
+- The rule is back as `.next-card__meta, .lesson-row__meta`. A new test, `src/pages/home/home-styles.test.ts`, reads `styles.css` as text (the way `styles.test.ts` does) and checks two things: both meta lines are a wrapping flex row with a gap in the muted color, and every `block__element` and `block--modifier` class that `LessonRow` and Home's files put on the page has a rule. The second check is the root-cause guard: it fails for any class dropped from a shared rule, not only this one. It failed on `lesson-row__meta` before the fix.
+- Today's play button uses `en.home.startTummyTime`, and `todayStart` is gone from `en.ts`. Now two links on Home share the name "Start tummy time". Tests that meant the lead pill looked it up across the whole page, which in Playwright's strict mode fails when two elements match (its name match is a case-insensitive substring unless `exact`). Each such locator now looks inside `.home-lead`, so it still checks the lead pill, nothing weaker. `update.spec.ts` already took `.first()`, which is the lead pill, so it is unchanged.
+- An up-next row carries `aria-current="step"`, so a screen reader says "current step" with it. The row's look and its `aria-current` come from one value (`upNext`), so they cannot disagree.
+- The order test now names every child of Home's page. Apart from the h1, the corrected-age chip and the footer block, they must be exactly the lead and the four studio wrappers, in order; and every h2 on Home must sit inside the lead or a wrapper.
+
+### Old -> new
+
+`apps/web/src/styles.css`:
+
+```
+.next-card__meta {                    ->  .next-card__meta,
+  display: flex; flex-wrap: wrap;         .lesson-row__meta {
+  gap: var(--space-2);                      display: flex; flex-wrap: wrap;
+  color: var(--color-text-muted);           gap: var(--space-2);
+}                                           color: var(--color-text-muted);
+                                          }
+```
+
+`apps/web/src/strings/en.ts` and `apps/web/src/pages/Home.tsx`:
+
+```
+todayStart: "Begin tummy time",                   ->  (removed)
+<RouterLink ... aria-label={en.home.todayStart}>   ->  <RouterLink ... aria-label={en.home.startTummyTime}>
+```
+
+`apps/web/src/components/LessonRow.tsx`:
+
+```
+<RouterLink to=... className="lesson-row ...">     ->  const upNext = next && !done;
+  (next && !done ? "lesson-row--next" : "")             <RouterLink to=... aria-current={upNext ? "step" : undefined}
+                                                          className="lesson-row ..."> (upNext ? "lesson-row--next" : "")
+```
+
+Tests:
+
+```
+(none)                                          ->  home-styles.test.ts: meta lines styled; every BEM class on Home and lesson rows has a rule
+home-order: today link named "Begin tummy time" ->  today link named "Start tummy time"; every link in main to /start-tummy-time is
+                                                    named "Start tummy time" (and there are two)
+home-order: [data-studio] keys in order         ->  also: page children, less h1, chip and footer, are exactly lead + four wrappers;
+                                                    every h2 sits inside the lead or a wrapper
+next-lesson.test: rows with the "next" look     ->  also: the same rows, and only those, carry aria-current="step";
+                                                    Home's "Your lessons" checked too
+App.test, e2e home/screens, demo, hero-size:    ->  the same locators, looked up inside .home-lead
+  page.getByRole("link", {name: "Start tummy time"})
+```
+
+### Run it
+
+```
+cd apps/web && npx vitest run src/pages/home src/pages/next-lesson.test.tsx src/App.test.tsx
+```
+
+To see the root-cause guard work, take `.lesson-row__meta` out of its rule in `styles.css` and run `npx vitest run src/pages/home/home-styles.test.ts`: two checks fail, and the message names the class. The browser checks run in CI.
 
 ## Credits
 

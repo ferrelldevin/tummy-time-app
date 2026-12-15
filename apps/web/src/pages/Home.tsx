@@ -73,8 +73,13 @@ export function Home() {
       <section className="stack" aria-labelledby="today-title">
         <div className="section-head">
           <h2 id="today-title">{en.home.todayTitle}</h2>
-          {/* The studio's round play button: tummy time starts from Today too. */}
-          <RouterLink to="/start-tummy-time" className="today-go" aria-label={en.home.todayStart}>
+          {/* The studio's round play button: tummy time starts from Today too. It goes where the
+              lead's "Start tummy time" goes, so it has the same name: one place, one name. */}
+          <RouterLink
+            to="/start-tummy-time"
+            className="today-go"
+            aria-label={en.home.startTummyTime}
+          >
             <Icon name="play" filled />
           </RouterLink>
         </div>

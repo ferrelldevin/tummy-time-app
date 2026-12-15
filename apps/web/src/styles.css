@@ -1273,7 +1273,10 @@ strong {
   flex-direction: column;
   overflow-wrap: anywhere;
 }
-.next-card__meta {
+/* The small muted line under a title: minutes and the Done or Draft tag on a lesson row, and the
+   next lesson card's lines. home-styles.test.ts checks both keep it. */
+.next-card__meta,
+.lesson-row__meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;

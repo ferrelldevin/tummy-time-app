@@ -86,7 +86,8 @@ for (const width of WIDTHS) {
     test.skip(info.project.name !== "android", "the widths are set by the test itself");
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/");
-    const start = page.getByRole("link", { name: "Start tummy time" });
+    // The lead pill (Today's play button shares its name, so the locator looks in the lead).
+    const start = page.locator(".home-lead").getByRole("link", { name: "Start tummy time" });
     await expect(start).toBeVisible();
 
     const hero = await measure(page, ".home-lead > .btn--lead");
@@ -220,7 +221,9 @@ for (const width of WIDTHS) {
     test.skip(info.project.name !== "android", "the widths are set by the test itself");
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/");
-    await expect(page.getByRole("link", { name: "Start tummy time" })).toBeVisible();
+    await expect(
+      page.locator(".home-lead").getByRole("link", { name: "Start tummy time" }),
+    ).toBeVisible();
     await doubleTextSize(page);
 
     const start = await lines(page, ".home-lead > .btn--lead", ".home-lead");

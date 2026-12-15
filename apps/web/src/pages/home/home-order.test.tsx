@@ -66,12 +66,13 @@ const isSection: Record<HomeSection, (el: HTMLElement, hasPlan: boolean) => void
     const start = within(el).getByRole("link", { name: en.home.startLesson });
     expect(start.getAttribute("href")).toMatch(/^\/lessons\/[a-z0-9-]+$/);
   },
-  // Today's tummy time, with its round play button that starts tummy time.
+  // Today's tummy time, with its round play button that starts tummy time. It goes where the
+  // lead's "Start tummy time" goes, so it has the same name.
   today: (el) => {
     within(el).getByRole("heading", { level: 2, name: en.home.todayTitle });
-    expect(within(el).getByRole("link", { name: en.home.todayStart }).getAttribute("href")).toBe(
-      "/start-tummy-time",
-    );
+    expect(
+      within(el).getByRole("link", { name: en.home.startTummyTime }).getAttribute("href"),
+    ).toBe("/start-tummy-time");
   },
   // The "When to call the care team" card.
   call: (el) => {
@@ -105,9 +106,36 @@ async function drawnSections(hasPlan: boolean): Promise<[string, HTMLElement][]>
   ]);
 }
 
+/**
+ * What each child of Home's page is. Only the lead and the studio wrappers are sections of Home;
+ * the rest are the h1, the corrected-age chip and the footer block, which may come and go.
+ */
+function childKind(el: Element): string {
+  if (el.matches("h1.page-heading")) return "h1";
+  if (el.matches("p.chip")) return "chip";
+  if (el.matches("ul.footer-links, p.fine-print, .server-slot")) return "footer";
+  if (el.matches("[data-home-lead]")) return "lead";
+  if (el instanceof HTMLElement && el.dataset.studio) return `studio:${el.dataset.studio}`;
+  // Anything else is a section Home was not meant to have: named so the failure says what it is.
+  return `unexpected <${el.tagName.toLowerCase()} class="${el.className}">`;
+}
+
 function checkHome(drawn: [string, HTMLElement][], hasPlan: boolean) {
   // The studio's keys, in the studio's order, each drawn once.
   expect(drawn.map(([key]) => key)).toEqual(picks.studio.order);
+  // Home's page holds the lead and the four studio wrappers, in that order, and no other section:
+  // an extra or duplicate section outside the wrappers fails here, not only one inside them.
+  const page = screen.getByRole("main").querySelector(".page");
+  if (!page) throw new Error("no page on Home");
+  const kinds = [...page.children].map(childKind);
+  expect(kinds.filter((k) => !["h1", "chip", "footer"].includes(k))).toEqual([
+    "lead",
+    ...picks.studio.order.map((key) => `studio:${key}`),
+  ]);
+  // And no section heading sits outside them either (for one tucked into the footer block).
+  for (const h2 of page.querySelectorAll("h2")) {
+    expect(h2.closest("[data-studio], [data-home-lead]"), h2.textContent).not.toBeNull();
+  }
   // Each one is the section the studio means by that key.
   for (const [key, el] of drawn) isSection[key as HomeSection](el, hasPlan);
   // Devin's lead (a recorded departure) comes before all of them and holds the two actions.
@@ -120,6 +148,16 @@ function checkHome(drawn: [string, HTMLElement][], hasPlan: boolean) {
   within(lead).getByRole("link", {
     name: new RegExp(`^${en.home.babyCrying.replace("?", "\\?")}`),
   });
+  // One place, one name: every link on Home to the timer is "Start tummy time" (the lead pill and
+  // Today's play button), not a second name for the same place (WCAG 3.2.4).
+  const toTimer = [
+    ...screen.getByRole("main").querySelectorAll<HTMLAnchorElement>('a[href="/start-tummy-time"]'),
+  ];
+  expect(toTimer.length).toBe(2);
+  const named = within(screen.getByRole("main")).getAllByRole("link", {
+    name: en.home.startTummyTime,
+  });
+  expect(named).toEqual(toTimer);
 }
 
 beforeEach(() => {

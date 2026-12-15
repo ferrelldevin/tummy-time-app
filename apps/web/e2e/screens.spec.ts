@@ -41,7 +41,8 @@ for (const { path, title, draft } of screens) {
 test("Home action buttons lead to their screens", async ({ page }) => {
   await page.goto("/");
   // Signed out, Start tummy time opens the timer, not a sign-in wall. It saves nothing.
-  await page.getByRole("link", { name: "Start tummy time" }).click();
+  // The lead pill: Today's play button has the same name, so the locator looks in the lead.
+  await page.locator(".home-lead").getByRole("link", { name: "Start tummy time" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Start tummy time" })).toBeFocused();
   await expect(
     page.getByText("You are not signed in, so this time will not be saved."),

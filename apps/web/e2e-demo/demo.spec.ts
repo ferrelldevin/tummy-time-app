@@ -198,9 +198,10 @@ test("the whole demo click path works, passes axe on every screen, with no error
     "Trouble breathing or turning blue: call 911.",
   );
 
-  // Signed out, the big Start tummy time button opens a timer that saves nothing.
+  // Signed out, the big Start tummy time button opens a timer that saves nothing. (The lead
+  // pill: Today's play button has the same name, so the locator looks in the lead.)
   await nav(page).getByRole("link", { name: "Home" }).click();
-  await page.getByRole("link", { name: "Start tummy time" }).click();
+  await page.locator(".home-lead").getByRole("link", { name: "Start tummy time" }).click();
   await page.getByRole("button", { name: "Start" }).click();
   await page.waitForTimeout(1200);
   await page.getByRole("button", { name: "Stop", exact: true }).click();
@@ -279,7 +280,7 @@ test("nothing sticks out at 200% text size on a lesson, the timer and the signed
   await expect(h1).toHaveText(title);
   await fits("a lesson");
   await nav(page).getByRole("link", { name: "Home" }).click();
-  await page.getByRole("link", { name: "Start tummy time" }).click();
+  await page.locator(".home-lead").getByRole("link", { name: "Start tummy time" }).click();
   await expect(h1).toHaveText("Start tummy time");
   await fits("timer, signed out");
   // With a plan, Home shows the next lesson card beside its drawing.

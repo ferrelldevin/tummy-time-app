@@ -93,10 +93,11 @@ test("keyboard only: Home, then When to call, then back", async ({ page }) => {
   expect(box?.height ?? 0).toBeGreaterThan(1);
   const ring = await homeHeading.evaluate((el) => getComputedStyle(el).outlineWidth);
   expect(parseFloat(ring)).toBeGreaterThanOrEqual(3);
-  // It hides again once focus moves on: the next stop is "Start tummy time".
+  // It hides again once focus moves on: the next stop is the lead's "Start tummy time" (Today's
+  // play button shares its name and comes later, so the locator looks in the lead).
   await page.keyboard.press("Tab");
   await expect(
-    page.getByRole("main").getByRole("link", { name: /Start tummy time/ }),
+    page.locator(".home-lead").getByRole("link", { name: /Start tummy time/ }),
   ).toBeFocused();
   expect((await homeHeading.boundingBox())?.height ?? 0).toBeLessThanOrEqual(1);
 });
