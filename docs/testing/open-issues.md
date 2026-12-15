@@ -5,6 +5,8 @@ what is not known. Delete an entry when its fix merges.
 
 ## Tapping Log while a family code sign-in is still finishing
 
+- **Issue:** [#110](https://github.com/ferrelldevin/tummy-time-app/issues/110). Close it, and delete
+  this entry, when the fix merges.
 - **Seen:** twice on CI, both in WebKit: run 49460632138 (iPhone SE, `demo.spec.ts`, "the whole
   demo click path") and run 49475417659 (iPhone 13, `visual.spec.ts`, the sign-in walk). Each
   test pressed "Sign in" on "Sign in with a family code" and tapped the Log tab straight away.

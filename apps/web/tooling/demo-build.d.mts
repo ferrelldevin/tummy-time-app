@@ -6,7 +6,7 @@ export declare function demoBuild(base: string | undefined): {
   storagePrefix: string;
 };
 export declare function serviceWorkerFiles(paths: string[]): string[];
-export declare function registersServiceWorker(files: { name: string; text: string }[]): string[];
+export declare function usesServiceWorker(files: { name: string; text: string }[]): string[];
 export declare const STORED_NAMES: string[];
 export declare function storageProblems(
   files: { name: string; text: string }[],

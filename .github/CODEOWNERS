@@ -1,6 +1,17 @@
 # Who reviews a change to these paths: GitHub asks them on every pull request that touches one.
 # The visual gate's approved pictures change only in a design-change PR Devin approves
 # (docs/knowledge/definition-of-done.md), and a workflow can push to branches and gate merges.
+# The gate's own settings are here too: the compare thresholds and projects
+# (playwright.demo.config.ts), the list of screens every picture set must match
+# (visual-screens.json), the walks that take the pictures (visual.spec.ts) and the layout
+# findings that fail them (visual-checks.ts). Loosening any of these could let a changed
+# screen through without a new picture.
+# GitHub only enforces this file when "Require review from Code Owners" is on for main
+# (docs/runbook.md, "Repository settings for the visual gate").
 /apps/web/e2e-demo/visual-baselines/ @ferrelldevin
+/apps/web/e2e-demo/visual-screens.json @ferrelldevin
+/apps/web/e2e-demo/visual.spec.ts @ferrelldevin
+/apps/web/e2e-demo/visual-checks.ts @ferrelldevin
+/apps/web/playwright.demo.config.ts @ferrelldevin
 /.github/workflows/ @ferrelldevin
 /.github/CODEOWNERS @ferrelldevin

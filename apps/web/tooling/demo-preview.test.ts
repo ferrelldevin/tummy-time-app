@@ -4,10 +4,10 @@ import { describe, expect, it } from "vitest";
 import {
   demoBuild,
   PREVIEW_BASE,
-  registersServiceWorker,
   serviceWorkerFiles,
   storageProblems,
   STORED_NAMES,
+  usesServiceWorker,
 } from "./demo-build.mjs";
 import { storageNames } from "../src/storage-names";
 
@@ -47,13 +47,44 @@ describe("the demo build's service worker check", () => {
 describe("the built scripts' service worker check", () => {
   it("finds a bundle that registers a worker, however it is spaced", () => {
     expect(
-      registersServiceWorker([
+      usesServiceWorker([
         { name: "a.js", text: "navigator.serviceWorker.register('/sw.js')" },
         { name: "b.js", text: 'n.serviceWorker . register ("x.js",{scope:"/"})' },
         { name: "c.js", text: "if ('serviceWorker' in navigator) {}" },
-        { name: "d.js", text: "const s = navigator.serviceWorker; s.ready" },
       ]),
     ).toEqual(["a.js", "b.js"]);
+  });
+
+  it("finds the register call written with brackets or optional chaining", () => {
+    expect(
+      usesServiceWorker([
+        { name: "a.js", text: 'navigator.serviceWorker["register"]("/sw.js")' },
+        { name: "b.js", text: "navigator.serviceWorker?.['register']?.('/sw.js')" },
+        { name: "c.js", text: 'navigator["serviceWorker"].register("/sw.js")' },
+        { name: "d.js", text: "n.serviceWorker[`register`](u)" },
+      ]),
+    ).toEqual(["a.js", "b.js", "c.js", "d.js"]);
+  });
+
+  it("finds a worker registered through a copy of the container", () => {
+    // The way apps/web/src/update/updater.ts registers: container.register(...), where
+    // container is navigator.serviceWorker. A demo build must not reach the container at all.
+    expect(
+      usesServiceWorker([
+        { name: "a.js", text: "const c = navigator.serviceWorker; c.register('/sw.js')" },
+        { name: "b.js", text: "start({ container: navigator.serviceWorker })" },
+      ]),
+    ).toEqual(["a.js", "b.js"]);
+  });
+
+  it("leaves alone a feature test and words that only look alike", () => {
+    expect(
+      usesServiceWorker([
+        { name: "a.js", text: "if ('serviceWorker' in navigator) {}" },
+        { name: "b.js", text: 'const ok = "serviceWorker"in navigator' },
+        { name: "c.js", text: "registry.register(name, value)" },
+      ]),
+    ).toEqual([]);
   });
 });
 

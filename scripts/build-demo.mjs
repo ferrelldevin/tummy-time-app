@@ -19,9 +19,9 @@ import { relativeManifest, rootAddresses } from "./demo-manifest.mjs";
 import {
   demoBuild,
   PREVIEW_BASE,
-  registersServiceWorker,
   serviceWorkerFiles,
   storageProblems,
+  usesServiceWorker,
 } from "../apps/web/tooling/demo-build.mjs";
 
 const preview = process.argv.includes("--preview");
@@ -67,13 +67,13 @@ if (workers.length > 0) {
 const scripts = readdirSync(assets)
   .filter((name) => name.endsWith(".js"))
   .map((name) => ({ name, text: readFileSync(join(assets, name), "utf8") }));
-const registering = registersServiceWorker(scripts);
-if (registering.length > 0) {
+const reaching = usesServiceWorker(scripts);
+if (reaching.length > 0) {
   throw new Error(
-    `build-demo: ${outName} registers a service worker in: ${registering.join(", ")}`,
+    `build-demo: ${outName} reaches navigator.serviceWorker in: ${reaching.join(", ")}`,
   );
 }
-console.log(`build-demo: ${outName} has no service worker and registers none`);
+console.log(`build-demo: ${outName} has no service worker and no script reaches one`);
 
 // The preview keeps its own browser storage (apps/web/src/storage-names.ts), so it cannot share
 // or reset the live demo's, and the live demo never uses the preview's. Checked in the built

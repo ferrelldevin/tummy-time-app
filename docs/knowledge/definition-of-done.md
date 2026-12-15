@@ -11,7 +11,7 @@ Built on the lab work standard. A piece of work is done only when every line in 
 - **The right build.** The version shown on About matches the commit the build was made from.
 - **Preview before promote.** A demo build goes to the preview folder first, passes the gate there (the CI job "Visual gate on the preview build" is green on that commit: the same screens and approved pictures, on the build served from `/tummy-time-app/preview/`), and only then is the same commit published as the live demo (docs/runbook.md, section 26a).
 - **Matches the design picks.** Screens follow the saved design studio picks (`docs/design/studio-picks.json`). A change that departs from them says so in the PR, with the reason.
-- **Approved pictures change only on purpose.** The visual gate's approved pictures (`apps/web/e2e-demo/visual-baselines/`) are only replaced in a design-change PR that Devin approves, with all of them made again by CI in one run.
+- **Approved pictures change only on purpose.** The visual gate's approved pictures (`apps/web/e2e-demo/visual-baselines/`) are only replaced in a design-change PR that Devin approves, with all of them made again by CI in one run. GitHub enforces this, and the gate as a required check, only with the repository settings in docs/runbook.md, section 26a, "Repository settings for the visual gate".
 - Uses only made-up sample data.
 - Stores no field that isn't in the data map.
 - PR says what changed and why. Credit for any library, asset or source is in the PR and README.

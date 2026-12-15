@@ -70,11 +70,18 @@ export function serviceWorkerFiles(paths) {
 }
 
 /**
- * The built script files that register a service worker, whatever the worker file is called:
- * the second half of the same rule, for a worker registered from inside a bundle.
+ * The built script files that reach the browser's service worker container at all, whatever
+ * the worker file is called: the second half of the same rule, for a worker registered from
+ * inside a bundle. Looking for one spelling of the register call missed others
+ * (`serviceWorker["register"](...)`, or `const c = navigator.serviceWorker; c.register(...)`,
+ * the way apps/web/src/update/updater.ts does it), so any use of the name fails. The only use
+ * left alone is the feature test `"serviceWorker" in navigator`, which reads nothing.
+ * Today's demo scripts do not contain the name at all (checked with grep on both builds).
  * @param {{ name: string, text: string }[]} files
  * @returns {string[]} their names
  */
-export function registersServiceWorker(files) {
-  return files.filter((f) => /serviceWorker\s*\.\s*register\s*\(/.test(f.text)).map((f) => f.name);
+export function usesServiceWorker(files) {
+  return files
+    .filter((f) => /serviceWorker/.test(f.text.replace(/(["'`])serviceWorker\1\s*in\b/g, "")))
+    .map((f) => f.name);
 }

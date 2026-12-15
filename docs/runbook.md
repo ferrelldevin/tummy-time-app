@@ -855,9 +855,23 @@ The public demo link is the root of the `gh-pages` branch (`/tummy-time-app/`). 
    ```
 4. **Promote the same commit.** Build the normal demo (`pnpm build:demo`) from that same commit, replace every file at the root of `gh-pages` except the `preview/` folder with `apps/web/dist-demo/`, and push a new commit ("Demo: rebuild from main abc1234"). Never promote a different commit from the one checked in step 3.
 
-Why the preview cannot be hidden by the live demo: neither demo build has a service worker (ADR 0010), and the real app, which has one, is a different site, so nothing on this origin can answer for `/preview/` from an old cache. `scripts/build-demo.mjs` stops either demo build if a service worker file appears in it or any of its scripts calls `serviceWorker.register(`.
+Why the preview cannot be hidden by the live demo: neither demo build has a service worker (ADR 0010), and the real app, which has one, is a different site, so nothing on this origin can answer for `/preview/` from an old cache. `scripts/build-demo.mjs` stops either demo build if a service worker file appears in it or any of its scripts reaches `navigator.serviceWorker` at all (in any spelling: `.register(`, `["register"](`, or a copy of the container), apart from the feature test `"serviceWorker" in navigator`.
 
 Why the preview cannot change the live demo's data: both are served from one origin, `ferrelldevin.github.io`, and a browser keeps localStorage and IndexedDB per origin, not per folder. So the preview build stores under its own names (`preview-tummy-plan`, `preview-tummy-demo-server`, `preview-tummy-time`, `preview-tummy-study`; `apps/web/src/storage-names.ts`), and "Reset the demo" in the preview resets only the preview. The build stops if the preview uses a live name, and the preview gate checks the browser holds only preview names. GitHub Pages caches files for about ten minutes; the built file names change with their content, so only `index.html` can be old for that long. Reload once if the preview still shows the old version.
+
+### Repository settings for the visual gate (Devin, by hand)
+
+Two settings make the gate binding. The project's tools cannot read or change them (GitHub answers "Resource not accessible" to the token they use), so Devin sets them once, by hand, and checks them after any change to the job names in `.github/workflows/ci.yml`. Today no ruleset applies to `main` (GitHub's rules list for `main` is empty); the older "branch protection rule" could not be read.
+
+Runs in: browser, signed in as the repository owner, at https://github.com/ferrelldevin/tummy-time-app/settings/branches
+
+1. Under "Branch protection rules", press **Edit** beside the rule for `main`. If there is none, press **Add branch protection rule** (or **Add classic branch protection rule**) and type `main` as the branch name pattern.
+2. Tick **Require a pull request before merging**, then under it tick **Require review from Code Owners**. GitHub then asks the people in `.github/CODEOWNERS` (Devin) to approve any PR that touches the approved pictures, the screen list, the gate's test and settings, or the workflows.
+3. Tick **Require status checks to pass before merging**. In its search box type `Visual gate on the preview build` and pick it. Do the same for `Demo build on three phone sizes, with a screenshot of every screen` (the same gate on the live build) if it is not listed yet. A check shows in the search only after it has run in the last week; both run on every pull request.
+4. Press **Save changes**.
+5. Check it worked: open any open pull request. The merge box lists both checks as "Required", and for a PR that touches a file in `.github/CODEOWNERS`, "Review required" names Devin as code owner.
+
+One catch with step 2. GitHub never lets the author of a pull request approve it. The pull requests in this project are opened under Devin's own GitHub account, and Devin is the only code owner, so on those PRs the code-owner review can never be given: GitHub blocks the merge. With "Do not allow bypassing the above settings" left unticked, the owner can still merge with the box GitHub shows for bypassing the rules, which makes it a deliberate step rather than a click past. The better long-term fix is to have the AI tools open pull requests under a separate account (a machine user or a GitHub App with only the repository permissions they need), so Devin's approval is a real second look.
 
 ## 27. Tagging a release (Block 14)
 

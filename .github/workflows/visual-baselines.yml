@@ -122,8 +122,8 @@ jobs:
       actions: read
     steps:
       # The exact commit the pictures were made from (the baselines job checks out the same
-      # head commit). The push below only goes through if the branch has not moved since (no
-      # force push), so pictures always match their code.
+      # head commit). The commit below goes on top of it and is pushed only if the branch still
+      # points at that commit, so pictures always match their code.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha }}
@@ -135,6 +135,7 @@ jobs:
       - name: Check and commit them
         env:
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           RUN_ID: ${{ github.run_id }}
         run: |
           set -euo pipefail
@@ -173,11 +174,24 @@ jobs:
           fi
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
             commit -q -m "Visual baselines: every picture made again by CI run $RUN_ID"
+          # A plain push, never a forced one: this adds one new commit on top of HEAD_SHA and
+          # never rewrites the branch. Git refuses a plain push if the branch moved forward since
+          # (not a fast-forward). The one case a plain push would let through is a branch moved
+          # back to an older commit, so the branch must still be exactly HEAD_SHA first.
+          # (--force-with-lease=refs/heads/$HEAD_REF:$HEAD_SHA would also check that, but it is
+          # a forced push and would let a rewrite through if this step ever changed; we do not
+          # rewrite history, so the check stays separate from the push.)
+          now="$(git ls-remote origin "refs/heads/$HEAD_REF" | cut -f1)"
+          if [ "$now" != "$HEAD_SHA" ]; then
+            echo "::error::The branch moved since the pictures were made ($HEAD_SHA, now ${now:-gone}). Nothing pushed; add the label again."
+            exit 1
+          fi
           git push origin "HEAD:refs/heads/$HEAD_REF"
           echo "Committed. The label comes off next. Pull, then push your next commit (an empty one is fine) so CI checks the new pictures."
 
   # Takes the label off once the run is over, whatever happened, so the label never sits on a
-  # pull request after its pictures were made, and adding it again starts a new run.
+  # pull request after its pictures were made, and adding it again starts a new run. A fork's
+  # pull request gets a read-only token here, so visual-baselines-unlabel.yml does it there.
   unlabel:
     name: Take the label off
     needs: [baselines, commit]

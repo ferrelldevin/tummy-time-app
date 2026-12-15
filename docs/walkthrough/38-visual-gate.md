@@ -16,12 +16,12 @@ Until now, "done" meant the tests were green and someone had read the code. Test
 | The approved pictures, one folder per project | `apps/web/e2e-demo/visual-baselines/` |
 | CI installs WebKit too, keeps the `review-sheet` and `visual-diffs` artifacts, and has 40 minutes | `.github/workflows/ci.yml` (job name unchanged) |
 | A second CI job, "Visual gate on the preview build": the same walks and pictures against the preview build, served from `/tummy-time-app/preview/` | `.github/workflows/ci.yml`, `apps/web/playwright.demo.config.ts` (`DEMO_PREVIEW=1`) |
-| A workflow that makes every approved picture again on CI and commits them to the PR | `.github/workflows/visual-baselines.yml` |
-| `pnpm build:demo:preview`, the demo built for `/tummy-time-app/preview/`; both demo builds stop if a service worker file appears or a script registers one | `package.json`, `scripts/build-demo.mjs`, `apps/web/tooling/demo-build.mjs`, `apps/web/vite.config.ts` |
+| A workflow that makes every approved picture again on CI and commits them to the PR; a second one takes its label off a fork's PR | `.github/workflows/visual-baselines.yml`, `visual-baselines-unlabel.yml` |
+| `pnpm build:demo:preview`, the demo built for `/tummy-time-app/preview/`; both demo builds stop if a service worker file appears or a script reaches `navigator.serviceWorker` | `package.json`, `scripts/build-demo.mjs`, `apps/web/tooling/demo-build.mjs`, `apps/web/vite.config.ts` |
 | The preview stores under its own names in the browser, so it never shares or resets the live demo's data | `apps/web/src/storage-names.ts` and the four stores that use it |
 | Unit tests for the sheet page, the screen list, the build checks and the storage names | `apps/web/tooling/visual-sheet.test.ts`, `tooling/visual-screens.test.ts`, `tooling/demo-preview.test.ts`, `src/storage-names.test.ts` |
-| Changes to the approved pictures and the workflows need Devin's review | `.github/CODEOWNERS` |
-| The definition of done, the PR template and the runbook's "Preview before promote" | `docs/knowledge/definition-of-done.md`, `.github/pull_request_template.md`, `docs/runbook.md` 26a |
+| Changes to the approved pictures, the screen list, the gate's test, its checks and settings, and the workflows need Devin's review | `.github/CODEOWNERS` |
+| The definition of done, the PR template, the runbook's "Preview before promote" and the repository settings that make the gate binding | `docs/knowledge/definition-of-done.md`, `.github/pull_request_template.md`, `docs/runbook.md` 26a |
 
 ## 2. Why this way
 
@@ -92,7 +92,7 @@ outDir: "dist-demo"                            outDir: demoOptions.outDir ("dist
 ```
 (nothing)                                  ->  stop the build if dist-demo or dist-demo-preview
                                                holds sw.js, registerSW.js or workbox-*.js, if any
-                                               built script calls serviceWorker.register(, or if
+                                               built script reaches navigator.serviceWorker, or if
                                                the preview uses a live demo storage name (or the
                                                live demo a preview one)
 ```
@@ -129,7 +129,7 @@ On CI: every pull request runs it in the job "Demo build on three phone sizes, w
 ### Make new approved pictures (after a screen changes on purpose)
 
 1. Push the change to its pull request, and wait until you will push nothing more before the pictures.
-2. Add the label `update-visual-baselines` to the pull request. Adding it is the only thing that starts the "Visual baselines" workflow; a push while it is on does nothing. The workflow makes every picture again from the pull request's head commit, checks the set is exactly the screen list (`visual-screens.json`: every screen on every project), and commits them to the branch as one commit, "Visual baselines: every picture made again by CI run ...". If the branch moved meanwhile, the push is refused and nothing is committed. Then it takes the label off by itself, whatever happened.
+2. Add the label `update-visual-baselines` to the pull request. Adding it is the only thing that starts the "Visual baselines" workflow; a push while it is on does nothing. The workflow makes every picture again from the pull request's head commit, checks the set is exactly the screen list (`visual-screens.json`: every screen on every project), and commits them to the branch as one commit, "Visual baselines: every picture made again by CI run ...". If the branch moved meanwhile, the push is refused and nothing is committed. Then it takes the label off by itself, whatever happened (on a fork's pull request, `visual-baselines-unlabel.yml` does it, once that file is on `main`).
 3. Pull the bot's commit and push your next commit, so CI checks the new pictures. GitHub does not start CI for a commit its own token made. An empty commit is fine:
 
    Runs in: Git Bash, in your branch's folder
@@ -204,6 +204,63 @@ maxDiffPixelRatio: 0.002                         ->  threshold: 0.1, maxDiffPixe
 ```
 
 Smaller fixes: the long demo click path gets 180 s instead of 90 s on WebKit iPhones only, where it runs two to three times slower than in Chromium and once ran out of time on iPhone 13; after signing in, the demo tests wait for the app to open the Log by itself instead of tapping the Log tab (a tap while the sign-in is still finishing is an open app problem, `docs/testing/open-issues.md`; waiting for the Sign in button to go did not help, because it only renames itself "Signing in..."); the Baby crying known issue matches only a halo drawn by `.breathe__circle`; the tests open `./` instead of `/`, so they work under the preview's folder; `.github/CODEOWNERS` names Devin for the approved pictures and the workflows.
+
+## 7. Second review round: what changed and why
+
+A second independent review found the gate safe, with two things to fix and four small ones. Each fix, old -> new.
+
+**The sign-in race had no issue.** It was only written up in `docs/testing/open-issues.md`, where nobody is assigned to it. It is now issue #110, and the entry links it.
+
+```
+(write-up only)                                  ->  issue #110; open-issues.md: "Issue: #110. Close
+                                                     it, and delete this entry, when the fix merges."
+```
+
+**The gate was not binding.** Nothing made "Visual gate on the preview build" a required check, and `.github/CODEOWNERS` only asks for a review if "Require review from Code Owners" is on. Those are repository settings our tools cannot read or change (GitHub answers 403), so the runbook now has the exact steps for Devin, with a check that they worked, and the definition of done points to them. It also says why the code-owner review cannot be given on PRs opened under Devin's own account (GitHub never lets an author approve their own PR), and what would fix that.
+
+```
+(nothing)                                        ->  docs/runbook.md 26a, "Repository settings for the
+                                                     visual gate": five steps at Settings > Branches
+```
+
+**The bot's push could follow a branch moved back.** The commit job already pushed plainly (never forced), which Git refuses when the branch moved forward. But if someone moved the branch back to an older commit, a plain push of our new commit would still be a fast-forward from there and go through. Now the job first checks the branch is still exactly the commit it pictured. A `--force-with-lease` push would check the same thing, but it is a forced push and would allow a rewrite if the step ever changed; we never rewrite history, so the check stays apart from a plain push.
+
+```
+git push origin "HEAD:refs/heads/$HEAD_REF"      ->  now="$(git ls-remote origin refs/heads/$HEAD_REF | cut -f1)"
+                                                     [ "$now" = "$HEAD_SHA" ] || stop, push nothing
+                                                     git push origin "HEAD:refs/heads/$HEAD_REF"
+```
+
+**The gate's own settings had no owner.** Loosening the compare (`playwright.demo.config.ts`), dropping a screen from `visual-screens.json`, or skipping a walk in `visual.spec.ts` could let a changed screen through without a new picture. They, and `visual-checks.ts` (the layout findings), now need Devin's review too.
+
+```
+/apps/web/e2e-demo/visual-baselines/             ->  + /apps/web/e2e-demo/visual-screens.json
+/.github/workflows/                                  + /apps/web/e2e-demo/visual.spec.ts
+/.github/CODEOWNERS                                  + /apps/web/e2e-demo/visual-checks.ts
+                                                     + /apps/web/playwright.demo.config.ts
+```
+
+**A fork's label stayed on.** On a pull request from a fork, GitHub gives the workflow a read-only token, so its "Take the label off" job could not run there. A second, small workflow now runs from `main` after each Visual baselines run, with this repository's token. It checks nothing out and runs nothing from the fork: it confirms the run really made pictures (another label also starts the workflow, with its jobs skipped), finds the fork's open pull request by its owner and branch, and removes that one label.
+
+```
+unlabel job: only for branches in this repo     ->  the same, plus visual-baselines-unlabel.yml:
+(fork: label stays on)                               on workflow_run "Visual baselines" completed,
+                                                     fork PRs only, removes "update-visual-baselines"
+```
+
+GitHub only starts a `workflow_run` workflow from the copy on the default branch, so this one works from the moment it is merged; it cannot run on this PR.
+
+**The service worker scan missed other spellings.** It looked for `serviceWorker.register(` only, so `serviceWorker["register"](...)` passed, and so did the way the real app does it (`apps/web/src/update/updater.ts` keeps `navigator.serviceWorker` as `container` and calls `container.register(...)`). A demo build must have no worker, and today neither demo build's scripts contain the word `serviceWorker` at all (checked with grep). So the rule is now: no built script may reach `navigator.serviceWorker` in any spelling; only the feature test `"serviceWorker" in navigator` is allowed, because it reads nothing.
+
+```
+registersServiceWorker(files):                   ->  usesServiceWorker(files):
+  /serviceWorker\s*\.\s*register\s*\(/              remove every "serviceWorker" in ...,
+                                                     then fail on any "serviceWorker" left
+```
+
+One test line changed meaning: `const s = navigator.serviceWorker; s.ready` used to pass the check and now fails it, on purpose (that copy is exactly how a worker gets registered without the word "register" next to it). New tests cover brackets, optional chaining, a copy of the container and the allowed feature test.
+
+Not done this round, on purpose: the approved pictures are not made again. That happens once, after the other design PRs merge, so there is one picture commit for all of them.
 
 ## Credits
 
