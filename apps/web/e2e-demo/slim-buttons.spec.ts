@@ -70,11 +70,6 @@ async function measureButtons(page: Page): Promise<Measured[]> {
           const ownClass = own.find((c) => el.classList.contains(c)) ?? "";
           const large = el.classList.contains("btn--large");
           const token = tokenPx(large ? "--control-height-large" : "--control-height");
-          // Its height with no minimum: its words, padding and border alone. Set through the
-          // CSSOM, which the page's security policy allows (a style attribute it would refuse).
-          (el as HTMLElement).style.setProperty("min-height", "0px", "important");
-          const natural = el.getBoundingClientRect().height;
-          (el as HTMLElement).style.removeProperty("min-height");
 
           const layer = getComputedStyle(el, "::after");
           const layerPaint = [
@@ -122,6 +117,16 @@ async function measureButtons(page: Page): Promise<Measured[]> {
             const down = Math.min(area.bottom, o.bottom) - Math.max(area.top, o.top);
             if (across > 0.5 && down > 0.5) overlaps.push(label(other));
           }
+
+          // Last, as it moves things: its height with no minimum, its words, padding and border
+          // alone. Set through the CSSOM, which the page's security policy allows (it refuses a
+          // style attribute). A shorter page can pull the scroll back, so that is put back too.
+          const scroller = el.closest(".app-scroll");
+          const scrollTop = scroller?.scrollTop ?? 0;
+          (el as HTMLElement).style.setProperty("min-height", "0px", "important");
+          const natural = el.getBoundingClientRect().height;
+          (el as HTMLElement).style.removeProperty("min-height");
+          if (scroller) scroller.scrollTop = scrollTop;
 
           return {
             text: label(el),
@@ -210,8 +215,16 @@ test("buttons are slim, their tap targets stay 44 px, at 360, 390 and 430 px, li
       await page.goto("/");
       for (const [screen, go] of WALK) {
         await go(page);
-        // Let the fonts settle, so a line break is the one a person sees.
-        await page.evaluate(() => document.fonts.ready);
+        // Let the fonts load and the screen's slide-in end, so every box is where it comes to
+        // rest (a box measured halfway through the slide is 8 px off where a press lands).
+        await page.mouse.move(0, 0);
+        await page.evaluate(async () => {
+          await document.fonts.ready;
+          const ending = document
+            .getAnimations()
+            .filter((a) => Number.isFinite(a.effect?.getComputedTiming().endTime));
+          await Promise.all(ending.map((a) => a.finished.catch(() => undefined)));
+        });
         const where = `${screen}, ${String(width)} px, ${theme}`;
         const buttons = await measureButtons(page);
         for (const b of buttons) {
