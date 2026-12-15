@@ -1,9 +1,23 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { axeViolations } from "../e2e/axe";
 import { sayWhoIAm } from "../e2e/caregiver-helpers";
 import { doubleTextSize, sidewaysOverflow } from "../e2e/layout";
 import { rootAddresses } from "../../../scripts/demo-manifest.mjs";
+
+/**
+ * The night page color as the browser reports it, read from tokens.css so a new palette does not
+ * need this file changed (the "Oat and sage" change broke a hard-coded value here).
+ */
+function nightBg(): string {
+  const css = readFileSync(new URL("../src/design/tokens.css", import.meta.url), "utf8");
+  const night = css.slice(css.indexOf("@media (prefers-color-scheme: dark)"));
+  const hex = /--color-bg:\s*#([0-9a-fA-F]{6})/.exec(night)?.[1];
+  if (!hex) throw new Error("no night --color-bg in tokens.css");
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  return `rgb(${String(r)}, ${String(g)}, ${String(b)})`;
+}
 
 const nav = (page: Page) => page.getByRole("navigation", { name: "Main" });
 
@@ -318,7 +332,7 @@ test("the night theme follows the phone's dark mode and passes axe, contrast inc
   // There is no server in the demo, so Home says what is true: it is a demo with sample data.
   await expect(page.getByText(/^Demo with sample data\./)).toBeVisible();
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  expect(bg).toBe("rgb(14, 29, 33)");
+  expect(bg).toBe(nightBg());
   await noViolations(page);
   // Signed out, Log opens Welcome.
   for (const [name, heading] of [

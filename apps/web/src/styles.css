@@ -534,7 +534,8 @@ strong {
   box-shadow: var(--shadow-3);
 }
 .dialog::backdrop {
-  background: rgb(14 29 33 / 55%);
+  /* The night page-dark green, so the dim behind a dialog matches the sage palette. */
+  background: rgb(13 18 15 / 55%);
 }
 .dialog__actions {
   display: flex;
