@@ -36,7 +36,7 @@ git rev-parse --verify -q origin/gh-pages >/dev/null || {
 
 folder="pr-preview/pr-${number}"
 git config user.name "github-actions[bot]"
-git config user.email "41898+github-actions[bot]@users.noreply.github.com"
+git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
 # Another writer can push between our fetch and our push; git then refuses ours as out of date.
 # Start again from the newest gh-pages, up to three times.
@@ -52,7 +52,7 @@ for attempt in 1 2 3; do
   else
     message="Remove the preview for pull request ${number}"
   fi
-  git add -A pr-preview 2>/dev/null || true
+  git add -A -- pr-preview
   if git diff --cached --quiet; then
     echo "Nothing to do: the preview for pull request ${number} is already as asked."
     exit 0

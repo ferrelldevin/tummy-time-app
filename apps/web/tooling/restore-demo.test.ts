@@ -1,7 +1,7 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 // scripts/restore-demo.sh puts a checked copy of the demo back on gh-pages
@@ -158,5 +158,34 @@ describe("restoring the demo", () => {
     const run = spawnSync("bash", [script, "demo-verified"], { cwd: other, env, encoding: "utf8" });
     expect(run.status).not.toBe(0);
     expect(run.stderr).toContain("inside a gh-pages checkout");
+  });
+  it("keeps today's pull request previews: open ones stay, closed ones do not come back", () => {
+    const commitTree = (branch: string, files: Record<string, string>) => {
+      const work = mkdtempSync(join(root, "tree-"));
+      git(work, "init", "-q", "-b", branch);
+      for (const [name, text] of Object.entries(files)) {
+        mkdirSync(dirname(join(work, name)), { recursive: true });
+        writeFileSync(join(work, name), text);
+      }
+      git(work, "add", "-A");
+      git(work, "commit", "-q", "-m", branch);
+      git(work, "push", "-q", "--force", remote, `HEAD:refs/heads/${branch}`);
+    };
+    commitTree("demo-verified", {
+      "index.html": "good build",
+      "pr-preview/pr-1/index.html": "closed since",
+    });
+    commitTree("gh-pages", {
+      "index.html": "broken build",
+      "pr-preview/pr-2/index.html": "still open",
+    });
+    const fresh = join(root, "fresh");
+    git(root, "clone", "-q", "--depth", "1", "--branch", "gh-pages", `file://${remote}`, fresh);
+    const run = spawnSync("bash", [script, "demo-verified"], { cwd: fresh, env, encoding: "utf8" });
+    expect(run.status, run.stderr).toBe(0);
+    git(fresh, "fetch", "-q", "origin", "gh-pages");
+    const files = git(fresh, "ls-tree", "-r", "--name-only", "origin/gh-pages").split("\n").sort();
+    expect(files).toEqual(["index.html", "pr-preview/pr-2/index.html"]);
+    expect(git(fresh, "show", "origin/gh-pages:index.html")).toBe("good build");
   });
 });

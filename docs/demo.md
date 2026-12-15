@@ -87,7 +87,12 @@ Each pull request from this repository gets its own copy of the demo at
 
 The **Demo preview** workflow builds the pull request's demo, copies it into that folder on `gh-pages` as a new commit, and posts the link once on the pull request (the same comment is updated on every push). The public demo at the root is never touched. When the pull request closes, the folder is removed. Pull requests from forks and from Dependabot get no preview, because publishing needs a token that can write.
 
-Putting back a checked demo ("Restore the demo") copies a whole older `gh-pages`, so previews made since then disappear until their pull request's next push.
+Putting back a checked demo ("Restore the demo") changes only the demo at the root and keeps the `pr-preview/` folder as it is.
+
+Two things to know:
+
+- Previews share the address `ferrelldevin.github.io` with the public demo, so they share the browser's saved data (sample sign-in, plan, log). Open a preview in a private window, so a change in a pull request cannot leave the public demo in a strange state on that phone. The app installed on the home screen keeps its own data on an iPhone.
+- GitHub Pages builds the site about ten times an hour at most. Every preview push is one build, so many pushes in a row can delay a publish of the public demo by a few minutes.
 
 ## Where the pieces are
 

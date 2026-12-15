@@ -29,6 +29,13 @@ if ! git cat-file -e "origin/${from}:index.html" 2>/dev/null; then
 fi
 
 git read-tree -u --reset "origin/${from}"
+# Pull request previews (pr-preview/, docs/demo.md) are not part of the public demo: keep them as
+# they are now, so a restore neither drops open previews nor brings back closed ones.
+git rm -rq --cached --ignore-unmatch -- pr-preview >/dev/null
+rm -rf pr-preview
+if git cat-file -e HEAD:pr-preview 2>/dev/null; then
+  git checkout HEAD -- pr-preview
+fi
 if git diff --cached --quiet; then
   echo "The live demo already matches ${from} (${source_commit}). Nothing to do."
   exit 0

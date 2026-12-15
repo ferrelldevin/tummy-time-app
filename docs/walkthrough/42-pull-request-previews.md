@@ -12,6 +12,7 @@ The public demo link now updates as work lands. This chapter gives every pull re
 | The script that puts one build in its own folder on `gh-pages`, or takes it away | `scripts/publish-preview.sh` |
 | Tests that run that script against a throwaway repository on disk | `apps/web/tooling/publish-preview.test.ts` |
 | The script that posts the link on the pull request, or updates the one already there | `scripts/preview-comment.sh` |
+| "Restore the demo" now leaves the previews as they are | `scripts/restore-demo.sh` (+ a test in `apps/web/tooling/restore-demo.test.ts`) |
 | How it works | `docs/demo.md`, "A preview link for every pull request" |
 
 The link is `https://ferrelldevin.github.io/tummy-time-app/pr-preview/pr-<number>/`.
@@ -22,18 +23,20 @@ The link is `https://ferrelldevin.github.io/tummy-time-app/pr-preview/pr-<number
 
 **The public demo is never touched.** The script only changes `pr-preview/pr-<number>/`. It starts from the newest `gh-pages` each time and, if someone else pushes first, starts again (up to three times), so it never undoes another publish.
 
-**Two jobs: one builds, one writes.** The pull request's code and its install scripts run in the build job, which has no token that can write. The publish job runs no code from the pull request; it copies the built files and posts the link. Pull requests from forks and from Dependabot get no preview, because their runs are not given a token that can write.
+**Two jobs: one builds, one writes.** The pull request's code and its install scripts run in the build job, which has no token that can write. The publish job runs the scripts from `main` and only copies the built files and posts the link. Pull requests from forks and from Dependabot get no preview, because their runs are not given a token that can write. The workflow file itself is read from the pull request, which is safe here only because just collaborators can push branches, and they can already write to `gh-pages`.
 
 **One comment, kept up to date.** The link is posted once, marked with a hidden tag, and that same comment is edited on each push, so the pull request does not fill up with links.
 
-**Takes turns with other writers.** Both writing jobs join the `gh-pages-writes` group, with "Restore the demo" and the live check.
+**Takes turns per pull request.** Each pull request has its own queue, so a newer push replaces a waiting one. The previews are kept out of the `gh-pages-writes` queue, because GitHub keeps only one waiting job per queue and a preview could cancel a waiting restore. If two writers cross, git refuses the later push as out of date and the script starts again from the newest `gh-pages`.
 
 **Only numbers.** The pull request number becomes part of a folder path, so the script accepts only a plain number. `0`, `-1`, `../1`, `1/2`, letters, an empty value and a newline are refused before anything is changed.
 
 ## 3. Things to know
 
-- Putting back a checked demo copies a whole older `gh-pages`, so previews made after it disappear until their pull request's next push.
+- Putting back a checked demo changes only the root and keeps `pr-preview/` as it is (`scripts/restore-demo.sh`, with a test), so open previews stay and closed ones do not come back.
 - Whoever publishes the public demo by hand keeps the `pr-preview/` folder (docs/demo.md, "Hosting it").
+- Previews share the browser's saved data with the public demo, because they are on the same address. Open a preview in a private window.
+- GitHub Pages builds the site about ten times an hour at most; each preview push uses one build.
 - GitHub Pages can take a minute or two to show a new build.
 
 ## 4. How to build it yourself

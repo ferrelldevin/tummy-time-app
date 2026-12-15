@@ -6,7 +6,9 @@ name: Demo preview
 # demo at the root is not touched. The link is posted once on the pull request and kept up to
 # date. When the pull request closes, its folder is removed.
 # Only pull requests from this repository get a preview (not forks, not Dependabot), because
-# publishing needs a token that can write.
+# publishing needs a token that can write. This workflow file itself is read from the pull
+# request, which is fine only because just collaborators can push branches here, and they can
+# already write to gh-pages.
 on:
   pull_request:
     types: [opened, synchronize, reopened, closed]
@@ -25,7 +27,7 @@ jobs:
     if: >-
       github.event.action != 'closed'
       && github.event.pull_request.head.repo.full_name == github.repository
-      && github.actor != 'dependabot[bot]'
+      && github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -45,16 +47,18 @@ jobs:
           path: apps/web/dist-demo
           retention-days: 1
 
-  # Writes: copy the built files into the preview folder and post the link. It runs no code from
-  # the pull request; it only copies files.
+  # Writes: copy the built files into the preview folder and post the link. It runs the scripts
+  # from main, not from the pull request, and only copies the built files.
   publish:
     name: Publish the preview link
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    # Never two writers to gh-pages at once (the same group as "Restore the demo").
+    # One preview job per pull request at a time; a newer push replaces a waiting one. Not the
+    # gh-pages-writes group: GitHub keeps only one waiting job per group, so previews there
+    # could cancel a waiting restore. The script starts again if another push lands first.
     concurrency:
-      group: gh-pages-writes
+      group: demo-preview-${{ github.event.pull_request.number }}
       cancel-in-progress: false
     permissions:
       contents: write
@@ -91,11 +95,11 @@ jobs:
     if: >-
       github.event.action == 'closed'
       && github.event.pull_request.head.repo.full_name == github.repository
-      && github.actor != 'dependabot[bot]'
+      && github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     concurrency:
-      group: gh-pages-writes
+      group: demo-preview-${{ github.event.pull_request.number }}
       cancel-in-progress: false
     permissions:
       contents: write
