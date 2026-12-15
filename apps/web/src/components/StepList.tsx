@@ -1,6 +1,6 @@
 import type { Lesson } from "@tummy/shared";
 import { en } from "../strings/en";
-import { media } from "./LessonVideo";
+import { media } from "../media";
 
 type Step = Lesson["steps"][number];
 
