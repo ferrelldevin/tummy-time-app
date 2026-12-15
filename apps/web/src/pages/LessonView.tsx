@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Lesson } from "@tummy/shared";
 import { Alert } from "../components/Alert";
+import { DoneToast } from "../components/DoneToast";
 import { Icon } from "../components/Icon";
 import { LessonVideo } from "../components/LessonVideo";
 import { Link } from "../components/Link";
@@ -113,6 +114,7 @@ export function LessonView({ lesson, next }: { lesson: Lesson; next?: Lesson | u
               {en.lessons.markedDone}
             </p>
           ) : null}
+          {justDone ? <DoneToast /> : null}
         </div>
         {isDone ? null : (
           <Button

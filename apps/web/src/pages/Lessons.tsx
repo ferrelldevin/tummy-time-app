@@ -6,6 +6,7 @@ import { Link } from "../components/Link";
 import { Page } from "../components/Page";
 import { EmptyState } from "../components/StateViews";
 import { fill } from "../plan/format";
+import { Dots } from "../components/Dots";
 import { lessonState, nextLesson, progress } from "../plan/path";
 import { planFor } from "../plan/pathways";
 import { usePlan } from "../plan/store";
@@ -84,13 +85,7 @@ export function Lessons({ lessons }: { lessons: readonly Lesson[] }) {
   );
 }
 
-/** A thin bar. The words next to it say the same thing, so it is hidden from screen readers. */
+/** Progress dots. The words next to them say the same thing, so they are hidden from screen readers. */
 export function Progress({ value, max }: { value: number; max: number }) {
-  const pct = max === 0 ? 0 : Math.round((value / max) * 100);
-  return (
-    <div className="progress" aria-hidden="true">
-      {/* Set through the DOM (CSSOM), which the page's Content Security Policy allows. */}
-      <div className="progress__fill" style={{ inlineSize: `${String(pct)}%` }} />
-    </div>
-  );
+  return <Dots done={value} total={max} />;
 }

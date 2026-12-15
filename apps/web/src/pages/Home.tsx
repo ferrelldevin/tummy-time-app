@@ -27,7 +27,7 @@ function greeting(now: Date): string {
 
 /**
  * Home: the two things a tired caregiver most often needs (start tummy time, help with crying)
- * at the top, then the plan and the week.
+ * at the top, then the studio's order: the next lesson, today's tummy time, and when to call.
  */
 export function Home() {
   const { profile } = usePlan();
@@ -91,6 +91,17 @@ export function Home() {
           </p>
         )}
       </section>
+
+      <RouterLink to="/when-to-call" className="calm-card call-card">
+        <span className="calm-card__icon call-card__icon" aria-hidden="true">
+          <Icon name="phone" />
+        </span>
+        <span className="calm-card__text">
+          <span className="calm-card__title">{en.whenToCall.title}</span>
+          <span className="calm-card__hint">{en.whenToCall.getHelp}</span>
+        </span>
+        <Icon name="arrowRight" />
+      </RouterLink>
 
       <ul className="footer-links" role="list">
         <li>
