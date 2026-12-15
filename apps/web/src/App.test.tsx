@@ -180,25 +180,31 @@ describe("content screens", () => {
       name: "Why Tummy Time Matters",
     });
     expect(document.activeElement).toBe(heading);
-    // No draft box on the lesson screen either (the notice on Home and About says it once).
+    // No draft box on the lesson screen either, only the small Draft tag (opened from a link,
+    // the screen still says it is a draft; the notice on Home says it once for all lessons).
+    expect(screen.getByText(en.lessons.draftTag).className).toBe("tag tag--draft");
     expect(screen.queryByText(en.draftLabel, { exact: false })).toBeNull();
     expect(screen.queryByText(en.draftLessonsNotice)).toBeNull();
   });
 
-  it.each([
-    ["/", en.home.title],
-    ["/about", en.about.title],
-  ])(
-    "%s says once that the lessons are drafts, and nothing about a test site on the real site",
-    async (path, title) => {
-      renderAt(path);
-      await screen.findByRole("heading", { level: 1, name: title });
-      // Every lesson file is still a placeholder, so the notice shows its draft line.
-      expect(await screen.findByText(en.draftLessonsNotice)).toBeDefined();
-      expect(screen.getAllByText(en.draftLessonsNotice)).toHaveLength(1);
-      expect(screen.queryByText(en.testSiteBanner)).toBeNull();
-    },
-  );
+  it("Home says once that the lessons are drafts, and nothing about a test site on the real site", async () => {
+    renderAt("/");
+    await screen.findByRole("heading", { level: 1, name: en.home.title });
+    // Every lesson file is still a placeholder, so the notice shows its draft line.
+    expect(await screen.findByText(en.draftLessonsNotice)).toBeDefined();
+    expect(screen.getAllByText(en.draftLessonsNotice)).toHaveLength(1);
+    expect(screen.queryByText(en.testSiteBanner)).toBeNull();
+  });
+
+  it("About says once that everything is a draft: its own card, not the notice's draft line too", async () => {
+    renderAt("/about");
+    await screen.findByRole("heading", { level: 1, name: en.about.title });
+    expect(screen.getByRole("heading", { level: 2, name: en.about.draftTitle })).toBeDefined();
+    expect(screen.queryByText(en.draftLessonsNotice)).toBeNull();
+    expect(screen.queryByText(en.testSiteBanner)).toBeNull();
+    const main = screen.getByRole("main");
+    expect(main.textContent.match(/draft/gi)).toHaveLength(1);
+  });
 
   it("an unknown lesson id shows the not found screen", async () => {
     renderAt("/lessons/no-such-lesson");

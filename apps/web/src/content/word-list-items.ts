@@ -7,7 +7,9 @@ import type { en as English } from "../strings/en";
  *
  * The coach is the whole `babyCrying` group: every word on that screen is clinical content (plan,
  * Block 13), its buttons and step labels included. "Every lesson" is the sentences and choices
- * the lesson frame shows around a lesson's own content, whatever the lesson: the draft label, the
+ * the lesson frame shows around a lesson's own content, whatever the lesson: the Draft tag (since
+ * Devin's one-notice change, lesson screens show the tag, not the draft label; the label now shows
+ * only on When to call, the coach and other safety screens, so it is not in this group), the
  * help and care-team lines, the video and photo notes, the line before the quiz, and the try-it
  * activity's buttons, its "how did it go" question with its answers and replies, and the later
  * check-in that asks about it again. Left out on purpose: screen headings ("Remember", "Nice
@@ -22,7 +24,7 @@ export function wordListWords(strings: typeof English): Record<WordListGroup, ob
   return {
     "baby-crying": strings.babyCrying,
     "every-lesson": {
-      draftLabel: strings.draftLabel,
+      draftTag: strings.lessons.draftTag,
       getHelp: strings.lessons.getHelp,
       careTeamNote: strings.lessons.careTeamNote,
       videoSoon: strings.lessons.videoSoon,

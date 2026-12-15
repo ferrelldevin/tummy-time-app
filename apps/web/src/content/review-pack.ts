@@ -247,7 +247,7 @@ ${decision()}
 function sharedSection(strings: typeof en, signOff: WordListSignOffs["every-lesson"]): string {
   const { lessons, guided } = strings;
   const rows = [
-    line("On When to call, the coach and other unapproved safety screens", strings.draftLabel),
+    line("On a draft lesson's card and at the top of each of its screens", lessons.draftTag),
     line("End of every lesson", lessons.getHelp),
     line("Next to a care-team gap", lessons.careTeamNote),
     line("Where a video will go, heading", lessons.videoSoon),

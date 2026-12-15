@@ -63,8 +63,8 @@ describe("guided lesson player", () => {
   it("shows one screen at a time with the step count, and no draft box", () => {
     wrap(<GuidedLesson lesson={lesson} screens={screens} />);
     expect(screen.getByText("Step 1 of 6")).toBeDefined();
-    // A draft lesson is marked by its Draft tag in the list and the notice on Home and About,
-    // not by a box on each lesson screen (Devin's direction).
+    // A draft lesson is marked by the small Draft tag (on its card and on each screen) and the
+    // notice on Home and About, not by a box on each lesson screen (Devin's direction).
     expect(lesson.status).toBe("placeholder");
     expect(screen.queryByText(en.draftLabel)).toBeNull();
     expect(screen.getByText("Sample intro.")).toBeDefined();
@@ -187,12 +187,34 @@ describe("guided lesson player", () => {
     expect(await axeViolations(container)).toEqual([]);
   });
 
-  it.each(screens.map((s) => s.type))("shows no draft box on the %s screen of a draft", (type) => {
-    wrap(<GuidedLesson lesson={lesson} screens={screens} step={type} />);
-    expect(screen.getByRole("heading", { level: 1, name: lesson.title })).toBeDefined();
-    expect(screen.queryByText(en.draftLabel)).toBeNull();
-    expect(screen.queryByText(en.draftLessonsNotice)).toBeNull();
-  });
+  // CLAUDE.md: medical wording is never shown without the placeholder label. A caregiver can open
+  // any screen of a guided lesson straight from a link, so every screen carries the Draft tag.
+  it.each(screens.map((s) => s.type))(
+    "shows the Draft tag, and no draft box, on the %s screen of a draft",
+    (type) => {
+      wrap(<GuidedLesson lesson={lesson} screens={screens} step={type} />);
+      expect(screen.getByRole("heading", { level: 1, name: lesson.title })).toBeDefined();
+      const tag = screen.getByText(en.lessons.draftTag);
+      expect(tag.className).toBe("tag tag--draft");
+      expect(screen.queryByText(en.draftLabel)).toBeNull();
+      expect(screen.queryByText(en.draftLessonsNotice)).toBeNull();
+    },
+  );
+
+  it.each(screens.map((s) => s.type))(
+    "shows no Draft tag on the %s screen once approved",
+    (type) => {
+      const signedOff: Lesson = {
+        ...lesson,
+        status: "approved",
+        approvedBy: "Sample Clinician",
+        approvedOn: "2027-01-05",
+      };
+      wrap(<GuidedLesson lesson={signedOff} screens={screens} step={type} />);
+      expect(screen.getByRole("heading", { level: 1, name: lesson.title })).toBeDefined();
+      expect(screen.queryByText(en.lessons.draftTag)).toBeNull();
+    },
+  );
 
   it("the last screen does not say the lesson is done until Finish is tapped", () => {
     wrap(<GuidedLesson lesson={lesson} screens={screens} step="finish" />);
@@ -345,12 +367,13 @@ describe("short screens: goal, plain text, steps and one quick check a screen (A
   });
 
   it.each(shortScreens.map((s, i) => [i, s.type] as const))(
-    "screen %i (%s): no axe violations, no draft box",
+    "screen %i (%s): no axe violations, the Draft tag, no draft box",
     async (i) => {
       at(i);
       const [firstChoice] = screen.queryAllByRole("radio");
       if (firstChoice) fireEvent.click(firstChoice);
       expect(shortLesson.status).toBe("placeholder");
+      expect(screen.getByText(en.lessons.draftTag)).toBeDefined();
       expect(screen.queryByText(en.draftLabel)).toBeNull();
       expect(await axeViolations(document.body)).toEqual([]);
     },

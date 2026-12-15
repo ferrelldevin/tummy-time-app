@@ -75,8 +75,8 @@ export function NextLessonRoute() {
 }
 
 /**
- * The one test-site and draft notice on Home and About (components/SiteNotice.tsx). Lives here
- * because it needs to know whether any lesson is still a draft.
+ * Home's test-site and draft notice (components/SiteNotice.tsx). Lives here because it needs to
+ * know whether any lesson is still a draft.
  */
 export function SiteNoticeRoute() {
   return <SiteNotice draftLessons={hasDraftLessons(lessonIndex.lessons)} />;

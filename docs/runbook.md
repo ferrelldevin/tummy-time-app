@@ -829,7 +829,7 @@ The demo build (docs/demo.md) is what a client sees. Before each showing:
 1. On the pull request or `main`, every CI check is green, including the demo job.
 2. Download the `screen-tour` artifact from that run and look through the pictures for the screens you will show, day and night. Each `*-small-targets.json` in it should be `[]`.
 3. Build and open the demo (docs/demo.md). Tap "Reset the demo" on the About screen so the sample family starts fresh.
-4. Until the clinician signs off, each draft lesson carries the "Draft" tag in the lesson lists, Home and About say the lessons are drafts, and the When to call card carries the draft label. Do not hide any of them for a showing.
+4. Until the clinician signs off, each draft lesson carries the "Draft" tag in the lesson lists and on its own screens, Home and About say the lessons are drafts, and the When to call card carries the draft label. Do not hide any of them for a showing.
 5. Nothing in the demo leaves the browser, and it holds made-up data only. Never type a real family's details into it.
 
 ## 27. Tagging a release (Block 14)

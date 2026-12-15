@@ -34,17 +34,18 @@ function renderAt(path: string) {
 
 describe("the test-site notice on a test site", () => {
   it.each([
-    ["/", en.home.title],
-    ["/about", en.about.title],
+    // Home: every lesson file is still a placeholder, so the same notice says they are drafts.
+    ["/", en.home.title, true],
+    // About: its own card already says everything is a draft, so the notice does not say it too.
+    ["/about", en.about.title, false],
   ])(
-    "shows once on %s, with the draft-lessons line, and the page has no axe violations",
-    async (path, title) => {
+    "shows once on %s (draft-lessons line: %s), and the page has no axe violations",
+    async (path, title, draftLine) => {
       const { container } = renderAt(path);
       await screen.findByRole("heading", { level: 1, name: title });
       expect(await screen.findByText(en.testSiteBanner)).toBeDefined();
       expect(screen.getAllByText(en.testSiteBanner)).toHaveLength(1);
-      // Every lesson file is still a placeholder, so the same notice says they are drafts.
-      expect(screen.getByText(en.draftLessonsNotice)).toBeDefined();
+      expect(screen.queryAllByText(en.draftLessonsNotice)).toHaveLength(draftLine ? 1 : 0);
       // It sits inside the page, not in a strip above the header.
       expect(screen.getByRole("main").textContent).toContain(en.testSiteBanner);
       expect(await axeViolations(container)).toEqual([]);

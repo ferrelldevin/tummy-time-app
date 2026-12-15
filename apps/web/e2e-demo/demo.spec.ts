@@ -86,9 +86,10 @@ test("the whole demo click path works, passes axe on every screen, with no error
   await page.getByRole("link", { name: "Start the first lesson" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "What Is Tummy Time?" })).toBeVisible();
   await expect(page.getByText("Step 1 of 6")).toBeVisible();
-  // Not on a lesson screen: no notice and no draft box (the plan above showed the Draft tag).
+  // Not on a lesson screen: no notice and no draft box, only the small Draft tag by the step count.
   await expect(page.getByText("Test site. Sample data.")).toHaveCount(0);
   await expect(page.getByText("Draft. Not yet reviewed by a clinician.")).toHaveCount(0);
+  await expect(page.locator(".guided-progress .tag--draft")).toHaveText("Draft");
   await noViolations(page);
   await page.getByRole("button", { name: "Let's go" }).click();
   await expect(page.getByRole("heading", { level: 2, name: /^Awake to play/ })).toBeFocused();

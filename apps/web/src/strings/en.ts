@@ -25,11 +25,12 @@ export const en = {
   // setting SITE_BANNER=test, docs/runbook.md). The words are fixed by the build plan (Block 8,
   // step 2). Never shown on the real site.
   testSiteBanner: "Test site. Sample data.",
-  // In the same notice while any lesson is still a draft. Lesson screens do not show the draft
-  // label below; each draft lesson's card shows the Draft tag (lessons.draftTag) instead.
+  // In the same notice on Home while any lesson is still a draft (About says it in its own card).
+  // Lesson screens do not show the draft label below; each draft lesson shows the Draft tag
+  // (lessons.draftTag) on its card and on every lesson screen instead.
   draftLessonsNotice: "Lessons are drafts. Not yet reviewed by a clinician.",
   // Shown on When to call, the crying coach and the other placeholder screens until a clinician
-  // signs off on the real content. Lessons use the notice above and their Draft tag instead.
+  // signs off on the real content. Lessons use their Draft tag and the notice above instead.
   draftLabel: "Draft. Not yet reviewed by a clinician.",
   home: {
     title: "TeleTummy",

@@ -134,10 +134,12 @@ describe("clinical review pack", () => {
     }
   });
 
-  it("has the lines every lesson shows: draft label, get help, care-team note, video note, how it went", () => {
+  it("has the lines every lesson shows: Draft tag, get help, care-team note, video note, how it went", () => {
     const shared = sectionText(html, "every-lesson");
+    // Lesson screens show the Draft tag, not the draft label (the label is for safety screens).
+    expect(shared).not.toContain(en.draftLabel);
     for (const piece of [
-      en.draftLabel,
+      en.lessons.draftTag,
       en.lessons.getHelp,
       en.lessons.careTeamNote,
       en.lessons.videoSoonBody,

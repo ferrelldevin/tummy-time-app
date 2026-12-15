@@ -550,7 +550,7 @@ Steps
 3. The content test fails the build if `status` is `approved` without a name and date, if an image lacks alt text, or if a video lacks captions and a transcript.
 4. Write one placeholder lesson and one placeholder safety card in `content/`. Mark both `placeholder`. Take wording only from the style guide's safety basics, and nothing clinical beyond it.
 5. Build the lesson screen and the "When to call" screen. Any item with `status: placeholder` shows a visible banner: "Draft. Not yet reviewed by a clinician."
-   > Changed 15 Dec 2026, by Devin's direction: lesson screens no longer show this banner. Each draft lesson shows the "Draft" tag where it is picked, and one notice on Home and About says the lessons are drafts. "When to call" and the other safety screens keep the banner. See `docs/walkthrough/33-one-test-notice.md`.
+   > Changed 15 Dec 2026, by Devin's direction: lesson screens no longer show this banner. Each draft lesson shows the small "Draft" tag where it is picked and on each of its screens, and Home (its notice) and About (its own card) say the lessons are drafts. "When to call" and the other safety screens keep the banner. See `docs/walkthrough/33-one-test-notice.md`.
 6. Render Markdown with a sanitizer. No raw HTML from content files reaches the page.
 7. The emergency line on the safety card is fixed text with its own test: "Trouble breathing or turning blue: call 911."
 8. Write `docs/adding-a-lesson.md`: how the client's material becomes a file, step by step, for a student who has never seen the repo.

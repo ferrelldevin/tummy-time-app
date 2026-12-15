@@ -21,7 +21,7 @@ Read this file, then the block card you were given in `docs/build-plan.md`. Thos
 - Turning off a lint or type rule without a written reason in the code and the PR.
 - Secrets, real names, real emails or real participant data in the repo, logs, test data or AI chats. Made-up sample data only.
 - A new stored field that is not in `docs/data-map.md`. Change the map first, with Devin's OK.
-- Medical wording shown without the placeholder label or a recorded clinician sign-off. For lesson screens only, the label is the "Draft" tag on each draft lesson's card plus the one notice on Home and About; every other screen keeps its own placeholder label. If the style guide does not already contain the wording, leave a marked gap.
+- Medical wording shown without the placeholder label or a recorded clinician sign-off. Lesson screens carry the small "Draft" tag as their label; the full draft notice is on Home and About. If the style guide does not already contain the wording, leave a marked gap.
 - Third-party trackers, analytics, ad scripts, or fonts and scripts loaded from outside our own server.
 - Writing your own cryptography.
 - Any data collection for a study before the IRB rules. Consent and survey flags stay off.

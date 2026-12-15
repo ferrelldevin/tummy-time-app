@@ -36,7 +36,7 @@ test("after one visit with signal, the app, a lesson and When to call open with 
   await tapNav(page, "Lessons");
   await expect(page.getByRole("heading", { level: 1, name: "Lessons" })).toBeVisible();
   // The lesson's own title as its heading shows its file came from the cache. (Lesson screens no
-  // longer carry the draft box this used to look for; the notice on Home and About says it once.)
+  // longer carry the draft box this used to look for; they show the small Draft tag instead.)
   const first = page.locator(".lesson-rows a").first();
   const title = (await first.locator(".lesson-row__title").textContent()) ?? "";
   expect(title).not.toBe("");

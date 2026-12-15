@@ -16,13 +16,15 @@ export function hasDraftLessons(lessons: readonly Lesson[]): boolean {
 /**
  * The one notice that says what is not final yet, shown on Home and About only. It says
  * "Test site. Sample data." on a test site (build setting SITE_BANNER=test, build plan Block 8),
- * and that the lessons are drafts while any lesson is one. With neither, it draws nothing, so the
- * real site with signed-off lessons shows no notice at all.
+ * and, on Home, that the lessons are drafts while any lesson is one. About shows only the test-site
+ * line, because its own card already says everything is a draft. With neither, it draws nothing,
+ * so the real site with signed-off lessons shows no notice at all.
  *
  * It used to be a strip on every screen, and every lesson screen had its own draft box. Devin
  * moved both here so screens are designed as a real family will see them. Each draft lesson still
- * shows the small "Draft" tag where it is picked from a list. When to call, the crying coach and
- * the other safety screens keep their own draft label; this notice does not replace those.
+ * shows the small "Draft" tag on its card and on every lesson screen. When to call, the crying
+ * coach and the other safety screens keep their own draft label; this notice does not replace
+ * those.
  *
  * Everything about the notice is in this file (plus its two lines in the string catalog and the
  * route in pages/ContentRoutes.tsx), so it is easy to remove once the real site is live.
@@ -52,7 +54,7 @@ const LoadedNotice = lazy(() =>
   import("../pages/ContentRoutes").then((m) => ({ default: m.SiteNoticeRoute })),
 );
 
-/** What Home and About draw: the notice, once the lesson files are in. Nothing while they load. */
+/** What Home draws: the notice, once the lesson files are in. Nothing while they load. */
 export function SiteNoticeSlot() {
   return (
     <Suspense fallback={null}>

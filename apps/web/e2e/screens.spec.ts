@@ -5,8 +5,8 @@ import { axeViolations } from "./axe";
 import { doubleTextSize, sidewaysOverflow } from "./layout";
 
 // draft: "label" for a safety screen that keeps its own draft label, "tag" for a lesson screen,
-// which shows no draft box (the notice on Home and About says it once) but marks each draft lesson
-// with the Draft tag, false for neither.
+// which shows no draft box (the notice on Home says it once) but marks each draft lesson with the
+// small Draft tag, false for neither.
 const screens: { path: string; title: string; draft: "label" | "tag" | false }[] = [
   // Signed out, Start tummy time is a timer that saves nothing (client demo round). The
   // signed-in screen, which saves, is checked in log.spec.ts.
@@ -40,6 +40,8 @@ for (const { path, title, draft } of screens) {
     if (draft === "tag") {
       await expect(page.getByText("Draft. Not yet reviewed by a clinician.")).toHaveCount(0);
       await expect(page.getByText("Lessons are drafts.", { exact: false })).toHaveCount(0);
+      // Opened straight from its address, a lesson still says it is a draft (CLAUDE.md).
+      await expect(page.locator("main .tag--draft").first()).toHaveText("Draft");
     }
     if (path === "/lessons") {
       await expect(page.locator(".lesson-rows .tag--draft").first()).toHaveText("Draft");

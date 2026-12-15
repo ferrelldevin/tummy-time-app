@@ -33,10 +33,10 @@ export function startIndex(screens: LessonScreen[], step: string | null): number
  * sorting pictures, remember, try it with your baby, finish. ADR 0017 adds numbered steps and one
  * quick check per screen, so a screen holds about three sentences and at most one question.
  * Picture-sort and quick-check answers are not saved.
- * The "Try it" result is saved on this phone only (docs/data-map.md). A draft lesson has no draft
- * box of its own (Devin's direction, replacing ADR 0011's label on every screen): its card in the
- * lesson list shows the Draft tag, and Home and About say once that the lessons are drafts
- * (components/SiteNotice.tsx).
+ * The "Try it" result is saved on this phone only (docs/data-map.md). A draft lesson shows the
+ * small Draft tag beside the step count on every screen, because a caregiver may open it from a
+ * link and never see its card or Home (Devin's direction replaced ADR 0011's draft box on every
+ * screen with this tag; Home and About say once that the lessons are drafts).
  */
 export function GuidedLesson({
   lesson,
@@ -87,7 +87,7 @@ export function GuidedLesson({
 
   return (
     <Page title={lesson.title}>
-      <Progress n={index + 1} total={screens.length} />
+      <Progress n={index + 1} total={screens.length} draft={lesson.status === "placeholder"} />
 
       <div className="guided">
         {screen.type === "intro" ? (
@@ -221,10 +221,18 @@ export function GuidedLesson({
 }
 
 /** "Step 2 of 6" in words, with dots for sighted people that a screen reader skips. */
-function Progress({ n, total }: { n: number; total: number }) {
+function Progress({ n, total, draft }: { n: number; total: number; draft: boolean }) {
   return (
     <div className="guided-progress">
-      <p className="guided-progress__text">{fill(en.guided.progress, { n, total })}</p>
+      <p className="guided-progress__text">
+        <span>{fill(en.guided.progress, { n, total })}</span>
+        {draft ? (
+          <>
+            {" "}
+            <span className="tag tag--draft">{en.lessons.draftTag}</span>
+          </>
+        ) : null}
+      </p>
       <Dots done={n - 1} total={total} />
     </div>
   );
