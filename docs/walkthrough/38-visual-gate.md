@@ -203,7 +203,7 @@ maxDiffPixelRatio: 0.002                         ->  threshold: 0.1, maxDiffPixe
                                                      only this build's names
 ```
 
-Smaller fixes: after signing in, the demo tests wait for the app to open the Log by itself instead of tapping the Log tab (a tap while the sign-in is still finishing is an open app problem, `docs/testing/open-issues.md`; waiting for the Sign in button to go did not help, because it only renames itself "Signing in..."); the Baby crying known issue matches only a halo drawn by `.breathe__circle`; the tests open `./` instead of `/`, so they work under the preview's folder; `.github/CODEOWNERS` names Devin for the approved pictures and the workflows.
+Smaller fixes: the long demo click path gets 180 s instead of 90 s on WebKit iPhones only, where it runs two to three times slower than in Chromium and once ran out of time on iPhone 13; after signing in, the demo tests wait for the app to open the Log by itself instead of tapping the Log tab (a tap while the sign-in is still finishing is an open app problem, `docs/testing/open-issues.md`; waiting for the Sign in button to go did not help, because it only renames itself "Signing in..."); the Baby crying known issue matches only a halo drawn by `.breathe__circle`; the tests open `./` instead of `/`, so they work under the preview's folder; `.github/CODEOWNERS` names Devin for the approved pictures and the workflows.
 
 ## Credits
 

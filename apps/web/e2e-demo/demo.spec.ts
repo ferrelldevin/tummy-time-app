@@ -38,11 +38,15 @@ async function noViolations(page: Page) {
 
 test("the whole demo click path works, passes axe on every screen, with no errors", async ({
   page,
+  browserName,
 }) => {
   // One long walk through every demo screen, with axe on each. It already took about 29 s of
   // the 30 s default before the phone and screen reader pass, so it gets its own budget, as the
   // other long walks in this file and the screen tour do. Every step and check is unchanged.
-  test.setTimeout(90_000);
+  // WebKit on an iPhone (3 device pixels per CSS pixel) runs the same walk two to three times
+  // slower than Chromium on CI (about 35 s there, 1.1 to 1.5 min on iPhone 13), so it gets twice
+  // the budget; 90 s was set before the iPhone projects existed and ran out on iPhone 13.
+  test.setTimeout(browserName === "webkit" ? 180_000 : 90_000);
   const errors = watchErrors(page);
   await page.goto("./");
   await expect(page.getByText("Test site. Sample data.")).toBeVisible();
