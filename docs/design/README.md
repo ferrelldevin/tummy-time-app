@@ -111,7 +111,7 @@ Every animation and transition sits inside `@media (prefers-reduced-motion: no-p
 
 ## Illustrations
 
-`apps/web/src/components/Illustration.tsx`. Placeholders until the client's art or photos arrive.
+`apps/web/src/components/Illustration.tsx`. Placeholders until the client's art or photos arrive. Since ADR 0020 eight everyday scenes show a sample photo (`scenePhotos.ts`); the drawings below are the fallback and the three scenes that must stay drawn (`mat-asleep`, `chest-asleep`, `guide`).
 
 - Flat fills, no outlines. Strokes only for small features (hair, eyes, mouth, "z" marks), round-capped, in `--color-ill-hair`.
 - Three skin tones, rotated by `tone`, so the families are not all the same.
@@ -119,7 +119,7 @@ Every animation and transition sits inside `@media (prefers-reduced-motion: no-p
 - Light details use `--color-ill-light`, which dims at night.
 - Cut-out shapes are one path. Never paint the background tint over a shape to hide part of it: the window light makes the cover show as a dark patch. `Illustration.test.tsx` checks this.
 - Decorative: `aria-hidden`, unless a screen truly needs the picture (the picture sort passes `alt`).
-- No stock photos, no AI-made images, and never a photo of a baby. Real photos come from the client and go in a `PhotoSlot`.
+- Photos (Dec 14, Devin: the client's "no AI photos" meant the flat drawings). Generated photos are allowed when the quality holds, they are legal to use, and the client approves them; otherwise real photos from the client, in a `PhotoSlot`. Every baby photo passes the safe-position check first (awake and watched, face clear, arms forward, nothing loose near the face, firm flat surface; asleep only on the back in an empty crib). Never a lifelike picture of an unsafe position. Warm daylight, the sage and oat palette, families of different backgrounds.
 
 ## Brand
 
