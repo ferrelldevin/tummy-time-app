@@ -172,6 +172,11 @@ describe("the bar's CSS", () => {
       if (/display:\s*none/.test(r.body)) expect(r.prelude, block).not.toMatch(/--call/);
     }
     expect(body(row)).toMatch(/flex-direction:\s*row/);
+    // With the icons gone, the current tab gets a ring, which takes no room, and never heavier
+    // words, which are wider and would move the tabs on every change of screen.
+    const current = body('.bar-item[aria-current="page"]');
+    expect(current).toMatch(/box-shadow:\s*inset 0 0 0 2px var\(--color-primary\)/);
+    for (const r of inside) expect(r.body, r.prelude).not.toMatch(/font-weight/);
   });
 
   it("in Windows contrast themes, borders every tab alike, so marking one does not shift them", () => {
@@ -221,4 +226,19 @@ describe("the chip's colors", () => {
     expect(ratio("--color-urgent", "--color-surface")).toBeGreaterThanOrEqual(3);
     expect(ratio("--color-on-urgent", "--color-urgent")).toBeGreaterThanOrEqual(3);
   });
+
+  it.each([
+    ["day", day],
+    ["night", night],
+  ] as const)(
+    "%s: the current tab's ring shows on the bar and on the tinted pill (3:1)",
+    (_, c) => {
+      const ring = c["--color-primary"];
+      const bar = c["--color-surface"];
+      const pill = c["--color-teal-soft"];
+      if (!ring || !bar || !pill) throw new Error("Missing a color token");
+      expect(contrastRatio(ring, bar)).toBeGreaterThanOrEqual(3);
+      expect(contrastRatio(ring, pill)).toBeGreaterThanOrEqual(3);
+    },
+  );
 });

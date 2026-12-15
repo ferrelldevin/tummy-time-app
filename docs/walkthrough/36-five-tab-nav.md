@@ -140,7 +140,7 @@ New:
 }
 ```
 
-**6. Large page text**: the new `@container bottom-bar (max-width: 18rem)` block (wrap into rows, 45 px minimum, icons hidden, heavier words on the current tab since its icon is gone). The short-screen strip now hides `.bar-item__icon` instead of the bare `svg`, so the empty red chip does not stay behind.
+**6. Large page text**: the new `@container bottom-bar (max-width: 18rem)` block (wrap into rows, 45 px minimum, icons hidden; step 10 below says how the current tab is marked there). The short-screen strip now hides `.bar-item__icon` instead of the bare `svg`, so the empty red chip does not stay behind.
 
 **7. Tests.** The App test that listed the four tabs now lists five, in order, with their addresses, just as strictly. The new unit test file checks the words, the timer icon, which tab is current on six addresses (two of them screens under a tab: a lesson and Add to log), and the CSS and colors of the chip. The browser check is below.
 
@@ -198,7 +198,23 @@ New:
 ```
 Every tab has the same 2 px border, in the page's own color, and the current tab's is the same width in the highlight color, so only the color changes when you move. The side padding gives back the 2 px on each side, so the five words still fit in one row at 360 px.
 
-**10. Review fixes: tests that can fail.** The 200% check only printed the bar's height; it now also fails if the bar takes more than a third of the screen's height. The current-tab test lost an address that is not a real screen (`/start-tummy-time/anything`) and gained Log and Add to log. New unit tests read the CSS for the chip in both modes and the border in contrast themes, and each fails if its rule is taken out (tried by removing the rule). The build plan's Block 3 step 4 now names the five tabs.
+**10. A ring, not heavier words, where the icons are hidden.** With its icon gone, the current tab at large text was marked by heavier words. The new browser check caught what that costs: bold "Lessons" is a few px wider, so at 430 px and 200% text the first row overflowed on the Lessons screen only, and the bar grew from 169 to 187 px there. The short-screen strip had the opposite gap: it hid the icons but added nothing, so the tinted pill (a color) alone marked the current tab. Both now use a ring inside the tab, which takes no room.
+
+Old (large text only):
+```css
+.bar-item[aria-current="page"] {
+  font-weight: 800;
+}
+```
+New (large text and the strip):
+```css
+.bar-item[aria-current="page"] {
+  box-shadow: inset 0 0 0 2px var(--color-primary);
+}
+```
+The ring is 6.1:1 on the bar and 5.0:1 on the tinted pill by day, 8.1:1 and 6.9:1 at night (non-text needs 3:1). The browser check now also fails if the bar's height differs between screens.
+
+**11. Review fixes: tests that can fail.** The 200% check only printed the bar's height; it now also fails if the bar takes more than a third of the screen's height. The current-tab test lost an address that is not a real screen (`/start-tummy-time/anything`) and gained Log and Add to log. New unit tests read the CSS for the chip in both modes and the border in contrast themes, and each fails if its rule is taken out (tried by removing the rule). The build plan's Block 3 step 4 now names the five tabs.
 
 ## 4. How the new check works
 

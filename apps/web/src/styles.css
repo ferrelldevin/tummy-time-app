@@ -2039,6 +2039,11 @@ strong {
     display: grid;
     flex: none;
   }
+  /* With the other icons gone, a ring marks the screen you are on, as well as the pill (WCAG
+     1.4.1). A ring, not heavier words: it takes no room, so no tab moves when you change screens. */
+  .bar-item[aria-current="page"] {
+    box-shadow: inset 0 0 0 2px var(--color-primary);
+  }
 }
 
 /* Large page text (the page's own text size, which a media query cannot see: its rem is the
@@ -2070,9 +2075,10 @@ strong {
     display: grid;
     flex: none;
   }
-  /* With no icon, heavier words mark the screen you are on, as well as the pill. */
+  /* With the other icons gone, a ring marks the screen you are on, as well as the pill (WCAG
+     1.4.1). A ring, not heavier words: it takes no room, so no tab moves when you change screens. */
   .bar-item[aria-current="page"] {
-    font-weight: 800;
+    box-shadow: inset 0 0 0 2px var(--color-primary);
   }
 }
 

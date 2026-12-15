@@ -157,6 +157,17 @@ function expectChip(m: BarMeasure, where: string, beside: boolean) {
 }
 
 /**
+ * The bar is the same height on every screen: marking the current tab must not reflow the tabs
+ * (heavier words on the current tab once pushed a tab to a new row on one screen only).
+ */
+function expectSteady(heights: number[], where: string) {
+  const first = heights[0] ?? 0;
+  heights.forEach((h, i) => {
+    expect(Math.abs(h - first), `${where}: bar height on ${SCREENS[i]?.[0] ?? ""}`).toBeLessThan(1);
+  });
+}
+
+/**
  * How many px the five tabs could still lose before a word must wrap: the pill's inside width
  * less the gaps and each tab at its natural (one-line) width. Read by letting the tabs take their
  * natural width for a moment, then putting them back.
@@ -256,6 +267,7 @@ test("on a phone on its side, the slim strip keeps the red chip beside When to c
     [851, 393],
   ] as const) {
     await page.setViewportSize({ width, height });
+    const heights: number[] = [];
     for (const [name, heading, current] of SCREENS) {
       await openTab(page, name, heading);
       const m = await measureBar(page);
@@ -265,7 +277,9 @@ test("on a phone on its side, the slim strip keeps the red chip beside When to c
       expectChip(m, where, true);
       expect(m.current, where).toEqual([...current]);
       expect(await sidewaysOverflow(page), where).toBeLessThanOrEqual(0);
+      heights.push(m.bar.height);
     }
+    expectSteady(heights, `${String(width)} x ${String(height)}`);
   }
 });
 
@@ -274,6 +288,7 @@ test("at 200% text the bar wraps into rows, and still nothing overlaps or leaves
 }) => {
   await page.goto("/");
   await doubleTextSize(page);
+  const heights: number[] = [];
   for (const [name, heading, current] of SCREENS) {
     await openTab(page, name, heading);
     const m = await measureBar(page);
@@ -288,5 +303,7 @@ test("at 200% text the bar wraps into rows, and still nothing overlaps or leaves
       `${where}: bar ${String(Math.round(m.bar.height))} of ${String(m.viewport.height)} px`,
     );
     expect(m.bar.height, `${where}: bar height`).toBeLessThanOrEqual(m.viewport.height / 3);
+    heights.push(m.bar.height);
   }
+  expectSteady(heights, "200% text");
 });
