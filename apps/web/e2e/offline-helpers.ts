@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { sayWhoIAm } from "./caregiver-helpers";
+import { tapBox } from "./layout";
 
 /**
  * Helpers for the offline and update tests (Block 7). The sign-up, sign-in and add-a-time steps
@@ -101,10 +102,11 @@ export async function targetsAtLeast44(page: Page, scope: string, where: string)
   const count = await targets.count();
   expect(count, where).toBeGreaterThan(0);
   for (let i = 0; i < count; i += 1) {
-    const box = await targets.nth(i).boundingBox();
+    // The area a finger can press, a button's tap layer included (layout.ts, pressBox).
+    const box = await tapBox(targets.nth(i));
     const name = await targets.nth(i).innerText();
-    expect(box?.width ?? 0, `${where}: ${name} width`).toBeGreaterThanOrEqual(44);
-    expect(box?.height ?? 0, `${where}: ${name} height`).toBeGreaterThanOrEqual(44);
+    expect(box.width, `${where}: ${name} width`).toBeGreaterThanOrEqual(44);
+    expect(box.height, `${where}: ${name} height`).toBeGreaterThanOrEqual(44);
   }
 }
 

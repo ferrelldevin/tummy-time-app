@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { doubleTextSize, sidewaysOverflow } from "../e2e/layout";
+import { doubleTextSize, sidewaysOverflow, tapBox, type PressBox } from "../e2e/layout";
 
 /**
  * Home's "Start tummy time" and the timer's Start button are the size of their words and sit in
@@ -16,9 +16,14 @@ const CENTRE_SLACK = 2;
 const FULL_BLEED_GAP = 24;
 
 interface Box {
-  /** The control's own width and height. */
+  /** The control's own width and height, as drawn. */
   width: number;
   height: number;
+  /**
+   * The area a finger can press (../e2e/layout.ts, pressBox): the drawn box, plus a slim
+   * button's invisible tap layer where it really takes the press (walkthrough chapter 47).
+   */
+  press: PressBox;
   /** The width of the box it sits in, inside that box's padding. */
   columnWidth: number;
   /** Centre lines, left to right: the column, the control, and the words and icons inside it. */
@@ -49,7 +54,8 @@ async function settle(page: Page): Promise<void> {
  */
 async function measure(page: Page, selector: string, columnSelector?: string): Promise<Box> {
   await settle(page);
-  return page.evaluate(
+  const press = await tapBox(page.locator(selector).first());
+  const drawn = await page.evaluate(
     ([sel, colSel]) => {
       const el = document.querySelector<HTMLElement>(sel);
       const col = colSel ? document.querySelector<HTMLElement>(colSel) : el?.parentElement;
@@ -75,10 +81,16 @@ async function measure(page: Page, selector: string, columnSelector?: string): P
     },
     [selector, columnSelector] as const,
   );
+  return { ...drawn, press };
 }
 
-/** Not full-bleed, centred in its column, its words centred in it, and big enough to tap. */
-function expectCentredButton(box: Box, name: string, minHeight = 44) {
+/**
+ * Not full-bleed, centred in its column, its words centred in it, and big enough to tap: its
+ * press area at least 44 by 44 px. A default button is drawn 40 px tall and its tap layer makes
+ * up the rest (chapter 47), so the 44 px check is on the press area, as every other 44 px check
+ * is. drawnMin is a floor on the drawn pill itself, for the two buttons drawn big on purpose.
+ */
+function expectCentredButton(box: Box, name: string, drawnMin?: number) {
   expect(box.width, `${name} is narrower than its column`).toBeLessThan(
     box.columnWidth - FULL_BLEED_GAP,
   );
@@ -90,9 +102,16 @@ function expectCentredButton(box: Box, name: string, minHeight = 44) {
     Math.abs(box.contentCentre - box.centre),
     `${name}'s icon and words sit in the middle of it`,
   ).toBeLessThanOrEqual(CENTRE_SLACK);
-  expect(box.height, `${name} is at least ${String(minHeight)} px tall`).toBeGreaterThanOrEqual(
-    minHeight,
+  expect(box.press.height, `${name}'s tap target is at least 44 px tall`).toBeGreaterThanOrEqual(
+    44,
   );
+  expect(box.press.width, `${name}'s tap target is at least 44 px wide`).toBeGreaterThanOrEqual(44);
+  if (drawnMin !== undefined) {
+    expect(
+      box.height,
+      `${name} is drawn at least ${String(drawnMin)} px tall`,
+    ).toBeGreaterThanOrEqual(drawnMin);
+  }
 }
 
 for (const width of WIDTHS) {
