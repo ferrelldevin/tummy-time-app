@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from "react";
 import { syncActivity } from "../log/local-data";
 import { timer } from "../log/timer";
-import type { UpdateSafety } from "./can-update";
+import { activityCount, noteActivity, watchActivity } from "./activity";
+import { isStepFlow, type UpdateSafety } from "./can-update";
 import { hasTypedText, hasUnsavedPicks, watchTypedText } from "./typed-text";
 import { createUpdater, type Updater, type UpdateView } from "./updater";
 import {
@@ -31,7 +32,16 @@ export function safetyNow(): UpdateSafety {
     unsent: sync?.pending ?? 0,
     canSend: navigator.onLine && sync?.status !== "unreachable",
     typedText: hasTypedText() || hasUnsavedPicks(),
+    inStepFlow: isStepFlow(screenOnShow()),
   };
+}
+
+/**
+ * The app path on show. The demo keeps screens in memory (MemoryRouter), so DemoScreenWatch
+ * reports them; the real app's screens are in the address bar, from the site root.
+ */
+function screenOnShow(): string {
+  return demoScreen ?? window.location.pathname;
 }
 
 /** Called once from main.tsx. Registers the worker after the page has loaded. */
@@ -63,6 +73,7 @@ export function startUpdates(): void {
  */
 export function startDemoUpdates(): void {
   watchTypedText();
+  watchActivity();
   if (demoCheck !== null) return;
   const store = sessionStore();
   if (store === null) return;
@@ -71,6 +82,7 @@ export function startDemoUpdates(): void {
     current: () => buildOf(document, document.baseURI),
     latest: () => fetchLatestBuild(pageUrl),
     safety: safetyNow,
+    activity: activityCount,
     beforeReload: () => {
       if (demoScreen !== null) rememberScreen(store, demoScreen, Date.now());
     },
@@ -92,8 +104,12 @@ export function startDemoUpdates(): void {
   else window.addEventListener("load", begin, { once: true });
 }
 
-/** Demo build only: DemoScreenWatch reports each screen shown. */
+/**
+ * Demo build only: DemoScreenWatch reports each screen shown. A move to another screen counts as
+ * use (activity.ts), so a version check that was out when it happened does not reload after it.
+ */
 export function demoScreenShown(path: string): void {
+  if (demoScreen !== null && demoScreen !== path) noteActivity();
   demoScreen = path;
 }
 

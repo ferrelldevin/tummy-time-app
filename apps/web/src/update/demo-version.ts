@@ -16,20 +16,33 @@ import { canUpdateNow, type UpdateSafety } from "./can-update";
  *
  * Then it reloads, only when the app starts or comes back to the front (never on a screen
  * change, which would undo the tap that caused it) and only when canUpdateNow() says nothing
- * would be lost: never under a running timer, never over typed text or picked answers.
- * updates.ts keeps the screen the person was on across that reload.
+ * would be lost: never under a running timer, never over typed text or picked answers, never in
+ * the middle of the crying coach or a lesson. updates.ts keeps the screen the person was on
+ * across that reload.
  *
- * Never a loop: the host's CDN can answer the check with one copy and the page load with
- * another. Each build the check reloads toward, and each build this page runs, is noted for this
- * browser session (sessionStorage, see docs/data-map.md). The check does not reload toward a
- * noted build again for BACK_OFF_MS, which is how long GitHub Pages lets a copy be reused, so by
- * then the copies agree. At most one reload per build per 10 minutes.
+ * Never mid-use: the check waits at most CHECK_TIMEOUT_MS for the host, and it reloads only if
+ * nothing was tapped, typed or opened since the app started or came back to the front
+ * (activity.ts). A slow answer that arrives after the person has started doing something is
+ * kept for the next return to the front instead.
+ *
+ * Never a loop, never back to an older build: the host's CDN can answer the check with one copy
+ * and the page load with another. Every build this page runs (noted at each check, before the
+ * host is asked) and every build the check reloads toward is noted for this browser session
+ * (sessionStorage, see docs/data-map.md). The check does not reload toward a build that matches
+ * a noted one for BACK_OFF_MS, which is how long GitHub Pages lets a copy be reused, so by then
+ * the copies agree. So a page that went from A to B cannot be pulled back to A by a copy that
+ * has not caught up, even when it first opened on A from the phone's cache.
  */
 
 /** GitHub Pages sends Cache-Control: max-age=600. After that every copy has been refreshed. */
 export const BACK_OFF_MS = 600 * 1000;
 /** How many builds the back-off record keeps; older ones fall off. */
 export const MAX_NOTED = 8;
+/**
+ * How long the check waits for the host's page. On a slow connection an answer could otherwise
+ * arrive long after the app came back, in the middle of whatever the person started doing.
+ */
+export const CHECK_TIMEOUT_MS = 5000;
 
 /** The page's main script, as Vite names it: assets/index-<hash>.js. */
 const ENTRY = /(?:^|\/)assets\/index-[\w-]+\.js$/;
@@ -100,6 +113,22 @@ export function buildKey(build: Build): string {
   return `${build.label ?? ""}|${build.assets.join(",")}`;
 }
 
+/**
+ * The build a back-off record name stands for (buildKey() read back), or null if it is not one.
+ * Asset paths never hold "|" (a URL path would write it as %7C), so the last "|" ends the label.
+ */
+export function buildFromKey(key: string): Build | null {
+  const bar = key.lastIndexOf("|");
+  if (bar < 0) return null;
+  const label = key.slice(0, bar);
+  const assets = key
+    .slice(bar + 1)
+    .split(",")
+    .filter((path) => path !== "");
+  if (assets.length === 0) return null;
+  return { label: label === "" ? null : label, assets };
+}
+
 /** When each build was last run or reloaded toward, by buildKey(), in ms since 1970. */
 export type Noted = Record<string, number>;
 
@@ -109,6 +138,11 @@ export interface DemoVersionDeps {
   /** The build the host serves now, or null (offline, error, another page). */
   latest: () => Promise<Build | null>;
   safety: () => UpdateSafety;
+  /**
+   * A count that goes up each time the person taps, types or opens another screen (activity.ts).
+   * The check reloads only if it has not moved since the app came to the front.
+   */
+  activity: () => number;
   /** Called right before reload(), to keep the screen the person is on. */
   beforeReload: () => void;
   reload: () => void;
@@ -144,40 +178,58 @@ export function createDemoVersionCheck(deps: DemoVersionDeps): DemoVersionCheck 
   let stopped = false;
   let checking: Promise<void> | null = null;
 
-  function note(key: string) {
+  /**
+   * Notes a build as run or reloaded toward, now. Earlier notes of the same build (the running
+   * page's list grows as screens open, so its name changes) are folded into this one, so a page
+   * that is used a lot cannot push older builds out of the record.
+   */
+  function note(build: Build) {
     const now = deps.now();
-    const noted = freshNoted(deps.loadNoted(), now);
-    noted[key] = now;
+    const others = Object.entries(freshNoted(deps.loadNoted(), now)).filter(([key]) => {
+      const earlier = buildFromKey(key);
+      return earlier === null || !sameBuild(build, earlier);
+    });
+    const noted: Noted = Object.fromEntries(others);
+    noted[buildKey(build)] = now;
     deps.saveNoted(freshNoted(noted, now));
   }
 
-  function recentlyNoted(key: string): boolean {
-    return key in freshNoted(deps.loadNoted(), deps.now());
+  /**
+   * True when this session ran, or reloaded toward, this build a short while ago. Compared with
+   * sameBuild(), not by name: a running page names more files than the host's copy of the same
+   * build does.
+   */
+  function seenRecently(build: Build): boolean {
+    return Object.keys(freshNoted(deps.loadNoted(), deps.now())).some((key) => {
+      const seen = buildFromKey(key);
+      return seen !== null && sameBuild(seen, build);
+    });
   }
 
   async function runCheck() {
     if (stopped || !deps.isOnline()) return;
     const mine = deps.current();
     if (mine === null) return;
+    // Noted before the host is asked, on every check: the build this page runs is one the next
+    // page must not be sent back to, even if this page opened it from the phone's cache.
+    note(mine);
     let theirs: Build | null;
     try {
       theirs = await deps.latest();
     } catch {
-      // Offline after all, or the host is down. The next return to the front tries again.
+      // Offline after all, the host is down, or it took too long. The next return to the front
+      // tries again.
       return;
     }
     if (theirs === null) return;
-    const key = buildKey(theirs);
     if (sameBuild(mine, theirs)) {
-      // Up to date. Noted, so another copy of the host answering with an older build soon after
-      // cannot pull this page back to it.
       target = null;
-      note(key);
       return;
     }
-    // Already reloaded toward this build (or ran it) a short while ago, and this page is still
-    // not it: the host's copies disagree. Wait until they have had time to agree.
-    target = recentlyNoted(key) ? null : theirs;
+    // This session already ran this build, or reloaded toward it, a short while ago, and this
+    // page is not it: the host's copies disagree. Either it is an older build than this one, or
+    // the last reload toward it brought the old page back. Wait until the copies agree.
+    target = seenRecently(theirs) ? null : theirs;
   }
 
   function check(): Promise<void> {
@@ -188,18 +240,23 @@ export function createDemoVersionCheck(deps: DemoVersionDeps): DemoVersionCheck 
     return checking;
   }
 
-  function reloadIfSafe() {
+  /** `since`: the activity count when the app came to the front. */
+  function reloadIfSafe(since: number) {
     if (target === null || reloading || stopped) return;
+    // The person has started using the app while the check was out: not now. The target stays,
+    // so the next return to the front reloads.
+    if (deps.activity() !== since) return;
     if (!canUpdateNow(deps.safety())) return;
     reloading = true;
-    note(buildKey(target));
+    note(target);
     deps.beforeReload();
     deps.reload();
   }
 
   async function atSafeMoment() {
+    const since = deps.activity();
     await check();
-    reloadIfSafe();
+    reloadIfSafe(since);
   }
 
   function onVisibility() {
@@ -227,9 +284,37 @@ export function createDemoVersionCheck(deps: DemoVersionDeps): DemoVersionCheck 
   };
 }
 
-/** Asks the host for this page again, past the phone's own cache, and reads its build. */
-export async function fetchLatestBuild(pageUrl: string): Promise<Build | null> {
-  const response = await fetch(pageUrl, { cache: "no-cache", credentials: "same-origin" });
-  if (!response.ok) return null;
-  return buildInHtml(await response.text(), response.url || pageUrl);
+/**
+ * Asks the host for this page again, past the phone's own cache, and reads its build. Gives up
+ * (rejects) after `timeoutMs`, reading the page included, so a slow answer never lands mid-use.
+ */
+export async function fetchLatestBuild(
+  pageUrl: string,
+  timeoutMs: number = CHECK_TIMEOUT_MS,
+): Promise<Build | null> {
+  // AbortController with a timer rather than AbortSignal.timeout(), which older iPhones lack.
+  const controller = new AbortController();
+  // The time limit holds for reading the page too, even where a browser keeps reading a body
+  // after the abort.
+  const timedOut = new Promise<never>((_resolve, reject) => {
+    controller.signal.addEventListener("abort", () => {
+      reject(new DOMException("The check took too long", "AbortError"));
+    });
+  });
+  // Nobody may be waiting on it when it fires (the answer came first): no unhandled rejection.
+  timedOut.catch(() => undefined);
+  const timer = setTimeout(() => {
+    controller.abort();
+  }, timeoutMs);
+  try {
+    const response = await Promise.race([
+      fetch(pageUrl, { cache: "no-cache", credentials: "same-origin", signal: controller.signal }),
+      timedOut,
+    ]);
+    if (!response.ok) return null;
+    const html = await Promise.race([response.text(), timedOut]);
+    return buildInHtml(html, response.url || pageUrl);
+  } finally {
+    clearTimeout(timer);
+  }
 }

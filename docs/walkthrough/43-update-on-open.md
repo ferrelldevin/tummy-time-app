@@ -2,7 +2,7 @@
 
 The public demo on GitHub Pages is a folder of plain files with **no service worker** (chapter 09). That was on purpose: a demo should never be stuck on an old copy. But a phone that added the demo to its home screen could still be stuck. This chapter adds a small check so a newly published demo shows up when the app is opened: once, with no reload loop, on the screen the person was on, and never over something they were in the middle of.
 
-**Where this stands.** The check is in the demo build only; the real app keeps its own update check (chapter 07). One change reaches the real app too: an answer the person picked in a form that is still open now counts as unsaved, so neither update check reloads over it. One new stored item, demo only: a `sessionStorage` key, listed in `docs/data-map.md` and **waiting for Devin's OK** before merge. No routes or screen text changed.
+**Where this stands.** The check is in the demo build only; the real app keeps its own update check (chapter 07). Two changes reach the real app too, so neither update check reloads over them: an answer picked in a form that is saved with a button and is still open counts as unsaved, and the crying coach or a lesson that is open holds the reload until the person leaves it. One new stored item, demo only: a `sessionStorage` key, listed in `docs/data-map.md` and **waiting for Devin's OK** before merge. No routes or screen text changed.
 
 ## 1. The problem, traced
 
@@ -24,6 +24,14 @@ The first version of this fix had four gaps, found in review:
 | A change to the styles alone was missed | Only the main script's name was compared, and Vite does not rename the script when only the CSS changes |
 | The browser test could pass or fail by chance | It set up its pretend host after the page had loaded, racing the start check |
 
+A second review found three more:
+
+| Gap | Why it happened |
+|---|---|
+| It could reload back into an **older** version | The running version was written down only when the check found it matched the host. A phone that opened old version A from its cache while the host had B reloaded into B, but A was never written down, so a CDN copy still answering A pulled the page back to A |
+| A slow answer could reload in the middle of use | The check's request had no time limit, so on a slow connection it could finish long after the app came back, when the person was already tapping. And the safety rule did not know about the crying coach or a lesson, which keep their step only in memory |
+| Picking anything held updates, in the real app too | Any picked radio button, checkbox or list choice held updates until its form or group left the screen, even a lesson's quick check that acts at once |
+
 ## 2. What was built
 
 | Change | Where |
@@ -33,9 +41,12 @@ The first version of this fix had four gaps, found in review:
 | Back-off: at most one reload toward a version per 10 minutes, kept in `sessionStorage` | `demo-version.ts`, `apps/web/src/update/demo-session.ts` |
 | The screen is kept across the check's own reload and reopened, once | `demo-session.ts`, `apps/web/src/update/DemoScreenWatch.tsx`, `apps/web/src/update/updates.ts`, `apps/web/src/main.tsx` |
 | A screen change is no longer a reload moment in the demo | `updates.ts` |
-| Picked answers in an open form count as unsaved (both apps) | `apps/web/src/update/typed-text.ts`, `updates.ts`, `can-update.ts` (comment) |
+| Picked answers in an open form that is saved with a button count as unsaved (both apps) | `apps/web/src/update/typed-text.ts`, `updates.ts`, `can-update.ts` (comment) |
+| The running version is written down at every check, before the host is asked; a version is matched against the record with the same "subset" test as the check itself | `demo-version.ts` (`note`, `seenRecently`, `buildFromKey`) |
+| The check gives up after 5 seconds, and reloads only if nothing was tapped, typed or opened since the app came to the front | `demo-version.ts` (`fetchLatestBuild`, `CHECK_TIMEOUT_MS`), `apps/web/src/update/activity.ts` (new), `updates.ts` |
+| The crying coach and a lesson hold a reload (both apps) | `can-update.ts` (`isStepFlow`, `inStepFlow`), `updates.ts` |
 | Unit tests: same build, code change, styles-only change, label change, screens opened since load, timer, typed text, offline, failed fetch, not the app, back/forward cache, two shows at once, the loop cases, the kept screen, picked answers | `demo-version.test.ts`, `demo-session.test.ts`, `typed-text.test.ts` |
-| Browser tests: exactly one reload on the same screen; a host whose copies disagree gets one reload and no loop; Getting started answers hold the reload back | `apps/web/e2e-demo/demo.spec.ts` (last three tests) |
+| Browser tests: exactly one reload on the same screen; a host whose copies disagree gets one reload and no loop; Getting started answers hold the reload back; the crying coach holds it until the person leaves; a slow answer after a tap does not reload; an answer slower than 5 seconds is dropped | `apps/web/e2e-demo/demo.spec.ts` (last six tests) |
 | The new stored item | `docs/data-map.md`, "On the phone" |
 
 ## 3. Why this way
@@ -46,13 +57,13 @@ The first version of this fix had four gaps, found in review:
 
 **"Every file the host names is already here", not "the lists are equal".** As the person opens screens, Vite adds `<link>` tags for the code those screens need. So the running page always names more files than its own HTML did. Asking "is every file in the host's page already on this page?" stays true for the same build and turns false for any changed file.
 
-**One reload per version per 10 minutes.** Each version the check reloads toward, and each version the page is found running, is written down with the time, for this browser session. The check does not reload toward a version it noted in the last 10 minutes. So:
+**One reload per version per 10 minutes, and never back.** Each version the check reloads toward, and the version the page is running (at every check, before the host is asked), is written down with the time, for this browser session. A version on the record is compared with the same "every file is already there" test, because a running page names more files than the host's copy of the same version. Notes of the same version are folded into one, so a page used a lot cannot push older versions out of the record (it keeps 8). The check does not reload toward a version it noted in the last 10 minutes. So:
 
 | Case | What happens |
 |---|---|
 | New version, all copies agree | One reload; the new page finds itself up to date |
 | The check sees the new version, the page load gets the old copy | One reload, then no more; it tries once more after 10 minutes, when every copy has refreshed |
-| After updating, an old copy answers the check | No reload back: the old version was noted as run |
+| After updating, an old copy answers the check | No reload back: the old version was noted as run, even when the phone first opened it from its own cache |
 | A second new version is published | One reload toward it: it is a different version |
 | The demo is put back to an older version (chapter 39) | It is reloaded toward after 10 minutes at most |
 
@@ -62,7 +73,12 @@ If the browser blocks `sessionStorage` (some private modes, sandboxed frames), t
 
 **Reload only at start and on return to the front.** A screen change fires after the move, so a reload then would throw away the very tap that caused it. In the demo, only a start, a return to the front, or a page restored from Safari's back/forward cache (`pageshow` with `persisted`) can reload.
 
-**The same safety rule as the real app, a bit wider.** `canUpdateNow()` (`src/update/can-update.ts`) still says: never while a tummy time is being timed, never during a save, never over typed text. Now a picked answer counts too: a radio button, checkbox or list choice the person picked, while its form (or, with no form, its group of choices) is still on screen. Getting started keeps all four steps in one form until Finish, so an answer picked on step 1 still holds the reload back on step 3.
+**Never mid-use.** The check waits at most 5 seconds for the host (`AbortController` with a timer; `AbortSignal.timeout()` is missing on older iPhones), and the time limit covers reading the page too. Then it reloads only if the use count (`activity.ts`: taps, key presses, typing and screen changes, only a number in memory) has not moved since the app came to the front. A newer version found too late is not lost: the next return to the front reloads.
+
+**The same safety rule as the real app, a bit wider.** `canUpdateNow()` (`src/update/can-update.ts`) still says: never while a tummy time is being timed, never during a save, never over typed text. Two more:
+
+- A picked answer that waits to be saved: a radio button, checkbox or list choice the person picked inside a form that has a send button (Getting started, Who is using the app), while that form is on screen. Getting started keeps all four steps in one form until Finish, so an answer picked on step 1 still holds the reload back on step 3. A choice that acts at once (a lesson's quick check, which shows its result) is not unsaved input and no longer holds anything.
+- The crying coach (`/baby-crying`) or one lesson (`/lessons/<id>`) is open. Both keep their step only in memory, so a reload would start them again at step 1. The path is the demo's screen on show, or the address bar in the real app. "Update now" is not held by it: the person asked.
 
 **Careful when unsure.** No reload when the phone is offline, when the fetch fails, when the page that comes back has no app script (another host's wrapper page, for example), or when the running page's own build cannot be read.
 
@@ -173,6 +189,102 @@ typedText: hasTypedText() || hasUnsavedPicks(),
 
 `apps/web/src/update/demo-session.ts` is new: one `sessionStorage` key, `tummy-demo-update`, holding `{ noted, screen }`, read defensively (anything could be in storage).
 
+### Second review round
+
+`demo-version.ts`: write down the running version at every check, not only when it matches.
+
+```ts
+// old
+const mine = deps.current();
+if (mine === null) return;
+let theirs: Build | null;
+// ... ask the host ...
+if (sameBuild(mine, theirs)) {
+  target = null;
+  note(key); // the host's version, only when it matches
+  return;
+}
+target = recentlyNoted(key) ? null : theirs; // matched by name only
+```
+
+```ts
+// new
+const mine = deps.current();
+if (mine === null) return;
+note(mine); // before the host is asked, every time
+let theirs: Build | null;
+// ... ask the host ...
+if (sameBuild(mine, theirs)) {
+  target = null;
+  return;
+}
+target = seenRecently(theirs) ? null : theirs; // matched with sameBuild()
+```
+
+`demo-version.ts`: reload only if nothing was done while the check was out.
+
+```ts
+// old
+async function atSafeMoment() {
+  await check();
+  reloadIfSafe();
+}
+```
+
+```ts
+// new
+async function atSafeMoment() {
+  const since = deps.activity();
+  await check();
+  reloadIfSafe(since); // returns early if deps.activity() !== since
+}
+```
+
+`demo-version.ts`: a time limit on the request.
+
+```ts
+// old
+const response = await fetch(pageUrl, { cache: "no-cache", credentials: "same-origin" });
+if (!response.ok) return null;
+return buildInHtml(await response.text(), response.url || pageUrl);
+```
+
+```ts
+// new
+const controller = new AbortController();
+const timer = setTimeout(() => controller.abort(), timeoutMs); // 5000 by default
+// fetch(..., { signal: controller.signal }) and response.text() each race a promise that
+// rejects on abort; the timer is cleared in finally
+```
+
+`can-update.ts`: one more rule.
+
+```ts
+// old
+if (state.typedText) return false;
+```
+
+```ts
+// new
+if (state.typedText) return false;
+if (state.inStepFlow) return false; // isStepFlow("/baby-crying"), isStepFlow("/lessons/<id>")
+```
+
+`typed-text.ts`: which picks count.
+
+```ts
+// old
+pickedIn.add(target.closest("form") ?? target.closest("fieldset") ?? target);
+```
+
+```ts
+// new
+const form = target.form;
+if (form !== null && form.querySelector(SENDS) !== null) pickedIn.add(form);
+```
+
+`activity.ts` is new: a counter that `pointerdown`, `keydown` and `input` (captured on the document) and `demoScreenShown()` (a move to another screen) add one to.
+
 ## 5. Build it yourself
 
 1. Find what makes your version unique in the built files. Here: the hashed names of every built file, not just one.
@@ -200,12 +312,14 @@ On a phone, with the demo added to the home screen:
 4. Bring it back again: no more reloads.
 5. With a timer running, it must not reload. Stop the timer, leave the app and come back: now it reloads.
 6. Pick an answer in Getting started, leave and come back: no reload until Finish.
+7. Open Baby crying? Try this and go to step 2, leave and come back: no reload. Go Home, leave and come back: now it reloads.
 
 ## 7. How it was checked
 
 - `pnpm lint`, the web typecheck, all web unit tests, `pnpm build`, `pnpm check:size`, `pnpm build:demo`.
 - The real build was searched for the demo check's code (`tummy-demo-update`, `fetchLatestBuild`, `DemoScreenWatch`) and does not contain it.
-- The three demo browser tests run in CI. Not yet tried on a real phone.
+- The six demo browser tests run in CI. Not yet tried on a real phone.
+- Second round: each new unit test was run against the old code first and failed there (the cold-open and "more files than the host's copy" cases, the tap-while-out cases, the quick-check and list cases).
 
 ## 8. Words to know
 

@@ -1,14 +1,17 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { UpdateSafety } from "./can-update";
 import {
   BACK_OFF_MS,
   type Build,
+  buildFromKey,
   buildInHtml,
   buildKey,
   buildOf,
+  CHECK_TIMEOUT_MS,
   createDemoVersionCheck,
   type DemoVersionDeps,
   entryScript,
+  fetchLatestBuild,
   type Noted,
   sameBuild,
 } from "./demo-version";
@@ -25,6 +28,7 @@ const SAFE: UpdateSafety = {
   unsent: 0,
   canSend: true,
   typedText: false,
+  inStepFlow: false,
 };
 
 const PAGE = "https://demo.example/tummy/";
@@ -77,6 +81,7 @@ function setup(
   const session = over.session ?? [{}];
   let safety = SAFE;
   let now = 1_800_000_000_000;
+  let used = 0;
   const reload = vi.fn();
   const beforeReload = vi.fn();
   const latest = vi.fn(() => Promise.resolve(host));
@@ -84,6 +89,7 @@ function setup(
     current: () => running,
     latest,
     safety: () => safety,
+    activity: () => used,
     beforeReload,
     reload,
     isOnline: () => true,
@@ -112,6 +118,10 @@ function setup(
     },
     wait(ms: number) {
       now += ms;
+    },
+    /** The person taps, types or opens another screen. */
+    use() {
+      used += 1;
     },
     /** Lets the check's fetch and the reload decision after it finish. */
     async settle() {
@@ -323,6 +333,126 @@ describe("createDemoVersionCheck", () => {
   });
 });
 
+describe("never mid-use", () => {
+  it("a slow answer that arrives after the person tapped something does not reload", async () => {
+    let answer: (b: Build) => void = () => undefined;
+    const t = setup({
+      latest: vi.fn(
+        () =>
+          new Promise<Build>((resolve) => {
+            answer = resolve;
+          }),
+      ),
+    });
+    const started = t.check.start();
+    t.use(); // a tap while the check is still out
+    answer(NEW);
+    await started;
+    expect(t.reload).not.toHaveBeenCalled();
+  });
+
+  it("keeps the newer build for the next return to the front, and reloads then", async () => {
+    let answer: (b: Build) => void = () => undefined;
+    const latest = vi.fn(
+      () =>
+        new Promise<Build>((resolve) => {
+          answer = resolve;
+        }),
+    );
+    const t = setup({ latest });
+    const started = t.check.start();
+    t.use();
+    answer(NEW);
+    await started;
+    expect(t.reload).not.toHaveBeenCalled();
+
+    latest.mockImplementation(() => Promise.resolve(NEW));
+    t.doc.hide();
+    t.doc.show();
+    await t.settle();
+    expect(t.reload).toHaveBeenCalledTimes(1);
+  });
+
+  it("use before the app came back to the front does not hold it", async () => {
+    const t = setup();
+    await t.check.start();
+    t.use();
+    t.publish(NEW);
+    t.doc.hide();
+    t.doc.show();
+    await t.settle();
+    expect(t.reload).toHaveBeenCalledTimes(1);
+  });
+
+  it("never in the middle of the crying coach or a lesson", async () => {
+    const t = setup({ host: NEW });
+    t.setSafety({ inStepFlow: true });
+    await t.check.start();
+    expect(t.reload).not.toHaveBeenCalled();
+  });
+});
+
+describe("fetchLatestBuild: asking the host, with a time limit", () => {
+  const html =
+    '<!doctype html><html><head><script type="module" src="./assets/index-NEW.js"></script>' +
+    "</head><body></body></html>";
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  /** A fetch that answers after `ms`, or rejects as the browser does when its signal aborts. */
+  function slowFetch(ms: number, body: () => Promise<string> = () => Promise.resolve(html)) {
+    return vi.fn(
+      (_url: string, init?: RequestInit) =>
+        new Promise<Response>((resolve, reject) => {
+          const timer = setTimeout(() => {
+            resolve({ ok: true, url: PAGE, text: body } as unknown as Response);
+          }, ms);
+          init?.signal?.addEventListener("abort", () => {
+            clearTimeout(timer);
+            reject(new DOMException("Aborted", "AbortError"));
+          });
+        }),
+    );
+  }
+
+  it("reads the host's build when it answers in time, past the phone's cache", async () => {
+    vi.useFakeTimers();
+    const fetchMock = slowFetch(100);
+    vi.stubGlobal("fetch", fetchMock);
+    const result = fetchLatestBuild(PAGE);
+    await vi.advanceTimersByTimeAsync(100);
+    await expect(result).resolves.toEqual({ label: null, assets: ["/tummy/assets/index-NEW.js"] });
+    expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({ cache: "no-cache" });
+  });
+
+  it("gives up after the time limit, so a slow answer cannot land mid-use", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("fetch", slowFetch(60_000));
+    const result = fetchLatestBuild(PAGE);
+    const failed = expect(result).rejects.toThrow();
+    await vi.advanceTimersByTimeAsync(CHECK_TIMEOUT_MS);
+    await failed;
+  });
+
+  it("the time limit covers reading the page too", async () => {
+    vi.useFakeTimers();
+    const slowBody = () =>
+      new Promise<string>((resolve) => {
+        setTimeout(() => {
+          resolve(html);
+        }, 60_000);
+      });
+    vi.stubGlobal("fetch", slowFetch(10, slowBody));
+    const result = fetchLatestBuild(PAGE);
+    const failed = expect(result).rejects.toThrow();
+    await vi.advanceTimersByTimeAsync(60_000);
+    await failed;
+  });
+});
+
 describe("never a reload loop when the host's copies disagree", () => {
   it("reloads toward a build once; if the reload still brings the old page, it does not try again", async () => {
     // The check sees the new build, but the page load gets an older copy from the CDN.
@@ -381,5 +511,58 @@ describe("never a reload loop when the host's copies disagree", () => {
     expect(Object.keys(session[0] ?? {})).toEqual(
       expect.arrayContaining([buildKey(OLD), buildKey(NEW)]),
     );
+  });
+
+  it("cold open on an old copy: after the reload, an old copy answering does not pull it back", async () => {
+    // The phone opens A from its cache while the host serves B. Nothing was noted before.
+    const session: Noted[] = [{}];
+    const cold = setup({ running: OLD, host: NEW, session });
+    await cold.check.start();
+    expect(cold.reload).toHaveBeenCalledTimes(1);
+
+    // The reload brings B. Then a CDN copy that has not caught up answers the check with A.
+    const after = setup({ running: NEW, host: OLD, session });
+    await after.check.start();
+    after.doc.hide();
+    after.doc.show();
+    await after.settle();
+    expect(after.reload).not.toHaveBeenCalled();
+  });
+
+  it("the running build counts as seen even though it names more files than the host's copy", async () => {
+    // A opened the Lessons screen before the update, so its own list is longer than A's HTML.
+    const opened = build(["index-OLD.js", "Button-1.js", "index-A.css", "Lessons-9.js"]);
+    const session: Noted[] = [{}];
+    const before = setup({ running: opened, host: NEW, session });
+    await before.check.start();
+    expect(before.reload).toHaveBeenCalledTimes(1);
+
+    const after = setup({ running: NEW, host: OLD, session });
+    await after.check.start();
+    expect(after.reload).not.toHaveBeenCalled();
+  });
+
+  it("a page used a lot keeps one note per build, so older builds are not pushed out", async () => {
+    const session: Noted[] = [{}];
+    let running = OLD;
+    const t = setup({ session, current: () => running });
+    await t.check.start();
+    for (let i = 0; i < 12; i += 1) {
+      running = { ...running, assets: [...running.assets, `/tummy/assets/Screen-${String(i)}.js`] };
+      t.doc.hide();
+      t.doc.show();
+      await t.settle();
+    }
+    const kept = Object.keys(session[0] ?? {}).map((key) => buildFromKey(key));
+    expect(kept).toHaveLength(1);
+    expect(kept[0]?.assets).toEqual(running.assets);
+  });
+
+  it("reads a note's name back as the build it stands for", () => {
+    const labelled = { ...NEW, label: "abc1234" };
+    expect(buildFromKey(buildKey(labelled))).toEqual(labelled);
+    expect(buildFromKey(buildKey(NEW))).toEqual(NEW);
+    expect(buildFromKey("not a build")).toBeNull();
+    expect(buildFromKey("abc|")).toBeNull();
   });
 });
