@@ -34,7 +34,7 @@ Until now, speed was measured by hand once. A change could make the demo slower,
 
 **Accessibility and best practices must be perfect.** The demo already scores 100 on both, and the app's rule is WCAG 2.2 AA on every screen. Anything less is a regression worth looking at.
 
-**Three loads, the middle one judged.** Speed varies between runs on a shared CI machine. Lighthouse CI loads the page three times. The speed limits use the median run, and the scores, size limit and console check pass when any one run passes, so one slow load does not fail a PR.
+**Five loads, the middle one judged.** Speed varies between runs on a shared CI machine. Lighthouse CI loads the page five times. The speed limits use the median run, and the scores, size limit and console check pass when any one run passes, so one slow load does not fail a PR. It started with three loads; on the first night, one run with no app change measured the phone's blocking time at 286 ms against the 200 ms limit while the runs before and after passed, so the sample went up to five rather than the limit going up.
 
 **The demo build, served as plain files.** It is what the client opens. `staticDistDir` makes Lighthouse CI serve `apps/web/dist-demo/` itself, so no server or database is needed.
 

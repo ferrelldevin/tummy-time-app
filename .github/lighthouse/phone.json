@@ -2,7 +2,7 @@
   "ci": {
     "collect": {
       "staticDistDir": "apps/web/dist-demo",
-      "numberOfRuns": 3,
+      "numberOfRuns": 5,
       "settings": {
         "chromeFlags": "--headless=new --no-sandbox"
       }
