@@ -85,3 +85,46 @@ describe("Home follows the design studio's saved order", () => {
     expect(await axeViolations(container)).toEqual([]);
   });
 });
+
+/**
+ * Devin: the logo, "TeleTummy", a greeting and "TeleTummy" again came before "Start tummy time".
+ * The header keeps the logo and the name once. Home's h1 stays, for screen readers only, and
+ * "Start tummy time" is the first thing seen and the first stop after the skip link.
+ */
+describe("the top of Home is lean", () => {
+  /** The first link or button in the main area, in page (and Tab) order. */
+  function firstAction(): HTMLElement {
+    const first = screen.getByRole("main").querySelector<HTMLElement>("a[href], button");
+    if (!first) throw new Error("no link or button in main");
+    return first;
+  }
+
+  it("one h1, for screen readers only, and Start tummy time right after it", async () => {
+    stubApi();
+    const { container } = renderHome();
+    // findByRole throws if there is more than one h1, so this also checks there is exactly one.
+    const h1 = await screen.findByRole("heading", { level: 1 });
+    expect(h1.textContent).toBe(en.home.title);
+    expect(h1.classList.contains("visually-hidden")).toBe(true);
+    // No greeting line above it, and nothing drawn between it and the two big actions.
+    expect(screen.getByRole("main").querySelector(".eyebrow")).toBeNull();
+    const start = within(h1.nextElementSibling as HTMLElement).getByRole("link", {
+      name: new RegExp(en.home.startTummyTime),
+    });
+    expect(firstAction()).toBe(start);
+    // The header still shows the name once, beside the logo, as a visible link home.
+    const header = container.querySelector(".app-header");
+    expect(header?.querySelector(".brand")?.textContent).toBe(en.appName);
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("with a plan, Start tummy time is still the first action", async () => {
+    act(() => {
+      planStore.saveProfile(profile);
+    });
+    stubApi();
+    renderHome();
+    await screen.findByRole("heading", { level: 1, name: en.home.title });
+    expect(firstAction().textContent).toContain(en.home.startTummyTime);
+  });
+});

@@ -1,8 +1,8 @@
-# Home in the studio's saved order, with a test that holds it there
+# Home in the studio's saved order, with a test that holds it there, and a leaner top
 
 Devin asked for the app to use the design studio's current settings. The studio's saved Home order is: the two big actions ("Start tummy time" and "Baby crying?"), then today's tummy time, then the "When to call" card, then the next lesson. Home was showing the next lesson second. This chapter moves it, and checks the studio's picks into the repo so a test can keep Home and the studio in step.
 
-**Where this stands.** Order only. Every section keeps its words, links and tests. No data, routes, strings or stored fields changed.
+**Where this stands.** Sections 1 to 5: order only; every section keeps its words, links and tests. Section 6: the top of Home shows the app's name once (in the header) and leads with "Start tummy time"; unused greeting strings removed, no words added. No data, routes or stored fields changed.
 
 ## 1. What was built
 
@@ -78,6 +78,68 @@ pnpm --filter @tummy/web dev
 ```
 
 Open Home at a phone size. Under the two big actions you see "Today", then the "When to call" card, then your next lesson (or "Make it yours" before you set up a plan).
+
+## 6. A leaner top: the name once, then "Start tummy time"
+
+Devin looked at Home on a phone and counted what came before the first action: the logo and "TeleTummy" in the header, a greeting line ("Good morning"), "TeleTummy" again as a big title, and only then "Start tummy time". That is a lot to read past for a tired parent holding a baby. The plan he said yes to: keep the logo and "TeleTummy" once, in the header; drop the repeated title and the greeting; lead with "Start tummy time", with "Baby crying?" right under it.
+
+**Root cause.** Every screen is a `Page`, and `Page` always draws its title as a visible h1. Home's title is the app's name, so on Home alone the h1 repeated the header. The greeting was Home's `eyebrow`, a line drawn above that h1.
+
+**Keep the h1, hide it from sight only.** A screen still needs one h1 that names it. Screen reader users jump to it, it starts the tab title, and `Page` moves focus to it after a navigation so the new screen is announced. Taking the h1 out would break all three. Making the header's name the h1 would give every other screen two h1s. So `Page` gets one opt-in setting, `titleHidden`, that adds the existing `visually-hidden` class to the h1. Only Home uses it. Screen readers, the tab title and the focus move work as before; nothing is drawn. Every other screen is unchanged.
+
+**No gap left behind.** A hidden h1 is taken out of the flow, but the rule that spaces the part after a title (`.page > .page-heading + *`) still added a gap above the two big actions. One rule in Home's block of `styles.css` sets that gap to 0 when the title is hidden.
+
+**No dead words.** The four greetings ("Good morning", "Good afternoon", "Good evening", "Up in the night? You are doing great.") are no longer shown anywhere, so they and the `greeting()` function are gone. `home.intro` ("Pick what you need right now.") was already shown nowhere, so it went too. No words were added or changed. With a plan set up, the "Corrected age" line still sits above the two big actions; it is not a link or button, so "Start tummy time" is still the first stop after the skip link.
+
+**Tests.** A new block in `home-order.test.tsx` checks what a person meets: there is exactly one h1, it is "TeleTummy" and screen-reader only; there is no greeting line; the part right after the h1 holds "Start tummy time", and that is the first link or button in the main area; the header still shows "TeleTummy" once; and axe finds no problems. With a plan, "Start tummy time" is still the first action. Run against the old Home, the first of these fails. The existing checks that Home has an h1 named "TeleTummy" that takes focus (`App.test.tsx`, `e2e/home.spec.ts`) still pass unchanged, which is the point: the heading is still there for the people who use it.
+
+### Old -> new
+
+`apps/web/src/pages/Home.tsx`:
+
+```
+function greeting(now) { ... morning / afternoon / evening / night }   ->  (removed)
+<Page title={en.home.title} eyebrow={greeting(new Date())}>            ->  <Page title={en.home.title} titleHidden>
+```
+
+`apps/web/src/components/Page.tsx`:
+
+```
+(no setting)                                    ->  titleHidden?: boolean
+<h1 ... className="page-heading">               ->  <h1 ... className={titleHidden ? "page-heading visually-hidden" : "page-heading"}>
+```
+
+`apps/web/src/styles.css`, Home block:
+
+```
+(none)                                          ->  .page > .page-heading.visually-hidden + * { margin-top: 0; }
+```
+
+`apps/web/src/strings/en.ts`, `home` group:
+
+```
+morning, afternoon, evening, night, intro       ->  (removed; nothing shows them)
+title: "TeleTummy"                              ->  title: "TeleTummy" (unchanged; now screen-reader only on Home, and the tab title)
+```
+
+What you see at the top of Home:
+
+```
+[logo] TeleTummy            Sign in      ->  [logo] TeleTummy            Sign in
+Good morning                                 [ Start tummy time ]
+TeleTummy                                    Baby crying? Try this
+[ Start tummy time ]
+Baby crying? Try this
+```
+
+### Run it
+
+```
+cd apps/web && npx vitest run src/pages/home/home-order.test.tsx src/App.test.tsx
+pnpm --filter @tummy/web dev
+```
+
+Open Home at a phone size: the header shows the logo and "TeleTummy" once, and "Start tummy time" is the first thing under it. With a screen reader, the heading list still has one level 1 heading, "TeleTummy". Press Tab once to reach the skip link, Enter, then Tab: focus lands on "Start tummy time".
 
 ## Credits
 

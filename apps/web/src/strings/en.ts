@@ -27,13 +27,8 @@ export const en = {
   // Shown on every placeholder screen until a clinician signs off on the real content.
   draftLabel: "Draft. Not yet reviewed by a clinician.",
   home: {
+    // Home's h1, for screen readers only (the header already shows the name), and its tab title.
     title: "TeleTummy",
-    // Greetings by time of day. Shown above the title.
-    morning: "Good morning",
-    afternoon: "Good afternoon",
-    evening: "Good evening",
-    night: "Up in the night? You are doing great.",
-    intro: "Pick what you need right now.",
     startTummyTime: "Start tummy time",
     babyCrying: "Baby crying? Try this",
     babyCryingHint: "Quick, calm ideas, one step at a time.",

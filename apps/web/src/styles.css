@@ -951,6 +951,11 @@ strong {
 }
 
 /* Home */
+/* Home's h1 is for screen readers only (Page titleHidden), so the first thing seen in the main
+   area, "Start tummy time", sits at the top with no gap left over from the hidden title. */
+.page > .page-heading.visually-hidden + * {
+  margin-top: 0;
+}
 .hero-actions {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

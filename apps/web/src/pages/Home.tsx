@@ -18,18 +18,14 @@ const NextLesson = lazy(() =>
 );
 const TodayCard = lazy(() => import("./log/LogRoutes").then((m) => ({ default: m.TodayCard })));
 
-function greeting(now: Date): string {
-  const h = now.getHours();
-  if (h < 5 || h >= 22) return en.home.night;
-  if (h < 12) return en.home.morning;
-  if (h < 17) return en.home.afternoon;
-  return en.home.evening;
-}
-
 /**
  * Home, in the design studio's saved order (HOME_ORDER, from docs/design/studio-picks.json): the
  * two things a tired caregiver most often needs (start tummy time, help with crying), then
  * today's tummy time, then when to call, then the next lesson.
+ *
+ * The header already shows the logo and "TeleTummy", so Home shows no second title and no
+ * greeting: "Start tummy time" is the first thing in the main area. The h1 stays, for screen
+ * readers only, so Home still has one h1 that names the screen and takes focus like every other.
  */
 export function Home() {
   const { profile } = usePlan();
@@ -104,7 +100,7 @@ export function Home() {
   };
 
   return (
-    <Page title={en.home.title} eyebrow={greeting(new Date())}>
+    <Page title={en.home.title} titleHidden>
       {age ? (
         <p className="chip">
           <Icon name="sparkle" size={18} />
