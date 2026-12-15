@@ -4,8 +4,8 @@ Read this first when you pick the work up in Claude Code on your own computer. I
 
 ## Where things stand
 
-- **Live now:** the public demo runs `main` at `dbb5bf8`: the studio design (Oat and sage, Nunito, pill tab bar with Timer in the middle, studio Home order, Lift logo, Draft badge, slimmer buttons). The automatic live check passed on it and `demo-verified` points to it. Merged since, not yet live: 99 (update on open), 109 (install card), and 113 once it merges.
-- **Sample family (demo only, made up):** sign in with a family code; the code and PIN are on About (Draft badge, then About this app). Pick a caregiver when asked. Live now: one week, Jordan and Nana. PR 113 makes it four weeks with Jordan, Nana and Alex.
+- **Live now:** the public demo runs `main` at `dbb5bf8`: the studio design (Oat and sage, Nunito, pill tab bar with Timer in the middle, studio Home order, Lift logo, Draft badge, slimmer buttons). The automatic live check passed on it and `demo-verified` points to it. Merged since, not yet live: 99 (update on open), 109 (install card) and 113 (fuller sample family).
+- **Sample family (demo only, made up):** sign in with a family code; the code and PIN are on About (Draft badge, then About this app). Pick a caregiver when asked. Live now: one week, Jordan and Nana. On `main` (113, live at the next publish): four weeks with Jordan, Nana and Alex.
 - **Public demo:** https://ferrelldevin.github.io/tummy-time-app/ (the root of the `gh-pages` branch). About shows "Version:" and the `main` commit it was built from.
 - **Restore point:** `restore/demo-live-2026-12-15` (the demo before this rebuild) and `demo-verified` (the newest version that passed the live check).
 - **One-step revert:** GitHub, Actions, "Restore the demo", Run workflow, leave `demo-verified` (or type `restore/demo-live-2026-12-15`), Run workflow. Works from the GitHub phone app. Details: `docs/demo.md`, "Putting back a checked demo".
@@ -26,12 +26,12 @@ Each was checked by CI and reviewed by a reviewer that did not write it; the rev
 | 111 | Slimmer buttons (40 px and 48 px drawn, tap area still 44 px or more) |
 | 99 | Installed demo picks up a new version when opened (Devin OK'd its stored key) |
 | 109 | Install card at a sensible moment, per-platform steps page; first-load JS 144.1 KB of 150 KB. The conflict fix from merging main back in was checked by a session that did not write it. One Lighthouse phone run scored 0.88 against 0.90; a local side-by-side showed this build slightly faster than `main`, and the one re-run passed |
+| 113 | Sample family: four made-up weeks (sessions grow, three days off), Jordan, Nana and Alex; older saved demos upgrade once and keep what the viewer added |
 
 ## In progress (open PRs)
 
 | PR | Branch | What | State |
 |---|---|---|---|
-| 113 | `claude/sample-family` | Sample family: four made-up weeks, three caregivers; older saved demos upgrade once | Reviewed, findings fixed; waiting on CI, then merge |
 | 94 | `claude/visual-gate` | Picture-compare gate plus iPhone 13 and iPhone SE WebKit runs | After the call: regenerate baselines on final main (label `update-visual-baselines`), then merge |
 | 105 | | Call 911 change | On hold |
 | 100 | | Review board (Argos) | Owned by the review-board work; rebases once main is final |
@@ -42,7 +42,7 @@ Open questions are kept outside this repo (see `CLAUDE.md`): they live in the op
 
 ## Next steps, in order
 
-1. 109 is merged. Merge 113 once it is green and an independent review is clean (Devin's standing OK for this rebuild; anything else waits for his approval). After the last one, confirm the size check passes on `main` in CI.
+1. Confirm CI, size check included, is green on `main` after 113's merge. New merges need checks green and an independent review (Devin's standing OK for this rebuild; anything else waits for his approval).
 2. After the client call, publish `main` to the public demo (steps below) while no PR preview is uploading, then open it on the live link: 360, 390 and 440 px and desktop, light and dark, lesson 4e and the sample family's log included. Confirm the live check passed and `demo-verified` moved.
 3. Fix the live check racing PR preview uploads: a preview pushed to `gh-pages` during the check made files fail to load on the first try today. Wait for Pages to finish deploying before the check, or keep previews off `gh-pages`.
 4. Sample family owner sign-in: ask Devin whether to add a second made-up family that signs in with an email, or keep the one family (its "Add your own sign-in" flow is part of the demo).
