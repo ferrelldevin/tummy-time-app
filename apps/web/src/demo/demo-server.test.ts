@@ -760,4 +760,45 @@ describe("demo server: who is using the family (ADR 0015)", () => {
     // Already current: nothing changes.
     expect(upgradeSampleFamily(up, now)).toBe(up);
   });
+  it("replaces a sample log saved from an older plan, even with all three caregivers there", () => {
+    // Saved by the build where every day of a week had the same sessions: the same caregivers, but
+    // other lengths and one id this build no longer makes.
+    const now = new Date(2026, 0, 20, 12);
+    const fresh = sampleLog(now);
+    const flat = [
+      ...fresh.map((e, i) => ({ ...e, durationSeconds: 6 * 60 + 1, rev: i + 1, deletedAt: null })),
+      {
+        id: "0d3e5a10-0000-4000-8000-000000000fff",
+        startedAt: now.toISOString(),
+        durationSeconds: 60,
+        caregiverId: null,
+        rev: fresh.length + 1,
+        deletedAt: null,
+      },
+    ];
+    const saved = {
+      accounts: {
+        [DEMO_FAMILY_CODE]: {
+          pin: DEMO_PIN,
+          rev: flat.length,
+          entries: flat,
+          caregivers: SAMPLE_CAREGIVERS.map((c) => ({ ...c, isOwner: false, basicsDone: true })),
+        },
+      },
+      session: null,
+      sampleDay: "2026-01-20",
+    } as unknown as DemoState;
+    const up = upgradeSampleFamily(saved, now);
+    const entries = up.accounts[DEMO_FAMILY_CODE]?.entries ?? [];
+    const live = entries.filter((e) => e.deletedAt === null);
+    expect(live.map((e) => [e.id, e.durationSeconds])).toEqual(
+      fresh.map((e) => [e.id, e.durationSeconds]),
+    );
+    // The id this plan no longer makes is marked deleted with a new rev, so a phone that synced
+    // it pulls the delete.
+    const retired = entries.find((e) => e.id === "0d3e5a10-0000-4000-8000-000000000fff");
+    expect(retired?.deletedAt).not.toBeNull();
+    expect(retired?.rev).toBeGreaterThan(flat.length);
+    expect(upgradeSampleFamily(up, now)).toBe(up);
+  });
 });

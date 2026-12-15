@@ -132,24 +132,60 @@ export function refreshSampleWeek(s: DemoState, now: Date): DemoState {
   };
 }
 
+/** Ids the sample log uses for its entries (see sample-data.ts): a small number at the end. */
+function isSampleEntryId(id: string): boolean {
+  return /^0d3e5a10-0000-4000-8000-0{9}[0-9a-f]{3}$/.test(id);
+}
+
 /**
- * A demo saved by an earlier build holds the older, shorter sample family (one week, two
- * caregivers). Puts the current sample log and caregivers in its place, so a returning viewer sees
- * the same family as a new one. What the viewer added is kept: their own log entries, and any
- * caregiver or owner sign-in they made, and the sample entries they deleted stay deleted. Sample
- * entries they edited are replaced. Every new entry
- * gets a rev above the family's last one, so a phone that already synced pulls the change.
- * Answers the same object when the saved family is already current. Exported for its unit test.
+ * True when the saved sample entries are the ones this build lays out: the same ids, and at least
+ * one live entry with the length this build gives it. A saved demo from a build with another
+ * sample plan (every day the same, for one) fails this and is brought up to the current plan.
+ */
+function sampleLayoutIsCurrent(account: DemoAccount, now: Date): boolean {
+  // Only ids and lengths are compared, and neither depends on the day, so any day will do.
+  const expected = new Map(sampleLog(now).map((e) => [e.id, e]));
+  // A retired sample entry (deleted by an upgrade, below) is ignored: only a live one the
+  // current plan does not make shows an older plan.
+  const saved = account.entries.filter(
+    (e) => isSampleEntryId(e.id) && (expected.has(e.id) || e.deletedAt === null),
+  );
+  if (saved.length !== expected.size || saved.some((e) => !expected.has(e.id))) return false;
+  const live = saved.filter((e) => e.deletedAt === null);
+  return (
+    live.length === 0 || live.some((e) => expected.get(e.id)?.durationSeconds === e.durationSeconds)
+  );
+}
+
+/**
+ * A demo saved by an earlier build holds an older sample family (one week and two caregivers, or
+ * a plan where every day looked the same). Puts the current sample log and caregivers in its
+ * place, so a returning viewer sees the same family as a new one. What the viewer added is kept:
+ * their own log entries, and any caregiver or owner sign-in they made, and the sample entries
+ * they deleted stay deleted. Sample entries they edited are replaced. Every new entry gets a rev
+ * above the family's last one, so a phone that already synced pulls the change. Answers the same
+ * object when the saved family is already current. Exported for its unit test.
  */
 export function upgradeSampleFamily(s: DemoState, now: Date): DemoState {
   const account = s.accounts[DEMO_FAMILY_CODE];
   if (!account) return s;
   const have = new Set((account.caregivers ?? []).map((c) => c.id));
-  if (SAMPLE_CAREGIVERS.every((c) => have.has(c.id))) return s;
+  if (SAMPLE_CAREGIVERS.every((c) => have.has(c.id)) && sampleLayoutIsCurrent(account, now)) {
+    return s;
+  }
   let rev = account.rev;
   const sample = sampleLog(now);
   const sampleIds = new Set(sample.map((e) => e.id));
-  const kept = account.entries.filter((e) => !sampleIds.has(e.id));
+  const kept = account.entries.filter((e) => !isSampleEntryId(e.id));
+  // Sample entries an earlier plan made that this one does not are marked deleted with a new
+  // rev, not dropped: a phone that already synced them only learns they are gone from that.
+  const retired = account.entries
+    .filter((e) => isSampleEntryId(e.id) && !sampleIds.has(e.id))
+    .map((e) => {
+      if (e.deletedAt !== null) return e;
+      rev += 1;
+      return { ...e, deletedAt: now.toISOString(), rev };
+    });
   // A sample entry the viewer deleted stays deleted, as refreshSampleWeek leaves it.
   const deleted = new Map(
     account.entries
@@ -175,7 +211,7 @@ export function upgradeSampleFamily(s: DemoState, now: Date): DemoState {
       [DEMO_FAMILY_CODE]: {
         ...account,
         rev,
-        entries: [...kept, ...fresh],
+        entries: [...kept, ...retired, ...fresh],
         caregivers: [...(account.caregivers ?? []), ...added],
       },
     },

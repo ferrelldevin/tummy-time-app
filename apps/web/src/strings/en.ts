@@ -973,10 +973,12 @@ export const en = {
     titleEarlier: "An earlier week",
     // The days the chart covers. {start} and {end} are days such as "December 8".
     range: "{start} to {end}",
-    // {time} is a length such as "25 minutes", {sessions} a count such as "9 sessions".
-    total: "{time} this week, {sessions}",
-    // The same, for an earlier week.
-    totalEarlier: "{time} that week, {sessions}",
+    // {sessions} is a count such as "9 sessions", {time} a length such as "25 minutes". The
+    // heading above already says which week, so this line does not repeat it. Sessions come
+    // first, in the same words as each day's total on the Log list.
+    total: "{sessions}, {time} in all",
+    // The same, for an earlier week. Kept as its own key in case a language needs other words.
+    totalEarlier: "{sessions}, {time} in all",
     previous: "Previous week",
     next: "Next week",
     // Said by screen readers after Previous week or Next week. {range} is the days, {total} the
@@ -986,7 +988,7 @@ export const en = {
     count: "{n}×",
     // Under the chart, so the two numbers by each bar are clear. Screen readers get each day
     // in words instead.
-    key: "The number on top is minutes. 2× means 2 sessions.",
+    key: "The top number is minutes. The bottom number is sessions.",
     // Screen reader text for one bar. {day} is a weekday, {time} a length, {sessions} a count.
     bar: "{day}: {time}, {sessions}",
     // Screen reader text for a day with nothing logged. {day} is a weekday.
