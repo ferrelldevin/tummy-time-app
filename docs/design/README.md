@@ -40,7 +40,7 @@ Every color is a token. Never type a hex value outside `tokens.css`. Write token
 - **Contrast.** Every text pair passes 4.5:1 and every control edge 3:1, in both themes. `tokens.test.ts` checks each pair; if you add a new place where text sits on a color, add the pair to the test.
 - **Terracotta is never a button fill.** It sits near the urgent red in brightness, so it stays small (lines, rings, icons, a label), and the two are different hues (orange-brown and crimson).
 - **The urgent red is only for "When to call".** If something else needs to look serious, use `--color-danger` text on `--color-danger-bg`.
-- **Never color alone.** Every state also changes shape, weight, an icon or a word: the current tab gets a pill and heavier text, a wrong answer gets a dashed edge, locked lessons get a lock and the words "Opens after".
+- **Never color alone.** Every state also changes shape, weight, an icon or a word: the current tab gets a pill and the filled icon, a wrong answer gets a dashed edge, locked lessons get a lock and the words "Opens after".
 - **Night is its own palette, not an inverted day.** Surfaces are deep green-black, text is soft off-white, drawings dim a little.
 
 ## Type
@@ -104,7 +104,7 @@ Every animation and transition sits inside `@media (prefers-reduced-motion: no-p
 | LessonRow | Drawing, number badge, title, minutes, state. `next` lifts the next lesson with a terracotta ring |
 | Journey | `ol.lesson-rows--journey`: a trail through the drawings that turns solid sage as lessons are done |
 | PhotoSlot | A frame for the client's photos; shows the drawing until a photo exists or if it fails to load |
-| BottomBar | A floating pill with four stops; the current one gets a tinted pill, the filled icon and heavier words; "When to call" always in the urgent red |
+| BottomBar | A floating pill with five tabs, the timer in the middle (Home, Lessons, Timer, Log, When to call); every tab is an icon over a muted word, as wide as its word, in one row from 360 px up; the current one gets a tinted pill and the filled icon; "When to call" has its phone in a small urgent-red chip, never a red pill or red words. At large page text the tabs wrap into rows and drop their icons (a container query on the bar) |
 | Dots | One dot per lesson or step: done filled, current a longer peach pill, the rest hollow. Past 12, a bar. Hidden from screen readers; the words say it |
 | DoneToast | "Lesson done" slides up for a moment after a lesson is marked done, just above the tab bar (BottomBar shares its height as `--bar-height`); hidden from screen readers, since focus goes to the done note. No slide with reduced motion |
 | StateViews | Loading, empty, error with "Try again", offline. Use them; do not make new ones |
