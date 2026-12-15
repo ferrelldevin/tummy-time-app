@@ -143,10 +143,14 @@ jobs:
   # The client demo build (docs/demo.md) on three phone sizes: the whole click path, 200% text,
   # night theme, reduced motion, and a screenshot of every screen day and night with axe, a
   # sideways-scroll check and a 44 px tap-target check on each. No server and no database.
+  # Also the visual gate (ADR 0021, walkthrough chapter 38): every main screen at 360, 390 and
+  # 430 px, light and dark, and on two iPhones in WebKit, with layout checks, axe and a compare
+  # against the approved pictures in apps/web/e2e-demo/visual-baselines/. The job name is kept as
+  # it was, so the required check does not change.
   demo-e2e:
     name: Demo build on three phone sizes, with a screenshot of every screen
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -157,7 +161,7 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @tummy/web exec playwright install --with-deps chromium
+      - run: pnpm --filter @tummy/web exec playwright install --with-deps chromium webkit
       - run: pnpm test:e2e:demo
       # Kept on every run, pass or fail, so a person can look through every screen.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -167,6 +171,62 @@ jobs:
           path: apps/web/tour-shots
           retention-days: 14
           if-no-files-found: warn
+      # One page with every screen at 390 px, light, and a red outline and a reason on any screen
+      # that needs a look (apps/web/e2e-demo/visual-sheet.ts). Attach it to the PR.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: review-sheet
+          path: apps/web/review-sheet/review-sheet.html
+          retention-days: 14
+          if-no-files-found: warn
+      # When a picture differs from its approved one: the expected, actual and diff images.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: visual-diffs
+          path: apps/web/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # The visual gate on the preview build (docs/runbook.md, "Preview before promote"): the demo
+  # built for /tummy-time-app/preview/ and served from that folder, as GitHub Pages serves it,
+  # every main screen on every visual project compared with the same approved pictures, and a
+  # check that it stores under its own names in the browser. Runs beside the demo job, so it adds
+  # no wait. Green on a main commit is the "passes the gate there" step before a promote.
+  demo-preview-gate:
+    name: Visual gate on the preview build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      DEMO_PREVIEW: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build:shared
+      - run: pnpm --filter @tummy/web exec playwright install --with-deps chromium webkit
+      - run: pnpm --filter @tummy/web test:e2e:demo visual.spec.ts
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: review-sheet-preview
+          path: apps/web/review-sheet/review-sheet.html
+          retention-days: 14
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: visual-diffs-preview
+          path: apps/web/test-results
+          retention-days: 7
+          if-no-files-found: ignore
 
   images:
     name: Container images build

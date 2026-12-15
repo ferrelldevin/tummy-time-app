@@ -25,6 +25,7 @@ import type {
   FamilyRole,
   LogEntry,
 } from "@tummy/shared";
+import { STORAGE } from "../storage-names";
 import { SAMPLE_CAREGIVERS, sampleWeek } from "./sample-data";
 
 /**
@@ -40,7 +41,7 @@ import { SAMPLE_CAREGIVERS, sampleWeek } from "./sample-data";
  * __DEMO__ is true, and Vite drops the import from every other build.
  */
 
-const STORAGE_KEY = "tummy-demo-server";
+const STORAGE_KEY = STORAGE.demoServer;
 
 /** The sample family shown on the demo sign-in screen. Made up. */
 export const DEMO_FAMILY_CODE = "DEMQ2345TEST";

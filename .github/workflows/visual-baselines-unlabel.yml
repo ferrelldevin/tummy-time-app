@@ -1,0 +1,65 @@
+name: Visual baselines, label off (forks)
+
+# Takes the "update-visual-baselines" label off a pull request from a fork once its Visual
+# baselines run is over (visual-baselines.yml, walkthrough chapter 38).
+#
+# Why a second workflow: on a fork's pull request, GitHub gives visual-baselines.yml a read-only
+# token, so its own "Take the label off" job cannot remove the label there, and the label stayed
+# on. A workflow_run workflow runs from main with this repository's token after that run ends.
+#
+# Safe by design: it never checks out or runs anything from the fork. It reads only the finished
+# run's own record (numbers and names, passed through env, never pasted into the script) and makes
+# two GitHub API calls. It only removes that one label.
+# GitHub starts workflow_run workflows only from the copy on the default branch, so this begins
+# working once it is merged to main.
+
+on:
+  workflow_run:
+    workflows: [Visual baselines]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  unlabel:
+    name: Take the label off a fork's pull request
+    # Only a run made by a pull_request event from a fork. Branches in this repository are
+    # handled by the "Take the label off" job inside visual-baselines.yml.
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name != github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      pull-requests: write
+    steps:
+      - name: Remove "update-visual-baselines" if this run made pictures
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          FORK_OWNER: ${{ github.event.workflow_run.head_repository.owner.login }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          set -euo pipefail
+          # Adding any other label also starts Visual baselines, with every job skipped. Only a
+          # run whose picture job really ran was started by this label.
+          made="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs" \
+            --jq '[.jobs[] | select(.name == "Make new visual baselines" and .conclusion != "skipped")] | length')"
+          if [ "$made" = "0" ]; then
+            echo "This run made no pictures (another label started it). Nothing to do."
+            exit 0
+          fi
+          # GitHub leaves workflow_run.pull_requests empty for forks, so find the open pull
+          # request by the fork's owner and branch (whatever was pushed to it since).
+          prs="$(gh api -X GET "repos/$GITHUB_REPOSITORY/pulls" -f state=open -f head="$FORK_OWNER:$HEAD_BRANCH" \
+            --jq '.[].number')"
+          if [ -z "$prs" ]; then
+            echo "No open pull request from that fork branch. Nothing to do."
+            exit 0
+          fi
+          for pr in $prs; do
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/issues/$pr/labels/update-visual-baselines" \
+              || echo "The label was already off pull request $pr."
+          done

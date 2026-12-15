@@ -827,10 +827,51 @@ If only one setting is given, the API starts with the study off and prints a war
 The demo build (docs/demo.md) is what a client sees. Before each showing:
 
 1. On the pull request or `main`, every CI check is green, including the demo job.
-2. Download the `screen-tour` artifact from that run and look through the pictures for the screens you will show, day and night. Each `*-small-targets.json` in it should be `[]`.
+2. Download the `review-sheet` artifact from that run and open `review-sheet.html`: every main screen at 390 px on one page, with a red outline and a reason on any screen that needs a look (walkthrough chapter 38). For more sizes and the night theme, the `screen-tour` artifact has a picture of every screen; each `*-small-targets.json` in it should be `[]`.
 3. Build and open the demo (docs/demo.md). Tap "Reset the demo" on the About screen so the sample family starts fresh.
 4. Every lesson and the When to call card carry the draft label until the clinician signs off. Do not hide it for a showing.
 5. Nothing in the demo leaves the browser, and it holds made-up data only. Never type a real family's details into it.
+
+## 26a. Preview before promote (the public demo on GitHub Pages)
+
+The public demo link is the root of the `gh-pages` branch (`/tummy-time-app/`). A new build is never put there first. It goes to `/tummy-time-app/preview/`, passes the gate there (the CI job "Visual gate on the preview build", which builds the preview and runs the visual gate on it served from that folder), and only then is the same commit put at the root. Publish only when Devin asks, because the client sees the link (docs/demo.md).
+
+1. **Build the preview** from the commit to publish, after its PR is merged and `main` is green:
+
+   Runs in: Git Bash, from the repo root, on `main` at that commit
+   ```bash
+   git checkout main && git pull
+   pnpm install --frozen-lockfile
+   pnpm build:demo:preview      # writes apps/web/dist-demo-preview/, for /tummy-time-app/preview/
+   ```
+2. **Publish it to `/preview/`.** On the `gh-pages` branch, replace only the `preview/` folder with the files in `apps/web/dist-demo-preview/`, and push a new commit (never a force push). Name the source commit in the message, like "Preview: main abc1234".
+3. **Check the preview.** On that commit's CI run on `main`, the job "Visual gate on the preview build" must be green: it builds the preview exactly as step 1 does, serves it from `/tummy-time-app/preview/` the way GitHub Pages does, walks every main screen on every size and iPhone, and compares them with the approved pictures. Its `review-sheet-preview` artifact, like the demo job's `review-sheet`, must have no unexplained red outlines, and the demo job must be green too. Then open `https://ferrelldevin.github.io/tummy-time-app/preview/` on a phone, light and dark. The version line on About (where the build has one) must name the same commit.
+
+   To run the same gate yourself (Playwright's browsers installed):
+
+   Runs in: Git Bash, from the repo root
+   ```bash
+   DEMO_PREVIEW=1 pnpm test:e2e:demo
+   ```
+4. **Promote the same commit.** Build the normal demo (`pnpm build:demo`) from that same commit, replace every file at the root of `gh-pages` except the `preview/` folder with `apps/web/dist-demo/`, and push a new commit ("Demo: rebuild from main abc1234"). Never promote a different commit from the one checked in step 3.
+
+Why the preview cannot be hidden by the live demo: neither demo build has a service worker (ADR 0010), and the real app, which has one, is a different site, so nothing on this origin can answer for `/preview/` from an old cache. `scripts/build-demo.mjs` stops either demo build if a service worker file appears in it or any of its scripts reaches `navigator.serviceWorker` at all (in any spelling: `.register(`, `["register"](`, or a copy of the container), apart from the feature test `"serviceWorker" in navigator`.
+
+Why the preview cannot change the live demo's data: both are served from one origin, `ferrelldevin.github.io`, and a browser keeps localStorage and IndexedDB per origin, not per folder. So the preview build stores under its own names (`preview-tummy-plan`, `preview-tummy-demo-server`, `preview-tummy-time`, `preview-tummy-study`; `apps/web/src/storage-names.ts`), and "Reset the demo" in the preview resets only the preview. The build stops if the preview uses a live name, and the preview gate checks the browser holds only preview names. GitHub Pages caches files for about ten minutes; the built file names change with their content, so only `index.html` can be old for that long. Reload once if the preview still shows the old version.
+
+### Repository settings for the visual gate (Devin, by hand)
+
+Two settings make the gate binding. The project's tools cannot read or change them (GitHub answers "Resource not accessible" to the token they use), so Devin sets them once, by hand, and checks them after any change to the job names in `.github/workflows/ci.yml`. Today no ruleset applies to `main` (GitHub's rules list for `main` is empty); the older "branch protection rule" could not be read.
+
+Runs in: browser, signed in as the repository owner, at https://github.com/ferrelldevin/tummy-time-app/settings/branches
+
+1. Under "Branch protection rules", press **Edit** beside the rule for `main`. If there is none, press **Add branch protection rule** (or **Add classic branch protection rule**) and type `main` as the branch name pattern.
+2. Tick **Require a pull request before merging**, then under it tick **Require review from Code Owners**. GitHub then asks the people in `.github/CODEOWNERS` (Devin) to approve any PR that touches the approved pictures, the screen list, the gate's test and settings, or the workflows.
+3. Tick **Require status checks to pass before merging**. In its search box type `Visual gate on the preview build` and pick it. Do the same for `Demo build on three phone sizes, with a screenshot of every screen` (the same gate on the live build) if it is not listed yet. A check shows in the search only after it has run in the last week; both run on every pull request.
+4. Press **Save changes**.
+5. Check it worked: open any open pull request. The merge box lists both checks as "Required", and for a PR that touches a file in `.github/CODEOWNERS`, "Review required" names Devin as code owner.
+
+One catch with step 2. GitHub never lets the author of a pull request approve it. The pull requests in this project are opened under Devin's own GitHub account, and Devin is the only code owner, so on those PRs the code-owner review can never be given: GitHub blocks the merge. With "Do not allow bypassing the above settings" left unticked, the owner can still merge with the box GitHub shows for bypassing the rules, which makes it a deliberate step rather than a click past. The better long-term fix is to have the AI tools open pull requests under a separate account (a machine user or a GitHub App with only the repository permissions they need), so Devin's approval is a real second look.
 
 ## 27. Tagging a release (Block 14)
 

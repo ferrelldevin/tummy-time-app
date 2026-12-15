@@ -19,6 +19,7 @@
     "test:e2e:demo": "pnpm build:shared && pnpm --filter @tummy/web test:e2e:demo",
     "build": "pnpm -r build",
     "build:demo": "pnpm build:shared && node scripts/build-demo.mjs",
+    "build:demo:preview": "pnpm build:shared && node scripts/build-demo.mjs --preview",
     "check:licenses": "node scripts/check-licenses.mjs",
     "check:size": "node scripts/check-bundle-size.mjs && node scripts/check-no-styleguide.mjs && node scripts/check-precache.mjs",
     "icons": "node scripts/render-icons.mjs",

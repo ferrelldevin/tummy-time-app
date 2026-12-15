@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { STORAGE } from "../storage-names";
 import type { AgeChoice, BornChoice } from "./corrected-age";
 
 /**
@@ -44,7 +45,7 @@ export interface PlanState {
   activities: Record<string, Activity>;
 }
 
-const KEY = "tummy-plan";
+const KEY = STORAGE.plan;
 
 /**
  * "This visit", kept in memory only, never stored: what was saved during it, and whether the

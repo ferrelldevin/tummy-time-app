@@ -46,6 +46,7 @@ A study guide for the project, written for a CS student. One chapter per build b
 | Demo polish | [The studio's look, part 2: tab bar, icons, dots, the done bar and Home](31-studio-layout.md) | Written. Layout only; app unit tests with axe, lint, types, build, size checks |
 | Demo polish | [Sample photos for the scenes, with the drawings as a safety net](32-sample-scene-photos.md) | Written. Pictures only; app unit tests with axe, lint, types, build, size checks |
 | Demo polish | [The five-tab bottom bar, and a check that measures it](36-five-tab-nav.md) | Written. Unit tests, lint, types, demo build, size checks; the browser layout check runs in CI |
+| Quality gate | [The visual gate: looking at every screen like a user](38-visual-gate.md) | Written. Tests and CI, plus the preview build's own storage names; demo e2e with WebKit on the live and preview builds, unit tests, lint, types, both demo builds |
 | Demo safety | [One step back to a checked demo](39-restore-the-demo.md) | Written. Workflow and script only; script tests on a throwaway repository |
 | Standard checks | [Lighthouse budgets for speed and accessibility](40-lighthouse-budgets.md) | Written. CI only; both budgets passed locally and failed on a deliberately broken copy |
 | Demo safety | [A check of the live demo after every change](41-live-demo-check.md) | Written. Workflow and browser check only; proved to pass on today's demo and fail on a broken copy |
