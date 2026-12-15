@@ -91,6 +91,10 @@ for (const theme of ["light", "dark"] as const) {
     const tap = async (path: string) => {
       await page.locator(`a[href="${path}"]`).first().click();
     };
+    const openBadge = async () => {
+      await page.getByRole("button", { name: "About this draft" }).click();
+      await expect(page.getByRole("dialog", { name: "About this draft" })).toBeVisible();
+    };
     const visit = async (path: string, name: string, heading: string | RegExp) => {
       await tap(path);
       await shoot(name, heading);
@@ -122,9 +126,14 @@ for (const theme of ["light", "dark"] as const) {
     await tap("/");
     await visit("/start-tummy-time", "timer-signed-out", "Start tummy time");
     await tap("/");
+    // About and Add to home screen are reached from the Draft badge in the header (Home has no
+    // footer). The open popover gets its own picture, for the same checks as a screen.
+    await openBadge();
+    await shoot("home-draft-badge-open", "TeleTummy");
     await visit("/about", "about", "About this app");
     await visit("/privacy", "privacy", "Your privacy");
     await tap("/");
+    await openBadge();
     await visit("/add-to-home-screen", "add-to-home-screen", "Add to your home screen");
     await visit("/log", "welcome", "Welcome");
     await visit("/create-family", "create-family", "Create a family");

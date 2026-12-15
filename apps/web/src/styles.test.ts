@@ -66,8 +66,6 @@ describe("safe areas: index.html and styles.css agree", () => {
     [".bottom-bar", "padding-bottom", "bottom"],
     [".bottom-bar", "padding-left", "left"],
     [".bottom-bar", "padding-right", "right"],
-    [".site-banner", "padding", "left"],
-    [".site-banner", "padding", "right"],
     [".skip-link", "top", "top"],
     [".skip-link", "left", "left"],
   ])("%s pads %s with the %s inset", (selector, property, side) => {

@@ -6,7 +6,7 @@ Who can run it: Devin, or a nurse or anyone helping test. No coding needed.
 
 ## Before you start
 
-- Use the **test site**. It shows "Test site. Sample data." at the top of every screen.
+- Use the **test site**. Every screen has a small "Draft" badge in the header, next to Sign in. Tap it: its popover says "Test site. Sample data." With the screen reader on, it is read as a button, "About this draft", collapsed or expanded.
 - Use **made-up** names and numbers only. Never a real baby's or family's details.
 - You need one iPhone and one Android phone. Do the whole list on each.
 - Keep this page open on a computer or on paper, not on the phone you are testing.

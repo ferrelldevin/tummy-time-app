@@ -1,4 +1,5 @@
 import type { Lesson } from "@tummy/shared";
+import { DraftTag } from "../../components/DraftTag";
 import { Icon } from "../../components/Icon";
 import { Illustration } from "../../components/Illustration";
 import { AfterLinks } from "../../components/LessonRow";
@@ -63,7 +64,7 @@ export function NextLessonCard({ lessons }: { lessons: readonly Lesson[] }) {
             <p className="next-card__goal">{next.goal}</p>
             {next.status === "placeholder" ? (
               <p className="next-card__meta">
-                <span className="tag tag--draft">{en.lessons.draftTag}</span>
+                <DraftTag />
               </p>
             ) : null}
             <div className="next-card__progress">{head}</div>

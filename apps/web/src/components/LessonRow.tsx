@@ -7,6 +7,7 @@ import { en } from "../strings/en";
 import { Icon } from "./Icon";
 import { Illustration } from "./Illustration";
 import { Link } from "./Link";
+import { DraftTag } from "./DraftTag";
 
 /** Lesson titles for "Opens after ...": "What Is Tummy Time?", "A and B" or "A, B and C". */
 export function afterText(after: readonly Lesson[]): string {
@@ -111,7 +112,7 @@ export function LessonRow({
           {done ? (
             <span className="tag tag--done">{en.lessons.doneTag}</span>
           ) : lesson.status === "placeholder" ? (
-            <span className="tag tag--draft">{en.lessons.draftTag}</span>
+            <DraftTag />
           ) : null}
         </span>
       </span>

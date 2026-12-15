@@ -18,6 +18,7 @@ import { fill } from "../plan/format";
 import { howChoices, planStore, usePlan, type How } from "../plan/store";
 import { en } from "../strings/en";
 import { lessonEvents } from "../study/events";
+import { DraftTag } from "../components/DraftTag";
 
 type Screen<T extends LessonScreen["type"]> = Extract<LessonScreen, { type: T }>;
 
@@ -34,7 +35,9 @@ export function startIndex(screens: LessonScreen[], step: string | null): number
  * quick check per screen, so a screen holds about three sentences and at most one question.
  * Picture-sort and quick-check answers are not saved.
  * The "Try it" result is saved on this phone only (docs/data-map.md). A draft lesson shows the
- * draft label on every screen, because a caregiver may never see the first one.
+ * small Draft tag beside the step count on every screen, because a caregiver may open it from a
+ * link and never see its card or Home (Devin's direction replaced ADR 0011's draft box on every
+ * screen with this tag; the Draft badge in the header says the lessons are drafts).
  */
 export function GuidedLesson({
   lesson,
@@ -85,8 +88,7 @@ export function GuidedLesson({
 
   return (
     <Page title={lesson.title}>
-      {lesson.status === "placeholder" ? <Alert kind="info">{en.draftLabel}</Alert> : null}
-      <Progress n={index + 1} total={screens.length} />
+      <Progress n={index + 1} total={screens.length} draft={lesson.status === "placeholder"} />
 
       <div className="guided">
         {screen.type === "intro" ? (
@@ -220,10 +222,18 @@ export function GuidedLesson({
 }
 
 /** "Step 2 of 6" in words, with dots for sighted people that a screen reader skips. */
-function Progress({ n, total }: { n: number; total: number }) {
+function Progress({ n, total, draft }: { n: number; total: number; draft: boolean }) {
   return (
     <div className="guided-progress">
-      <p className="guided-progress__text">{fill(en.guided.progress, { n, total })}</p>
+      <p className="guided-progress__text">
+        <span>{fill(en.guided.progress, { n, total })}</span>
+        {draft ? (
+          <>
+            {" "}
+            <DraftTag />
+          </>
+        ) : null}
+      </p>
       <Dots done={n - 1} total={total} />
     </div>
   );
