@@ -805,9 +805,27 @@ strong {
   object-fit: cover;
   background: var(--color-surface-sunk);
 }
-/* The grandmother's face sits high in the lap photo: keep it in the wide frames. */
+/* Focal points: where each photo's people sit, so the widest frames (the 16:7 next-lesson card,
+   the 16:8 set-up cards) keep the baby whole and the grown-up's head in frame. The baby wins when
+   both cannot fit. Checked against every frame shape from the 72x60 row thumbnail to 16:7.
+   Chest and crib sit in the middle, so they keep the default centre. */
+.illustration--photo[data-scene="calm"] {
+  object-position: center 5%;
+}
+.illustration--photo[data-scene="idea"] {
+  object-position: center 35%;
+}
 .illustration--photo[data-scene="lap"] {
-  object-position: center 30%;
+  object-position: center 10%;
+}
+.illustration--photo[data-scene="mat"] {
+  object-position: center 40%;
+}
+.illustration--photo[data-scene="path"] {
+  object-position: center 20%;
+}
+.illustration--photo[data-scene="welcome"] {
+  object-position: center 35%;
 }
 .hero-art {
   border-radius: var(--radius-3);
