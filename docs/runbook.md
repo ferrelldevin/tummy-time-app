@@ -291,7 +291,7 @@ Files on the server that are not in git, and why each matters:
 
 ### Two shapes: a temporary test site and the ODU server
 
-- **Temporary test site (the default path).** A server we can reach off campus, with a real DNS name pointing at it, ports 80 and 443 open to the internet, and Caddy getting its own certificate. Sample data only. Set `SITE_BANNER=test` in `infra/.env` before deploying, so every screen says "Test site. Sample data." Devin approved temporary staging; the hosting provider is not chosen.
+- **Temporary test site (the default path).** A server we can reach off campus, with a real DNS name pointing at it, ports 80 and 443 open to the internet, and Caddy getting its own certificate. Sample data only. Set `SITE_BANNER=test` in `infra/.env` before deploying, so Home and About say "Test site. Sample data." Devin approved temporary staging; the hosting provider is not chosen.
 - **The ODU server.** Different, and not yet known: who issues the certificate, whether ODU puts its own proxy in front, whether containers are allowed at all, who patches the machine, how backups work. The questions are in `docs/hosting-questions.md`. Until ODU IT answers, treat every line of this page that mentions ODU as a question, not a fact. `infra/Caddyfile` lists the two shapes we can already see.
 
 ## 13. First-time server setup
@@ -433,7 +433,7 @@ You need: Docker with the Compose plugin, `git` and `curl`, on Linux or in WSL o
    infra/deploy.sh <version>
    ```
    Expect the last line to say `deploy: 8/8 done.` The certificate is still verified; the script now trusts one more authority, yours.
-8. Look at it. Open `https://localhost` in a browser and click through the warning. You should see the "Test site. Sample data." strip. Then try the rest of this page against it: section 14 (deploy a second version, and a broken one), section 16 (restore), section 17, section 18 and section 19. In every command from those sections, `YOUR-NAME` is `localhost`, and `curl` needs `--cacert "$HOME/tummy-practice-ca.crt"`.
+8. Look at it. Open `https://localhost` in a browser and click through the warning. You should see "Test site. Sample data." in the notice on Home. Then try the rest of this page against it: section 14 (deploy a second version, and a broken one), section 16 (restore), section 17, section 18 and section 19. In every command from those sections, `YOUR-NAME` is `localhost`, and `curl` needs `--cacert "$HOME/tummy-practice-ca.crt"`.
 9. Clean up when you are done. This removes the practice database and certificate for good.
 
    Runs in: your terminal, in `infra/`
@@ -769,7 +769,7 @@ Also not covered: a failed backup or cleanup timer, a full disk, an expiring cer
 Do these on the test site, in this order, and change this page where reality differs. Each one that works moves a row in section 22 to "practiced on a real server", with who did it and on which server. Most of them were already done in the review container (section 22); this list is about doing them where it counts.
 
 1. `docker compose ... config --quiet`, then `docker compose ... --profile tools build`. Then pin every image by digest (the top of `infra/docker-compose.prod.yml` says how).
-2. `infra/deploy.sh <version>` from empty. Open the site on a phone. Look for the "Test site. Sample data." strip if `SITE_BANNER=test`.
+2. `infra/deploy.sh <version>` from empty. Open the site on a phone. Look for "Test site. Sample data." in the notice on Home if `SITE_BANNER=test`.
 3. Section 13, step 8 and section 11: ports and headers from outside, with the public certificate.
 4. Run both scheduled scripts by hand, then install the timers and read what they did the next day.
 5. Deploy a second version that is deliberately broken (for example, one with a wrong `API_PORT` in a throwaway branch) and watch `deploy.sh` return to the first. Write down what it said and how long the site was down.
@@ -829,7 +829,7 @@ The demo build (docs/demo.md) is what a client sees. Before each showing:
 1. On the pull request or `main`, every CI check is green, including the demo job.
 2. Download the `screen-tour` artifact from that run and look through the pictures for the screens you will show, day and night. Each `*-small-targets.json` in it should be `[]`.
 3. Build and open the demo (docs/demo.md). Tap "Reset the demo" on the About screen so the sample family starts fresh.
-4. Every lesson and the When to call card carry the draft label until the clinician signs off. Do not hide it for a showing.
+4. Until the clinician signs off, each draft lesson carries the "Draft" tag in the lesson lists, Home and About say the lessons are drafts, and the When to call card carries the draft label. Do not hide any of them for a showing.
 5. Nothing in the demo leaves the browser, and it holds made-up data only. Never type a real family's details into it.
 
 ## 27. Tagging a release (Block 14)

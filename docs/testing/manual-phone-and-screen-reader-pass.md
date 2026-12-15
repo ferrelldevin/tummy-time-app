@@ -6,7 +6,7 @@ Who can run it: Devin, or a nurse or anyone helping test. No coding needed.
 
 ## Before you start
 
-- Use the **test site**. It shows "Test site. Sample data." at the top of every screen.
+- Use the **test site**. Its Home and About screens show "Test site. Sample data." in a notice near the top. Other screens do not show it.
 - Use **made-up** names and numbers only. Never a real baby's or family's details.
 - You need one iPhone and one Android phone. Do the whole list on each.
 - Keep this page open on a computer or on paper, not on the phone you are testing.

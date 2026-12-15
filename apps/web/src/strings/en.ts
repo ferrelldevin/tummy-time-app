@@ -21,10 +21,15 @@ export const en = {
     whenToCall: "When to call",
   },
   skipLink: "Skip to main content",
-  // Shown on every screen of a test site only (build setting SITE_BANNER=test, docs/runbook.md).
-  // The words are fixed by the build plan (Block 8, step 2). Never shown on the real site.
+  // In the one notice on Home and About (components/SiteNotice.tsx), on a test site only (build
+  // setting SITE_BANNER=test, docs/runbook.md). The words are fixed by the build plan (Block 8,
+  // step 2). Never shown on the real site.
   testSiteBanner: "Test site. Sample data.",
-  // Shown on every placeholder screen until a clinician signs off on the real content.
+  // In the same notice while any lesson is still a draft. Lesson screens do not show the draft
+  // label below; each draft lesson's card shows the Draft tag (lessons.draftTag) instead.
+  draftLessonsNotice: "Lessons are drafts. Not yet reviewed by a clinician.",
+  // Shown on When to call, the crying coach and the other placeholder screens until a clinician
+  // signs off on the real content. Lessons use the notice above and their Draft tag instead.
   draftLabel: "Draft. Not yet reviewed by a clinician.",
   home: {
     title: "TeleTummy",

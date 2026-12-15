@@ -44,6 +44,7 @@ A study guide for the project, written for a CS student. One chapter per build b
 | Demo polish | [Short learn screens and plain care-team gaps](29-short-learn-screens.md) | Written. Look only; clinical words stay marked gaps |
 | Demo polish | [The studio's look, part 1: palette, type, shape and depth](30-studio-tokens.md) | Written. Look only; app unit tests with axe, lint, types, build, size checks |
 | Demo polish | [The studio's look, part 2: tab bar, icons, dots, the done bar and Home](31-studio-layout.md) | Written. Layout only; app unit tests with axe, lint, types, build, size checks |
+| Demo polish | [One test-site notice on Home and About, not on every screen](33-one-test-notice.md) | Written. Draft pull request; app unit tests with axe, lint, types, demo build; browser tests updated, run in CI; the `CLAUDE.md` rule change waits for Devin's OK |
 
 ## Open the project on your own computer
 

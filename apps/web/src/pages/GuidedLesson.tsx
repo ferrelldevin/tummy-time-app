@@ -32,8 +32,10 @@ export function startIndex(screens: LessonScreen[], step: string | null): number
  * sorting pictures, remember, try it with your baby, finish. ADR 0017 adds numbered steps and one
  * quick check per screen, so a screen holds about three sentences and at most one question.
  * Picture-sort and quick-check answers are not saved.
- * The "Try it" result is saved on this phone only (docs/data-map.md). A draft lesson shows the
- * draft label on every screen, because a caregiver may never see the first one.
+ * The "Try it" result is saved on this phone only (docs/data-map.md). A draft lesson has no draft
+ * box of its own (Devin's direction, replacing ADR 0011's label on every screen): its card in the
+ * lesson list shows the Draft tag, and Home and About say once that the lessons are drafts
+ * (components/SiteNotice.tsx).
  */
 export function GuidedLesson({
   lesson,
@@ -84,7 +86,6 @@ export function GuidedLesson({
 
   return (
     <Page title={lesson.title}>
-      {lesson.status === "placeholder" ? <Alert kind="info">{en.draftLabel}</Alert> : null}
       <Progress n={index + 1} total={screens.length} />
 
       <div className="guided">

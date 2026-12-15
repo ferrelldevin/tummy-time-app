@@ -1,4 +1,5 @@
 import { useParams, useSearchParams } from "react-router";
+import { hasDraftLessons, SiteNotice } from "../components/SiteNotice";
 import { lessonIndex } from "../content/lessons";
 import { isOpen, nextLesson } from "../plan/path";
 import { planFor } from "../plan/pathways";
@@ -71,4 +72,12 @@ export function YourPlanRoute() {
 /** Home's "Your next lesson" card. Lives here so Home does not load the lesson files itself. */
 export function NextLessonRoute() {
   return <NextLessonCard lessons={lessonIndex.lessons} />;
+}
+
+/**
+ * The one test-site and draft notice on Home and About (components/SiteNotice.tsx). Lives here
+ * because it needs to know whether any lesson is still a draft.
+ */
+export function SiteNoticeRoute() {
+  return <SiteNotice draftLessons={hasDraftLessons(lessonIndex.lessons)} />;
 }

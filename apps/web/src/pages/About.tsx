@@ -4,6 +4,7 @@ import { Button } from "../components/Button";
 import { Illustration } from "../components/Illustration";
 import { Link } from "../components/Link";
 import { Page } from "../components/Page";
+import { SiteNoticeSlot } from "../components/SiteNotice";
 import { planStore } from "../plan/store";
 import { en } from "../strings/en";
 
@@ -23,6 +24,8 @@ export function About() {
           <DemoPanel />
         </Suspense>
       ) : null}
+      {/* Test site and draft lessons, the same notice as on Home (components/SiteNotice.tsx). */}
+      <SiteNoticeSlot />
       <section className="soft-card soft-card--sun stack" aria-labelledby="about-draft">
         <h2 id="about-draft">{en.about.draftTitle}</h2>
         <p>{en.about.draftBody}</p>

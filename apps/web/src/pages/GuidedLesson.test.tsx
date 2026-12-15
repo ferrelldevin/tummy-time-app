@@ -60,10 +60,13 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("guided lesson player", () => {
-  it("shows one screen at a time with the step count and the draft label", () => {
+  it("shows one screen at a time with the step count, and no draft box", () => {
     wrap(<GuidedLesson lesson={lesson} screens={screens} />);
     expect(screen.getByText("Step 1 of 6")).toBeDefined();
-    expect(screen.getByText(en.draftLabel)).toBeDefined();
+    // A draft lesson is marked by its Draft tag in the list and the notice on Home and About,
+    // not by a box on each lesson screen (Devin's direction).
+    expect(lesson.status).toBe("placeholder");
+    expect(screen.queryByText(en.draftLabel)).toBeNull();
     expect(screen.getByText("Sample intro.")).toBeDefined();
     expect(screen.queryByText("Learn text.")).toBeNull();
     click(en.guided.start);
@@ -174,9 +177,11 @@ describe("guided lesson player", () => {
     expect(await axeViolations(container)).toEqual([]);
   });
 
-  it.each(screens.map((s) => s.type))("shows the draft label on the %s screen", (type) => {
+  it.each(screens.map((s) => s.type))("shows no draft box on the %s screen of a draft", (type) => {
     wrap(<GuidedLesson lesson={lesson} screens={screens} step={type} />);
-    expect(screen.getByText(en.draftLabel)).toBeDefined();
+    expect(screen.getByRole("heading", { level: 1, name: lesson.title })).toBeDefined();
+    expect(screen.queryByText(en.draftLabel)).toBeNull();
+    expect(screen.queryByText(en.draftLessonsNotice)).toBeNull();
   });
 
   it("the last screen does not say the lesson is done until Finish is tapped", () => {
@@ -330,12 +335,13 @@ describe("short screens: goal, plain text, steps and one quick check a screen (A
   });
 
   it.each(shortScreens.map((s, i) => [i, s.type] as const))(
-    "screen %i (%s): no axe violations, draft label shown",
+    "screen %i (%s): no axe violations, no draft box",
     async (i) => {
       at(i);
       const [firstChoice] = screen.queryAllByRole("radio");
       if (firstChoice) fireEvent.click(firstChoice);
-      expect(screen.getByText(en.draftLabel)).toBeDefined();
+      expect(shortLesson.status).toBe("placeholder");
+      expect(screen.queryByText(en.draftLabel)).toBeNull();
       expect(await axeViolations(document.body)).toEqual([]);
     },
   );

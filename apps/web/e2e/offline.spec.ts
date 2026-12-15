@@ -35,9 +35,13 @@ test("after one visit with signal, the app, a lesson and When to call open with 
 
   await tapNav(page, "Lessons");
   await expect(page.getByRole("heading", { level: 1, name: "Lessons" })).toBeVisible();
-  await page.locator(".lesson-rows a").first().click();
-  await expect(page.getByRole("heading", { level: 1 })).not.toHaveText("Lessons");
-  await expect(page.getByText("Draft. Not yet reviewed by a clinician.").first()).toBeVisible();
+  // The lesson's own title as its heading shows its file came from the cache. (Lesson screens no
+  // longer carry the draft box this used to look for; the notice on Home and About says it once.)
+  const first = page.locator(".lesson-rows a").first();
+  const title = (await first.locator(".lesson-row__title").textContent()) ?? "";
+  expect(title).not.toBe("");
+  await first.click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
 
   await tapNav(page, "When to call");
   await expect(page.getByTestId("emergency-line")).toHaveText(EMERGENCY_LINE);
@@ -221,7 +225,9 @@ test("after sign-out, nothing from the account is left, and lessons and When to 
 
   await context.setOffline(true);
   await page.goto("/lessons/why-tummy-time");
-  await expect(page.getByText("Draft. Not yet reviewed by a clinician.").first()).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Why Tummy Time Matters" }),
+  ).toBeVisible();
   await page.goto("/when-to-call");
   await expect(page.getByTestId("emergency-line")).toHaveText(EMERGENCY_LINE);
   // Opening the app offline after sign-out made no new copy of the log.

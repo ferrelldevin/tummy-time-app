@@ -93,20 +93,6 @@ strong {
   padding-left: env(safe-area-inset-left, 0);
   padding-right: env(safe-area-inset-right, 0);
 }
-/* Test site only: a fixed strip above everything, so it never scrolls out of sight. */
-.site-banner {
-  margin: 0;
-  padding: var(--space-2) calc(var(--space-4) + env(safe-area-inset-right, 0px)) var(--space-2)
-    calc(var(--space-4) + env(safe-area-inset-left, 0px));
-  background: var(--color-info-bg);
-  border-bottom: var(--border-width) solid var(--color-border);
-  color: var(--color-text);
-  font-weight: 700;
-  text-align: center;
-}
-.site-banner__text {
-  margin: 0;
-}
 /* The header sits on the page itself, not on a bar: quieter, and it gives the page title room. */
 .app-header {
   display: flex;

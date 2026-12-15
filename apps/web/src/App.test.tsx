@@ -167,17 +167,38 @@ describe("placeholder screens", () => {
 });
 
 describe("content screens", () => {
-  it("/lessons lists the lesson files and opens one", async () => {
+  it("/lessons lists the lesson files, each draft with its Draft tag, and opens one", async () => {
     renderAt("/lessons");
     expect(await screen.findByRole("heading", { level: 1, name: en.lessons.title })).toBeDefined();
-    fireEvent.click(screen.getByRole("link", { name: /^Why Tummy Time Matters/ }));
+    const row = screen.getByRole("link", { name: /^Why Tummy Time Matters/ });
+    // The draft is marked where it is picked; the list itself has no draft box.
+    expect(row.querySelector(".tag--draft")?.textContent).toBe(en.lessons.draftTag);
+    expect(screen.queryByText(en.draftLabel, { exact: false })).toBeNull();
+    fireEvent.click(row);
     const heading = await screen.findByRole("heading", {
       level: 1,
       name: "Why Tummy Time Matters",
     });
     expect(document.activeElement).toBe(heading);
-    expect(screen.getByText(en.draftLabel, { exact: false })).toBeDefined();
+    // No draft box on the lesson screen either (the notice on Home and About says it once).
+    expect(screen.queryByText(en.draftLabel, { exact: false })).toBeNull();
+    expect(screen.queryByText(en.draftLessonsNotice)).toBeNull();
   });
+
+  it.each([
+    ["/", en.home.title],
+    ["/about", en.about.title],
+  ])(
+    "%s says once that the lessons are drafts, and nothing about a test site on the real site",
+    async (path, title) => {
+      renderAt(path);
+      await screen.findByRole("heading", { level: 1, name: title });
+      // Every lesson file is still a placeholder, so the notice shows its draft line.
+      expect(await screen.findByText(en.draftLessonsNotice)).toBeDefined();
+      expect(screen.getAllByText(en.draftLessonsNotice)).toHaveLength(1);
+      expect(screen.queryByText(en.testSiteBanner)).toBeNull();
+    },
+  );
 
   it("an unknown lesson id shows the not found screen", async () => {
     renderAt("/lessons/no-such-lesson");

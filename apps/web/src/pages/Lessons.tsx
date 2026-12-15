@@ -1,5 +1,4 @@
 import type { Lesson } from "@tummy/shared";
-import { Alert } from "../components/Alert";
 import { Illustration } from "../components/Illustration";
 import { LessonRow } from "../components/LessonRow";
 import { Link } from "../components/Link";
@@ -14,8 +13,9 @@ import { en } from "../strings/en";
 
 /**
  * The lessons. With answers from "Getting started", the caregiver's plan comes first, with
- * progress, then every other lesson. Every draft says so. Locked lessons say what opens them, and
- * lessons not written yet say "Not written yet" (ADR 0013).
+ * progress, then every other lesson. Every draft shows the Draft tag; that the lessons are drafts
+ * is said once, on Home and About (components/SiteNotice.tsx). Locked lessons say what opens
+ * them, and lessons not written yet say "Not written yet" (ADR 0013).
  */
 export function Lessons({ lessons }: { lessons: readonly Lesson[] }) {
   const { profile, done } = usePlan();
@@ -33,9 +33,6 @@ export function Lessons({ lessons }: { lessons: readonly Lesson[] }) {
 
   return (
     <Page title={en.lessons.title}>
-      {lessons.some((l) => l.status === "placeholder") ? (
-        <Alert kind="info">{en.draftLabel}</Alert>
-      ) : null}
       {profile ? (
         <section className="stack" aria-labelledby="your-plan">
           <div className="section-head">

@@ -550,6 +550,7 @@ Steps
 3. The content test fails the build if `status` is `approved` without a name and date, if an image lacks alt text, or if a video lacks captions and a transcript.
 4. Write one placeholder lesson and one placeholder safety card in `content/`. Mark both `placeholder`. Take wording only from the style guide's safety basics, and nothing clinical beyond it.
 5. Build the lesson screen and the "When to call" screen. Any item with `status: placeholder` shows a visible banner: "Draft. Not yet reviewed by a clinician."
+   > Changed 15 Dec 2026, by Devin's direction: lesson screens no longer show this banner. Each draft lesson shows the "Draft" tag where it is picked, and one notice on Home and About says the lessons are drafts. "When to call" and the other safety screens keep the banner. See `docs/walkthrough/33-one-test-notice.md`.
 6. Render Markdown with a sanitizer. No raw HTML from content files reaches the page.
 7. The emergency line on the safety card is fixed text with its own test: "Trouble breathing or turning blue: call 911."
 8. Write `docs/adding-a-lesson.md`: how the client's material becomes a file, step by step, for a student who has never seen the repo.
@@ -631,6 +632,7 @@ Steps
 
 1. Send ODU IT the hosting questions: what the server runs, whether containers are allowed, which database, how HTTPS certificates are issued, who patches it, how backups work, what security review they require, where video can live.
 2. If Devin approves, stand up temporary staging with sample data only, using the same Docker Compose files. Label every page "Test site. Sample data."
+   > Changed 15 Dec 2026, by Devin's direction: screens are designed as a real family will see them, so the label is no longer on every page. "Test site. Sample data." is now in one notice on Home and About only (`apps/web/src/components/SiteNotice.tsx`), still only on a test build. See `docs/walkthrough/33-one-test-notice.md`.
 3. Write the production Compose file: reverse proxy with HTTPS, the app, the database not reachable from outside, secrets from the server's environment and never from the repo.
 4. Add a deploy script that runs migrations, starts the new version, checks health, and rolls back if the check fails.
 5. Schedule the backup script. Store backups off the app's own disk. Restore one into a clean database and time it.

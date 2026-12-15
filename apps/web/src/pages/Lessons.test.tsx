@@ -44,9 +44,19 @@ describe("Lessons list", () => {
     );
   });
 
-  it("marks only the drafts", () => {
+  it("marks only the drafts, each on its own card", () => {
     wrap(<Lessons lessons={[base, { ...approved, id: "other", title: "Other lesson" }]} />);
     expect(screen.getAllByText(en.lessons.draftTag)).toHaveLength(1);
+    const draftRow = screen.getByRole("link", { name: /^Sample lesson/ });
+    expect(draftRow.querySelector(".tag--draft")?.textContent).toBe(en.lessons.draftTag);
+    const approvedRow = screen.getByRole("link", { name: /^Other lesson/ });
+    expect(approvedRow.querySelector(".tag--draft")).toBeNull();
+  });
+
+  it("has no draft box of its own, even with drafts (Home and About say it once)", () => {
+    wrap(<Lessons lessons={[base, { ...approved, id: "other", title: "Other lesson" }]} />);
+    expect(screen.queryByText(en.draftLabel, { exact: false })).toBeNull();
+    expect(screen.queryByText(en.draftLessonsNotice)).toBeNull();
   });
 
   it("shows an empty state with no lessons", () => {
@@ -61,11 +71,14 @@ describe("Lessons list", () => {
 });
 
 describe("Lesson screen", () => {
-  it("shows the draft banner for a placeholder lesson and not for an approved one", () => {
+  it("marks a placeholder lesson with the Draft tag only, and an approved one not at all", () => {
     wrap(<LessonView lesson={base} />);
-    expect(screen.getByText(en.draftLabel, { exact: false })).toBeDefined();
+    expect(screen.getByText(en.lessons.draftTag)).toBeDefined();
+    // No draft box: the notice on Home and About says once that the lessons are drafts.
+    expect(screen.queryByText(en.draftLabel, { exact: false })).toBeNull();
     cleanup();
     wrap(<LessonView lesson={approved} />);
+    expect(screen.queryByText(en.lessons.draftTag)).toBeNull();
     expect(screen.queryByText(en.draftLabel, { exact: false })).toBeNull();
   });
 

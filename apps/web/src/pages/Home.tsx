@@ -4,6 +4,7 @@ import { Icon } from "../components/Icon";
 import { Illustration } from "../components/Illustration";
 import { Link } from "../components/Link";
 import { Page } from "../components/Page";
+import { SiteNoticeSlot } from "../components/SiteNotice";
 import { correctedAgeText } from "../plan/format";
 import { usePlan } from "../plan/store";
 import { useServerStatus } from "../health-status";
@@ -60,6 +61,10 @@ export function Home() {
           <Icon name="arrowRight" />
         </RouterLink>
       </div>
+
+      {/* Test site and draft lessons, in one notice (components/SiteNotice.tsx). Below the two
+          actions, so it never pushes them down when it comes in with the lesson files. */}
+      <SiteNoticeSlot />
 
       {profile ? (
         <Suspense fallback={null}>

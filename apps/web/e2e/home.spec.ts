@@ -10,6 +10,11 @@ test("home page works on a phone and has no accessibility violations", async ({ 
   expect((await health).ok()).toBe(true);
   // The server is up in these tests, so Home says nothing about it (src/pages/Home.tsx).
   await expect(page.getByText("We can't connect right now.", { exact: false })).toHaveCount(0);
+  // The real site's Home says once that the lessons are drafts, and nothing about a test site.
+  await expect(
+    page.getByText("Lessons are drafts. Not yet reviewed by a clinician."),
+  ).toBeVisible();
+  await expect(page.getByText("Test site. Sample data.")).toHaveCount(0);
   await expect(page).toHaveTitle("TeleTummy");
   expect(await axeViolations(page)).toEqual([]);
 });
