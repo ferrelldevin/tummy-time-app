@@ -47,8 +47,8 @@ Closed without merging (Devin's call): 35, 37, 44, 83 and 86 (Node, `@types/node
 ## Team on GitHub
 
 - **Devin** (`ferrelldevin`): lead, approves merges to `main`.
-- **Mohamed** (`MeeksonJr`): collaborator with Write access. Assigned: #20 (VoiceOver and TalkBack checks on real phones). Next for him: the new-student setup test from the README alone (#21).
-- Team board: https://github.com/users/ferrelldevin/projects/1 (private; members only).
+- **Mohamed** (`MeeksonJr`): collaborator with Write access. Assigned: #21 (new-student setup test from the README alone; reopened because the earlier pass was a dry run) and #20 (VoiceOver and TalkBack checks on real phones).
+- Team board: https://github.com/users/ferrelldevin/projects/1 (private; Mohamed is a member with Write).
 
 ## Waiting on Devin
 
