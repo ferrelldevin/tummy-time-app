@@ -666,13 +666,41 @@ describe("demo server: who is using the family (ADR 0015)", () => {
     expect(loaded?.entries.every((e) => e.caregiverId === null)).toBe(true);
   });
 
+  it("brings a sample family saved before caregivers existed up to the current one on load", () => {
+    const now = new Date();
+    const entries = sampleLog(now)
+      .slice(0, 13)
+      .map((e, i) => ({
+        id: e.id,
+        startedAt: e.startedAt,
+        durationSeconds: e.durationSeconds,
+        rev: i + 1,
+        deletedAt: null,
+      }));
+    const saved = {
+      accounts: { [DEMO_FAMILY_CODE]: { pin: DEMO_PIN, rev: entries.length, entries } },
+      session: null,
+      sampleDay: "2026-01-10",
+    };
+    localStorage.setItem("tummy-demo-server", JSON.stringify(saved));
+    const loaded = loadState(now).accounts[DEMO_FAMILY_CODE];
+    expect(loaded?.caregivers?.map((c) => c.name)).toEqual(["Jordan", "Nana", "Alex"]);
+    expect(loaded?.entries).toHaveLength(sampleLog(now).length);
+    expect(loaded?.entries.every((e) => typeof e.caregiverId === "string")).toBe(true);
+  });
+
   it("replaces the older one-week sample family, keeping what the viewer added", () => {
     // The sample family as the one-week build saved it: two caregivers, the first entries of the
     // sample ids, and one entry and one caregiver the viewer added.
     const now = new Date(2026, 0, 20, 12);
     const oldSample = sampleLog(now)
       .slice(0, 13)
-      .map((e, i) => ({ ...e, durationSeconds: 120, rev: i + 1, deletedAt: null }));
+      .map((e, i) => ({
+        ...e,
+        durationSeconds: 120,
+        rev: i + 1,
+        deletedAt: i === 0 ? now.toISOString() : null,
+      }));
     const mine = {
       id: "0d3e5a10-0000-4000-8000-b00000000001",
       startedAt: now.toISOString(),
@@ -715,7 +743,10 @@ describe("demo server: who is using the family (ADR 0015)", () => {
     expect(family?.entries).toContainEqual(mine);
     // Every sample entry is the current one, with a rev above the family's last.
     const byId = new Map(family?.entries.map((e) => [e.id, e]));
-    for (const e of fresh) {
+    // The one the viewer deleted stays deleted, untouched.
+    const [gone, ...rest] = fresh;
+    expect(byId.get(gone?.id ?? "")).toEqual(oldSample[0]);
+    for (const e of rest) {
       expect(byId.get(e.id)).toMatchObject({
         startedAt: e.startedAt,
         durationSeconds: e.durationSeconds,
@@ -723,7 +754,7 @@ describe("demo server: who is using the family (ADR 0015)", () => {
       });
       expect(byId.get(e.id)?.rev).toBeGreaterThan(14);
     }
-    expect(family?.rev).toBe(14 + fresh.length);
+    expect(family?.rev).toBe(14 + rest.length);
     expect(up.session).toBe(DEMO_FAMILY_CODE);
     expect(up.sampleDay).toBe("2026-01-20");
     // Already current: nothing changes.

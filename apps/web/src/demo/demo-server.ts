@@ -136,7 +136,8 @@ export function refreshSampleWeek(s: DemoState, now: Date): DemoState {
  * A demo saved by an earlier build holds the older, shorter sample family (one week, two
  * caregivers). Puts the current sample log and caregivers in its place, so a returning viewer sees
  * the same family as a new one. What the viewer added is kept: their own log entries, and any
- * caregiver or owner sign-in they made. Sample entries they edited are replaced. Every new entry
+ * caregiver or owner sign-in they made, and the sample entries they deleted stay deleted. Sample
+ * entries they edited are replaced. Every new entry
  * gets a rev above the family's last one, so a phone that already synced pulls the change.
  * Answers the same object when the saved family is already current. Exported for its unit test.
  */
@@ -149,7 +150,15 @@ export function upgradeSampleFamily(s: DemoState, now: Date): DemoState {
   const sample = sampleLog(now);
   const sampleIds = new Set(sample.map((e) => e.id));
   const kept = account.entries.filter((e) => !sampleIds.has(e.id));
+  // A sample entry the viewer deleted stays deleted, as refreshSampleWeek leaves it.
+  const deleted = new Map(
+    account.entries
+      .filter((e) => sampleIds.has(e.id) && e.deletedAt !== null)
+      .map((e) => [e.id, e]),
+  );
   const fresh = sample.map((e) => {
+    const gone = deleted.get(e.id);
+    if (gone) return gone;
     rev += 1;
     return { ...e, rev, deletedAt: null };
   });
