@@ -72,6 +72,8 @@
   --color-ill-hair: #2b211c;
   --color-ill-blush: #e79a83;
   --color-ill-mat: #eeb08f;
+  /* The logo's mat and Embrace's head: a graphic on the primary tile, so 3:1 against it (3.28 by day). */
+  --color-brand-accent: #eeb08f;
   --color-ill-cloth: #8fb39c;
   --color-ill-cloth-2: #b6a6d4;
   --color-ill-leaf: #9db58c;
@@ -179,6 +181,8 @@
     --color-ill-hair: #1b1512;
     --color-ill-blush: #c07a68;
     --color-ill-mat: #c48d71;
+    /* The night tile is light sage, so the mat turns dark terracotta (3.89 on it). */
+    --color-brand-accent: #843f1e;
     --color-ill-cloth: #6a9580;
     --color-ill-cloth-2: #8d7fb3;
     --color-ill-leaf: #78906a;

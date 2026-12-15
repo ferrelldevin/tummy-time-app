@@ -8,7 +8,7 @@
        scripts/render-icons.mjs. -->
   <rect width="512" height="512" fill="#3d6b54"/>
   <g transform="translate(51.2 30.72) scale(6.4)">
-    <rect x="5.5" y="49.5" width="53" height="5" rx="2.5" fill="#eeb08f"/>
+    <rect x="6.5" y="49.5" width="51" height="5" rx="2.5" fill="#eeb08f"/>
     <path d="M9 46c0-6 6-10 14-10h9c6 0 10 3 12 10z" fill="#ffffff"/>
     <circle cx="45" cy="25" r="9" fill="#ffffff"/>
   </g>

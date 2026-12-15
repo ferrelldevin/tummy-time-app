@@ -16,9 +16,15 @@ describe("BrandMark", () => {
     expect(container.textContent).toBe("");
   });
 
-  it("draws only in token colors, so it follows the day and night themes", () => {
-    const { container } = render(<BrandMark />);
-    const colors = [...container.querySelectorAll("[fill]")].map((n) => n.getAttribute("fill"));
+  it.each([
+    ["First lift", BrandMark],
+    ["Embrace", BrandMarkEmbrace],
+  ])("%s draws only in token colors, so it follows the day and night themes", (_, Mark) => {
+    const { container } = render(<Mark />);
+    const colors = [...container.querySelectorAll("[fill],[stroke]")].flatMap((n) =>
+      ["fill", "stroke"].map((a) => n.getAttribute(a)).filter((v) => v && v !== "none"),
+    );
+    expect(colors.length).toBeGreaterThan(1);
     for (const color of colors) expect(color).toMatch(/^var\(--color-[a-z-]+\)$/);
   });
 });

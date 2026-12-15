@@ -15,7 +15,7 @@ function FirstLift({ p, a }: { p: string; a: string }) {
   return (
     <>
       {/* The mat: a rounded bar. */}
-      <rect x="5.5" y="49.5" width="53" height="5" rx="2.5" fill={a} />
+      <rect x="6.5" y="49.5" width="51" height="5" rx="2.5" fill={a} />
       {/* The body, then the lifted head. */}
       <path d="M9 46c0-6 6-10 14-10h9c6 0 10 3 12 10z" fill={p} />
       <circle cx="45" cy="25" r="9" fill={p} />
@@ -40,12 +40,15 @@ function Embrace({ p, a }: { p: string; a: string }) {
   );
 }
 
-/** The tile: the action color, rounded, with the 64-unit drawing at half size, centred. */
-function Tile({ children }: { children: ReactNode }) {
+/**
+ * The tile: the action color, rounded, with the 64-unit drawing at half size. Each mark passes the
+ * shift that puts its own art in the middle of the tile (First lift at 4, 2.4; Embrace at 2.4, 3).
+ */
+function Tile({ children, at = "4 2.4" }: { children: ReactNode; at?: string }) {
   return (
     <svg className="brand__mark" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
       <rect width="40" height="40" rx="11" fill="var(--color-primary)" />
-      <g transform="translate(4 2.4) scale(0.5)">{children}</g>
+      <g transform={`translate(${at}) scale(0.5)`}>{children}</g>
     </svg>
   );
 }
@@ -53,15 +56,15 @@ function Tile({ children }: { children: ReactNode }) {
 export function BrandMark() {
   return (
     <Tile>
-      <FirstLift p="var(--color-on-primary)" a="var(--color-ill-mat)" />
+      <FirstLift p="var(--color-on-primary)" a="var(--color-brand-accent)" />
     </Tile>
   );
 }
 
 export function BrandMarkEmbrace() {
   return (
-    <Tile>
-      <Embrace p="var(--color-on-primary)" a="var(--color-ill-mat)" />
+    <Tile at="2.4 3">
+      <Embrace p="var(--color-on-primary)" a="var(--color-brand-accent)" />
     </Tile>
   );
 }

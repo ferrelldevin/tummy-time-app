@@ -53,26 +53,48 @@ border: 1px solid transparent;
 
 ### The logo, old -> new
 
-Old: `BrandMark.tsx` drew a baby on their tummy under a crescent moon, and `icon.svg` drew the same.
-
-New: `BrandMark.tsx` draws the studio's "First lift" mark (a baby on a mat lifting their head) and keeps "Embrace" as `BrandMarkEmbrace`:
+Old, `BrandMark.tsx` (a baby on their tummy under a crescent moon, colors from the illustration tokens):
 
 ```tsx
-// both marks are drawn on the studio's 64-unit grid, then scaled into the 40-unit tile
-function Tile({ children }) {
+<svg className="brand__mark" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+  <rect width="40" height="40" rx="11" fill="var(--color-primary)" />
+  {/* crescent moon path in --color-ill-mat, baby body and head in --color-on-primary */}
+</svg>
+```
+
+New, `BrandMark.tsx` (the studio's "First lift": a baby on a mat lifting their head; "Embrace" kept as `BrandMarkEmbrace`):
+
+```tsx
+function FirstLift({ p, a }: { p: string; a: string }) {
+  return (
+    <>
+      <rect x="6.5" y="49.5" width="51" height="5" rx="2.5" fill={a} />
+      <path d="M9 46c0-6 6-10 14-10h9c6 0 10 3 12 10z" fill={p} />
+      <circle cx="45" cy="25" r="9" fill={p} />
+    </>
+  );
+}
+// both marks are drawn on the studio's 64-unit grid, then halved and centred on the 40-unit tile
+function Tile({ children, at = "4 2.4" }: { children: ReactNode; at?: string }) {
   return (
     <svg className="brand__mark" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
       <rect width="40" height="40" rx="11" fill="var(--color-primary)" />
-      <g transform="translate(4 2.4) scale(0.5)">{children}</g>
+      <g transform={`translate(${at}) scale(0.5)`}>{children}</g>
     </svg>
   );
 }
 export function BrandMark() {
-  return <Tile><FirstLift p="var(--color-on-primary)" a="var(--color-ill-mat)" /></Tile>;
+  return <Tile><FirstLift p="var(--color-on-primary)" a="var(--color-brand-accent)" /></Tile>;
 }
 ```
 
-Why: the colors are token names, not hex codes, so the mark follows day and night with the rest of the app. The mark is decoration (the app's name sits next to it as text), so it is hidden from screen readers; `BrandMark.test.tsx` checks both. `icon.svg` holds the same shapes in fixed colors, because an app icon cannot read the page's tokens.
+Old -> new, `tokens.css`: no brand token -> `--color-brand-accent`, peach `#eeb08f` by day and dark terracotta `#843f1e` at night. The night tile is light sage, where the old peach measured 1.43:1 and nearly vanished; the new value is 3.89:1, and `tokens.test.ts` checks the pair in both themes.
+
+Old -> new, `public/icons/icon.svg`: the moon drawing -> the same three First lift shapes inside `<g transform="translate(51.2 30.72) scale(6.4)">`, in fixed colors (`#3d6b54`, `#ffffff`, `#eeb08f`), because an app icon cannot read the page's tokens. The mat is two units shorter than the studio's (`6.5` to `57.5` instead of `5.5` to `58.5`) so its ends stay well inside the circle Android keeps of a maskable icon.
+
+Old -> new, `Styleguide.tsx` and `styleguide.en.ts`: one mark with the note "a stand-in" -> First lift with the note "picked from the design studio's shortlist for now. Not the client's logo", and a second row showing Embrace with the catalog string `brandAlt`.
+
+Why: the colors are token names, not hex codes, so the mark follows day and night with the rest of the app. The mark is decoration (the app's name sits next to it as text), so it is hidden from screen readers. `BrandMark.test.tsx` checks both marks for that, and that every fill and stroke is a token.
 
 ## 4. Build it yourself
 

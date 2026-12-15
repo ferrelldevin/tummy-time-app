@@ -121,7 +121,7 @@ Every animation and transition sits inside `@media (prefers-reduced-motion: no-p
 
 ## Brand
 
-`BrandMark.tsx` draws "First lift": a baby on a mat lifting their head, white on a sage tile with a peach mat. Devin picked it from the design studio's logo shortlist for now. The other shortlisted mark, "Embrace" (`BrandMarkEmbrace`), stays in the same file and shows on the style guide page, so a swap is one line. Both are drawn on a 64-unit grid and placed inside a 40-unit tile. `public/icons/icon.svg` is the same drawing, sized so the art stays inside the circle Android keeps of a maskable icon (the middle 80%); `pnpm icons` renders the PNG icons from it (needs Playwright's Chromium). The name comes from `en.appName` in the string catalog, so a new name changes in one place. The mark is a stand-in until the client sends a logo.
+`BrandMark.tsx` draws "First lift": a baby on a mat lifting their head, white on a sage tile with a peach mat (`--color-brand-accent`, dark terracotta at night so it holds 3:1 on the light night tile). Devin picked it from the design studio's logo shortlist for now. The other shortlisted mark, "Embrace" (`BrandMarkEmbrace`), stays in the same file and shows on the style guide page, so a swap is one line. Both are drawn on a 64-unit grid and placed inside a 40-unit tile. `public/icons/icon.svg` is the same drawing, sized so the art stays inside the circle Android keeps of a maskable icon (the middle 80%); `pnpm icons` renders the PNG icons from it (needs Playwright's Chromium). The name comes from `en.appName` in the string catalog, so a new name changes in one place. The mark is a stand-in until the client sends a logo.
 
 ## Do and don't
 
