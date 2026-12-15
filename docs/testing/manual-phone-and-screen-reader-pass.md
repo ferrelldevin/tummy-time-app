@@ -62,8 +62,8 @@ Open it from Welcome ("Got a family code?").
 
 ### Home
 
-- [ ] You hear the greeting and "TeleTummy". Nothing about "the server" is read out.
-- [ ] Start tummy time and Baby crying? Try this are the first two things after the title.
+- [ ] You hear "TeleTummy" (heading level 1), then Start tummy time and Baby crying? Try this. Nothing about "the server" is read out.
+- [ ] With a plan set up, the "Corrected age" line comes between "TeleTummy" and Start tummy time. Nothing else does.
 - [ ] Turn on airplane mode. You hear "You are offline" read out on its own, without moving. Turn airplane mode off again.
 
 ### Lessons (the lesson map)
