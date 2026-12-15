@@ -1,0 +1,147 @@
+name: Live demo check
+
+# Opens the public demo link the way a person does, after every change to it, and keeps it safe.
+#   pass  the gh-pages commit it checked becomes demo-verified (the version "Restore the demo"
+#         puts back)
+#   fail  the last verified version is put back on the link at once, as a new gh-pages commit;
+#         the failed one stays in the history to look at, with the pictures and the report in
+#         this run's artifacts
+# It checks a phone, an iPhone (Safari's engine) and a desktop screen, each in the day and the
+# night theme: every screen in the bottom bar opens, fits with no sideways scrolling, matches
+# the theme, loads every file, raises no errors and passes axe (apps/web/e2e-live).
+# Pull requests that change the check run it against a local copy of gh-pages; nothing is written.
+on:
+  page_build:
+  workflow_dispatch:
+    inputs:
+      put_back:
+        description: "If the check fails, put the last verified version back"
+        required: true
+        default: true
+        type: boolean
+  pull_request:
+    paths:
+      - .github/workflows/demo-live-check.yml
+      - apps/web/e2e-live/**
+      - apps/web/playwright.live.config.ts
+      - apps/web/e2e/axe.ts
+      - apps/web/e2e/layout.ts
+      - scripts/wait-for-live.sh
+
+permissions:
+  contents: read
+
+env:
+  LIVE_URL: https://ferrelldevin.github.io/tummy-time-app/
+
+jobs:
+  live:
+    name: Check the live demo (phone, iPhone, desktop; day and night)
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    # Never two writers to gh-pages at once (the same group as "Restore the demo").
+    concurrency:
+      group: gh-pages-writes
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: gh-pages
+          path: site
+          fetch-depth: 1
+      - name: Note which version is being checked
+        id: version
+        working-directory: site
+        run: |
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          git fetch --no-tags --depth=1 origin refs/heads/demo-verified:refs/remotes/origin/demo-verified
+          echo "verified=$(git rev-parse origin/demo-verified)" >> "$GITHUB_OUTPUT"
+      - name: Wait until the live link shows it
+        run: bash scripts/wait-for-live.sh "$LIVE_URL" site/index.html 20
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @tummy/web exec playwright install --with-deps chromium webkit
+      - name: Open the live demo and check every screen
+        id: check
+        run: pnpm --filter @tummy/web test:e2e:live
+      - name: Keep the pictures and the report
+        if: always() && steps.check.outcome != 'skipped'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: live-check-${{ steps.version.outputs.sha }}
+          path: |
+            apps/web/live-report
+            apps/web/live-results
+          retention-days: 30
+      - name: Mark this version as verified
+        if: steps.check.outcome == 'success'
+        working-directory: site
+        env:
+          SHA: ${{ steps.version.outputs.sha }}
+        run: |
+          git push origin "${SHA}:refs/heads/demo-verified"
+          echo "Live demo ${SHA::7} checked and marked verified." >> "$GITHUB_STEP_SUMMARY"
+      - name: Put the last verified version back
+        if: >-
+          failure() && steps.check.outcome == 'failure'
+          && (github.event_name != 'workflow_dispatch' || inputs.put_back)
+          && steps.version.outputs.sha != steps.version.outputs.verified
+        working-directory: site
+        env:
+          SHA: ${{ steps.version.outputs.sha }}
+        run: |
+          bash ../scripts/restore-demo.sh demo-verified
+          echo "Live demo ${SHA::7} failed the check; the last verified version was put back." >> "$GITHUB_STEP_SUMMARY"
+      - name: Wait until the live link shows the version put back
+        if: failure() && steps.check.outcome == 'failure'
+        run: bash scripts/wait-for-live.sh "$LIVE_URL" site/index.html 20
+
+  self-test:
+    name: Live check runs on a local copy of the demo
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: gh-pages
+          path: _serve/tummy-time-app
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Serve it at the same path as GitHub Pages
+        run: |
+          (cd _serve && python3 -m http.server 4190 --bind 127.0.0.1 >/dev/null 2>&1 &)
+          bash scripts/wait-for-live.sh http://127.0.0.1:4190/tummy-time-app/ _serve/tummy-time-app/index.html 1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @tummy/web exec playwright install --with-deps chromium webkit
+      - name: Run the live check against it
+        env:
+          LIVE_URL: http://127.0.0.1:4190/tummy-time-app/
+        run: pnpm --filter @tummy/web test:e2e:live
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: live-check-self-test
+          path: |
+            apps/web/live-report
+            apps/web/live-results
+          retention-days: 7

@@ -1,0 +1,107 @@
+import { expect, test } from "@playwright/test";
+import type { Page, TestInfo } from "@playwright/test";
+import { axeViolations } from "../e2e/axe";
+import { sidewaysOverflow } from "../e2e/layout";
+
+/**
+ * The live demo, opened the way a person opens it. Every screen in the bottom bar is opened in
+ * turn; on each one the page must show its heading, raise no errors, load every file it asks for,
+ * fit the screen with no sideways scrolling, and pass axe. The day and night themes come from the
+ * phone's own setting (each project sets it), and the page color must match that setting.
+ */
+
+const nav = (page: Page) => page.getByRole("navigation", { name: "Main" });
+
+/** Collects script errors, console errors and any file the page could not load. */
+function watch(page: Page): string[] {
+  const problems: string[] = [];
+  page.on("pageerror", (e) => problems.push(`script error: ${e.message}`));
+  page.on("console", (m) => {
+    if (m.type() === "error") problems.push(`console error: ${m.text()}`);
+  });
+  page.on("requestfailed", (r) => problems.push(`failed to load: ${r.url()}`));
+  page.on("response", (r) => {
+    if (r.status() >= 400) problems.push(`HTTP ${String(r.status())}: ${r.url()}`);
+  });
+  return problems;
+}
+
+/** True when the page color is dark (its brightness is under half). */
+async function pageIsDark(page: Page): Promise<boolean> {
+  const rgb = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const [r, g, b] = (rgb.match(/\d+/g) ?? []).map(Number);
+  if (r === undefined || g === undefined || b === undefined) throw new Error(`no color: ${rgb}`);
+  return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 < 0.5;
+}
+
+/** Waits until the main heading reads the same three times in a row, a quarter second apart. */
+async function settledHeading(page: Page): Promise<void> {
+  const read = () =>
+    page
+      .getByRole("heading", { level: 1 })
+      .first()
+      .innerText()
+      .catch(() => "");
+  let last = await read();
+  let same = 0;
+  for (let i = 0; i < 40 && same < 2; i++) {
+    await page.waitForTimeout(250);
+    const now = await read();
+    same = now === last && now !== "" ? same + 1 : 0;
+    last = now;
+  }
+}
+
+async function checkScreen(page: Page, testInfo: TestInfo, label: string) {
+  const heading = page.getByRole("heading", { level: 1 }).first();
+  await expect(heading, `${label}: no main heading`).toBeVisible();
+  expect(await sidewaysOverflow(page), `${label}: scrolls sideways`).toBeLessThanOrEqual(0);
+  expect(await pageIsDark(page), `${label}: wrong theme`).toBe(
+    testInfo.project.use.colorScheme === "dark",
+  );
+  expect(await axeViolations(page), `${label}: accessibility`).toEqual([]);
+  await testInfo.attach(label, {
+    body: await page.screenshot({ fullPage: true }),
+    contentType: "image/png",
+  });
+}
+
+test("every screen in the bottom bar opens, fits, matches the theme and passes axe", async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  const problems = watch(page);
+  await page.goto("./");
+  await expect(page.getByRole("heading", { level: 1, name: "TeleTummy" })).toBeVisible();
+  await checkScreen(page, testInfo, "Home");
+
+  const tabs = nav(page).getByRole("link");
+  const names = (await tabs.allInnerTexts()).map((t) => t.trim()).filter(Boolean);
+  expect(names.length, "the bottom bar has no links").toBeGreaterThan(1);
+  for (const name of names) {
+    const tab = nav(page).getByRole("link", { name, exact: true });
+    const heading = page.getByRole("heading", { level: 1 }).first();
+    const before = await heading.innerText();
+    const alreadyHere = (await tab.getAttribute("aria-current")) === "page";
+    await tab.click();
+    // Wait for the new screen: unless it was already the screen shown, the heading changes. A
+    // tab can lead on to another screen (Log asks who you are first), so also wait until the
+    // heading has held still for half a second. Checking sooner would measure a screen in passing.
+    if (!alreadyHere) await expect(heading).not.toHaveText(before);
+    await settledHeading(page);
+    await checkScreen(page, testInfo, name);
+  }
+  expect(problems).toEqual([]);
+});
+
+test("a fresh open loads the newest files, not a stale copy", async ({ page }) => {
+  // The installed home-screen app has no service worker (ADR 0010), so every open asks the
+  // server again. This checks the page did not come from a worker's cache.
+  const problems = watch(page);
+  const response = await page.goto("./");
+  expect(response?.fromServiceWorker()).toBe(false);
+  expect(await page.evaluate(() => navigator.serviceWorker.controller)).toBeNull();
+  const manifest = await page.request.get("manifest.webmanifest");
+  expect(manifest.ok()).toBe(true);
+  expect(problems).toEqual([]);
+});
