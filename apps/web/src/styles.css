@@ -1570,7 +1570,7 @@ strong {
   color: var(--color-on-primary);
 }
 
-/* "Baby crying?" coach */
+/* "Baby crying?" coach: one white card, the guided lesson's step header above it. */
 .coach {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -1582,27 +1582,42 @@ strong {
 .coach h2:focus-visible {
   outline: var(--focus-width) solid var(--color-focus);
 }
-/* The breathing circle: a soft moon with two halos. */
+/* The breathing guide (aria-hidden; the words are in the status line). A sage well, a white
+   circle with two soft sage halos, and the three breath dots under it. */
+.breathe__stage {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-5);
+  padding: var(--space-7) var(--space-4) var(--space-5);
+  border-radius: var(--radius-3);
+  background: var(--color-teal-soft);
+  /* At 200% text the halos may reach past the well on the widest breath; its edge trims them. */
+  overflow: clip;
+}
 .breathe__circle {
-  position: relative;
   display: grid;
   place-items: center;
-  /* Never wider than the screen allows, even at 200% text size or when it grows on "Breathe in". */
-  width: min(11rem, 80%);
+  align-content: center;
+  gap: var(--space-1);
+  width: min(9.5rem, 58%);
   aspect-ratio: 1;
-  margin: var(--space-5) auto;
+  margin-block: var(--space-5);
   border-radius: 50%;
   background: var(--color-surface);
+  color: var(--color-primary);
+  /* Two soft sage halos, then the lifted shadow. */
   box-shadow:
-    0 0 0 1rem color-mix(in srgb, var(--color-surface) 45%, transparent),
-    0 0 0 2rem color-mix(in srgb, var(--color-surface) 22%, transparent),
+    0 0 0 1rem color-mix(in srgb, var(--color-primary) 16%, transparent),
+    0 0 0 2rem color-mix(in srgb, var(--color-primary) 8%, transparent),
     var(--shadow-2);
+  text-align: center;
 }
 .breathe__word {
-  font-family: var(--font-display);
+  padding-inline: var(--space-2);
   font-size: var(--font-size-h3);
-  font-weight: 600;
-  color: var(--color-primary);
+  font-weight: 800;
+  line-height: var(--line-height-heading);
+  overflow-wrap: anywhere;
 }
 .idea-list {
   list-style: none;
@@ -1612,19 +1627,21 @@ strong {
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
 }
+/* An idea is a tap row, like a quiz choice: an edge (it can be tapped), a numbered badge in the
+   accent's tint, the words, and an arrow that says "this takes you on". */
 .idea {
   display: flex;
   align-items: center;
   gap: var(--space-3);
   width: 100%;
   min-height: 3.5rem;
-  padding: var(--space-3) var(--space-4) var(--space-3) var(--space-3);
+  padding: var(--space-3);
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-1);
   background: var(--color-surface);
   color: var(--color-text);
   font: inherit;
-  font-weight: 600;
+  font-weight: 700;
   text-align: left;
   cursor: pointer;
 }
@@ -1633,30 +1650,77 @@ strong {
     border-color: var(--color-primary);
   }
 }
+.idea > .icon {
+  color: var(--color-text-muted);
+}
+.idea__text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .idea__num {
   display: grid;
   place-items: center;
   flex: none;
-  width: 2rem;
-  height: 2rem;
+  width: 2.25rem;
+  height: 2.25rem;
   border-radius: 50%;
-  background: var(--color-lilac-soft);
-  font-family: var(--font-display);
-  font-weight: 600;
+  background: var(--color-sun-soft);
+  color: var(--color-accent);
+  font-weight: 800;
 }
+/* The idea picked on the step before, shown again as a quiet tinted note. */
 .picked-idea {
-  padding: var(--space-3) var(--space-4);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
   border-radius: var(--radius-1);
-  background: var(--color-surface);
+  background: var(--color-sun-soft);
   font-weight: 700;
 }
+.picked-idea .idea__num {
+  background: var(--color-surface);
+}
 .coach__end .illustration {
-  border-radius: var(--radius-2);
-  aspect-ratio: 16 / 8;
+  border-radius: var(--radius-3);
+  aspect-ratio: 16 / 9;
 }
 .praise {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-1);
+  background: var(--color-teal-soft);
   font-weight: 800;
   color: var(--color-primary);
+}
+
+/* Windows high contrast drops shadows and fills: give the circle a real edge. */
+@media (forced-colors: active) {
+  .breathe__circle {
+    border: 2px solid CanvasText;
+  }
+}
+/* With reduced motion the circle stays its size. A still cue marks the breath instead: a thick
+   sage ring on "Breathe in", a thin one on "Breathe out". It changes once every 4 seconds, with
+   no fade, and the words inside say the same thing. */
+@media (prefers-reduced-motion: reduce) {
+  .breathe__circle--in {
+    box-shadow:
+      inset 0 0 0 0.375rem var(--color-primary),
+      0 0 0 1rem color-mix(in srgb, var(--color-primary) 16%, transparent),
+      0 0 0 2rem color-mix(in srgb, var(--color-primary) 8%, transparent),
+      var(--shadow-2);
+  }
+  .breathe__circle--out {
+    box-shadow:
+      inset 0 0 0 0.125rem var(--color-primary),
+      0 0 0 1rem color-mix(in srgb, var(--color-primary) 16%, transparent),
+      0 0 0 2rem color-mix(in srgb, var(--color-primary) 8%, transparent),
+      var(--shadow-2);
+  }
 }
 
 /* Week chart */
@@ -1789,6 +1853,8 @@ strong {
   .done-note--pop {
     animation: pop-in 360ms var(--ease-out);
   }
+  /* The breathing circle grows over 4 seconds on "Breathe in" and shrinks on "Breathe out":
+     slow and smooth, so it never flashes. */
   .breathe__circle {
     transition: transform 4s var(--ease-in-out);
   }
