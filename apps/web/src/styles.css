@@ -806,23 +806,26 @@ strong {
   background: var(--color-surface-sunk);
 }
 /* Focal points: where each photo's people sit, so the widest frames (the 16:7 next-lesson card,
-   the 16:8 set-up cards) keep the baby whole and the grown-up's head in frame. The baby wins when
-   both cannot fit. Checked against every frame shape from the 72x60 row thumbnail to 16:7.
-   Chest and crib sit in the middle, so they keep the default centre. */
+   the 16:8 set-up cards) keep the baby whole and the grown-up's face in frame. The baby wins when
+   both cannot fit, so a grown-up's hair can clip at 16:7. Checked at every frame shape from the
+   72x60 row thumbnail to 16:7. Chest also shifts left so the 72x60 row thumbnail keeps the baby; crib keeps the centre. */
+.illustration--photo[data-scene="chest"] {
+  object-position: 30% 50%;
+}
 .illustration--photo[data-scene="calm"] {
   object-position: center 5%;
 }
 .illustration--photo[data-scene="idea"] {
-  object-position: center 35%;
+  object-position: center 60%;
 }
 .illustration--photo[data-scene="lap"] {
-  object-position: center 10%;
+  object-position: center 30%;
 }
 .illustration--photo[data-scene="mat"] {
-  object-position: center 40%;
+  object-position: center 58%;
 }
 .illustration--photo[data-scene="path"] {
-  object-position: center 20%;
+  object-position: center 60%;
 }
 .illustration--photo[data-scene="welcome"] {
   object-position: center 35%;
