@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Alert } from "../components/Alert";
-import { BrandMark } from "../components/BrandMark";
+import { BrandMark, BrandMarkEmbrace } from "../components/BrandMark";
 import { Button } from "../components/Button";
 import { Card } from "../components/Card";
 import { Dialog } from "../components/Dialog";
@@ -85,6 +85,10 @@ export default function Styleguide() {
           <span className="brand__name">{en.appName}</span>
         </div>
         <p className="fine-print">{t.brandNote}</p>
+        <div className="sg-brand">
+          <BrandMarkEmbrace />
+          <span className="brand__name">{t.brandAlt}</span>
+        </div>
       </section>
 
       <section className="stack" aria-labelledby="sg-colors">

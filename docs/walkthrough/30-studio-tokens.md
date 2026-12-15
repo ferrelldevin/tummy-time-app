@@ -2,7 +2,7 @@
 
 Devin set the look in the design studio (a page with presets and a live phone preview) and asked for the current settings to be used. The studio saves its picks: the "Oat and sage" preset, light mode first, the Nunito typeface, 21 px corners, compact spacing and soft depth. This chapter moves those picks into the one file that holds the app's look, `apps/web/src/design/tokens.css`. Part 2 (chapter 31) does the layout picks: the tab bar, progress dots, the "done" bar and the icons.
 
-**Where this stands.** Looks only. No words, data or screens changed. The logo stays the stand-in mark: the studio has a shortlist of two, and no pick yet.
+**Where this stands.** Looks only. No data or screens changed. The logo is now "First lift", which Devin picked from the studio's shortlist of two; the other, "Embrace", is kept.
 
 ## 1. What was built
 
@@ -51,6 +51,29 @@ border: 1px solid var(--color-hairline);
 border: 1px solid transparent;
 ```
 
+### The logo, old -> new
+
+Old: `BrandMark.tsx` drew a baby on their tummy under a crescent moon, and `icon.svg` drew the same.
+
+New: `BrandMark.tsx` draws the studio's "First lift" mark (a baby on a mat lifting their head) and keeps "Embrace" as `BrandMarkEmbrace`:
+
+```tsx
+// both marks are drawn on the studio's 64-unit grid, then scaled into the 40-unit tile
+function Tile({ children }) {
+  return (
+    <svg className="brand__mark" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+      <rect width="40" height="40" rx="11" fill="var(--color-primary)" />
+      <g transform="translate(4 2.4) scale(0.5)">{children}</g>
+    </svg>
+  );
+}
+export function BrandMark() {
+  return <Tile><FirstLift p="var(--color-on-primary)" a="var(--color-ill-mat)" /></Tile>;
+}
+```
+
+Why: the colors are token names, not hex codes, so the mark follows day and night with the rest of the app. The mark is decoration (the app's name sits next to it as text), so it is hidden from screen readers; `BrandMark.test.tsx` checks both. `icon.svg` holds the same shapes in fixed colors, because an app icon cannot read the page's tokens.
+
 ## 4. Build it yourself
 
 1. Read the studio's saved state. It lists the preset, mode, font, radius, density and depth.
@@ -77,5 +100,5 @@ Open the app on a phone-sized window. Cards sit on a soft shadow, buttons are sa
 ## 6. Left open
 
 - The PNG app icons were drawn here with Pillow from the SVG's shapes, because this cloud container has no browser for `render-icons.mjs`. Run that script on a computer with Playwright's Chromium to redraw them the usual way; the result should look the same.
-- The logo: the studio shortlist is "lift" and "embrace", with no pick yet.
+- The logo is a pick "for now", not the client's logo. Embrace stays in `BrandMark.tsx` so a swap is one line.
 - Real photos still wait on the client.

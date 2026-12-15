@@ -1,15 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <!-- PLACEHOLDER ICON, made for this repo from the design tokens (color-primary,
-       color-on-primary, color-bg and color-ill-mat in src/design/tokens.css). Not the client's
-       logo: none exists yet.
-       The brand mark (src/components/BrandMark.tsx) at 12.8 times: a baby on their tummy,
-       lifting their head, under a crescent moon. All of it sits inside the middle 60%, so it
-       also works as a maskable icon. Rendered to PNG by scripts/render-icons.mjs. -->
+       color-on-primary and color-ill-mat in src/design/tokens.css). Not the client's logo:
+       none exists yet.
+       The brand mark (src/components/BrandMark.tsx), "First lift" from the design studio's
+       shortlist, at 12.8 times: a baby on their tummy with their head up, on a mat. All of it
+       sits inside the circle that Android keeps of a maskable icon (the middle 80%). Rendered to PNG by
+       scripts/render-icons.mjs. -->
   <rect width="512" height="512" fill="#3d6b54"/>
-  <circle cx="172.8" cy="166.4" r="46.08" fill="#eeb08f"/>
-  <circle cx="193.28" cy="151.04" r="40.96" fill="#3d6b54"/>
-  <rect x="108.8" y="345.6" width="294.4" height="30.72" rx="15.36" fill="#f4f1ea"/>
-  <path d="M133.12 345.6a97.28 66.56 0 0 1 194.56 0Z" fill="#ffffff"/>
-  <ellipse cx="327.68" cy="335.36" rx="33.28" ry="15.36" fill="#ffffff"/>
-  <circle cx="335.36" cy="268.8" r="49.92" fill="#ffffff" stroke="#3d6b54" stroke-width="15.36" paint-order="stroke"/>
+  <g transform="translate(51.2 30.72) scale(6.4)">
+    <rect x="5.5" y="49.5" width="53" height="5" rx="2.5" fill="#eeb08f"/>
+    <path d="M9 46c0-6 6-10 14-10h9c6 0 10 3 12 10z" fill="#ffffff"/>
+    <circle cx="45" cy="25" r="9" fill="#ffffff"/>
+  </g>
 </svg>

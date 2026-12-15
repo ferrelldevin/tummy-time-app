@@ -47,7 +47,9 @@ export const styleguideText = {
   radius: "Radius",
   elevation: "Elevation",
   brand: "Brand mark",
-  brandNote: "A stand-in until the client sends a logo. The name comes from the string catalog.",
+  brandNote:
+    "First lift, picked from the design studio's shortlist for now. Not the client's logo. The name comes from the string catalog.",
+  brandAlt: "Embrace, the other shortlisted mark",
   illustrations: "Illustrations",
   illustrationsNote:
     "Placeholders. Flat fills, no outlines, three skin tones, the same window light in every scene.",
