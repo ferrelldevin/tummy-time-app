@@ -65,6 +65,7 @@ const scenes: readonly Scene[] = [
   "calm",
   "path",
   "crib",
+  "tubes",
   "mat-asleep",
   "chest-asleep",
   "guide",

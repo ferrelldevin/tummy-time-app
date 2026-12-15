@@ -2,8 +2,8 @@ name: Lighthouse
 
 # Speed, accessibility and best-practice budgets for the client demo build, on a phone and at
 # desktop width. The budgets are in .github/lighthouse/phone.json and desktop.json; each page
-# is loaded three times. The speed limits judge the middle run; the scores, size limit and
-# console check pass when any one run passes, so one slow load does not fail a PR.
+# is loaded five times. Each speed limit judges that measure's own median; the scores and size
+# limit pass when any one run passes, and the console check fails if any run logs an error.
 # The demo opens on Home (it keeps its screens in memory, so Home is the one address); the
 # demo browser tests in ci.yml cover every other screen with axe.
 on:

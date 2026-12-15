@@ -1,13 +1,13 @@
 ---
 id: tubes-and-oxygen
-version: 3
+version: 4
 title: Tummy Time for Preterm Infants With Medical or Motor Considerations
 goal: Know to get a plan from the care team first.
 status: placeholder
 order: 26
 code: 4e
 minutes: 2
-illustration: idea
+illustration: tubes
 pathways:
   - born-early
   - equipment
@@ -16,7 +16,7 @@ opensAfter:
   - physically-difficult
 screens:
   - type: intro
-    picture: idea
+    picture: tubes
   - type: learn
     text: |-
       Baby awake, always watched, on a firm, flat surface.

@@ -8,7 +8,7 @@ Until now every picture in the app was a flat drawing made in code. The client w
 
 | Change | Where |
 |---|---|
-| A list of which scenes have a photo (eight of eleven) | `apps/web/src/components/scenePhotos.ts` |
+| A list of which scenes have a photo (nine of twelve; `tubes` for lesson 4e was added on Dec 15) | `apps/web/src/components/scenePhotos.ts` |
 | `Illustration` shows the photo for a listed scene, the drawing for the rest, and the drawing if the photo fails to load | `apps/web/src/components/Illustration.tsx` |
 | The old SVG renderer kept as `Drawing`, used by the style guide and as the fallback | same file, `pages/Styleguide.tsx` |
 | A client photo that fails falls back to the drawing, not to a sample photo | `components/PhotoSlot.tsx` |
@@ -54,3 +54,13 @@ Until now every picture in the app was a flat drawing made in code. The client w
 | Fallback | What shows when the first choice cannot |
 
 Written with AI assistance and reviewed by Devin Ferrell.
+
+## Adding a ninth scene: lesson 4e (Dec 15)
+
+Lesson 4e (tubes and oxygen) showed the `idea` photo, a healthy baby with no tubes, so the picture did not match the lesson. `idea` is shared with two other lessons, so 4e got its own scene instead of a swap.
+
+1. Write the safety checks first. The photo must show an awake, watched baby on a firm, flat mat (the lesson's own first line), face and nose clear, a nasal cannula with its prongs taped at the cheeks, and the oxygen tube in plain view, running away from the baby, not around the neck or arms and not under the body. Sources: AAP "Back to Sleep, Tummy to Play", the Royal Women's Hospital home oxygen sheet, Children's Minnesota oxygen safety at home.
+2. Generate with the same tool and style line as the other eight (Figma AI, gemini-3.1-flash-image). Check the full-size image by eye against every check; reject anything that fails. Two were rejected: a sofa version whose tube did not run anywhere real, and a first mat version where a second strand of tubing ran under the ear toward the neck (caught by the independent review). Zoom in on the face and neck at full size; the 960 px export hides details like that.
+3. Add the name to the three scene lists that must agree: `Scene` in `Illustration.tsx`, `illustrationNames` in `packages/shared/src/content.ts`, and the test's `allScenes`. TypeScript then refuses to build until the new scene has a fallback drawing in the `scenes` record.
+4. Save two widths (`tubes-480.webp`, `tubes-960.webp`), list the scene in `scenePhotos.ts`, and give it a focal point in `styles.css` (`55% 60%`) so the 16:7 card keeps the baby whole and the square frames keep the baby's feet.
+5. Point the lesson's `illustration` and intro `picture` at `tubes`, then run `pnpm content:versions` so the lesson's version goes up.
