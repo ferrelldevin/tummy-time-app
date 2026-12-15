@@ -1,0 +1,15 @@
+{
+  "source": "TeleTummy design studio, saved picks Dec 14 2026 (Devin: 'Use the current settings from the design studio please for now'). The studio's own tab list is Home, Learn, Timer, Log, Family; the app keeps 'When to call' in place of Family, because the build plan requires it one tap from every screen, and keeps the word 'Lessons' for Learn. Home's sections follow homeOrder exactly; apps/web/src/pages/home/home-order.test.tsx fails the build if Home drifts from it.",
+  "homeOrder": ["hero", "today", "call", "journey"],
+  "tabs": ["home", "lessons", "timer", "log", "whenToCall"],
+  "tabBar": "pill",
+  "icons": "phosphor",
+  "font": "Nunito",
+  "radius": 21,
+  "density": "compact",
+  "depth": "soft",
+  "progress": "dots",
+  "header": "large",
+  "palette": "Oat and sage",
+  "mode": "light"
+}

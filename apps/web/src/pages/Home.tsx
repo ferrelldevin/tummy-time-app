@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { Fragment, lazy, Suspense, type ReactNode } from "react";
 import { Link as RouterLink } from "react-router";
 import { Icon } from "../components/Icon";
 import { Illustration } from "../components/Illustration";
@@ -10,6 +10,7 @@ import { useServerStatus } from "../health-status";
 import { useSession } from "../session";
 import { en } from "../strings/en";
 import { useOnline } from "../useOnline";
+import { HOME_ORDER, type HomeSection } from "./home/order";
 
 // Both load their own files, so Home stays small: the lesson files and the log code.
 const NextLesson = lazy(() =>
@@ -26,8 +27,9 @@ function greeting(now: Date): string {
 }
 
 /**
- * Home: the two things a tired caregiver most often needs (start tummy time, help with crying)
- * at the top, then the studio's order: the next lesson, today's tummy time, and when to call.
+ * Home, in the design studio's saved order (HOME_ORDER, from docs/design/studio-picks.json): the
+ * two things a tired caregiver most often needs (start tummy time, help with crying), then
+ * today's tummy time, then when to call, then the next lesson.
  */
 export function Home() {
   const { profile } = usePlan();
@@ -36,14 +38,9 @@ export function Home() {
   const online = useOnline();
   const age = profile ? correctedAgeText(profile).short : null;
 
-  return (
-    <Page title={en.home.title} eyebrow={greeting(new Date())}>
-      {age ? (
-        <p className="chip">
-          <Icon name="sparkle" size={18} />
-          {en.home.correctedChip}: {age}
-        </p>
-      ) : null}
+  // Each section is built once here; HOME_ORDER (the studio's saved order) says where it goes.
+  const sections: Record<HomeSection, ReactNode> = {
+    hero: (
       <div className="hero-actions">
         <Link to="/start-tummy-time" appearance="primary" block large className="btn--hero">
           <Icon name="clock" />
@@ -60,25 +57,8 @@ export function Home() {
           <Icon name="arrowRight" />
         </RouterLink>
       </div>
-
-      {profile ? (
-        <Suspense fallback={null}>
-          <NextLesson />
-        </Suspense>
-      ) : (
-        <section className="soft-card soft-card--teal setup-card" aria-labelledby="setup-title">
-          <Illustration scene="welcome" className="setup-card__art" />
-          <div className="stack">
-            <h2 id="setup-title">{en.home.setUpTitle}</h2>
-            <p>{en.home.setUpBody}</p>
-            <Link to="/getting-started" appearance="primary">
-              {en.home.setUpButton}
-              <Icon name="arrowRight" />
-            </Link>
-          </div>
-        </section>
-      )}
-
+    ),
+    today: (
       <section className="stack" aria-labelledby="today-title">
         <h2 id="today-title">{en.home.todayTitle}</h2>
         {status === "signedIn" ? (
@@ -91,7 +71,8 @@ export function Home() {
           </p>
         )}
       </section>
-
+    ),
+    call: (
       <RouterLink to="/when-to-call" className="calm-card call-card">
         <span className="calm-card__icon call-card__icon" aria-hidden="true">
           <Icon name="phone" />
@@ -102,6 +83,37 @@ export function Home() {
         </span>
         <Icon name="arrowRight" />
       </RouterLink>
+    ),
+    journey: profile ? (
+      <Suspense fallback={null}>
+        <NextLesson />
+      </Suspense>
+    ) : (
+      <section className="soft-card soft-card--teal setup-card" aria-labelledby="setup-title">
+        <Illustration scene="welcome" className="setup-card__art" />
+        <div className="stack">
+          <h2 id="setup-title">{en.home.setUpTitle}</h2>
+          <p>{en.home.setUpBody}</p>
+          <Link to="/getting-started" appearance="primary">
+            {en.home.setUpButton}
+            <Icon name="arrowRight" />
+          </Link>
+        </div>
+      </section>
+    ),
+  };
+
+  return (
+    <Page title={en.home.title} eyebrow={greeting(new Date())}>
+      {age ? (
+        <p className="chip">
+          <Icon name="sparkle" size={18} />
+          {en.home.correctedChip}: {age}
+        </p>
+      ) : null}
+      {HOME_ORDER.map((key) => (
+        <Fragment key={key}>{sections[key]}</Fragment>
+      ))}
 
       <ul className="footer-links" role="list">
         <li>
