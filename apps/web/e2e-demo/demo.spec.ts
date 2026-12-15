@@ -322,6 +322,87 @@ test("with reduced motion asked for, nothing animates", async ({ page }) => {
   await page.getByRole("button", { name: "Start breathing" }).click();
   const running = await page.evaluate(() => document.getAnimations().length);
   expect(running).toBe(0);
+  // The circle keeps its own size on both halves of the breath: no grow, no shrink, and both
+  // scales read 1 (the room kept around it is worked out from them).
+  const circle = page.locator(".breathe__circle");
+  for (const half of ["in", "out"] as const) {
+    await expect(circle).toHaveClass(new RegExp(`breathe__circle--${half}`), { timeout: 6000 });
+    const m = await circle.evaluate((el: HTMLElement) => {
+      const stage = el.closest<HTMLElement>(".breathe__stage");
+      const style = stage ? getComputedStyle(stage) : null;
+      return {
+        painted: el.getBoundingClientRect().width,
+        own: el.offsetWidth,
+        transform: getComputedStyle(el).transform,
+        grow: style?.getPropertyValue("--breathe-grow").trim(),
+        shrink: style?.getPropertyValue("--breathe-shrink").trim(),
+      };
+    });
+    expect(m.transform, `breathe ${half}`).toBe("none");
+    expect(Math.abs(m.painted - m.own), `breathe ${half}: painted vs own width`).toBeLessThan(0.5);
+    expect([m.grow, m.shrink], `breathe ${half}: scales`).toEqual(["1", "1"]);
+  }
+});
+
+test("at 200% text the breathing circle keeps its floor and the word 'Breathe' on one line inside it", async ({
+  page,
+}, testInfo) => {
+  // Found in review: at 200% text the circle's 58% width won, the circle shrank below the word,
+  // and "Breathe" split mid-word. The sizes are set here, so one project is enough.
+  test.skip(testInfo.project.name !== "android", "runs once, in the android project");
+  for (const [width, height] of [
+    [360, 780],
+    [390, 844],
+    [430, 932],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    await doubleTextSize(page);
+    await page.getByRole("link", { name: /^Baby crying\? Try this/ }).click();
+    await page.getByRole("button", { name: "Start breathing" }).click();
+    const circle = page.locator(".breathe__circle");
+    for (const half of ["in", "out"] as const) {
+      const where = `${String(width)} px at 200% text, breathe ${half}`;
+      await expect(circle).toHaveClass(new RegExp(`breathe__circle--${half}`), { timeout: 6000 });
+      const m = await circle.evaluate((el: HTMLElement) => {
+        const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+        const word = el.querySelector<HTMLElement>(".breathe__word");
+        const text = word?.firstChild;
+        if (text?.nodeType !== Node.TEXT_NODE || !word) throw new Error("no word");
+        const content = text.textContent ?? "";
+        // "Breathe" itself: one client rect per line it sits on.
+        const range = document.createRange();
+        range.setStart(text, 0);
+        range.setEnd(text, "Breathe".length);
+        const c = el.getBoundingClientRect();
+        const w = word.getBoundingClientRect();
+        // Both boxes are scaled together by the breath, so compare them unscaled.
+        const scale = c.width / el.offsetWidth;
+        return {
+          content,
+          own: el.offsetWidth,
+          floor: 5.5 * rem,
+          breatheLines: range.getClientRects().length,
+          left: (w.left - c.left) / scale,
+          right: (c.right - w.right) / scale,
+          top: (w.top - c.top) / scale,
+          bottom: (c.bottom - w.bottom) / scale,
+        };
+      });
+      expect(m.content, where).toMatch(/^Breathe /);
+      expect(m.own, `${where}: circle width vs its 5.5rem floor`).toBeGreaterThanOrEqual(
+        m.floor - 0.5,
+      );
+      expect(m.breatheLines, `${where}: lines "Breathe" sits on`).toBe(1);
+      for (const side of ["left", "right", "top", "bottom"] as const) {
+        expect(
+          m[side],
+          `${where}: px from the word to the circle's ${side} edge`,
+        ).toBeGreaterThanOrEqual(-0.5);
+      }
+      expect(await sidewaysOverflow(page), where).toBeLessThanOrEqual(0);
+    }
+  }
 });
 
 test("on the first breath in, the circle's halo stays inside the well and clear of the dots", async ({

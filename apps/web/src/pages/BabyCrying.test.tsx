@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../App";
-import { contrastRatio } from "../design/contrast";
+import { contrastRatio, luminance } from "../design/contrast";
 import { timer } from "../log/timer";
 import { planStore } from "../plan/store";
 import { en } from "../strings/en";
@@ -195,7 +195,8 @@ describe("the breathing guide with reduced motion (styles.css)", () => {
 /**
  * Reads a CSS length as px (1rem = 16 px): var(--x) is swapped for its value, min(Nrem, M%) for
  * its rem cap (the largest the circle gets; the room and the paint both grow with the same size,
- * so the cap is a fair sample), and the rest is plain arithmetic.
+ * so the cap is a fair sample), max(a, b) for the larger of two lengths (the circle's floor sits
+ * under the cap, so the cap is still the sample), and the rest is plain arithmetic.
  */
 function cssPx(src: string, vars: Record<string, string>): number {
   let text = src;
@@ -212,6 +213,9 @@ function cssPx(src: string, vars: Record<string, string>): number {
       String(Number(rem) * 16),
     )
     .replace(/([0-9.]+)rem/g, (_, rem: string) => String(Number(rem) * 16))
+    .replace(/max\(\s*([0-9.]+)\s*,\s*([0-9.]+)\s*\)/g, (_, a: string, b: string) =>
+      String(Math.max(Number(a), Number(b))),
+    )
     .replace(/calc/g, "");
   const tokens = text.match(/[0-9]*\.?[0-9]+|[-+*/()]/g) ?? [];
   if (tokens.join("") !== text.replace(/\s+/g, "")) throw new Error(`Cannot read ${src}`);
@@ -333,6 +337,91 @@ describe("the breathing circle's halo never covers the breath dots (styles.css)"
       expect(room, rule.prelude).toBeGreaterThanOrEqual(reach);
     }
     expect(px(decl(stageBody, "gap"))).toBeGreaterThan(0);
+  });
+});
+
+describe("the breathing circle at 200% text, with reduced motion, and inside its card (styles.css)", () => {
+  // Found in review: at 200% text the 58% width won, the circle got smaller than the word
+  // "Breathe", and the word split mid-word. The real sizes are measured in a browser by
+  // e2e-demo/demo.spec.ts at 360, 390 and 430 px; this checks the rules that make them hold.
+  const css = readFileSync(join(import.meta.dirname, "..", "styles.css"), "utf8");
+  const all = rules(css);
+  const REDUCE = /prefers-reduced-motion:\s*reduce/;
+  const top = (prelude: string) =>
+    all.find((r) => r.prelude === prelude && r.within.length === 0)?.body ?? "";
+  const value = (body: string, prop: string) =>
+    new RegExp(`(?:^|;)\\s*${prop}\\s*:\\s*([^;]+)`).exec(body)?.[1]?.trim();
+
+  it("never lets the circle get smaller than 5.5rem, whatever the well's width", () => {
+    const size = value(top(".breathe__stage"), "--breathe-size") ?? "";
+    const floor = /^max\(\s*min\([^)]*\)\s*,\s*([0-9.]+)rem\s*\)$/.exec(size)?.[1];
+    expect(size, "the size is max(min(cap, share of the well), floor)").toMatch(/^max\(/);
+    expect(Number(floor)).toBeGreaterThanOrEqual(5.5);
+  });
+
+  it("breaks the word only between words, with no hyphen", () => {
+    const word = top(".breathe__word");
+    expect(value(word, "overflow-wrap")).toBe("normal");
+    expect(value(word, "hyphens")).toBe("none");
+    expect(word).not.toMatch(/word-break\s*:/);
+  });
+
+  it("with reduced motion, the circle neither grows nor shrinks: both scales are 1", () => {
+    const still = all.find(
+      (r) => r.prelude === ".breathe__stage" && r.within.some((w) => REDUCE.test(w)),
+    );
+    expect(value(still?.body ?? "", "--breathe-grow")).toBe("1");
+    expect(value(still?.body ?? "", "--breathe-shrink")).toBe("1");
+  });
+
+  it("keeps the well and the closing picture no rounder than the 21px card around them", () => {
+    const radius = (name: string) => {
+      const tokens = readFileSync(join(import.meta.dirname, "..", "design", "tokens.css"), "utf8");
+      const rem = new RegExp(`${name}:\\s*([0-9.]+)rem`).exec(tokens)?.[1];
+      if (!rem) throw new Error(`No ${name} in tokens.css`);
+      return Number(rem) * 16;
+    };
+    const card = /var\((--radius-[0-9])\)/.exec(
+      value(top(".soft-card"), "border-radius") ?? "",
+    )?.[1];
+    expect(card).toBe("--radius-2");
+    for (const prelude of [".breathe__stage", ".coach__end .illustration"]) {
+      const inner = /var\((--radius-[0-9])\)/.exec(value(top(prelude), "border-radius") ?? "")?.[1];
+      expect(inner, prelude).toBeDefined();
+      expect(radius(inner ?? ""), prelude).toBeLessThanOrEqual(radius(card ?? ""));
+    }
+  });
+});
+
+describe("the breathing circle stays lighter than its well, day and night", () => {
+  // Found in review: at night the circle (--color-surface) was darker than the sage-tint well,
+  // so it looked sunk in instead of raised. Reads each theme's well color from styles.css.
+  const css = readFileSync(join(import.meta.dirname, "..", "styles.css"), "utf8");
+  const tokens = readFileSync(join(import.meta.dirname, "..", "design", "tokens.css"), "utf8");
+  const NIGHT = "@media (prefers-color-scheme: dark)";
+  const read = (text: string) =>
+    Object.fromEntries(
+      [...text.matchAll(/(--color-[a-z-]+):\s*(#[0-9a-fA-F]{6})\s*;/g)].map((m) => [m[1], m[2]]),
+    ) as Record<string, string>;
+  const day = read(tokens.slice(0, tokens.indexOf(NIGHT)));
+  const night = { ...day, ...read(tokens.slice(tokens.indexOf(NIGHT))) };
+  const all = rules(css);
+  const bg = (within: (w: string[]) => boolean, prelude: string) =>
+    /background:\s*var\((--color-[a-z-]+)\)/.exec(
+      all.find((r) => r.prelude === prelude && within(r.within))?.body ?? "",
+    )?.[1];
+  const dayWell = bg((w) => w.length === 0, ".breathe__stage");
+  const nightWell = bg((w) => w.includes(NIGHT), ".breathe__stage") ?? dayWell;
+  const face = bg((w) => w.length === 0, ".breathe__circle");
+
+  it.each([
+    ["day", day, dayWell],
+    ["night", night, nightWell],
+  ] as const)("%s", (_, theme, well) => {
+    const a = theme[face ?? ""];
+    const b = theme[well ?? ""];
+    if (!a || !b) throw new Error(`Missing token: ${String(face)} or ${String(well)}`);
+    expect(luminance(a)).toBeGreaterThan(luminance(b));
   });
 });
 
