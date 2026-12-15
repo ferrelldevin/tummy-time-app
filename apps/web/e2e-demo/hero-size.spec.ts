@@ -128,7 +128,7 @@ function expectCentredButton(box: Box, name: string, drawnMin?: number) {
 }
 
 for (const width of WIDTHS) {
-  test(`Home's primary button and the timer's Start are centred and sized to their words at ${String(width)} px`, async ({
+  test(`Home's two tiles share one row, and the timer's Start is centred and sized to its words, at ${String(width)} px`, async ({
     page,
   }, info) => {
     test.skip(info.project.name !== "android", "the widths are set by the test itself");
@@ -327,11 +327,15 @@ for (const width of WIDTHS) {
       tops[1]?.top ?? 0,
       "at 200% text the Baby crying tile sits under Start",
     ).toBeGreaterThanOrEqual(tops[0]?.bottom ?? Infinity);
-    // The icon sits on its own line over the words, so each tile has more than one line, and
-    // the check above measured lines one by one.
-    expect(start.lineCentres.length, "Start's icon and words are separate lines").toBeGreaterThan(
-      1,
-    );
+    // The icon sits on its own line over the words. At the smallest width the words themselves
+    // must wrap too (icon plus at least two lines of words), so the check above measured wrapped
+    // words line by line, not just one line under an icon.
+    if (width === 360) {
+      expect(
+        Math.max(start.lineCentres.length, chip.lineCentres.length),
+        "at 360 px and 200% text a tile's words wrap onto more than one line",
+      ).toBeGreaterThan(2);
+    }
     expect(await sidewaysOverflow(page), `${String(width)} px at 200% text`).toBeLessThanOrEqual(0);
   });
 }

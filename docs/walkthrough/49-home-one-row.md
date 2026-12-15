@@ -22,7 +22,7 @@ Devin looked at Home on a phone and said the two pills were redesigned well, but
 
 ### Why tiles with the icon on top
 
-Two pills side by side do not fit on a 360 px phone with their icons beside the words: "Start tummy time" with its clock is about 200 px wide on its own. Putting the icon above the words makes each tile narrow enough for half the row, and it is a pattern people know from quick-action tiles on phones. The tiles are 72 px tall, so the finger target is far above the 44 px minimum.
+Two pills side by side do not fit on a 360 px phone with their icons beside the words: "Start tummy time" with its clock is about 200 px wide on its own. Putting the icon above the words makes each tile narrow enough for half the row, and it is a pattern people know from quick-action tiles on phones. The tiles are at least 72 px tall (more when the words wrap to two lines), so the finger target is far above the 44 px minimum.
 
 ### Why a grid that stacks by itself
 
@@ -34,20 +34,25 @@ Start stays the filled, shadowed one. Baby crying stays the quieter lilac one wi
 
 ### The hint line
 
-"Quick, calm ideas, one step at a time." was a third row. It is no longer drawn, but it stays inside the link as screen-reader-only text, so the link's name is exactly what it was.
+"Quick, calm ideas, one step at a time." was a third row. It is no longer drawn, but it stays inside the link as screen-reader-only text, so a screen reader still hears it after "Baby crying? Try this", now with a space between the two.
+
+### Nothing jumps when the lesson card arrives
+
+The lesson card loads its own files after Home opens. While it had a loading boundary of its own, the row under it was drawn first and then pushed down by the card's whole height, right when a parent might tap "Start tummy time". Now one boundary holds all of Home's sections, so they are drawn together once the card is ready. A unit test watches every change to the page and fails if the quick actions are ever on the page without the card; it failed on the old structure and passes on the new one. (Found by the independent review.)
 
 ### Tests changed, not weakened
 
-The old tests checked the old design: the lead first, and each pill "sized to its words" and centered. Those rules no longer describe Home, so they were rewritten to check the new one just as strictly: both tiles on one row with the same top and height, each half the row, edge to edge, words centered in each, 44 px press areas, Start at least 56 px tall; at 200% text, the tiles stack and every line stays centered. The order test still reads the studio file, and now also checks that the lead sits right after the lesson card. The timer's Start and Stop checks are unchanged.
+The old tests checked the old design: the lead first, and each pill "sized to its words" and centered. Those rules no longer describe Home, so they were rewritten to check the new one just as strictly: both tiles on one row with the same top and height, each half the row, edge to edge, words centered in each, 44 px press areas, Start at least 56 px tall; at 200% text, the tiles stack, every line stays centered, and at 360 px a tile's words must really wrap so that check measures wrapped lines. The order test still reads the studio file, and now also checks that the lead sits right after the lesson card. The timer's Start and Stop checks are unchanged.
 
 ## 3. The steps, in order, old -> new
 
 1. `order.ts`: added `LEAD_AFTER = "hero"`, the studio section the quick actions follow.
 2. `Home.tsx`: old, the lead `<div>` came before `HOME_ORDER.map(...)`. New, the map draws each section and, after the `hero` one, the lead.
 3. `Home.tsx`: old, a large pill and a `crying-link` with its chip and a visible hint. New, two links with the class `home-tile`, icon then label, and the hint in a `visually-hidden` span.
-4. `styles.css`: old, `.home-lead` was a centered column, with `.btn--lead`, `.pill-label` and the `.crying-link` rules. New, `.home-lead` is the grid above and `.home-tile` draws both tiles. The old rules were removed because nothing else used them.
-5. `studio-picks.json`: the first departure now says what Home does and why, in Devin's words.
-6. Tests: as in section 2.
+4. `styles.css`: old, `.home-lead` was a centered column, with `.btn--lead`, `.pill-label` and the `.crying-link` rules. New, `.home-lead` is the grid above and `.home-tile` draws both tiles. The old rules were removed because no code used them; `docs/design/README.md`, which still described them, was updated too.
+5. `Home.tsx`: old, the lesson card had its own `<Suspense>`. New, one `<Suspense>` wraps every section, so the card's late arrival cannot push the row down.
+6. `studio-picks.json`: the first departure now says what Home does and why, in Devin's words.
+7. Tests: as in section 2. `docs/design/README.md` describes the tiles.
 
 ## 4. Build it yourself, and run it
 

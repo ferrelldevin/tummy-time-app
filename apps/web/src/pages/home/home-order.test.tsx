@@ -258,6 +258,27 @@ describe("the top of Home is lean", () => {
     expect(await axeViolations(container)).toEqual([]);
   });
 
+  it("with a plan, the quick actions are never drawn before the lesson card above them", async () => {
+    act(() => {
+      planStore.saveProfile(profile);
+    });
+    stubApi();
+    // Every change to the page is checked as it happens: if the lead is on the page, the lesson
+    // card is too. A lead drawn first would be pushed down when the card arrived.
+    const early: string[] = [];
+    const watch = new MutationObserver(() => {
+      const main = document.querySelector("main");
+      if (main?.querySelector("[data-home-lead]") && !main.querySelector(".next-card")) {
+        early.push("lead without the lesson card");
+      }
+    });
+    watch.observe(document.body, { childList: true, subtree: true });
+    renderHome();
+    await screen.findByRole("link", { name: en.home.startLesson });
+    watch.disconnect();
+    expect(early).toEqual([]);
+  });
+
   it("with a plan, Start lesson is the first action and Start tummy time the next", async () => {
     act(() => {
       planStore.saveProfile(profile);

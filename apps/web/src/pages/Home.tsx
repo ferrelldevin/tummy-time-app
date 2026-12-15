@@ -45,10 +45,10 @@ export function Home() {
   const sections: Record<HomeSection, ReactNode> = {
     // The studio's "hero" is the next lesson card. Before there is a plan there is no next lesson
     // yet, so its place holds "Make it yours", which makes the plan.
+    // NextLesson loads its own files; it suspends to the boundary around all the sections below,
+    // so nothing under it is drawn first and then pushed down when it arrives.
     hero: profile ? (
-      <Suspense fallback={null}>
-        <NextLesson />
-      </Suspense>
+      <NextLesson />
     ) : (
       <section className="soft-card soft-card--teal setup-card" aria-labelledby="setup-title">
         <Illustration scene="welcome" className="setup-card__art" />
@@ -132,12 +132,19 @@ export function Home() {
           {en.home.correctedChip}: {age}
         </p>
       ) : null}
-      {HOME_ORDER.map((key) => (
-        <Fragment key={key}>
-          <div data-studio={key}>{sections[key]}</div>
-          {key === LEAD_AFTER ? lead : null}
-        </Fragment>
-      ))}
+      {/* One boundary for every section: with a plan, the lesson card's files load first, and
+          the sections (the quick actions among them) are drawn together once it is ready. With a
+          boundary of its own, the card arrived late and pushed "Start tummy time" down by its
+          whole height, just as a parent might tap it. Today and Your lessons keep their own
+          boundaries, so they fill in below without moving anything above them. */}
+      <Suspense fallback={null}>
+        {HOME_ORDER.map((key) => (
+          <Fragment key={key}>
+            <div data-studio={key}>{sections[key]}</div>
+            {key === LEAD_AFTER ? lead : null}
+          </Fragment>
+        ))}
+      </Suspense>
 
       {/* No footer: About and Add to home screen are in the header's Draft badge (and About links
           to Add to home screen). The demo has no server, so it has no server line either. */}
