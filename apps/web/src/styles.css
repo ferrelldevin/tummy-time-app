@@ -560,9 +560,7 @@ strong {
   box-shadow: none;
 }
 .emergency-line {
-  display: flex;
-  gap: var(--space-3);
-  align-items: flex-start;
+  overflow-wrap: break-word;
   font-size: var(--font-size-h2);
   font-weight: 800;
   line-height: var(--line-height-heading);
@@ -572,11 +570,14 @@ strong {
 /* The mark, drawn in CSS (the page's security policy allows no image from a data: address).
    Phosphor's "warning circle", filled: one line tall, white "!" on the urgent red. The empty text
    after the slash keeps screen readers from reading the "!"; the plain line before it is for
-   browsers that do not know that form yet, which then show the same mark. */
+   browsers that do not know that form yet, which then show the same mark. It floats, so at
+   200% text on a small phone a long word that does not fit beside it drops below it instead of
+   sticking out of the card (a flex row could not wrap a word under the mark). */
 .emergency-line::before {
   content: "!";
   content: "!" / "";
-  flex: none;
+  float: left;
+  margin-right: var(--space-3);
   display: grid;
   place-items: center;
   width: 1.65rem;

@@ -152,15 +152,14 @@ New:
   box-shadow: none;
 }
 .emergency-line {
-  display: flex;
-  gap: var(--space-3);
-  align-items: flex-start;
+  overflow-wrap: break-word;
   /* size, weight and colour as before */
 }
 .emergency-line::before {
   content: "!";
   content: "!" / "";
-  flex: none;
+  float: left;
+  margin-right: var(--space-3);
   display: grid;
   place-items: center;
   width: 1.65rem;
@@ -174,6 +173,8 @@ New:
   line-height: 1;
 }
 ```
+
+**Why a float, not a flex row.** The first version put the mark and the sentence in a flex row. CI's 200% text check on a 320 px phone failed: the sentence column got narrower by the mark's width, and "breathing" no longer fit, so it stuck out of the card by 4 px. A flex row cannot move one word under the mark. A float can: lines beside it are shortened, and a word that does not fit drops to the next line, under the mark, where the full width is free. `overflow-wrap: break-word` is the last resort for a word wider than the whole card.
 
 `content: "!" / ""` is CSS's way to give generated content empty alt text, so a screen reader reads the sentence, not "exclamation mark". A browser that does not know the slash form keeps the line above it. The mark is 1.65rem, one heading line (1.375rem at 1.2 line height), so it lines up with the first line of the sentence.
 

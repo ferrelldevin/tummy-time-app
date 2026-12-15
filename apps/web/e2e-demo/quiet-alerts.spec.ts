@@ -1,7 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { sidewaysOverflow } from "../e2e/layout";
+import { doubleTextSize, sidewaysOverflow } from "../e2e/layout";
 
 /**
  * The quiet notices (walkthrough chapter 44): no coloured side stripe on any alert, notice, the
@@ -168,6 +168,13 @@ for (const width of WIDTHS) {
       expect(look.weight).toBeGreaterThanOrEqual(800);
       expect(look.right).toBeLessThanOrEqual(width);
       await shoot(page, width, theme, "when-to-call");
+      // At 200% text the sentence wraps under the mark instead of sticking out of the card.
+      await doubleTextSize(page);
+      expect(await sidewaysOverflow(page), "When to call at 200% text").toBeLessThanOrEqual(0);
+      await shoot(page, width, theme, "when-to-call-200");
+      await page.evaluate(() => {
+        document.documentElement.style.removeProperty("font-size");
+      });
 
       // A plain lesson: its draft note and its key point (the first line).
       await tap(page, "/lessons");
