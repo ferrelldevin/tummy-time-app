@@ -18,7 +18,10 @@ test("Home, then When to call, then back (tap)", async ({ page }) => {
   await page.goto("/");
   // Home now has two ways to When to call: the tab bar (on every screen) and a card. Tap the tab
   // bar's, the one that is always there; then check the card leads to the same screen.
-  await page.getByRole("navigation").getByRole("link", { name: "When to call" }).click();
+  await page
+    .getByRole("navigation", { name: "Main" })
+    .getByRole("link", { name: "When to call" })
+    .click();
   const heading = page.getByRole("heading", { level: 1, name: "When to call" });
   await expect(heading).toBeVisible();
   await expect(heading).toBeFocused();
