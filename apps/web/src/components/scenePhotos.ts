@@ -26,4 +26,5 @@ export const scenePhotos: Partial<Record<Scene, { base: string }>> = {
   crib: { base: "/media/scenes/crib" },
   path: { base: "/media/scenes/path" },
   idea: { base: "/media/scenes/idea" },
+  tubes: { base: "/media/scenes/tubes" },
 };

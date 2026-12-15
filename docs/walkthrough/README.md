@@ -48,6 +48,8 @@ A study guide for the project, written for a CS student. One chapter per build b
 | Demo polish | [One test-site notice on Home and About, not on every screen](33-one-test-notice.md) | Written. Draft pull request; app unit tests with axe, lint, types, demo build; browser tests updated, run in CI; the `CLAUDE.md` rule change waits for Devin's OK |
 | Demo safety | [One step back to a checked demo](39-restore-the-demo.md) | Written. Workflow and script only; script tests on a throwaway repository |
 | Standard checks | [Lighthouse budgets for speed and accessibility](40-lighthouse-budgets.md) | Written. CI only; both budgets passed locally and failed on a deliberately broken copy |
+| Demo safety | [A check of the live demo after every change](41-live-demo-check.md) | Written. Workflow and browser check only; proved to pass on today's demo and fail on a broken copy |
+| Demo safety | [A preview link for every pull request](42-pull-request-previews.md) | Written. Workflow and scripts only; script tests on a throwaway repository |
 
 ## Open the project on your own computer
 
