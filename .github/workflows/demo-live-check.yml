@@ -161,12 +161,19 @@ jobs:
         env:
           SHA: ${{ needs.check.outputs.sha }}
         run: |
-          # Only if the failed version is still the one on the link. A newer publish gets its own check.
-          if [ "$(git rev-parse HEAD)" != "$SHA" ]; then
-            echo "gh-pages has moved on since ${SHA::7}; its own check will run." >> "$GITHUB_STEP_SUMMARY"
+          # Only if the failed demo is still the one on the link. A newer demo gets its own check,
+          # so the script puts nothing back and exits with 3. A pull request preview pushed since
+          # does not count: previews most likely start no check of their own, so skipping here
+          # could leave a broken demo up (scripts/restore-demo.sh compares everything but
+          # pr-preview/).
+          git fetch --no-tags --depth=1 origin "$SHA"
+          rc=0
+          ONLY_IF_LIVE_IS="$SHA" bash ../tools/scripts/restore-demo.sh demo-verified || rc=$?
+          if [ "$rc" = 3 ]; then
+            echo "A newer demo replaced ${SHA::7} on the link; its own check will run." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          bash ../tools/scripts/restore-demo.sh demo-verified
+          [ "$rc" = 0 ] || exit "$rc"
           echo "put_back=yes" >> "$GITHUB_OUTPUT"
           echo "Live demo ${SHA::7} failed the check; the last verified version was put back." >> "$GITHUB_STEP_SUMMARY"
       - name: Wait until the live link shows the version put back
