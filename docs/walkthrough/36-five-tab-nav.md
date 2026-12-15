@@ -160,7 +160,7 @@ On each main screen (Home, Lessons, Timer, Log, When to call) it opens the scree
 | Inside the pill and the screen? | Each link inside the `ul`; the `ul` inside the window; nothing scrolls sideways |
 | Above the safe area? | The pill ends above the bar's own bottom padding, which holds the safe-area inset |
 | Finger-sized? | Every link at least 44 by 44 px |
-| The right tab marked? | Only the screen's own tab has `aria-current="page"` |
+| The right tab marked? | Only the screen's own tab has `aria-current="page"`. Signed out, Log sends you on to Welcome (`/welcome`), where no tab is marked; the first CI run caught the check expecting Log there |
 
 A third test doubles the page text and checks that the bar, now in rows, still has no overlap, nothing off screen and 44 px targets. It prints the bar's height on each screen to the CI log, for review.
 

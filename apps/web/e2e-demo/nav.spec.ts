@@ -12,13 +12,16 @@ import { doubleTextSize, sidewaysOverflow } from "../e2e/layout";
  */
 
 const TABS = ["Home", "Lessons", "Timer", "Log", "When to call"] as const;
-/** Each tab's screen, by its heading. Signed out in the demo, Log opens Welcome. */
+/**
+ * Each tab's screen, by its heading, and the tab marked as current there. Signed out in the demo,
+ * Log sends you on to Welcome (its own address, /welcome), so no tab is marked there.
+ */
 const SCREENS = [
-  ["Home", "TeleTummy"],
-  ["Lessons", "Lessons"],
-  ["Timer", "Start tummy time"],
-  ["Log", "Welcome"],
-  ["When to call", "When to call"],
+  ["Home", "TeleTummy", ["Home"]],
+  ["Lessons", "Lessons", ["Lessons"]],
+  ["Timer", "Start tummy time", ["Timer"]],
+  ["Log", "Welcome", []],
+  ["When to call", "When to call", ["When to call"]],
 ] as const;
 
 interface Box {
@@ -139,13 +142,13 @@ test("the bottom bar: five tabs, timer in the middle, one balanced row on every 
   page,
 }) => {
   await page.goto("/");
-  for (const [name, heading] of SCREENS) {
+  for (const [name, heading, current] of SCREENS) {
     await openTab(page, name, heading);
     const m = await measureBar(page);
     const where = `${String(m.viewport.width)} px, ${name}`;
     expectSound(m, where);
     expectOneRow(m, where);
-    expect(m.current, where).toEqual([name]);
+    expect(m.current, where).toEqual([...current]);
     expect(await sidewaysOverflow(page), where).toBeLessThanOrEqual(0);
   }
 });
@@ -160,14 +163,14 @@ test("the bottom bar at 360 x 780, 390 x 844 and 430 x 932", async ({ page }, te
     [430, 932],
   ] as const) {
     await page.setViewportSize({ width, height });
-    for (const [name, heading] of SCREENS) {
+    for (const [name, heading, current] of SCREENS) {
       await openTab(page, name, heading);
       const m = await measureBar(page);
       const where = `${String(width)} x ${String(height)}, ${name}`;
       expect(m.viewport.width, where).toBe(width);
       expectSound(m, where);
       expectOneRow(m, where);
-      expect(m.current, where).toEqual([name]);
+      expect(m.current, where).toEqual([...current]);
       expect(await sidewaysOverflow(page), where).toBeLessThanOrEqual(0);
     }
   }
@@ -178,11 +181,12 @@ test("at 200% text the bar wraps into rows, and still nothing overlaps or leaves
 }) => {
   await page.goto("/");
   await doubleTextSize(page);
-  for (const [name, heading] of SCREENS) {
+  for (const [name, heading, current] of SCREENS) {
     await openTab(page, name, heading);
     const m = await measureBar(page);
     const where = `${String(m.viewport.width)} px at 200% text, ${name}`;
     expectSound(m, where);
+    expect(m.current, where).toEqual([...current]);
     expect(await sidewaysOverflow(page), where).toBeLessThanOrEqual(0);
     // For the review: how much of the screen the bar takes at this text size.
     console.log(
