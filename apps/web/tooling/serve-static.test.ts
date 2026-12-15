@@ -26,7 +26,9 @@ beforeAll(async () => {
   base = `http://127.0.0.1:${String((server.address() as AddressInfo).port)}`;
 });
 
-function rawGet(path: string): Promise<{ status?: number; location?: string }> {
+function rawGet(
+  path: string,
+): Promise<{ status: number | undefined; location: string | undefined }> {
   const { port } = server.address() as AddressInfo;
   return new Promise((done, fail) => {
     request({ host: "127.0.0.1", port, path }, (res) => {
