@@ -65,8 +65,10 @@ describe("the timer icon", () => {
 describe("which tab is current", () => {
   it.each([
     ["/start-tummy-time", en.nav.timer, "timer"],
-    ["/start-tummy-time/anything", en.nav.timer, "timer"],
     ["/lessons/why-tummy-time", en.nav.lessons, "book"],
+    ["/log", en.nav.log, "log"],
+    // A real screen under the Log tab (App.tsx: log/add) keeps Log current.
+    ["/log/add", en.nav.log, "log"],
     ["/when-to-call", en.nav.whenToCall, "phone"],
     ["/", en.nav.home, "home"],
   ] as const)("on %s, only %s is current, with the filled icon", (path, label, icon) => {
@@ -135,6 +137,60 @@ describe("the bar's CSS", () => {
     expect(body(".bar-item__icon")).toMatch(/display:\s*none/);
     const minHeight = /min-height:\s*(\d+)px/.exec(body(".bar-item"))?.[1];
     expect(Number(minHeight)).toBeGreaterThanOrEqual(44);
+  });
+
+  // The red chip is the one mark that "When to call" is urgent. The short-screen strip (a phone
+  // on its side) and large page text hide the other icons to save room, but never the chip, and
+  // the chip sits beside the word there, so it adds no height.
+  it.each([
+    ["the short-screen strip", "@media (max-height: 30rem)", ".bar-item"],
+    ["large page text", "@container bottom-bar", ".bar-item--call"],
+  ] as const)("keeps the red chip, beside the word, in %s", (_, block, row) => {
+    const inside = all.filter(
+      (r) =>
+        r.within.some((w) => w.startsWith(block)) &&
+        !r.within.some((w) => w.includes("forced-colors")),
+    );
+    expect(inside.length, block).toBeGreaterThan(0);
+    const body = (selector: string) =>
+      inside
+        .filter((r) =>
+          r.prelude
+            .split(",")
+            .map((s) => s.trim())
+            .includes(selector),
+        )
+        .map((r) => r.body)
+        .join(";");
+    // The other icons go...
+    expect(body(".bar-item__icon")).toMatch(/display:\s*none/);
+    // ...but the chip's own rule, which is more specific, brings it back.
+    expect(body(CHIP)).toMatch(/display:\s*grid/);
+    expect(body(CHIP)).toMatch(/flex:\s*none/);
+    // Nothing in the block hides it again by another selector.
+    for (const r of inside) {
+      if (/display:\s*none/.test(r.body)) expect(r.prelude, block).not.toMatch(/--call/);
+    }
+    expect(body(row)).toMatch(/flex-direction:\s*row/);
+  });
+
+  it("in Windows contrast themes, borders every tab alike, so marking one does not shift them", () => {
+    const forced = all.filter((r) => r.within.some((w) => w.includes("forced-colors: active")));
+    const body = (selector: string) =>
+      forced
+        .filter((r) => r.prelude === selector)
+        .map((r) => r.body)
+        .join(";");
+    expect(body(".bar-item")).toMatch(/border:\s*2px solid Canvas/);
+    // The current tab's border is as wide as every other tab's; only its color changes.
+    const width = (text: string) => /border:\s*(\d+)px solid/.exec(text)?.[1];
+    const current = body('.bar-item[aria-current="page"]');
+    expect(current).toMatch(/border:\s*2px solid Highlight/);
+    expect(width(current)).toBe(width(body(".bar-item")));
+    expect(current).not.toMatch(/border-width|padding/);
+    // The side padding gives the 2 px back, so the tabs are no wider than without the theme.
+    expect(body(".bar-item")).toMatch(/padding-inline:\s*calc\(var\(--space-1\) - 2px\)/);
+    expect(base(".bar-item")).toMatch(/padding:\s*var\(--space-2\) var\(--space-1\)/);
   });
 });
 

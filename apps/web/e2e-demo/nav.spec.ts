@@ -7,8 +7,9 @@ import { doubleTextSize, sidewaysOverflow } from "../e2e/layout";
  * restyled with nothing comparing it to the design studio or measuring it on a phone, and a wide
  * red "When to call" pill threw it off balance. These checks read the boxes the browser drew.
  *
- * Each project in playwright.demo.config.ts checks its own size (320, 393 and 430 px wide), and
- * one test also walks the common phone sizes 360 x 780, 390 x 844 and 430 x 932.
+ * Each project in playwright.demo.config.ts checks its own size (320, 393 and 430 px wide). One
+ * test also walks the common phone sizes 360 x 780, 390 x 844 and 430 x 932, and one turns the
+ * phone on its side (568 x 320 and 851 x 393), where the bar becomes a slim strip.
  */
 
 const TABS = ["Home", "Lessons", "Timer", "Log", "When to call"] as const;
@@ -39,6 +40,10 @@ interface BarMeasure {
   links: Box[];
   /** Lines each label takes: its height over its line height, rounded. */
   lines: number[];
+  /** Each tab's icon box; a hidden icon has no size. */
+  icons: Box[];
+  /** Each tab's word. */
+  labels: Box[];
   pill: Box;
   bar: Box;
   barPaddingBottom: number;
@@ -74,6 +79,16 @@ function measureBar(page: Page): Promise<BarMeasure> {
         if (!label) return 0;
         const lineHeight = Number.parseFloat(getComputedStyle(label).lineHeight);
         return Math.round(label.getBoundingClientRect().height / lineHeight);
+      }),
+      icons: links.map((a) => {
+        const icon = a.querySelector(".bar-item__icon");
+        if (!icon) throw new Error("a tab with no icon box");
+        return box(icon);
+      }),
+      labels: links.map((a) => {
+        const label = a.querySelector(".bar-item__label");
+        if (!label) throw new Error("a tab with no word");
+        return box(label);
       }),
       pill: box(pill),
       bar: box(nav),
@@ -116,6 +131,53 @@ function expectSound(m: BarMeasure, where: string) {
   expect(m.bar.bottom, where).toBeLessThanOrEqual(m.viewport.height + half);
 }
 
+/**
+ * The red chip is the one mark that "When to call" is urgent, so it shows at every size. Where the
+ * bar hides the other icons (a phone on its side, large text), the chip sits beside the word.
+ */
+function expectChip(m: BarMeasure, where: string, beside: boolean) {
+  const i = TABS.indexOf("When to call");
+  const chip = m.icons[i];
+  const word = m.labels[i];
+  if (!chip || !word) throw new Error("no When to call tab");
+  expect(chip.width, `${where}: the red chip shows`).toBeGreaterThan(0);
+  expect(chip.height, `${where}: the red chip shows`).toBeGreaterThan(0);
+  if (beside) {
+    expect(chip.right, `${where}: the chip is left of the word`).toBeLessThanOrEqual(
+      word.left + 0.5,
+    );
+    // Side by side: the chip and the word share some of the same height.
+    expect(chip.top, `${where}: the chip is beside the word`).toBeLessThan(word.bottom);
+    expect(chip.bottom, `${where}: the chip is beside the word`).toBeGreaterThan(word.top);
+    // The other icons are the ones that make way.
+    m.icons.forEach((icon, j) => {
+      if (j !== i) expect(icon.width, `${where}: ${TABS[j] ?? ""} icon hidden`).toBe(0);
+    });
+  }
+}
+
+/**
+ * How many px the five tabs could still lose before a word must wrap: the pill's inside width
+ * less the gaps and each tab at its natural (one-line) width. Read by letting the tabs take their
+ * natural width for a moment, then putting them back.
+ */
+function spareWidth(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    const ul = document.querySelector('nav[aria-label="Main"] ul');
+    if (!ul) throw new Error("no Main navigation");
+    const items = Array.from(ul.querySelectorAll<HTMLElement>("li, a"));
+    for (const el of items) el.style.setProperty("flex", "0 0 auto");
+    const lis = Array.from(ul.querySelectorAll("li"));
+    const css = getComputedStyle(ul);
+    const inside =
+      ul.clientWidth - Number.parseFloat(css.paddingLeft) - Number.parseFloat(css.paddingRight);
+    const gaps = Number.parseFloat(css.columnGap) * (lis.length - 1);
+    const tabs = lis.reduce((sum, li) => sum + li.getBoundingClientRect().width, 0);
+    for (const el of items) el.style.removeProperty("flex");
+    return inside - gaps - tabs;
+  });
+}
+
 /** The studio's look at ordinary text size: one row of five, same height, words on one line. */
 function expectOneRow(m: BarMeasure, where: string) {
   const first = m.links[0];
@@ -148,6 +210,7 @@ test("the bottom bar: five tabs, timer in the middle, one balanced row on every 
     const where = `${String(m.viewport.width)} px, ${name}`;
     expectSound(m, where);
     expectOneRow(m, where);
+    expectChip(m, where, false);
     expect(m.current, where).toEqual([...current]);
     expect(await sidewaysOverflow(page), where).toBeLessThanOrEqual(0);
   }
@@ -170,6 +233,36 @@ test("the bottom bar at 360 x 780, 390 x 844 and 430 x 932", async ({ page }, te
       expect(m.viewport.width, where).toBe(width);
       expectSound(m, where);
       expectOneRow(m, where);
+      expectChip(m, where, false);
+      expect(m.current, where).toEqual([...current]);
+      expect(await sidewaysOverflow(page), where).toBeLessThanOrEqual(0);
+    }
+    // For the review: the room left in the row before "When to call" would wrap.
+    const spare = await spareWidth(page);
+    console.log(`${String(width)} x ${String(height)}: ${spare.toFixed(1)} px to spare in the row`);
+    expect(spare, `${String(width)} px: the five words fit in one row`).toBeGreaterThanOrEqual(0);
+  }
+});
+
+test("on a phone on its side, the slim strip keeps the red chip beside When to call", async ({
+  page,
+}, testInfo) => {
+  // A short screen (under 30rem tall) turns the pill into a strip along the edge, which hides the
+  // other icons. The sizes are set here, so one project is enough.
+  test.skip(testInfo.project.name !== "android", "runs once, in the android project");
+  await page.goto("/");
+  for (const [width, height] of [
+    [568, 320],
+    [851, 393],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    for (const [name, heading, current] of SCREENS) {
+      await openTab(page, name, heading);
+      const m = await measureBar(page);
+      const where = `${String(width)} x ${String(height)}, ${name}`;
+      expectSound(m, where);
+      expectOneRow(m, where);
+      expectChip(m, where, true);
       expect(m.current, where).toEqual([...current]);
       expect(await sidewaysOverflow(page), where).toBeLessThanOrEqual(0);
     }
@@ -186,11 +279,14 @@ test("at 200% text the bar wraps into rows, and still nothing overlaps or leaves
     const m = await measureBar(page);
     const where = `${String(m.viewport.width)} px at 200% text, ${name}`;
     expectSound(m, where);
+    expectChip(m, where, true);
     expect(m.current, where).toEqual([...current]);
     expect(await sidewaysOverflow(page), where).toBeLessThanOrEqual(0);
-    // For the review: how much of the screen the bar takes at this text size.
+    // The bar may grow with the text, but never past a third of the screen's height, so the
+    // screen above it keeps most of the room (WCAG 1.4.10).
     console.log(
       `${where}: bar ${String(Math.round(m.bar.height))} of ${String(m.viewport.height)} px`,
     );
+    expect(m.bar.height, `${where}: bar height`).toBeLessThanOrEqual(m.viewport.height / 3);
   }
 });

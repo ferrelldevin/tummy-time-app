@@ -142,7 +142,63 @@ New:
 
 **6. Large page text**: the new `@container bottom-bar (max-width: 18rem)` block (wrap into rows, 45 px minimum, icons hidden, heavier words on the current tab since its icon is gone). The short-screen strip now hides `.bar-item__icon` instead of the bare `svg`, so the empty red chip does not stay behind.
 
-**7. Tests.** The App test that listed the four tabs now lists five, in order, with their addresses, just as strictly. The new unit test file checks the words, the timer icon, which tab is current on five addresses, and the CSS and colors of the chip. The browser check is below.
+**7. Tests.** The App test that listed the four tabs now lists five, in order, with their addresses, just as strictly. The new unit test file checks the words, the timer icon, which tab is current on six addresses (two of them screens under a tab: a lesson and Add to log), and the CSS and colors of the chip. The browser check is below.
+
+**8. Review fixes: the chip stays where the other icons go.** An independent review found that the short-screen strip (a phone on its side) and the large-text rule hid every icon, the red chip too, so nothing marked "When to call" as urgent there. The root cause: both rules hid `.bar-item__icon` for every tab, and the chip is that same box. The fix keeps hiding the other icons and brings the chip back with its own, more specific rule, beside the word so it adds no height.
+
+Old (in both `@media (max-height: 30rem)` and `@container bottom-bar (max-width: 18rem)`):
+```css
+.bar-item__icon {
+  display: none;
+}
+```
+New (strip; the strip's tabs are already a row):
+```css
+.bar-item__icon {
+  display: none;
+}
+.bar-item--call .bar-item__icon {
+  display: grid;
+  flex: none;
+}
+```
+New (large text; "When to call" turns into a row, chip then word):
+```css
+.bar-item__icon {
+  display: none;
+}
+.bar-item--call {
+  flex-direction: row;
+  gap: var(--space-1);
+}
+.bar-item--call .bar-item__icon {
+  display: grid;
+  flex: none;
+}
+```
+`.bar-item--call .bar-item__icon` has two classes, `.bar-item__icon` one, so the chip's rule wins wherever both apply. `flex: none` keeps the chip 32 px wide when the row is tight.
+
+**9. Review fixes: Windows contrast themes.** The current tab got a 2 px border there and the others none, so the current tab grew 4 px and its neighbours moved.
+
+Old:
+```css
+.bar-item[aria-current="page"] {
+  border: 2px solid Highlight;
+}
+```
+New:
+```css
+.bar-item {
+  border: 2px solid Canvas;
+  padding-inline: calc(var(--space-1) - 2px);
+}
+.bar-item[aria-current="page"] {
+  border: 2px solid Highlight;
+}
+```
+Every tab has the same 2 px border, in the page's own color, and the current tab's is the same width in the highlight color, so only the color changes when you move. The side padding gives back the 2 px on each side, so the five words still fit in one row at 360 px.
+
+**10. Review fixes: tests that can fail.** The 200% check only printed the bar's height; it now also fails if the bar takes more than a third of the screen's height. The current-tab test lost an address that is not a real screen (`/start-tummy-time/anything`) and gained Log and Add to log. New unit tests read the CSS for the chip in both modes and the border in contrast themes, and each fails if its rule is taken out (tried by removing the rule). The build plan's Block 3 step 4 now names the five tabs.
 
 ## 4. How the new check works
 
@@ -162,7 +218,11 @@ On each main screen (Home, Lessons, Timer, Log, When to call) it opens the scree
 | Finger-sized? | Every link at least 44 by 44 px |
 | The right tab marked? | Only the screen's own tab has `aria-current="page"`. Signed out, Log sends you on to Welcome (`/welcome`), where no tab is marked; the first CI run caught the check expecting Log there |
 
-A third test doubles the page text and checks that the bar, now in rows, still has no overlap, nothing off screen and 44 px targets. It prints the bar's height on each screen to the CI log, for review.
+A third test doubles the page text and checks that the bar, now in rows, still has no overlap, nothing off screen and 44 px targets, that the red chip shows beside "When to call", and that the bar takes no more than a third of the screen's height. It prints the bar's height on each screen to the CI log, for review.
+
+A fourth test turns the phone on its side (568 x 320 and 851 x 393). The bar becomes a slim strip there; the test checks one row, 44 px targets, no overlap, and that the red chip shows beside its word while the other icons are hidden.
+
+At 360, 390 and 430 px the test also prints how many px the row has to spare: it lets every tab take its natural one-line width for a moment, reads the pill's inside width less the gaps and the tabs, then puts the tabs back. It fails if that is below 0.
 
 ## 5. Build it yourself, and run it
 

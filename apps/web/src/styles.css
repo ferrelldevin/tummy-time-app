@@ -1993,7 +1993,14 @@ strong {
   .week-chart__day--today .week-chart__bar {
     background: Highlight;
   }
-  /* The current screen's pill in the bottom bar is a fill alone: mark it with a border too. */
+  /* The current screen's pill in the bottom bar is a fill alone: mark it with a border too. Every
+     tab gets the same 2 px border, in the page's own color, so marking one does not make it
+     bigger and shift the others; the side padding gives back the 2 px, so the five words still
+     fit in one row from 360 px wide. */
+  .bar-item {
+    border: 2px solid Canvas;
+    padding-inline: calc(var(--space-1) - 2px);
+  }
   .bar-item[aria-current="page"] {
     border: 2px solid Highlight;
   }
@@ -2027,11 +2034,17 @@ strong {
   .bar-item__icon {
     display: none;
   }
+  /* Except the red chip: it is what marks "When to call" as urgent, so it stays, beside the word. */
+  .bar-item--call .bar-item__icon {
+    display: grid;
+    flex: none;
+  }
 }
 
 /* Large page text (the page's own text size, which a media query cannot see: its rem is the
    browser's). When the bar is narrower than about 18 of the page's rem, the five words no longer
-   fit in one row, so the tabs wrap into rows, words may wrap, and the icons go to save height. The
+   fit in one row, so the tabs wrap into rows, words may wrap, and the icons go to save height,
+   all but the red chip of "When to call", which moves beside its word so it adds no height. The
    minimum height is in px so a tab stays a 44 px target without doubling with the text. */
 @container bottom-bar (max-width: 18rem) {
   .bottom-bar ul {
@@ -2047,6 +2060,15 @@ strong {
   }
   .bar-item__icon {
     display: none;
+  }
+  /* The chip is what marks "When to call" as urgent: it stays, beside the word, not above it. */
+  .bar-item--call {
+    flex-direction: row;
+    gap: var(--space-1);
+  }
+  .bar-item--call .bar-item__icon {
+    display: grid;
+    flex: none;
   }
   /* With no icon, heavier words mark the screen you are on, as well as the pill. */
   .bar-item[aria-current="page"] {
