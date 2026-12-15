@@ -1,9 +1,9 @@
 // Serves a folder over HTTP/1.1 the way GitHub Pages does for the live check's self-test
 // (.github/workflows/demo-live-check.yml): files as they are, index.html for a folder, a plain
 // 404 for anything missing, and no extra headers.
-// Why not `python3 -m http.server`: it answers in HTTP/1.0 and closes every connection, and
-// WebKit's page load never finished against it on GitHub's runners (the iPhone looks timed out
-// in page.goto while the Chrome looks passed). Why not `vite preview`: it adds the nginx security
+// Why not `python3 -m http.server`: it answers in HTTP/1.0 and closes every connection, unlike
+// Pages. (The iPhone looks once timed out against it; the cause turned out to be the port, 4190,
+// which browsers refuse as a mail port, so pick the port with care.) Why not `vite preview`: it adds the nginx security
 // headers (vite.config.ts) that GitHub Pages does not send, so the copy would not match the
 // live site.
 // Usage: node scripts/serve-static.mjs <folder> <port>
