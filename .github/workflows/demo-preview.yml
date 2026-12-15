@@ -45,7 +45,11 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # About shows the pull request's own last commit, not GitHub's test merge with main
+      # (walkthrough chapter 35). The full sha is cut to 7 by apps/web/tooling/build-commit.ts.
       - run: pnpm build:demo
+        env:
+          TUMMY_BUILD_ID: ${{ github.event.pull_request.head.sha }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: demo-preview
