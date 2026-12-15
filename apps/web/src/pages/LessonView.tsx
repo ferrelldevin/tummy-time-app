@@ -18,8 +18,8 @@ import { lessonEvents } from "../study/events";
 /**
  * One lesson: a drawing, the goal, the video (or its empty slot until the client records it),
  * the steps, quick checks, then "Mark as done" and the next lesson. A draft shows the Draft tag
- * under the drawing; that the lessons are drafts is said once, on Home and About
- * (components/SiteNotice.tsx).
+ * under the drawing; that the lessons are drafts is said by the Draft badge in the header
+ * (components/DraftBadge.tsx).
  * Every lesson ends with where to get help.
  */
 export function LessonView({ lesson, next }: { lesson: Lesson; next?: Lesson | undefined }) {

@@ -13,13 +13,13 @@ export default defineConfig(({ mode, isPreview }) => {
   const env = loadEnv(mode, resolve(import.meta.dirname, "../.."), "");
   const apiTarget = `http://127.0.0.1:${env.API_PORT ?? "3001"}`;
   const webPort = Number(env.WEB_PORT ?? "5173");
-  // SITE_BANNER=test shows "Test site. Sample data." in the one notice on Home and About
-  // (src/components/SiteNotice.tsx).
+  // SITE_BANNER=test shows "Test site. Sample data." in the popover of the header's Draft badge
+  // (src/components/DraftBadge.tsx).
   // Read when the app is BUILT, never at run time, and off by default. Any other value stops the
   // build, so a typo cannot quietly leave the notice off on a test site.
   // DEMO=1 makes the client demo (docs/demo.md): a pretend API inside the browser, sample data,
   // screen addresses after a #, no service worker, relative file paths, so any static host can
-  // serve dist-demo/. It always shows the test-site notice.
+  // serve dist-demo/. It always shows the test-site words.
   const demo = process.env.DEMO === "1";
   const siteBanner = demo
     ? "test"

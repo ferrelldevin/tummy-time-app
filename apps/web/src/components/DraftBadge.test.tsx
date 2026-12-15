@@ -1,0 +1,171 @@
+import type { Lesson } from "@tummy/shared";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router";
+import { afterEach, describe, expect, it } from "vitest";
+import { axeViolations } from "../test/axe";
+import { en } from "../strings/en";
+import { DraftBadge, hasDraftLessons, isTestSite } from "./DraftBadge";
+
+afterEach(cleanup);
+
+function renderBadge(props: { testSite?: boolean; draft: boolean }) {
+  return render(
+    <MemoryRouter>
+      <p>
+        <a href="#elsewhere">Something else on the page</a>
+      </p>
+      <Routes>
+        <Route path="/" element={<DraftBadge {...props} />} />
+        <Route path="/about" element={<h1>About page</h1>} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+const badge = (name: string = en.draftBadge.label) => screen.getByRole("button", { name });
+const popover = () => screen.queryByRole("dialog");
+
+describe("DraftBadge", () => {
+  it("is a real button with its name, closed at first, with nothing of the popover in the page", () => {
+    renderBadge({ testSite: false, draft: true });
+    const button = badge();
+    expect(button.tagName).toBe("BUTTON");
+    expect(button.getAttribute("type")).toBe("button");
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    expect(button.getAttribute("aria-haspopup")).toBe("dialog");
+    expect(button.hasAttribute("aria-controls")).toBe(false);
+    // The word on the badge is part of its name (WCAG 2.5.3, label in name).
+    expect(button.textContent).toBe(en.draftBadge.word);
+    expect(en.draftBadge.label.toLowerCase()).toContain(en.draftBadge.word.toLowerCase());
+    expect(popover()).toBeNull();
+    expect(screen.queryByText(en.draftLabel)).toBeNull();
+  });
+
+  it("opens on a tap: aria-expanded, aria-controls on the popover, focus moves in", () => {
+    renderBadge({ testSite: false, draft: true });
+    fireEvent.click(badge());
+    const panel = screen.getByRole("dialog", { name: en.draftBadge.label });
+    expect(badge().getAttribute("aria-expanded")).toBe("true");
+    expect(badge().getAttribute("aria-controls")).toBe(panel.id);
+    expect(document.activeElement).toBe(panel);
+  });
+
+  it("holds the draft line, no test-site line on the real site, and both links", () => {
+    renderBadge({ testSite: false, draft: true });
+    fireEvent.click(badge());
+    const panel = screen.getByRole("dialog");
+    expect(en.draftLabel).toBe("Draft. Not yet reviewed by a clinician.");
+    expect(panel.textContent).toContain(en.draftLabel);
+    expect(panel.textContent).not.toContain(en.testSiteBanner);
+    expect(screen.getByRole("link", { name: en.about.link }).getAttribute("href")).toBe("/about");
+    expect(screen.getByRole("link", { name: en.home.addToHomeScreen }).getAttribute("href")).toBe(
+      "/add-to-home-screen",
+    );
+  });
+
+  it("holds both lines on a test site with draft lessons", () => {
+    expect(en.testSiteBanner).toBe("Test site. Sample data.");
+    renderBadge({ testSite: true, draft: true });
+    fireEvent.click(badge());
+    const text = screen.getByRole("dialog").textContent;
+    expect(text).toContain(en.testSiteBanner);
+    expect(text).toContain(en.draftLabel);
+  });
+
+  it("on a test site with nothing in draft, says Test site and only the test-site line", () => {
+    renderBadge({ testSite: true, draft: false });
+    const button = badge(en.draftBadge.testLabel);
+    expect(button.textContent).toBe(en.draftBadge.testWord);
+    fireEvent.click(button);
+    const text = screen.getByRole("dialog", { name: en.draftBadge.testLabel }).textContent;
+    expect(text).toContain(en.testSiteBanner);
+    expect(text).not.toContain(en.draftLabel);
+  });
+
+  it("closes on Escape and gives focus back to the badge", () => {
+    renderBadge({ testSite: false, draft: true });
+    fireEvent.click(badge());
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+    expect(popover()).toBeNull();
+    expect(badge().getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(badge());
+  });
+
+  it("closes from its own close button (no Escape key on a phone screen reader), focus back", () => {
+    renderBadge({ testSite: false, draft: true });
+    fireEvent.click(badge());
+    fireEvent.click(screen.getByRole("button", { name: en.draftBadge.close }));
+    expect(popover()).toBeNull();
+    expect(document.activeElement).toBe(badge());
+  });
+
+  it("closes when the badge is pressed again, focus on the badge", () => {
+    renderBadge({ testSite: false, draft: true });
+    fireEvent.click(badge());
+    fireEvent.click(badge());
+    expect(popover()).toBeNull();
+    expect(document.activeElement).toBe(badge());
+  });
+
+  it("closes on a tap outside and leaves focus alone; a tap inside keeps it open", () => {
+    renderBadge({ testSite: false, draft: true });
+    fireEvent.click(badge());
+    fireEvent.pointerDown(screen.getByRole("dialog"));
+    expect(popover()).not.toBeNull();
+    fireEvent.pointerDown(screen.getByText("Something else on the page"));
+    expect(popover()).toBeNull();
+  });
+
+  it("closes when focus moves out of it (Tab past the last link)", () => {
+    renderBadge({ testSite: false, draft: true });
+    fireEvent.click(badge());
+    act(() => {
+      screen.getByText("Something else on the page").focus();
+    });
+    expect(popover()).toBeNull();
+  });
+
+  it("closes when a link in it opens another screen", () => {
+    renderBadge({ testSite: false, draft: true });
+    fireEvent.click(badge());
+    fireEvent.click(screen.getByRole("link", { name: en.about.link }));
+    expect(screen.getByRole("heading", { name: "About page" })).toBeDefined();
+    expect(popover()).toBeNull();
+  });
+
+  it("draws nothing on the real site once nothing is a draft", () => {
+    renderBadge({ testSite: false, draft: false });
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("is not a test site in a normal build (SITE_BANNER not set when the tests run)", () => {
+    renderBadge({ draft: false });
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("only the value test turns the test-site words on", () => {
+    expect(isTestSite("test")).toBe(true);
+    for (const value of ["", "off", "true", "1", "Test"]) {
+      expect(isTestSite(value)).toBe(false);
+    }
+  });
+
+  it("counts a lesson as a draft only while its status is placeholder", () => {
+    const draft = { status: "placeholder" } as Lesson;
+    const approved = { status: "approved" } as Lesson;
+    expect(hasDraftLessons([approved, draft])).toBe(true);
+    expect(hasDraftLessons([approved, approved])).toBe(false);
+    expect(hasDraftLessons([])).toBe(false);
+  });
+
+  it.each([
+    [true, true],
+    [true, false],
+    [false, true],
+  ])("has no axe violations closed and open (test site %s, draft %s)", async (testSite, draft) => {
+    const { container } = renderBadge({ testSite, draft });
+    expect(await axeViolations(container)).toEqual([]);
+    fireEvent.click(screen.getByRole("button"));
+    expect(await axeViolations(container)).toEqual([]);
+  });
+});

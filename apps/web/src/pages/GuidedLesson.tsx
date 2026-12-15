@@ -36,7 +36,7 @@ export function startIndex(screens: LessonScreen[], step: string | null): number
  * The "Try it" result is saved on this phone only (docs/data-map.md). A draft lesson shows the
  * small Draft tag beside the step count on every screen, because a caregiver may open it from a
  * link and never see its card or Home (Devin's direction replaced ADR 0011's draft box on every
- * screen with this tag; Home and About say once that the lessons are drafts).
+ * screen with this tag; the Draft badge in the header says the lessons are drafts).
  */
 export function GuidedLesson({
   lesson,

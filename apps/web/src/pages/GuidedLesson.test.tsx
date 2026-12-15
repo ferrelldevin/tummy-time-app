@@ -64,7 +64,7 @@ describe("guided lesson player", () => {
     wrap(<GuidedLesson lesson={lesson} screens={screens} />);
     expect(screen.getByText("Step 1 of 6")).toBeDefined();
     // A draft lesson is marked by the small Draft tag (on its card and on each screen) and the
-    // notice on Home and About, not by a box on each lesson screen (Devin's direction).
+    // Draft badge in the header, not by a box on each lesson screen (Devin's direction).
     expect(lesson.status).toBe("placeholder");
     expect(screen.queryByText(en.draftLabel)).toBeNull();
     expect(screen.getByText("Sample intro.")).toBeDefined();
@@ -197,7 +197,6 @@ describe("guided lesson player", () => {
       const tag = screen.getByText(en.lessons.draftTag);
       expect(tag.className).toBe("tag tag--draft");
       expect(screen.queryByText(en.draftLabel)).toBeNull();
-      expect(screen.queryByText(en.draftLessonsNotice)).toBeNull();
     },
   );
 

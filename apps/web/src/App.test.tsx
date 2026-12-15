@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
@@ -181,29 +181,40 @@ describe("content screens", () => {
     });
     expect(document.activeElement).toBe(heading);
     // No draft box on the lesson screen either, only the small Draft tag (opened from a link,
-    // the screen still says it is a draft; the notice on Home says it once for all lessons).
-    expect(screen.getByText(en.lessons.draftTag).className).toBe("tag tag--draft");
+    // the screen still says it is a draft; the header's Draft badge says it for the whole app).
+    const main = screen.getByRole("main");
+    expect(main.querySelector(".tag--draft")?.textContent).toBe(en.lessons.draftTag);
+    expect(main.querySelector(".tag--draft")?.className).toBe("tag tag--draft");
     expect(screen.queryByText(en.draftLabel, { exact: false })).toBeNull();
-    expect(screen.queryByText(en.draftLessonsNotice)).toBeNull();
   });
 
-  it("Home says once that the lessons are drafts, and nothing about a test site on the real site", async () => {
+  it("Home has the Draft badge in its header, no notice in the page and no footer", async () => {
     renderAt("/");
     await screen.findByRole("heading", { level: 1, name: en.home.title });
-    // Every lesson file is still a placeholder, so the notice shows its draft line.
-    expect(await screen.findByText(en.draftLessonsNotice)).toBeDefined();
-    expect(screen.getAllByText(en.draftLessonsNotice)).toHaveLength(1);
+    // Every lesson file is still a placeholder, so the badge is there, on the real site too.
+    const button = await screen.findByRole("button", { name: en.draftBadge.label });
+    expect(screen.getByRole("banner").contains(button)).toBe(true);
+    const main = screen.getByRole("main");
+    expect(main.textContent).not.toContain(en.draftLabel);
     expect(screen.queryByText(en.testSiteBanner)).toBeNull();
+    // The footer's links moved to the badge's popover.
+    expect(within(main).queryByRole("link", { name: en.about.link })).toBeNull();
+    expect(within(main).queryByRole("link", { name: en.home.addToHomeScreen })).toBeNull();
+    fireEvent.click(button);
+    expect(screen.getByRole("dialog").textContent).toContain(en.draftLabel);
+    expect(screen.getByRole("dialog").textContent).not.toContain(en.testSiteBanner);
   });
 
-  it("About says once that everything is a draft: its own card, not the notice's draft line too", async () => {
+  it("About says once that everything is a draft (its own card), and links to Add to home screen", async () => {
     renderAt("/about");
     await screen.findByRole("heading", { level: 1, name: en.about.title });
     expect(screen.getByRole("heading", { level: 2, name: en.about.draftTitle })).toBeDefined();
-    expect(screen.queryByText(en.draftLessonsNotice)).toBeNull();
     expect(screen.queryByText(en.testSiteBanner)).toBeNull();
     const main = screen.getByRole("main");
     expect(main.textContent.match(/draft/gi)).toHaveLength(1);
+    expect(
+      within(main).getByRole("link", { name: en.home.addToHomeScreen }).getAttribute("href"),
+    ).toBe("/add-to-home-screen");
   });
 
   it("an unknown lesson id shows the not found screen", async () => {

@@ -151,6 +151,120 @@ strong {
     text-underline-offset: 0.2em;
   }
 }
+/* The right end of the header row: the Draft badge, then Sign in / Account. */
+.app-header__end {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+/* The Draft badge (components/DraftBadge.tsx): a quiet tinted pill, no border and no shadow, so it
+   reads as a status mark beside the Sign in pill and not as a second button competing with it.
+   Full 44 px tap target. */
+.draft-badge-wrap {
+  position: relative;
+}
+.draft-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: var(--target-min);
+  min-width: var(--target-min);
+  padding: 0 var(--space-4) 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-sun-soft);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.draft-badge[aria-expanded="true"] {
+  box-shadow: var(--shadow-1);
+}
+@media (hover: hover) {
+  .draft-badge:hover .draft-badge__word {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+}
+/* Under 360 px the logo, the word and Sign in do not fit on one row, and the row would grow when
+   the badge comes in. There the badge shows its icon only; its name for screen readers stays. */
+@media (max-width: 22.4375rem) {
+  .draft-badge {
+    padding: 0;
+  }
+  .draft-badge__word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+/* The popover: a soft card under the badge, its right edge on the badge's right edge. It never
+   runs past the screen: at most the column's width less the gutters. */
+.draft-popover {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  right: 0;
+  z-index: 20;
+  width: max-content;
+  max-width: min(20rem, calc(100vw - 2 * var(--space-4)));
+  padding: var(--space-4) var(--space-5) var(--space-5);
+  border-radius: var(--radius-2);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 1rem;
+  box-shadow:
+    var(--shadow-3),
+    0 0 0 1px var(--color-hairline);
+}
+.draft-popover:focus {
+  outline: none;
+}
+.draft-popover__close {
+  float: right;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--target-min);
+  height: var(--target-min);
+  margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-3)) 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .draft-popover__close:hover {
+    background: var(--color-surface-sunk);
+  }
+}
+.draft-popover__text p {
+  margin: 0;
+  font-weight: 700;
+}
+.draft-popover__text p + p {
+  margin-top: var(--space-2);
+}
+.draft-popover__links {
+  clear: both;
+  list-style: none;
+  margin: var(--space-4) 0 0;
+  padding: 0;
+}
+/* Each link is its own 44 px row, so a finger hits the one it means. */
+.draft-popover__links a {
+  display: flex;
+  align-items: center;
+  min-height: var(--target-min);
+}
 .app-main {
   flex: 1;
   padding: var(--space-5) var(--space-4) var(--space-7);
@@ -941,12 +1055,6 @@ strong {
 }
 .button-row--stack {
   flex-direction: column;
-}
-.footer-links {
-  list-style: none;
-  margin: var(--space-6) 0 0;
-  padding: var(--space-4) 0 0;
-  border-top: 1px solid var(--color-hairline);
 }
 .progress {
   height: 0.5rem;

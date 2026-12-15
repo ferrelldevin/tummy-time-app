@@ -5,7 +5,7 @@ import { axeViolations } from "./axe";
 import { doubleTextSize, sidewaysOverflow } from "./layout";
 
 // draft: "label" for a safety screen that keeps its own draft label, "tag" for a lesson screen,
-// which shows no draft box (the notice on Home says it once) but marks each draft lesson with the
+// which shows no draft box (the Draft badge in the header says it) but marks each draft lesson with the
 // small Draft tag, false for neither.
 const screens: { path: string; title: string; draft: "label" | "tag" | false }[] = [
   // Signed out, Start tummy time is a timer that saves nothing (client demo round). The
@@ -34,12 +34,15 @@ for (const { path, title, draft } of screens) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
     await expect(page).toHaveTitle(`${title} | TeleTummy`);
+    // Every lesson is still a draft, so every screen has the Draft badge in its header.
+    await expect(
+      page.getByRole("banner").getByRole("button", { name: "About this draft" }),
+    ).toBeVisible();
     if (draft === "label") {
       await expect(page.getByText("Draft. Not yet reviewed by a clinician.")).toBeVisible();
     }
     if (draft === "tag") {
       await expect(page.getByText("Draft. Not yet reviewed by a clinician.")).toHaveCount(0);
-      await expect(page.getByText("Lessons are drafts.", { exact: false })).toHaveCount(0);
       // Opened straight from its address, a lesson still says it is a draft (CLAUDE.md).
       await expect(page.locator("main .tag--draft").first()).toHaveText("Draft");
     }

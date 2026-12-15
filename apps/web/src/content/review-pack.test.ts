@@ -134,12 +134,14 @@ describe("clinical review pack", () => {
     }
   });
 
-  it("has the lines every lesson shows: Draft tag, get help, care-team note, video note, how it went", () => {
+  it("has the lines every lesson shows: get help, care-team note, video note, how it went", () => {
     const shared = sectionText(html, "every-lesson");
-    // Lesson screens show the Draft tag, not the draft label (the label is for safety screens).
+    // Status marks are not covered by a sign-off (ADR 0019): neither the draft label nor the
+    // Draft tag is a row of this group.
     expect(shared).not.toContain(en.draftLabel);
+    expect(wordListWords(en)["every-lesson"]).not.toHaveProperty("draftTag");
+    expect(wordListWords(en)["every-lesson"]).not.toHaveProperty("draftLabel");
     for (const piece of [
-      en.lessons.draftTag,
       en.lessons.getHelp,
       en.lessons.careTeamNote,
       en.lessons.videoSoonBody,

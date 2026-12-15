@@ -10,7 +10,7 @@ This chapter explains how the app is packaged to run on a server, how a new vers
 |---|---|---|
 | Daily cleanup command | `apps/api/src/cli/cleanup.ts`, `apps/api/src/db/maintenance.ts` | Yes. Real tests against a real PostgreSQL, and run by hand in the review |
 | Cleanup's place in the account-scope guard | `apps/api/test/account-scope-guard.test.ts` | Yes |
-| Test-site banner ("Test site. Sample data.") | `apps/web/src/components/SiteBanner.tsx` (now `SiteNotice.tsx`, see the note in section 5), `apps/web/vite.config.ts` | Yes, in unit tests with an accessibility scan, and on the practice stack |
+| Test-site banner ("Test site. Sample data.") | `apps/web/src/components/SiteBanner.tsx` (now `DraftBadge.tsx`, see the note in section 5), `apps/web/vite.config.ts` | Yes, in unit tests with an accessibility scan, and on the practice stack |
 | Production Compose file | `infra/docker-compose.prod.yml` | Yes, in the review container. Every container started with a read-only file system and dropped privileges |
 | Caddy proxy settings | `infra/Caddyfile` | Yes, in the review container, with a test certificate |
 | Deploy script | `infra/deploy.sh`, `infra/prod-lib.sh` | Yes: a good version, and a version broken on purpose that went back by itself |
@@ -144,12 +144,12 @@ The banner:
 Runs in: your terminal, repo root
 ```bash
 SITE_BANNER=test pnpm --filter @tummy/web exec vite build
-pnpm --filter @tummy/web exec vitest run src/components/SiteNotice.test.tsx src/App.banner.test.tsx
+pnpm --filter @tummy/web exec vitest run src/components/DraftBadge.test.tsx src/App.banner.test.tsx
 ```
 
-Open the built app with `vite preview`. Home and About show "Test site. Sample data." in a notice near the top.
+Open the built app with `vite preview`. Tap the "Draft" badge in the header: its popover says "Test site. Sample data."
 
-> Changed 15 Dec 2026, by Devin's direction: this chapter first built a strip at the top of every screen, in `SiteBanner.tsx`. The words now sit in one notice on Home and About only, in `SiteNotice.tsx`, so every other screen is designed as a real family will see it. The `SITE_BANNER` setting works exactly as above. Chapter 33 (`33-one-test-notice.md`) walks through the change.
+> Changed 15 Dec 2026, by Devin's direction: this chapter first built a strip at the top of every screen, in `SiteBanner.tsx`. The words then moved to one notice on Home and About only, and later the same day into the popover of the "Draft" badge in the header, next to Sign in, in `DraftBadge.tsx`, so every screen is designed as a real family will see it. The `SITE_BANNER` setting works exactly as above. Chapter 33 (`33-one-test-notice.md`) walks through the change.
 
 The production stack on your own computer: follow `docs/runbook.md`, section 13a, step by step. It needs Docker, uses made-up data, and ends with `deploy: 8/8 done.` Your browser will warn about the certificate. That is expected on a practice run, and only on a practice run. Then try the rest of the runbook against it: deploy a second version, deploy a broken one and watch it go back, restore a backup, lock an account.
 

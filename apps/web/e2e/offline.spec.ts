@@ -239,6 +239,8 @@ test("Add to your home screen: from Home, axe, 320 px with no sideways scroll, 4
 }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto("/");
+  // Home has no footer: the link is in the Draft badge's popover in the header.
+  await page.getByRole("button", { name: "About this draft" }).click();
   await page.getByRole("link", { name: "Add TeleTummy to your home screen" }).click();
   await expect(
     page.getByRole("heading", { level: 1, name: "Add to your home screen" }),

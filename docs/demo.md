@@ -30,7 +30,7 @@ pnpm test:e2e:demo     # set PW_CHROMIUM_PATH if Chromium is installed somewhere
 | Data | The database | The browser's `localStorage` (key `tummy-demo-server`), sample week from `apps/web/src/demo/sample-data.ts` |
 | Routing | `BrowserRouter` (real addresses) | `MemoryRouter` (the address bar never changes, so any static host and an iframe both work) |
 | Offline | Service worker | None. A demo should never be stuck on an old copy |
-| Test-site notice | Only on the test site, on Home and About | Always: "Test site. Sample data.", on Home and About |
+| Test-site words | Only on the test site, in the popover of the header's "Draft" badge | Always: "Test site. Sample data.", in the same popover |
 | File paths | `/` | `./` (works from any folder) |
 
 The switch is the `DEMO=1` environment variable, which `apps/web/vite.config.ts` turns into the constant `__DEMO__`. The pretend server, the sample data and the demo panel sit behind `if (__DEMO__)` and are loaded with `import()`, so the real build drops them. Two small things do stay in the real build, unused: the demo's sentences in `strings/en.ts` and one `__DEMO__ ?` choice on Home. To prove it:
@@ -77,7 +77,7 @@ To go back further than the last check, type a `restore/` branch name in the box
 
 The demo lives in a folder on both hosts (`/tummy-time-app/` on GitHub Pages), so `scripts/build-demo.mjs` also rewrites the copied `manifest.webmanifest`: every address that starts at the root (`/`, `/icons/…`) is made relative (`./`, `./icons/…`), or "Add to Home Screen" would open the host's root and find no icons. `id` is dropped, because the standard reads it from the host's root even when it is relative; the browser then uses `start_url`. The rule is in `scripts/demo-manifest.mjs`, tested by `apps/web/tooling/demo-manifest.test.ts`. After the rewrite, a separate check walks every value in the file, and the build stops if any address still starts at the root. The demo browser tests read the built file again. The real build keeps its root addresses, because it is served from the root.
 
-Before sharing a link with anyone outside the team, read it once as the client would: the notice on Home and About is there, the Draft tag is on each draft lesson, the draft label is on When to call and the crying coach, and there are no dates.
+Before sharing a link with anyone outside the team, read it once as the client would: the "Draft" badge is in the header and its popover says "Test site. Sample data.", the Draft tag is on each draft lesson, the draft label is on When to call and the crying coach, and there are no dates.
 
 ## After every change to the live link
 

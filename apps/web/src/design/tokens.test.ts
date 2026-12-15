@@ -150,6 +150,40 @@ describe.each(["day", "night"] as const)("design tokens: contrast, %s theme", (w
   });
 });
 
+// The header's Draft badge and its popover (components/DraftBadge.tsx): read their text and
+// background colors from styles.css, so a change to either rule is checked in both themes.
+describe.each(["day", "night"] as const)("the Draft badge and its popover, %s theme", (which) => {
+  beforeEach(() => {
+    theme = which;
+  });
+  const sheet = readFileSync(join(import.meta.dirname, "..", "styles.css"), "utf8");
+  const tokenOf = (selector: string, prop: string): string => {
+    const rule = rules(sheet).find((r) => r.prelude === selector && r.within.length === 0);
+    const m = new RegExp(`(?:^|;)\\s*${prop}:\\s*var\\((--color-[a-z-]+)\\)`).exec(
+      rule?.body ?? "",
+    );
+    if (!m?.[1]) throw new Error(`no ${prop} token in ${selector}`);
+    return m[1];
+  };
+
+  it("the badge's word is at least 4.5:1 on its tint", () => {
+    expect(
+      ratio(tokenOf(".draft-badge", "color"), tokenOf(".draft-badge", "background")),
+    ).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("the badge's tint is not the page color, so the pill shape is seen", () => {
+    expect(colors()[tokenOf(".draft-badge", "background")]).not.toBe(colors()["--color-bg"]);
+  });
+
+  it("the popover's words and links are at least 4.5:1 on it, and its close icon 3:1", () => {
+    const bg = tokenOf(".draft-popover", "background");
+    expect(ratio(tokenOf(".draft-popover", "color"), bg)).toBeGreaterThanOrEqual(4.5);
+    expect(ratio("--color-link", bg)).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(tokenOf(".draft-popover__close", "color"), bg)).toBeGreaterThanOrEqual(3);
+  });
+});
+
 describe("design tokens: sizes", () => {
   it("every font size is in rem and none is below 1rem", () => {
     const sizes = [...css.matchAll(/--font-size-[a-z0-9]+:\s*([^;]+);/g)].map((m) => m[1] ?? "");

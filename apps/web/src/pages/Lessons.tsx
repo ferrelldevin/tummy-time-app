@@ -14,7 +14,7 @@ import { en } from "../strings/en";
 /**
  * The lessons. With answers from "Getting started", the caregiver's plan comes first, with
  * progress, then every other lesson. Every draft shows the Draft tag; that the lessons are drafts
- * is said once, on Home and About (components/SiteNotice.tsx). Locked lessons say what opens
+ * is said by the Draft badge in the header (components/DraftBadge.tsx). Locked lessons say what opens
  * them, and lessons not written yet say "Not written yet" (ADR 0013).
  */
 export function Lessons({ lessons }: { lessons: readonly Lesson[] }) {

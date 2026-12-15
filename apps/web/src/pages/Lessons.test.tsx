@@ -53,10 +53,9 @@ describe("Lessons list", () => {
     expect(approvedRow.querySelector(".tag--draft")).toBeNull();
   });
 
-  it("has no draft box of its own, even with drafts (Home and About say it once)", () => {
+  it("has no draft box of its own, even with drafts (the header's Draft badge says it for the whole app)", () => {
     wrap(<Lessons lessons={[base, { ...approved, id: "other", title: "Other lesson" }]} />);
     expect(screen.queryByText(en.draftLabel, { exact: false })).toBeNull();
-    expect(screen.queryByText(en.draftLessonsNotice)).toBeNull();
   });
 
   it("shows an empty state with no lessons", () => {
@@ -74,7 +73,7 @@ describe("Lesson screen", () => {
   it("marks a placeholder lesson with the Draft tag only, and an approved one not at all", () => {
     wrap(<LessonView lesson={base} />);
     expect(screen.getByText(en.lessons.draftTag)).toBeDefined();
-    // No draft box: the notice on Home and About says once that the lessons are drafts.
+    // No draft box: the Draft badge in the header says that the lessons are drafts.
     expect(screen.queryByText(en.draftLabel, { exact: false })).toBeNull();
     cleanup();
     wrap(<LessonView lesson={approved} />);

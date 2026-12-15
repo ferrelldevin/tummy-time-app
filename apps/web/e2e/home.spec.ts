@@ -10,12 +10,18 @@ test("home page works on a phone and has no accessibility violations", async ({ 
   expect((await health).ok()).toBe(true);
   // The server is up in these tests, so Home says nothing about it (src/pages/Home.tsx).
   await expect(page.getByText("We can't connect right now.", { exact: false })).toHaveCount(0);
-  // The real site's Home says once that the lessons are drafts, and nothing about a test site.
-  await expect(
-    page.getByText("Lessons are drafts. Not yet reviewed by a clinician."),
-  ).toBeVisible();
-  await expect(page.getByText("Test site. Sample data.")).toHaveCount(0);
+  // The lessons are drafts, so the real site's header has the Draft badge. Its popover says so,
+  // and says nothing about a test site. Home has no footer and no notice in the page.
+  const badge = page.getByRole("banner").getByRole("button", { name: "About this draft" });
+  await expect(badge).toHaveText("Draft");
+  await expect(page.locator("main")).not.toContainText("Draft. Not yet reviewed by a clinician.");
+  await expect(page.locator("main").getByRole("link", { name: "About this app" })).toHaveCount(0);
   await expect(page).toHaveTitle("TeleTummy");
+  expect(await axeViolations(page)).toEqual([]);
+  await badge.click();
+  const popover = page.getByRole("dialog", { name: "About this draft" });
+  await expect(popover).toContainText("Draft. Not yet reviewed by a clinician.");
+  await expect(popover).not.toContainText("Test site. Sample data.");
   expect(await axeViolations(page)).toEqual([]);
 });
 

@@ -1,172 +1,233 @@
-# One test-site notice on Home and About, not on every screen
+# One small Draft badge in the header, not a notice on every screen
 
-Until now a test build drew "Test site. Sample data." in a strip above every screen, and every lesson screen had its own box saying "Draft. Not yet reviewed by a clinician." This chapter moves both into one calm notice on Home (About shows its test-site line), and gives each lesson screen a small "Draft" tag in place of the big box.
+A test build used to draw "Test site. Sample data." in a strip above every screen, every lesson screen had its own box saying "Draft. Not yet reviewed by a clinician.", and Home ended with a footer of two links and a line of fine print. This chapter replaces all of that with one small "Draft" badge in the header, on the same row as Sign in. Tapping it opens a popover with the full words and the two links the footer had. Each lesson screen keeps a small "Draft" tag in place of the big box.
 
-**Where this stands.** Looks and wording placement only. No data, routes or stored fields changed. One new sentence is in the string catalog. The rule in `CLAUDE.md` about the placeholder label changed with it, and waits for Devin's OK at merge.
+It happened in two rounds on 15 Dec 2026. The first round moved the strip and the boxes into one notice in the body of Home and About. Devin then looked at that notice on a call: "the note draft not yet reviewed by clinician. I love it. Um, but let's make it take up a little less space, perhaps? ... put it in the top bar as a little, um icon, um, on the same bar as sign in". On the same call: "take a look at the bottom, the footer, that just looks ugly and unneeded", and "we don't always need to take up the entire width". The second round is the badge. This chapter describes where things ended up, and shows both rounds as old -> new.
+
+**Where this stands.** Looks and wording placement only. No data, routes or stored fields changed. No new library. `CLAUDE.md` is unchanged (a sentence the first round added was taken out again: a change to `CLAUDE.md` needs Devin's own OK, and the pull request asks him instead).
 
 ## 1. What was built
 
 | Change | Where |
 |---|---|
-| One notice, `SiteNotice`: "Test site. Sample data." on a test build, and "Lessons are drafts. Not yet reviewed by a clinician." while any lesson is a draft. Nothing at all when neither is true | `apps/web/src/components/SiteNotice.tsx` (was `SiteBanner.tsx`) |
-| The notice on Home, just under the two big actions. On About, above "Everything here is a draft", only its test-site line, so About says "draft" once | `apps/web/src/pages/Home.tsx`, `pages/About.tsx` |
-| The strip is gone from the app shell, and so is its CSS | `apps/web/src/components/AppShell.tsx`, `styles.css` |
+| `DraftBadge`: a small pill with an info icon and the word "Draft" (or "Test site" on a test build whose lessons are all signed off). A real button, named "About this draft". It opens a popover with "Test site. Sample data." on a test build, "Draft. Not yet reviewed by a clinician." while any lesson is a draft, and links to About this app and Add to home screen. With neither true, it draws nothing | `apps/web/src/components/DraftBadge.tsx` (was `SiteNotice.tsx`, before that `SiteBanner.tsx`) |
+| `DraftBadgeSlot`: the lazy loader the header draws. Only this tiny file is in the first screen's code; the badge loads with the lesson files | `apps/web/src/components/DraftBadgeSlot.tsx` |
+| The header row: logo on the left; the badge, then Sign in / Account, on the right | `apps/web/src/components/AppShell.tsx` |
+| Home: no notice in the page and no footer. The server line ("We can't connect right now") stays, in its live region, on the real site | `apps/web/src/pages/Home.tsx` |
+| About: no notice. It links on to Add to home screen, so that page is still reachable from a page once the badge is gone | `apps/web/src/pages/About.tsx` |
 | The draft box is gone from the lesson list, the scrolling lesson and the guided lesson. The small "Draft" tag on each draft lesson's card stays, and every lesson screen shows it too (the guided lesson beside its step count) | `apps/web/src/pages/Lessons.tsx`, `LessonView.tsx`, `GuidedLesson.tsx` |
-| A route that tells the notice whether any lesson is a draft | `apps/web/src/pages/ContentRoutes.tsx` |
-| One new sentence | `apps/web/src/strings/en.ts` |
-| Tests for the new behavior, at the same strength as before | `components/SiteNotice.test.tsx`, `App.banner.test.tsx`, `App.test.tsx`, `pages/Lessons.test.tsx`, `pages/GuidedLesson.test.tsx`, `styles.test.ts`, `e2e/screens.spec.ts`, `e2e/offline.spec.ts`, `e2e/home.spec.ts`, `e2e-demo/demo.spec.ts` |
-| The every-lesson sign-off group covers the Draft tag the lesson screens now show, not the draft label | `apps/web/src/content/word-list-items.ts`, `content/review-pack.ts`, ADR 0019 |
-| The project rule, the plan, the runbook, the demo notes, the manual pass, ADR 0011 and the threat model say where the labels are now | `CLAUDE.md`, `docs/` |
+| A route that tells the badge whether any lesson is a draft | `apps/web/src/pages/ContentRoutes.tsx` |
+| Strings: the badge's words and names; the footer's demo line and the notice's draft sentence removed | `apps/web/src/strings/en.ts` |
+| Styles: the badge, the popover, the header's right end; the footer rule removed | `apps/web/src/styles.css` |
+| The every-lesson sign-off group covers neither the draft label nor the Draft tag: both are status marks | `apps/web/src/content/word-list-items.ts`, `content/review-pack.ts`, ADR 0019 |
+| Tests (section 6) | unit, contrast, `e2e/`, `e2e-demo/` |
+| The plan, the runbook, the demo notes, the manual pass, ADRs 0006, 0011 and 0019, `docs/adding-a-lesson.md` and the threat model say where the words are now | `docs/` |
 
-What did not change: "When to call", the "Baby crying?" coach, "The basics" for a new caregiver and the placeholder screen keep their own draft label. Those are safety screens. The `SITE_BANNER` build setting and `isTestSite` work exactly as before, and the real site never shows "Test site".
+What did not change: "When to call", the "Baby crying?" coach, "The basics" for a new caregiver and the placeholder screen keep their own draft label. Those are safety screens. The `SITE_BANNER` build setting and `isTestSite` work exactly as before, and the real site never shows "Test site". The page width: the content column was already one centered column of `--measure` (40rem) plus its gutters, with the header and tab bar on the same width; this round adds a browser test that keeps it so (section 6).
 
 ## 2. Why this way
 
-**Design for the family, not for the test.** Devin, on a call: "we should be looking at this like it's going to be open by an actual user... I understand that it's a test site with sampled data, and it's not reviewed by a clinician. We can put that elsewhere for the meantime, but we shouldn't be making UI and design changes based off of something that's going to be gone." A strip on every screen took height from every layout check and every screenshot, so screens were being tuned around something the real app will never have.
+**Design for the family, not for the test.** Devin, on a call: "we should be looking at this like it's going to be open by an actual user... I understand that it's a test site with sampled data, and it's not reviewed by a clinician. We can put that elsewhere for the meantime, but we shouldn't be making UI and design changes based off of something that's going to be gone." A strip on every screen, or a notice in the page, took height from every layout and every screenshot. A badge in the header takes none: the header row is already there.
 
-**One component, easy to remove.** Everything about the notice is in `SiteNotice.tsx`, its two sentences in the string catalog, and one small route. When the real site is live and the lessons are signed off, the notice draws nothing by itself. Removing it later means deleting the file, the route and the two `<SiteNoticeSlot />` lines.
+**The same words, one tap away.** Devin liked the words, not the room they took. So the popover holds exactly the existing strings, `testSiteBanner` and `draftLabel`, and nothing new about care.
 
-**The draft line turns itself off.** `hasDraftLessons` looks at the lesson files. When no lesson is `placeholder`, the draft line goes. On the real site with every lesson signed off, the notice draws nothing.
+**A button that says what it is.** The badge is a `<button>` with `aria-label="About this draft"`. Its visible word, "Draft", is inside that name, so a voice-control user who says "tap Draft" reaches it (WCAG 2.5.3, label in name). It has `aria-expanded` and, while open, `aria-controls` naming the popover, and `aria-haspopup="dialog"`. VoiceOver and TalkBack read it as "About this draft, button, collapsed".
 
-**Why the notice loads with the lesson files.** Only the lesson files know whether a lesson is a draft, and they load in their own file so Home stays small (`App.tsx`). Home's "Your next lesson" card already loads them the same way. So the notice comes in with them, through `SiteNoticeSlot`, and draws nothing while they load.
+**A popover, not a modal.** The page behind stays usable, so it is a non-modal popover: the WAI-ARIA disclosure pattern, with the panel as a labelled `role="dialog"`. When it opens, focus moves into it, so a screen reader reads it. Escape, the badge again, or the popover's own close button closes it and puts focus back on the badge. A tap outside closes it and leaves focus where that tap put it (taking focus back would undo the tap). Tabbing out of it closes it, so it never sits open behind what has focus. A link in it opens another screen, and it closes there.
 
-**Below the two big buttons.** Because the notice arrives a moment after Home opens, it sits under "Start tummy time" and "Baby crying? Try this". If it sat above them, those buttons would jump down as it came in, and a tired parent could tap the wrong thing.
+**Why a close button too.** A screen reader user on a phone has no Escape key. The close button is first inside the popover (drawn in its top corner), 44 px square.
 
-**Not a live region.** The notice is there when the screen opens, so a screen reader reads it once, in page order. A live region would read it again on its own. It reuses the app's `Alert` with `live={false}`, so it looks like every other note ("Note:" plus an icon, never color alone).
+**Why not the browser's own `popover` attribute.** It gives Escape and outside tap for free, but it does not move focus in, its placement next to the badge needs CSS anchor positioning that not every phone browser has, and jsdom (our unit tests) does not run it. A small component, tested in jsdom and in a real browser, was less risk.
 
-**The Draft tag carries it on lessons.** Each draft lesson still says "Draft" where it is picked, in the lesson list, "Your plan" and the next-lesson card. The scrolling lesson page keeps the tag under its drawing, and the guided lesson shows it beside "Step 1 of 6" on every screen.
+**Only in the page while open.** The popover is drawn only when open. Closed, its words are not in the page, so a screen that shows the draft label itself (When to call) never has it twice, and the tests find each sentence once.
 
-**Why every lesson screen keeps a mark.** `CLAUDE.md` never allows medical wording on screen without the placeholder label. A caregiver can open a lesson, or one screen of it, straight from a link and never see its card or Home. So the big box goes, but the small tag stays on every lesson screen: the screen stays calm, and it still says it is a draft. A test checks each screen of a guided lesson for the tag, and that an approved lesson shows none.
+**Quiet, on purpose.** A tinted oat pill (`--color-sun-soft`), no border and no shadow, the pill radius from the tokens, an info icon from the Phosphor set the app already carries. It is a status mark, so it is quieter than the Sign in pill beside it. Its word is 1rem, like all text here.
 
-**About says it once.** About already has a card titled "Everything here is a draft". With the notice's draft line above it, the screen said "draft" twice. About now shows only the notice's test-site line (`<SiteNotice draftLessons={false} />`, which needs no lesson files); Home keeps both lines.
+**Same row as Sign in, and no jump.** The badge loads with the lesson files a moment after the screen opens. It comes in to the left of Sign in, and is exactly as tall, so neither Sign in nor the page moves. Under 360 px the logo, the word and Sign in do not fit on one row, so there the badge shows its icon only (its name stays). A browser test checks the row at 360, 390 and 430 px. This also ends the late jump the review found on Home: there is no notice in the page to arrive late.
 
-**The sign-off group follows the screen.** The every-lesson word-list group (ADR 0019) is "the sentences and choices the lesson frame shows around a lesson's own content". The frame now shows the Draft tag, not the draft label, so the group covers `lessons.draftTag` and no longer `draftLabel`. No words changed, and no group had been signed off, so no recorded sign-off moves.
+**No footer.** The footer's two links are in the popover. About keeps a link on to Add to home screen, so that page can still be reached from a page once the badge is gone, and the account screen links to it too. The footer's demo line ("Demo with sample data. Nothing you type leaves this phone.") went with it: the popover says "Test site. Sample data." in the demo. The server line on the real site is not footer chrome: it is a live region that says "We can't connect right now" when the server is down, and it stays.
 
-**The rule changed, carefully.** `CLAUDE.md` said medical wording must not show without the placeholder label. One sentence was added: lesson screens carry the small Draft tag as their label, and the full draft notice is on Home and About. Nothing else in the rule moved.
+**Nothing hidden under the tab bar.** The tab bar is its own row under the scrolling area, never on top of it (chapter 31). Removing the footer did not change that. A browser test scrolls Home to the end and checks that the last thing on it ends above the bar.
+
+**The draft marking turns itself off.** `hasDraftLessons` looks at the lesson files. When no lesson is `placeholder`, the draft line goes; on the real site with every lesson signed off, the badge draws nothing.
+
+**The Draft tag carries it on lessons.** `CLAUDE.md` never allows medical wording on screen without the placeholder label. A caregiver can open a lesson, or one screen of it, straight from a link. So the big box goes, but the small tag stays on every lesson screen. A test checks each screen of a guided lesson for the tag, and that an approved lesson shows none. The badge in the header says the rest.
+
+**Status marks are not signed off.** ADR 0019 leaves progress marks out of the word-list sign-off groups on purpose, because they say nothing about care. The draft label and the Draft tag are the same kind of thing: they say the words are not signed off yet, and they go away once they are. The first round had swapped the draft label for the Draft tag in the every-lesson group; the review pointed out that a status mark does not belong there at all. Now neither is in the group, and ADR 0019 says why.
+
+**Small first screen.** The badge's code loads with the lesson files. Only `DraftBadgeSlot` (a few lines) is in the first screen's code, so the first-load size stayed at 148.2 KB gzipped, the same as `main`.
 
 ## 3. The steps, in order
 
-1. Renamed `SiteBanner.tsx` to `SiteNotice.tsx`, and its test with it. Kept `isTestSite` and the `__SITE_BANNER__` switch exactly.
-2. Wrote `SiteNotice` (two optional sentences inside one `Alert`), `hasDraftLessons`, and `SiteNoticeSlot` (the lazy loader).
-3. Added `draftLessonsNotice` next to `testSiteBanner` in the string catalog, and updated both comments.
-4. Added `SiteNoticeRoute` to `ContentRoutes.tsx`.
-5. Put `<SiteNoticeSlot />` on Home and `<SiteNotice draftLessons={false} />` on About. Took `<SiteBanner />` out of the app shell and the `.site-banner` rules out of `styles.css`.
-6. Took the draft `Alert` out of `Lessons.tsx`, `LessonView.tsx` and `GuidedLesson.tsx`, and their unused `Alert` imports. Gave the guided lesson's step count the Draft tag (`LessonView` already had it under its drawing).
-7. Changed the tests to the new behavior (section 6). Proved the new tests catch mistakes: put the notice back on a lesson screen and on every screen, and watched them fail.
-8. Swapped `draftLabel` for `lessons.draftTag` in the every-lesson sign-off group and its review-pack row, with a dated note in ADR 0019.
-9. Updated `CLAUDE.md`, the docs and the `vite.config.ts` comments.
+Round 1 (strip and boxes into one notice):
+
+1. Renamed `SiteBanner.tsx` to `SiteNotice.tsx`; kept `isTestSite` and the `__SITE_BANNER__` switch.
+2. Put the notice on Home (one `<SiteNoticeSlot />`) and its test-site line on About (`<SiteNotice draftLessons={false} />`); took the strip out of the app shell and its CSS out of `styles.css`.
+3. Took the draft box out of the lesson list, the scrolling lesson and the guided lesson, and gave every lesson screen the Draft tag.
+
+Round 2 (the badge):
+
+4. Wrote `DraftBadge.tsx` (button, popover, open and close rules) and `DraftBadgeSlot.tsx` (the lazy loader), and deleted `SiteNotice.tsx` and its test.
+5. Renamed the route in `ContentRoutes.tsx` to `DraftBadgeRoute`.
+6. Wrapped Sign in / Account in `.app-header__end` in `AppShell.tsx`, with `<DraftBadgeSlot />` before it.
+7. Took the notice off Home and About, and the footer off Home; added the Add to home screen link to About.
+8. Added the `draftBadge` strings; removed `draftLessonsNotice` and `server.demo`.
+9. Added the badge and popover CSS; removed `.footer-links`.
+10. Took the Draft tag back out of the every-lesson group and its review-pack row; dated notes in ADR 0019.
+11. Restored `CLAUDE.md` to `main`'s text.
+12. Changed the tests (section 6) and proved the new contrast test fails on a bad color.
 
 ## 4. Old -> new
 
-`apps/web/src/components/AppShell.tsx`, above the scrolling area:
+`apps/web/src/components/AppShell.tsx`, the header row:
 
 ```
-<SkipLink targetId="main" />               ->  <SkipLink targetId="main" />
-<SiteBanner />                                 (nothing)
+{status === "signedIn" ? (              ->  <div className="app-header__end">
+  <Link to="/account" …>Account</Link>        <DraftBadgeSlot />
+) : (                                         {status === "signedIn" ? (
+  <Link to="/sign-in" …>Sign in</Link>          <Link to="/account" …>Account</Link>
+)}                                            ) : (
+                                                <Link to="/sign-in" …>Sign in</Link>
+                                              )}
+                                            </div>
 ```
 
-`apps/web/src/components/SiteNotice.tsx` (was `SiteBanner.tsx`):
+Round 1, above the scrolling area: `<SiteBanner />` -> (nothing).
+
+`apps/web/src/components/DraftBadge.tsx` (round 1 was `SiteNotice.tsx`):
 
 ```
-<div className="site-banner" role="region"   ->  if neither, null; else
-  aria-label="Test site. Sample data.">          <Alert kind="info" live={false}>
-  <p>Test site. Sample data.</p>                   {testSite ? "Test site. Sample data." : null}
-</div>                                             {draftLessons ? "Lessons are drafts. Not yet
-                                                     reviewed by a clinician." : null}
-                                                 </Alert>
+if neither, null; else                    ->  if neither, null; else
+<Alert kind="info" live={false}>                <div className="draft-badge-wrap">
+  {testSite ? "Test site. Sample data."           <button className="draft-badge"
+    : null}                                         aria-label="About this draft"
+  {draftLessons ? "Lessons are drafts.              aria-expanded={open} aria-haspopup="dialog"
+    Not yet reviewed by a clinician."               aria-controls={open ? panelId : undefined}>
+    : null}                                         <Icon name="info" /> Draft
+</Alert>                                          </button>
+                                                  {open ? (
+                                                    <div role="dialog" aria-label="About this
+                                                      draft" tabIndex={-1} id={panelId}>
+                                                      <button aria-label="Close">…</button>
+                                                      {testSite ? <p>Test site. Sample
+                                                        data.</p> : null}
+                                                      {draft ? <p>Draft. Not yet reviewed by
+                                                        a clinician.</p> : null}
+                                                      <ul> About this app;
+                                                        Add TeleTummy to your home screen </ul>
+                                                    </div>
+                                                  ) : null}
+                                                </div>
 ```
 
-`apps/web/src/pages/Home.tsx`, after the two big actions:
+`apps/web/src/pages/Home.tsx`, after the two big actions (round 1 added it, round 2 took it out):
 
 ```
-(nothing)                                  ->  <SiteNoticeSlot />
+<SiteNoticeSlot />                        ->  (nothing)
 ```
 
-`apps/web/src/pages/About.tsx`, above "Everything here is a draft" (its card says the draft part):
+`apps/web/src/pages/Home.tsx`, the end of the page:
 
 ```
-(nothing)                                  ->  <SiteNotice draftLessons={false} />
+<ul className="footer-links" role="list"> ->  {__DEMO__ ? null : (
+  <li><Link to="/add-to-home-screen">…           <div className="server-slot" role="status">
+  <li><Link to="/about">About this app…            {online && server === "unreachable"
+</ul>                                                ? <p>We can't connect right now…</p>
+{__DEMO__ ? (                                        : null}
+  <p className="fine-print">Demo with            </div>
+    sample data. Nothing you type…</p>        )}
+) : (
+  <div className="server-slot" role="status">
+    …the same server line…
+  </div>
+)}
 ```
 
-`apps/web/src/pages/Lessons.tsx`, `LessonView.tsx`, `GuidedLesson.tsx`, near the top:
+`apps/web/src/pages/About.tsx`:
 
 ```
-{draft ? <Alert kind="info">               ->  (nothing; the Draft tag on each card stays)
-  Draft. Not yet reviewed by a clinician.
+<SiteNotice draftLessons={false} />       ->  (nothing)
+(nothing)                                 ->  <p><Link to="/add-to-home-screen">Add TeleTummy to
+                                                your home screen</Link></p>
+```
+
+`apps/web/src/pages/ContentRoutes.tsx`:
+
+```
+export function SiteNoticeRoute() {       ->  export function DraftBadgeRoute() {
+  return <SiteNotice draftLessons={…} />;       return <DraftBadge draft={hasDraftLessons(…)} />;
+}                                             }
+```
+
+`apps/web/src/pages/Lessons.tsx`, `LessonView.tsx`, `GuidedLesson.tsx` (round 1, unchanged in round 2):
+
+```
+{draft ? <Alert kind="info">              ->  (nothing; the Draft tag on each card stays, and
+  Draft. Not yet reviewed by a clinician.         the guided lesson shows it beside "Step 1 of 6")
 </Alert> : null}
 ```
 
-`apps/web/src/pages/GuidedLesson.tsx`, the step count at the top of every screen:
+`apps/web/src/strings/en.ts`:
 
 ```
-<p className="guided-progress__text">      ->  <p className="guided-progress__text">
-  {fill(en.guided.progress, { n, total })}       <span>{fill(en.guided.progress, { n, total })}</span>
-</p>                                             {draft ? <> <span className="tag tag--draft">
-                                                   {en.lessons.draftTag}</span></> : null}
-                                               </p>
-```
-
-`apps/web/src/content/word-list-items.ts`, the every-lesson group (and its row in `review-pack.ts`):
-
-```
-draftLabel: strings.draftLabel,            ->  draftTag: strings.lessons.draftTag,
-```
-
-`apps/web/src/strings/en.ts`, next to `testSiteBanner`:
-
-```
-(nothing)                                  ->  draftLessonsNotice: "Lessons are drafts. Not yet
-                                                 reviewed by a clinician.",
+server.demo: "Demo with sample data. …"   ->  (nothing)
+draftLessonsNotice: "Lessons are drafts.  ->  (nothing; the popover uses draftLabel)
+  Not yet reviewed by a clinician."
+(nothing)                                 ->  draftBadge: { word: "Draft", testWord: "Test site",
+                                                label: "About this draft",
+                                                testLabel: "About this test site", close: "Close" }
 ```
 
 `apps/web/src/styles.css`:
 
 ```
-.site-banner { … }  .site-banner__text { … }  ->  (nothing; the notice uses the Alert's styles)
+.footer-links { … border-top … }          ->  (nothing)
+(nothing)                                 ->  .app-header__end { display: flex; gap; margin-left: auto }
+                                              .draft-badge { 44 px pill, --color-sun-soft, no border }
+                                              .draft-popover { absolute under the badge, right-aligned,
+                                                at most 20rem and never wider than the screen,
+                                                --radius-2, soft shadow }
+                                              @media (max-width: 22.4375rem) { icon only }
 ```
 
-`apps/web/src/styles.test.ts`, the safe-area list:
+`apps/web/src/content/word-list-items.ts`, the every-lesson group:
 
 ```
-[".site-banner", "padding", "left"],       ->  (nothing; the notice sits inside .app-scroll,
-[".site-banner", "padding", "right"],          whose left and right insets the list still checks)
+main:     draftLabel: strings.draftLabel,
+round 1:  draftTag: strings.lessons.draftTag,
+round 2:  (nothing: status marks are left out, like progress marks)
 ```
 
-`CLAUDE.md`, "Never allowed":
-
-```
-Medical wording shown without the          ->  … without the placeholder label or a recorded
-placeholder label or a recorded                clinician sign-off. Lesson screens carry the small
-clinician sign-off. If the style guide …       "Draft" tag as their label; the full draft notice
-                                               is on Home and About. If the style guide …
-```
+`CLAUDE.md`: round 1 added one sentence to the placeholder-label rule; round 2 put back `main`'s text exactly. The sentence is in the pull request under "For Devin to decide".
 
 ## 5. Build it yourself
 
-1. Move the component that drew the strip so it draws an ordinary note instead. Give it two inputs: is this a test build, and is any lesson a draft. Return `null` when both are false.
-2. Put each sentence in its own `<span>`, so a test can find each one by its exact words.
-3. The lesson files load lazily. Export a tiny route from the same file that loads them, which passes `hasDraftLessons(lessons)` to the notice, and wrap it in `lazy()` and `<Suspense fallback={null}>`.
-4. Draw that slot on Home (under the main actions, so nothing jumps). On About, draw the notice with `draftLessons={false}`, since About's own card already says everything is a draft. Remove the strip from the app shell.
-5. Remove the draft box from each lesson screen, and put the small Draft tag on every lesson screen instead (beside the guided lesson's step count). Leave the Draft tag on the lesson cards alone.
-6. Change each test that said "shows on every screen" or "shows the draft box" to say exactly what is true now, both ways: shown where it should be, absent everywhere else.
+1. Write a button that toggles a piece of state `open`. Give it `aria-expanded={open}` and a name that holds its visible word.
+2. When `open`, draw the panel right after the button, with `role="dialog"`, a name, `tabIndex={-1}` and an `id`; point the button's `aria-controls` at that id.
+3. In an effect that runs while `open`: focus the panel; listen on `document` for `keydown` (Escape closes and focuses the button), `pointerdown` (outside the wrapper closes) and `focusin` (outside the wrapper closes). Remove the listeners when it closes.
+4. Close it when the route changes (`useLocation().key`).
+5. Put the panel in a `position: relative` wrapper, and the panel at `position: absolute; top: 100%; right: 0`, with a `max-width` that never passes the screen.
+6. Keep the component in its own file that only the lazily loaded route imports, and draw it in the header through a tiny `lazy()` + `<Suspense fallback={null}>` slot, so the first screen does not grow.
+7. Test it both ways: in jsdom for every open and close path and for axe, and in a real browser for size, row, focus and keys at each phone width.
 
 ## 6. The tests, old -> new
 
-| Test | Before | After |
+| Test | Before (main) | After |
 |---|---|---|
-| `SiteNotice.test.tsx` | The strip's words when on; nothing when off; off by default; only `test` turns it on; axe | The test-site words alone; the draft words alone; both in one notice; not a live region; nothing when neither; off by default; only `test` turns it on; `hasDraftLessons`; axe in all three states |
-| `App.banner.test.tsx` (test build) | The strip on `/`, `/when-to-call`, `/lessons`, `/no-such-page` | The notice once on `/` (with the draft line) and `/about` (without it), inside the page. Not on When to call, the coach, the lesson list, a guided lesson, a scrolling lesson, the timer, privacy or not found. Axe on each |
-| `App.test.tsx` (real build) | The opened lesson shows the draft box | The lesson's card and the opened lesson show the Draft tag; neither shows a draft box. Home shows the draft line once and nothing about a test site. About says "draft" exactly once, in its own card |
-| `Lessons.test.tsx` | The draft box on a draft lesson, not on an approved one | A draft lesson shows the Draft tag and no box; an approved one shows neither. The list marks each draft's own card and has no box |
-| `GuidedLesson.test.tsx` | The draft label on every screen | The Draft tag and no draft box on every screen of a draft; no tag on any screen once approved |
-| `review-pack.test.ts` | The every-lesson section has the draft label | It has the Draft tag, and not the draft label |
-| `styles.test.ts` | The strip pads for the notch | Those two rows removed with the strip; `.app-scroll`, which holds the notice, is still checked |
-| `e2e/screens.spec.ts` | The draft label on the lesson list and a lesson | The safety screens keep the label; the lesson screens show no label but the Draft tag, the lesson opened straight from its address included |
-| `e2e/offline.spec.ts` | Looked for the draft box to prove a lesson loaded offline | Checks the lesson's own title as its heading, which proves the same thing |
-| `e2e/home.spec.ts` | (nothing) | The real Home shows the draft line and no test-site words |
-| `e2e-demo/demo.spec.ts` | The strip on Home | The notice on Home (both lines) and About; the Draft tag in the plan and beside the guided lesson's step count; neither the notice nor the box on the guided lesson |
+| `components/DraftBadge.test.tsx` (was `SiteBanner.test.tsx`, then `SiteNotice.test.tsx`) | The strip's words when on; nothing when off; off by default; only `test` turns it on; axe | A real button with its name, closed, nothing of the popover in the page; opens with `aria-expanded`, `aria-controls` and focus inside; the draft line alone, both lines, or the test-site line alone with the "Test site" word; both links; closes on Escape, the close button and the badge with focus back, on a tap outside, on focus leaving, and on a link's new screen; nothing when neither; off by default; only `test`; `hasDraftLessons`; axe closed and open in all three states |
+| `App.banner.test.tsx` (test build) | The strip on `/`, `/when-to-call`, `/lessons`, `/no-such-page` | On ten screens: the badge is in the header, nothing of it in the page, it opens with both lines, axe closed and open |
+| `App.test.tsx` (real build) | The opened lesson shows the draft box | The lesson's card and the opened lesson show the Draft tag and no box. Home: the badge in the header, no notice and no footer links in the page, the popover has the draft line and no test-site line. About: "draft" once, and the Add to home screen link |
+| `pages/AddToHomeScreen.test.tsx` | Linked from Home and the account screen | Linked from the badge's popover, About and the account screen; the install path goes through the badge |
+| `design/tokens.test.ts` | (nothing for the badge) | Reads the badge's and popover's colors from `styles.css`: the word 4.5:1 on its tint, the tint not the page color, the popover's words and links 4.5:1 and its close icon 3:1, in light and dark. Proved: a word colored like its tint fails it |
+| `content/review-pack.test.ts` | The every-lesson section has the draft label | Neither the draft label nor the Draft tag is in the every-lesson group or its section |
+| `Lessons.test.tsx`, `GuidedLesson.test.tsx` | The draft box | The Draft tag and no box; none once approved |
+| `e2e/home.spec.ts` | (nothing) | The real Home's header has the Draft badge; no draft words and no About link in the page; open, the draft line and no test-site line; axe closed and open |
+| `e2e/screens.spec.ts` | The draft label on the lesson list and a lesson | Every screen has the badge in its header; safety screens keep the label; lesson screens show the Draft tag and no label |
+| `e2e/offline.spec.ts` | Opened Add to home screen from Home's footer | Opens it from the badge's popover |
+| `e2e-demo/demo.spec.ts` | The strip on Home | The click path opens and closes the badge on Home and reaches About through it. A new test at 360, 390 and 430 px: badge 44 px, on the Sign in and logo row; tap opens with focus inside, both lines and both links, all on screen and 44 px tall, axe; a tap outside closes; Enter opens, Escape closes with focus back; Space opens, Tab reaches Close, Enter closes with focus back; no footer links or fine print on Home; scrolled to the end, nothing on Home under the tab bar; no sideways scroll. Another new test at 768 and 1280 px: the page, the header and the tab bar are one centered column no wider than 40rem plus gutters |
+| `e2e-demo/tour.spec.ts` | Reached About and Add to home screen from Home's footer | Reaches them from the badge, and adds a picture of Home with the popover open (with axe, sideways and 44 px checks) |
 
-The browser tests run in CI. Their layout checks (sideways scroll, 200% text, 44 px targets) now measure every screen except Home and About without the old strip, as a family will see them. None of them depended on the strip's height.
+The browser tests run in CI only. Their screenshots are in the `screen-tour` artifact.
 
 ## 7. Run it
 
@@ -174,7 +235,7 @@ Runs in: Git Bash (or PowerShell), repo root
 ```bash
 pnpm install --frozen-lockfile
 pnpm build:shared
-cd apps/web && npx vitest run src/components/SiteNotice.test.tsx src/App.banner.test.tsx src/App.test.tsx src/pages/Lessons.test.tsx src/pages/GuidedLesson.test.tsx src/content/review-pack.test.ts
+cd apps/web && npx vitest run src/components/DraftBadge.test.tsx src/App.banner.test.tsx src/App.test.tsx src/design/tokens.test.ts src/content/review-pack.test.ts
 cd ../.. && pnpm build:demo
 ```
 
@@ -185,6 +246,6 @@ Runs in: Git Bash, repo root (the `NAME=value command` form does not work in Pow
 SITE_BANNER=test pnpm --filter @tummy/web dev
 ```
 
-Open Home: under the two big buttons there is one note, "Test site. Sample data. Lessons are drafts. Not yet reviewed by a clinician." Open About: the note says "Test site. Sample data." only, and the card under it says everything is a draft. Open Lessons and any lesson: no note and no draft box; each draft lesson's card says "Draft", and so does the top of each lesson screen. Open When to call: its draft label is still there.
+Look at the header: the logo, then a small "Draft" pill, then Sign in. Tap "Draft": a card opens under it with "Test site. Sample data.", "Draft. Not yet reviewed by a clinician.", About this app and Add TeleTummy to your home screen. Press Escape, or tap anywhere else: it closes. Scroll Home to the end: it ends with the "When to call" card, no footer. Open any lesson: no box, and "Draft" beside the step count. Open When to call: its draft label is still there. Make the window wide: the page stays one centered column.
 
 Written with AI assistance and reviewed by Devin Ferrell.

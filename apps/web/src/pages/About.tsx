@@ -4,7 +4,6 @@ import { Button } from "../components/Button";
 import { Illustration } from "../components/Illustration";
 import { Link } from "../components/Link";
 import { Page } from "../components/Page";
-import { SiteNotice } from "../components/SiteNotice";
 import { planStore } from "../plan/store";
 import { en } from "../strings/en";
 
@@ -13,7 +12,10 @@ const DemoPanel = __DEMO__
   ? lazy(() => import("./DemoPanel").then((m) => ({ default: m.DemoPanel })))
   : null;
 
-/** What this app is, what is still a draft, what it keeps, and "Start over" on this phone. */
+/**
+ * What this app is, what is still a draft, the way to Add to home screen, what it keeps, and
+ * "Start over" on this phone.
+ */
 export function About() {
   const [cleared, setCleared] = useState(false);
   return (
@@ -24,9 +26,6 @@ export function About() {
           <DemoPanel />
         </Suspense>
       ) : null}
-      {/* The test-site line of Home's notice (components/SiteNotice.tsx). Not its draft line: the
-          card below already says that everything here is a draft, so About says it once. */}
-      <SiteNotice draftLessons={false} />
       <section className="soft-card soft-card--sun stack" aria-labelledby="about-draft">
         <h2 id="about-draft">{en.about.draftTitle}</h2>
         <p>{en.about.draftBody}</p>
@@ -34,6 +33,12 @@ export function About() {
           <strong>{en.about.notAdvice}</strong>
         </p>
       </section>
+      {/* Home's footer used to link here and to Add to home screen. Both links now live in the
+          header's Draft badge; About keeps the way on to Add to home screen, which also works
+          once the badge is gone (all signed off, real site). */}
+      <p>
+        <Link to="/add-to-home-screen">{en.home.addToHomeScreen}</Link>
+      </p>
       <section className="stack" aria-labelledby="about-privacy">
         <h2 id="about-privacy">{en.about.privacyTitle}</h2>
         <p>{en.about.privacyBody}</p>

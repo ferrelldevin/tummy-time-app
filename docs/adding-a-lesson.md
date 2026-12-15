@@ -6,6 +6,7 @@ This page is for a student who has never seen this repo. A lesson is one file. W
 
 - Wording for caregivers comes only from the client's material and `docs/knowledge/content-style-guide.md`. Do not write medical advice yourself. If the client's material does not cover something, leave a plain gap such as "Placeholder step. The real step will come from the care team."
 - Every new lesson starts as `placeholder`. The app then shows "Draft. Not yet reviewed by a clinician." on it.
+  > Changed 15 Dec 2026, by Devin's direction: a draft lesson now shows the small "Draft" tag on its card in the lesson lists and beside the step count on each of its screens, not the full sentence. The full sentence is in the popover of the "Draft" badge in the app's header, next to Sign in. See `docs/walkthrough/33-one-test-notice.md`.
 - Use made-up sample data only. No real names or emails.
 
 ## Steps
