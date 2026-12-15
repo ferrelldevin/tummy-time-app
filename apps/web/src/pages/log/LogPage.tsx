@@ -7,17 +7,21 @@ import { EmptyState, ErrorState, LoadingState } from "../../components/StateView
 import type { LocalEntry } from "../../log/store";
 import {
   dayHeading,
+  dayTotalText,
   entryText,
   fill,
   lengthText,
   localDayKey,
   timeOfDayText,
+  weekRangeText,
 } from "../../log/format";
 import { useLogSync } from "../../log/useLogSync";
+import { loggedByName, useCaregivers } from "../../caregivers/caregivers";
+import { useSession } from "../../session";
 import { en } from "../../strings/en";
-import { lastSevenDays } from "../../log/week";
+import { loggedBefore, weekDays } from "../../log/week";
 import { SyncStatusLine } from "./SyncStatusLine";
-import { WeekChart } from "./WeekChart";
+import { WeekChart, weekTotalText } from "./WeekChart";
 
 const t = en.log;
 
@@ -46,17 +50,25 @@ function byDay(entries: LocalEntry[], now: Date): DayGroup[] {
 const deleteButtonId = (id: string) => `delete-${id}`;
 
 /**
- * The log: every tummy time on this phone, by day, newest first. Delete has an Undo that stays
+ * The log: every tummy time on this phone, by day, newest first, each day with its number of
+ * sessions and its total minutes (the session log the client asked for on 8 Dec 2026). Delete has an Undo that stays
  * until the next delete or undo, or until the person leaves the screen (WCAG 2.2.1: no time
  * limit). Focus goes to Undo after a delete, and back to the entry after Undo.
+ *
+ * The week chart steps back and forth a week at a time. The list below it stays the whole log:
+ * it already holds every day, so cutting it to the chart's week would only hide times.
  */
 export function LogPage() {
   const { sync, state, failed } = useLogSync();
+  const { caregiver } = useSession();
+  const caregivers = useCaregivers();
   const location = useLocation();
   const navigate = useNavigate();
   const [notice, setNotice] = useState("");
   const [undo, setUndo] = useState<LocalEntry | null>(null);
   const [focusId, setFocusId] = useState<string | null>(null);
+  const [weeksBack, setWeeksBack] = useState(0);
+  const [weekNotice, setWeekNotice] = useState("");
   const undoRef = useRef<HTMLButtonElement>(null);
 
   // Arrived from "Add a time" after saving: say so in the live region (written after the
@@ -99,6 +111,23 @@ export function LogPage() {
     );
   }
 
+  /** Shows another week, and says which (its days and total) for screen readers. */
+  function showWeek(next: number) {
+    const now = new Date();
+    const days = weekDays(state.entries, now, next);
+    const first = days[0];
+    const last = days.at(-1);
+    setWeeksBack(next);
+    if (first && last) {
+      setWeekNotice(
+        fill(en.week.shown, {
+          range: weekRangeText(first.date, last.date, now),
+          total: weekTotalText(days, next === 0),
+        }),
+      );
+    }
+  }
+
   let body;
   if (failed) {
     body = (
@@ -116,14 +145,27 @@ export function LogPage() {
     body = byDay(state.entries, new Date()).map((group) => (
       <section key={group.key} aria-labelledby={`day-${group.key}`} className="log-day">
         <h2 id={`day-${group.key}`}>{group.heading}</h2>
-        <ul className="log-list">
+        <p className="log-day__total">
+          {dayTotalText(
+            group.entries.length,
+            group.entries.reduce((sum, e) => sum + e.durationSeconds, 0),
+          )}
+        </p>
+        <ul className="log-list" role="list">
           {group.entries.map((entry) => {
             const start = new Date(entry.startedAt);
             return (
               <li key={entry.id} className="log-entry">
                 <p className="log-entry__text">
-                  <span className="log-entry__time">{timeOfDayText(start)}</span>{" "}
-                  <span>{lengthText(entry.durationSeconds)}</span>
+                  <Link to={`/log/entries/${entry.id}`}>
+                    <span className="log-entry__time">{timeOfDayText(start)}</span>{" "}
+                    <span>{lengthText(entry.durationSeconds)}</span>
+                  </Link>
+                </p>
+                <p className="log-entry__by">
+                  {fill(en.caregivers.loggedBy, {
+                    name: loggedByName(caregivers, entry.caregiverId),
+                  })}
                 </p>
                 {entry.notSaved ? <p className="log-entry__warning">{t.notSaved}</p> : null}
                 <Button
@@ -145,6 +187,11 @@ export function LogPage() {
   return (
     <Page title={t.title}>
       <SyncStatusLine state={state} />
+      {caregiver && !caregiver.basicsDone ? (
+        <Link to="/new-caregiver/basics" state={{ from: "/log" }} appearance="secondary" block>
+          {en.caregivers.finishBasics}
+        </Link>
+      ) : null}
       <Link to="/start-tummy-time" appearance="primary" block large>
         {t.start}
       </Link>
@@ -160,9 +207,45 @@ export function LogPage() {
         ) : null}
       </div>
       {state.ready && state.entries.length > 0 ? (
-        <WeekChart days={lastSevenDays(state.entries, new Date())} />
+        <LogWeekChart
+          entries={state.entries}
+          weeksBack={weeksBack}
+          announcement={weekNotice}
+          onShow={showWeek}
+        />
       ) : null}
       {body}
     </Page>
+  );
+}
+
+function LogWeekChart({
+  entries,
+  weeksBack,
+  announcement,
+  onShow,
+}: {
+  entries: LocalEntry[];
+  weeksBack: number;
+  announcement: string;
+  onShow: (weeksBack: number) => void;
+}) {
+  const days = weekDays(entries, new Date(), weeksBack);
+  const first = days[0];
+  return (
+    <WeekChart
+      days={days}
+      nav={{
+        weeksBack,
+        canGoBack: first ? loggedBefore(entries, first.date) : false,
+        onPrevious: () => {
+          onShow(weeksBack + 1);
+        },
+        onNext: () => {
+          onShow(Math.max(0, weeksBack - 1));
+        },
+        announcement,
+      }}
+    />
   );
 }

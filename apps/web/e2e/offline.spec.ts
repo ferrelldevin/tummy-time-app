@@ -30,14 +30,19 @@ test("after one visit with signal, the app, a lesson and When to call open with 
   await context.setOffline(true);
 
   await page.reload();
-  await expect(page.getByRole("heading", { level: 1, name: "TeleTummy" })).toBeVisible();
+  // Home's h1 is screen-reader only (the header shows the name): in the page, not drawn.
+  await expect(page.getByRole("heading", { level: 1, name: "TeleTummy" })).toBeAttached();
   await expect(page.getByText("You are offline.")).toBeVisible();
 
   await tapNav(page, "Lessons");
   await expect(page.getByRole("heading", { level: 1, name: "Lessons" })).toBeVisible();
-  await page.locator(".lesson-rows a").first().click();
-  await expect(page.getByRole("heading", { level: 1 })).not.toHaveText("Lessons");
-  await expect(page.getByText("Draft. Not yet reviewed by a clinician.").first()).toBeVisible();
+  // The lesson's own title as its heading shows its file came from the cache. (Lesson screens no
+  // longer carry the draft box this used to look for; they show the small Draft tag instead.)
+  const first = page.locator(".lesson-rows a").first();
+  const title = (await first.locator(".lesson-row__title").textContent()) ?? "";
+  expect(title).not.toBe("");
+  await first.click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
 
   await tapNav(page, "When to call");
   await expect(page.getByTestId("emergency-line")).toHaveText(EMERGENCY_LINE);
@@ -83,7 +88,7 @@ test("offline, sign-in and create account say they need a connection and do not 
   page,
   context,
 }) => {
-  await page.goto("/sign-in");
+  await page.goto("/sign-in/family-code");
   await waitForServiceWorker(page);
   await context.setOffline(true);
   await page.reload();
@@ -96,10 +101,13 @@ test("offline, sign-in and create account say they need a connection and do not 
   await page.getByLabel("PIN", { exact: true }).fill("482916");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.locator(".needs-connection")).toBeFocused();
-  await expect(page.getByRole("heading", { level: 1, name: "Sign in" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Sign in with a family code" }),
+  ).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);
 
-  await page.getByRole("link", { name: "Create account" }).last().click();
+  await page.getByRole("link", { name: "See other ways to start" }).click();
+  await page.getByRole("link", { name: "Start without an email" }).click();
   await expect(
     page.getByText(
       "You need a connection to create an account. Try again when you are back online.",
@@ -218,7 +226,9 @@ test("after sign-out, nothing from the account is left, and lessons and When to 
 
   await context.setOffline(true);
   await page.goto("/lessons/why-tummy-time");
-  await expect(page.getByText("Draft. Not yet reviewed by a clinician.").first()).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Why Tummy Time Matters" }),
+  ).toBeVisible();
   await page.goto("/when-to-call");
   await expect(page.getByTestId("emergency-line")).toHaveText(EMERGENCY_LINE);
   // Opening the app offline after sign-out made no new copy of the log.
@@ -230,14 +240,28 @@ test("Add to your home screen: from Home, axe, 320 px with no sideways scroll, 4
 }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto("/");
+  // Home has no footer: the link is in the Draft badge's popover in the header.
+  await page.getByRole("button", { name: "About this draft" }).click();
   await page.getByRole("link", { name: "Add TeleTummy to your home screen" }).click();
   await expect(
     page.getByRole("heading", { level: 1, name: "Add to your home screen" }),
   ).toBeVisible();
   await expect(page).toHaveTitle("Add to your home screen | TeleTummy");
-  await expect(page.getByRole("heading", { level: 2, name: "On an iPhone" })).toBeVisible();
-  await expect(page.getByRole("heading", { level: 2, name: "On an Android phone" })).toBeVisible();
-  await expect(page.locator("ol.steps li")).toHaveCount(8);
+  // One tab per device, opening on this one, each with numbered steps. The "phone" project is a
+  // Pixel 5 (playwright.config.ts): Chrome on Android, so the page opens on the Android tab.
+  await expect(page.getByRole("tablist", { name: "Your device" })).toBeVisible();
+  await expect(page.getByRole("tab")).toHaveText(["iPhone", "Android", "Computer"]);
+  await expect(page.getByRole("tab", { selected: true })).toHaveText("Android");
+  const steps = page.getByRole("tabpanel").locator("ol.install-steps > li");
+  await expect(steps).toHaveCount(3);
+  await page.getByRole("tab", { name: "Computer" }).click();
+  await expect(steps).toHaveCount(2);
+  await page.getByRole("tab", { name: "iPhone" }).click();
+  await expect(steps).toHaveCount(3);
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("tab", { selected: true })).toHaveText("Android");
+  await expect(page.getByRole("tab", { selected: true })).toBeFocused();
+  await expect(steps).toHaveCount(3);
   expect(await axeViolations(page)).toEqual([]);
   expect(await sidewaysOverflow(page)).toBeLessThanOrEqual(0);
   await targetsAtLeast44(page, ".app-shell", "/add-to-home-screen");

@@ -445,7 +445,7 @@ Steps
 1. Define design tokens in one file: colors (every text pair at 4.5:1 contrast or better), type scale (body text 16 px minimum, in `rem`), spacing, radius. Light theme only for now.
 2. Build base components, each with its own tests and axe check: Button, Link, TextField with label and error, Card, Dialog, Alert, Skip link, Spinner with a text alternative.
 3. Every tap target is at least 44 by 44 px. Every focus state is clearly visible. Nothing depends on color alone.
-4. Build the app shell: a header, a main area, a bottom bar with Home, Lessons, Log, and a "When to call" button that is reachable in one tap from every screen.
+4. Build the app shell: a header, a main area, and a bottom bar of five tabs: Home, Lessons, Timer (in the middle), Log, and "When to call", which stays reachable in one tap from every screen. (Changed 15 Dec 2026, Devin: he asked for the five-tab bar with the timer in the middle, as in the design studio's bar; it was four tabs.)
 5. Build the home screen with two primary actions: "Start tummy time" and "Baby crying? Try this". Both lead to placeholder screens for now.
 6. Build the standard states once and reuse them: loading, empty, error with a way forward, offline notice.
 7. Put every piece of screen text in a string catalog (`apps/web/src/strings/en.ts`). No text typed inside components.
@@ -550,6 +550,7 @@ Steps
 3. The content test fails the build if `status` is `approved` without a name and date, if an image lacks alt text, or if a video lacks captions and a transcript.
 4. Write one placeholder lesson and one placeholder safety card in `content/`. Mark both `placeholder`. Take wording only from the style guide's safety basics, and nothing clinical beyond it.
 5. Build the lesson screen and the "When to call" screen. Any item with `status: placeholder` shows a visible banner: "Draft. Not yet reviewed by a clinician."
+   > Changed 15 Dec 2026, by Devin's direction: lesson screens no longer show this banner. Each draft lesson shows the small "Draft" tag where it is picked and on each of its screens, and About (its own card) and the popover of the "Draft" badge in the header, next to Sign in, say the lessons are drafts. "When to call" and the other safety screens keep the banner. See `docs/walkthrough/33-one-test-notice.md`.
 6. Render Markdown with a sanitizer. No raw HTML from content files reaches the page.
 7. The emergency line on the safety card is fixed text with its own test: "Trouble breathing or turning blue: call 911."
 8. Write `docs/adding-a-lesson.md`: how the client's material becomes a file, step by step, for a student who has never seen the repo.
@@ -631,6 +632,7 @@ Steps
 
 1. Send ODU IT the hosting questions: what the server runs, whether containers are allowed, which database, how HTTPS certificates are issued, who patches it, how backups work, what security review they require, where video can live.
 2. If Devin approves, stand up temporary staging with sample data only, using the same Docker Compose files. Label every page "Test site. Sample data."
+   > Changed 15 Dec 2026, by Devin's direction: screens are designed as a real family will see them, so the label is no longer on every page. "Test site. Sample data." is now in the popover of the "Draft" badge in the header, next to Sign in (`apps/web/src/components/DraftBadge.tsx`), still only on a test build. See `docs/walkthrough/33-one-test-notice.md`.
 3. Write the production Compose file: reverse proxy with HTTPS, the app, the database not reachable from outside, secrets from the server's environment and never from the repo.
 4. Add a deploy script that runs migrations, starts the new version, checks health, and rolls back if the check fails.
 5. Schedule the backup script. Store backups off the app's own disk. Restore one into a clean database and time it.

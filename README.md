@@ -4,7 +4,7 @@ A learning app for caregivers of babies born early: why tummy time matters, how 
 
 Built by Dr. Ajay Gupta's Hands-On Lab at Old Dominion University for the client who owns the app. It is a prototype foundation that ODU students keep building and maintaining.
 
-**Status:** Block 1 of 17. The app is an empty scaffold with its quality checks switched on: one page that asks the server if it is up. There are no features yet.
+**Status:** The walking skeleton (Blocks 0 to 8) and the research event spine (Block 10, switched off) are built. The client's app (Stage B) is being built now. Live status of every task is on the team board (summarized in `docs/team/plan.md` once pull request #48 is merged).
 
 ## Start here
 
@@ -38,17 +38,17 @@ Built by Dr. Ajay Gupta's Hands-On Lab at Old Dominion University for the client
 The API needs a PostgreSQL database. [docs/runbook.md](docs/runbook.md) shows how to get one on your machine, with or without Docker, and how to create its two users. Then:
 
 ```sh
-git clone https://github.com/ferrelldevin/tummy-time.git && cd tummy-time
+git clone https://github.com/ferrelldevin/tummy-time-app.git && cd tummy-time-app
 corepack enable
 pnpm install --frozen-lockfile
-cp .env.example .env    # then fill in the two DB_ passwords (see the runbook)
+cp .env.example .env    # then fill in the two DB_ passwords and CODE_LOOKUP_SECRET (see the runbook)
 # create the database users: docs/runbook.md, section 2
 pnpm db:migrate
 pnpm db:seed
 pnpm dev
 ```
 
-Open http://localhost:5173. You should see "TeleTummy" and "Server is reachable". The API listens on port 3001. If the API says its settings are not right, `.env` is missing or incomplete; if it says the database cannot be reached, start the database.
+Open http://127.0.0.1:5173 (that exact address, not `localhost`: sign-in is accepted only from `APP_ORIGIN` in `.env`, which is `http://127.0.0.1:5173`). You should see "TeleTummy" and "Server is reachable". The API listens on port 3001. If the API says its settings are not right, `.env` is missing or incomplete (it names the missing setting, for example `CODE_LOOKUP_SECRET: missing`; [docs/runbook.md](docs/runbook.md), section 10, has the one-line command that makes the key); if it says the database cannot be reached, start the database.
 
 ### Run the tests
 
@@ -59,8 +59,10 @@ Open http://localhost:5173. You should see "TeleTummy" and "Server is reachable"
 | Unit and API tests (Vitest; the API tests need the database) | `pnpm test` |
 | Database: migrate, add sample data, start again from empty | `pnpm db:migrate`, `pnpm db:seed`, `NODE_ENV=development pnpm db:reset` |
 | Phone-sized end-to-end test with the axe accessibility scan (Playwright) | `pnpm test:e2e` |
+| The client demo build on three phone sizes, with a screenshot of every screen day and night (saved in `apps/web/tour-shots/`) and axe, sideways-scroll and 44 px tap-target checks on each | `pnpm test:e2e:demo` |
 | Production build | `pnpm build` |
 | First-load size budget, no style guide in the build, and the service worker's caching rules (run after `pnpm build`) | `pnpm check:size` |
+| Every package's license is on the allowed list (`scripts/check-licenses.mjs`) | `pnpm check:licenses` |
 | Draw the app icons again from `apps/web/public/icons/icon.svg` (then commit the PNGs) | `pnpm icons` |
 
 The service worker (offline use and "Update available") exists only in the production build, never in `pnpm dev`. To try it, run `pnpm build`, then `pnpm --filter @tummy/web exec vite preview` with the API running, and open http://127.0.0.1:4173.

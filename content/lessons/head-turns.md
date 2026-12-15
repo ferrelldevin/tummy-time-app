@@ -1,7 +1,7 @@
 ---
 id: head-turns
-version: 1
-title: If your baby's head always turns one way
+version: 2
+title: If Your Baby's Head Always Turns One Way
 goal: Know when to ask the care team about head turning or a flat spot.
 status: placeholder
 order: 60

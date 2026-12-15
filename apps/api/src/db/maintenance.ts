@@ -1,7 +1,7 @@
-import { lt, lte, or } from "drizzle-orm";
+import { isNotNull, lt, lte, or } from "drizzle-orm";
 import { IDLE_LIMIT_MS } from "../auth/sessions.js";
 import type { Db } from "./client.js";
-import { auditEvents, sessions } from "./schema.js";
+import { auditEvents, passwordResets, sessions } from "./schema.js";
 
 /**
  * THE DAILY CLEANUP (docs/data-map.md, "How long we keep it"; `pnpm db:cleanup`).
@@ -10,9 +10,9 @@ import { auditEvents, sessions } from "./schema.js";
  * account's ID". Cleanup has to reach rows of every account at once, because the point is to
  * clear out rows that nobody will ever present again. The account-scope guard test
  * (test/account-scope-guard.test.ts) therefore lists THIS file, and only this file, for exactly
- * the two tables below. To keep that door small on purpose:
+ * the three tables below. To keep that door small on purpose:
  * - the one function takes no ID and no filter from a caller, only the clock's "now";
- * - it returns two numbers (how many rows went), never a row or a column of one;
+ * - it returns counts (how many rows went), never a row or a column of one;
  * - it can only delete. No read, no update, no other table.
  * Anything more belongs in account-scope.ts, not here.
  *
@@ -34,6 +34,8 @@ export const AUDIT_RETENTION_MS = 180 * DAY_MS;
 export interface CleanupCounts {
   sessions: number;
   auditEvents: number;
+  /** Password reset links that were used or ran out of time (ADR 0014). */
+  passwordResets: number;
 }
 
 /**
@@ -53,5 +55,13 @@ export async function removeEndedSessionsAndOldAuditEvents(
     .delete(sessions)
     .where(or(lte(sessions.expiresAt, now), lte(sessions.lastSeenAt, idleCutoff)));
   const oldAudit = await db.delete(auditEvents).where(lt(auditEvents.createdAt, auditCutoff));
-  return { sessions: endedSessions.rowCount ?? 0, auditEvents: oldAudit.rowCount ?? 0 };
+  // A reset link that was used, or whose 30 minutes are up, can never be used again.
+  const deadResets = await db
+    .delete(passwordResets)
+    .where(or(isNotNull(passwordResets.usedAt), lte(passwordResets.expiresAt, now)));
+  return {
+    sessions: endedSessions.rowCount ?? 0,
+    auditEvents: oldAudit.rowCount ?? 0,
+    passwordResets: deadResets.rowCount ?? 0,
+  };
 }

@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
-import { PIN_PATTERN } from "@tummy/shared";
+import {
+  EMAIL_MAX_LENGTH,
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+  PIN_PATTERN,
+  passwordLength,
+} from "@tummy/shared";
 import type { ApiFailure } from "../../api";
 import { Alert } from "../../components/Alert";
 import { en } from "../../strings/en";
@@ -17,6 +23,37 @@ export function pinProblem(value: string): string | undefined {
   return undefined;
 }
 
+/**
+ * The same light check as the API (packages/shared/src/owner.ts): one @, something on each side,
+ * no spaces. Whether an address works is only known by mailing it.
+ */
+export function emailProblem(value: string): string | undefined {
+  const email = value.trim();
+  if (email === "") return en.account.errors.emailMissing;
+  if (email.length < 3 || email.length > EMAIL_MAX_LENGTH || !/^[^\s@]+@[^\s@]+$/u.test(email)) {
+    return en.account.errors.emailShape;
+  }
+  return undefined;
+}
+
+/**
+ * A new password: 15 to 128 characters, counted the way the API counts them (code points). No
+ * other rules here; the API also checks a list of common passwords and answers weak_password.
+ * Spaces count, and nothing is trimmed: a password is used exactly as typed.
+ */
+export function newPasswordProblem(value: string): string | undefined {
+  if (value === "") return en.account.errors.passwordMissing;
+  const length = passwordLength(value);
+  if (length < PASSWORD_MIN_LENGTH) return en.account.errors.passwordShort;
+  if (length > PASSWORD_MAX_LENGTH) return en.account.errors.passwordLong;
+  return undefined;
+}
+
+/** A password typed to sign in or to say "this is really me": only that something was typed. */
+export function currentPasswordProblem(value: string): string | undefined {
+  return value === "" ? en.account.errors.passwordMissing : undefined;
+}
+
 /** The words for an answer from the API that is not a success. */
 export function failureText(error: ApiFailure, wrongCredential: string): string {
   switch (error) {
@@ -28,6 +65,16 @@ export function failureText(error: ApiFailure, wrongCredential: string): string 
       return en.account.errors.rateLimited;
     case "weak_pin":
       return en.account.errors.weakPin;
+    case "weak_password":
+      return en.account.errors.weakPassword;
+    case "email_taken":
+      return en.account.errors.emailTaken;
+    case "invalid_link":
+      return en.account.errors.invalidLink;
+    case "sign_in_again":
+      return en.account.errors.signInAgain;
+    case "forbidden":
+      return en.account.errors.forbidden;
     case "unauthorized":
       return en.account.errors.signedOutAlready;
     case "network":
@@ -74,11 +121,13 @@ export function ErrorSummary({
   return (
     <div id={id} ref={ref} tabIndex={-1} className="error-summary">
       <Alert kind="error">
-        {en.account.errors.summary}{" "}
+        {/* One problem is said on its own: Alert already labels it, and it may be a server
+            message, which is not something the person can "fix". */}
         {problems.length === 1 ? (
           problems[0]
         ) : (
           <span className="error-summary__list">
+            {en.account.errors.summary}{" "}
             {problems.map((p) => (
               <span key={p} className="error-summary__item">
                 {p}

@@ -55,6 +55,13 @@ export const putLogBodySchema = z.strictObject({
 export type PutLogBody = z.infer<typeof putLogBodySchema>;
 
 /**
+ * ADR 0016. The phone sends `If-Match: *` on the PUT for an edit ("Change this time"): change
+ * this entry only if it still exists, for this account, and is not deleted. Without it, a PUT
+ * creates the entry or brings a deleted one back (a new entry, or Undo).
+ */
+export const LOG_EDIT_IF_MATCH = "*";
+
+/**
  * GET /api/logs?since=<rev>. A whole number, 0 or more, written plainly (no sign, no leading
  * zeros, no exponent), no bigger than JavaScript can count exactly.
  */
@@ -74,6 +81,11 @@ export const logEntrySchema = z.strictObject({
   durationSeconds: z.number().int().min(LOG_MIN_DURATION_SECONDS).max(LOG_MAX_DURATION_SECONDS),
   rev: z.number().int().min(1),
   deletedAt: isoTime.nullable(),
+  /**
+   * Who logged it (ADR 0015): set by the server from the session when the entry was first saved,
+   * never from the phone. Null for entries saved before that, or before the person picked.
+   */
+  caregiverId: z.uuid().nullable(),
 });
 export type LogEntry = z.infer<typeof logEntrySchema>;
 

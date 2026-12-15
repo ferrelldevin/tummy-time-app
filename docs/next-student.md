@@ -30,8 +30,8 @@ You need:
 
 Runs in: your terminal
 ```bash
-git clone https://github.com/ferrelldevin/tummy-time.git
-cd tummy-time
+git clone https://github.com/ferrelldevin/tummy-time-app.git
+cd tummy-time-app
 corepack enable
 pnpm install --frozen-lockfile
 ```
@@ -77,7 +77,7 @@ Runs in: your terminal, in the `tummy-time` folder
 pnpm dev
 ```
 
-Open <http://localhost:5173>. You should see "TeleTummy" and "Server is reachable". If the API says its settings are not right, `.env` is missing something; the message names it. If it says it cannot reach the database, start the database. Section 9 of the runbook lists the messages.
+Open <http://127.0.0.1:5173> (that exact address, not `localhost`: sign-in is accepted only from `APP_ORIGIN` in `.env`). You should see "TeleTummy". Home says nothing about the server while it answers; "We can't connect right now." at the bottom of Home means the web app cannot reach the API. If the API says its settings are not right, `.env` is missing something; the message names it. If it says it cannot reach the database, start the database. Section 9 of the runbook lists the messages.
 
 Stop it with `Ctrl+C`.
 
@@ -106,17 +106,18 @@ Runs in: your terminal, in the `tummy-time` folder
 git checkout -b my-first-change
 ```
 
-**A safe change to try:** a wording fix in the string catalog. All screen text lives in `apps/web/src/strings/en.ts`, so a wording change touches one line and nothing else. Find the Home screen's intro line:
+**A safe change to try:** a wording fix in the string catalog. All screen text lives in `apps/web/src/strings/en.ts`, so a wording change touches one line and nothing else. Find the small line under "Baby crying? Try this" on the Home screen:
 
 ```ts
 home: {
-  title: "TeleTummy",
-  intro: "Pick what you need right now.",
+  // ...
+  babyCrying: "Baby crying? Try this",
+  babyCryingHint: "Quick, calm ideas, one step at a time.",
 ```
 
-Change `intro` to a different plain sentence of your own and save. Choose only a non-medical line like this one. Keep it short, in plain words, with no dates or time frames. If you cannot find a wording fix that is truly better, make the change anyway to learn the loop, and **do not ask for it to be merged**; say so in the pull request.
+Change `babyCryingHint` to a different plain sentence of your own and save. Choose only a non-medical line like this one. Keep it short, in plain words, with no dates or time frames. If you cannot find a wording fix that is truly better, make the change anyway to learn the loop, and **do not ask for it to be merged**; say so in the pull request.
 
-See it: with `pnpm dev` running, the Home screen updates by itself.
+See it: with `pnpm dev` running, the Home screen updates by itself. Your sentence shows in the "Baby crying? Try this" card, near the top of Home.
 
 **Which tests will run on your change.** Run them all before you commit:
 
@@ -173,3 +174,4 @@ If your change adds a library, a stored field, medical wording or a setting, sto
 - The message names the problem more often than you expect. Read it twice, then look it up in [runbook.md](runbook.md), section 9.
 - Two tries at the same step is the limit: after that, stop and ask, with what you ran and what it printed. (Do not paste a secret into the message.)
 - If something on this page was wrong or missing, fixing the page is a good first pull request.
+- Once you own the repo: the weekly dependency routine is [runbook.md](runbook.md), section 28, and every account and secret, with who holds it, is section 29.

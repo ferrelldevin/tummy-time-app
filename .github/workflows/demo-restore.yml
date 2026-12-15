@@ -1,0 +1,54 @@
+name: Restore the demo
+
+# One step back to a demo that was checked and working. The public demo link is the root of the
+# gh-pages branch. Two kinds of branch hold a checked copy of it:
+#   demo-verified        the newest gh-pages commit that was opened on the live link in a real
+#                        browser (phone and desktop, day and night) and worked; moved forward
+#                        after each check (docs/demo.md, "Putting back a checked demo")
+#   restore/<name>       a fixed restore point, such as restore/demo-live-2026-12-15
+# Run it from the Actions tab: "Restore the demo" > "Run workflow". The files of the chosen
+# branch become the next gh-pages commit. Nothing is force-pushed, so the broken version stays
+# in the history and can be looked at later.
+on:
+  workflow_dispatch:
+    inputs:
+      from:
+        description: "Branch to put back (demo-verified, or a restore/ branch)"
+        required: true
+        default: demo-verified
+        type: string
+
+permissions:
+  contents: read
+
+# One restore at a time; a restore waits for one that is already running. Previews and the live
+# check write to gh-pages outside this group, so scripts/restore-demo.sh starts again if a push
+# lands first, and stops if the demo itself was published again meanwhile.
+concurrency:
+  group: gh-pages-writes
+  cancel-in-progress: false
+
+jobs:
+  restore:
+    name: Put a checked demo back on the public link
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      # main, for the script; gh-pages, the folder the script changes.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          path: tools
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: gh-pages
+          path: site
+          fetch-depth: 1
+      - name: Copy the chosen branch's files onto gh-pages as a new commit
+        working-directory: site
+        env:
+          FROM: ${{ inputs.from }}
+        run: bash ../tools/scripts/restore-demo.sh "$FROM"

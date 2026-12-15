@@ -5,6 +5,7 @@ import { loadEnv } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 import { defineConfig } from "vitest/config";
 import { nextBuildPreview } from "./e2e/next-build-preview.ts";
+import { buildLabel, gitHead } from "./tooling/build-commit.ts";
 import { buildIdPlugin } from "./tooling/build-id.ts";
 import { pageSecurityHeaders } from "./tooling/page-headers.ts";
 
@@ -13,12 +14,13 @@ export default defineConfig(({ mode, isPreview }) => {
   const env = loadEnv(mode, resolve(import.meta.dirname, "../.."), "");
   const apiTarget = `http://127.0.0.1:${env.API_PORT ?? "3001"}`;
   const webPort = Number(env.WEB_PORT ?? "5173");
-  // SITE_BANNER=test shows "Test site. Sample data." on every screen (src/components/SiteBanner.tsx).
+  // SITE_BANNER=test shows "Test site. Sample data." in the popover of the header's Draft badge
+  // (src/components/DraftBadge.tsx).
   // Read when the app is BUILT, never at run time, and off by default. Any other value stops the
-  // build, so a typo cannot quietly leave the banner off on a test site.
+  // build, so a typo cannot quietly leave the notice off on a test site.
   // DEMO=1 makes the client demo (docs/demo.md): a pretend API inside the browser, sample data,
   // screen addresses after a #, no service worker, relative file paths, so any static host can
-  // serve dist-demo/. It always shows the test-site banner.
+  // serve dist-demo/. It always shows the test-site words.
   const demo = process.env.DEMO === "1";
   const siteBanner = demo
     ? "test"
@@ -34,6 +36,12 @@ export default defineConfig(({ mode, isPreview }) => {
     }
   ).version;
 
+  // Which build this is: TUMMY_BUILD_ID if set, else the git commit, else "dev"
+  // (tooling/build-commit.ts says why, in that order). Written once into index.html, where About
+  // reads it back as "Version: abc1234" (walkthrough chapter 35). A commit, never a date
+  // (CLAUDE.md: no dates in anything meant for the client).
+  const label = buildLabel(process.env, gitHead(import.meta.dirname));
+
   return {
     define: {
       __SITE_BANNER__: JSON.stringify(siteBanner),
@@ -41,12 +49,23 @@ export default defineConfig(({ mode, isPreview }) => {
       __APP_VERSION__: JSON.stringify(appVersion),
     },
     base: demo ? "./" : "/",
-    ...(demo ? { build: { outDir: "dist-demo" } } : {}),
+    build: {
+      ...(demo ? { outDir: "dist-demo" } : {}),
+      // First load is ONE file (ADR 0022). Every module the app's entry imports, directly or
+      // through other modules, goes into the entry chunk; only screens loaded later (lazy()
+      // and import()) get files of their own. Without this, Rolldown cut the first-load code
+      // into about fourteen small shared files, one for each mix of later screens that used it,
+      // so adding one later screen could reshuffle them and cost first-load bytes (walkthrough
+      // chapter 46). scripts/check-bundle-size.mjs keeps the 150 KB budget.
+      rolldownOptions: {
+        output: { codeSplitting: { groups: [{ name: "index", tags: ["$initial"] }] } },
+      },
+    },
     plugins: [
       react(),
-      // Writes the build's label into index.html (<meta name="tummy-build">), so a person or a
-      // test can tell which version a phone is running. "local" unless TUMMY_BUILD_ID is set.
-      buildIdPlugin(process.env.TUMMY_BUILD_ID ?? "local"),
+      // Writes the build's label into index.html (<meta name="tummy-build">), so a person, a
+      // test or About can tell which version a phone is running.
+      buildIdPlugin(label),
       // The service worker (Block 7). Rules, set by the senior reviewer for threat model #17:
       // - Precache every built file, lazily loaded lesson and log files included, so after one
       //   visit with signal every screen opens with none. Lessons and the safety card are

@@ -1,16 +1,15 @@
 ---
 id: keep-it-going
-version: 1
-title: Make it playtime
+version: 4
+title: Make It Playtime
 goal: Find simple ways to keep tummy time fun.
 status: placeholder
 order: 70
 minutes: 2
-illustration: lap
+illustration: idea
 videoPlanned: Simple play ideas during tummy time, such as a mirror, a toy and singing.
 pathways:
   - going-well
-  - core
 steps:
   - text: Get down at your baby's eye level.
   - text: Show a toy or a baby-safe mirror.

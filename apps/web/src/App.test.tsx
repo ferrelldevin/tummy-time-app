@@ -1,9 +1,10 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 import { stubApi } from "./test/api-stub";
 import { axeViolations } from "./test/axe";
+import { expectDraftTagsSayNotReviewed } from "./test/draft-tags";
 import { en } from "./strings/en";
 
 function renderAt(path: string) {
@@ -24,38 +25,89 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/** Waits until Home has asked the server and drawn the answer. */
+async function serverChecked(calls: { url: string }[]) {
+  await waitFor(() => {
+    expect(calls.some((c) => c.url === "/api/health")).toBe(true);
+  });
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+}
+
+function serverLine(): Element {
+  const slot = screen.getByRole("main").querySelector(".server-slot");
+  if (!slot) throw new Error("no server slot on Home");
+  return slot;
+}
+
 describe("Home", () => {
   it("renders the TeleTummy heading and the two main actions", async () => {
+    const api = stubApi({ signedIn: true });
     renderAt("/");
     expect(screen.getByRole("heading", { level: 1, name: "TeleTummy" })).toBeDefined();
-    expect(screen.getByRole("link", { name: en.home.startTummyTime }).getAttribute("href")).toBe(
-      "/start-tummy-time",
-    );
+    // The two main actions are Home's lead. Today's play button shares the first one's name (one
+    // place, one name), so the check looks inside the lead.
+    const lead = screen.getByRole("main").querySelector<HTMLElement>("[data-home-lead]");
+    if (!lead) throw new Error("no lead on Home");
     expect(
-      screen
+      within(lead).getByRole("link", { name: en.home.startTummyTime }).getAttribute("href"),
+    ).toBe("/start-tummy-time");
+    expect(
+      within(lead)
         .getByRole("link", { name: new RegExp(`^${en.home.babyCrying.replace("?", "\\?")}`) })
         .getAttribute("href"),
     ).toBe("/baby-crying");
-    await screen.findByText(en.server.reachable);
+    await serverChecked(api.calls);
   });
 
-  it("says the server is reachable when the health check passes", async () => {
+  it("says nothing about the server when it answers, so nothing is read out on each visit", async () => {
+    const api = stubApi({ signedIn: true });
     renderAt("/");
-    expect(await screen.findByText(en.server.reachable)).toBeDefined();
+    await serverChecked(api.calls);
+    expect(serverLine().getAttribute("role")).toBe("status");
+    expect(serverLine().textContent).toBe("");
   });
 
-  it("says it can't reach the server when the health check fails", async () => {
+  it("says, in plain words, that it can't connect when the check fails while online", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(() => Promise.reject(new Error("offline"))),
     );
     renderAt("/");
     expect(await screen.findByText(en.server.unreachable)).toBeDefined();
+    // Inside the polite region that was already on the page, so it is heard when it appears.
+    expect(serverLine().textContent).toBe(en.server.unreachable);
+  });
+
+  it("offline, leaves it to the offline notice, and checks again when the connection is back", async () => {
+    const onLine = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.reject(new TypeError("Failed to fetch"))),
+    );
+    renderAt("/");
+    await screen.findByText(en.states.offlineBody);
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(serverLine().textContent).toBe("");
+
+    // Back online and the server answers: the failed check from while offline must not show.
+    const api = stubApi({ signedIn: true });
+    onLine.mockReturnValue(true);
+    act(() => {
+      window.dispatchEvent(new Event("online"));
+    });
+    await serverChecked(api.calls);
+    expect(serverLine().textContent).toBe("");
+    onLine.mockRestore();
   });
 
   it("has no axe violations", async () => {
+    const api = stubApi({ signedIn: true });
     const { container } = renderAt("/");
-    await screen.findByText(en.server.reachable);
+    await serverChecked(api.calls);
     expect(await axeViolations(container)).toEqual([]);
   });
 });
@@ -82,14 +134,23 @@ describe("When to call is one tap away from every screen", () => {
     await screen.findByRole("heading", { level: 1 });
   });
 
-  it("the bottom bar lists Home, Lessons, Log and When to call", () => {
+  it("the bottom bar lists Home, Lessons, Timer, Log and When to call, the timer in the middle", () => {
     renderAt("/");
     const nav = screen.getByRole("navigation", { name: en.nav.label });
-    expect(Array.from(nav.querySelectorAll("a")).map((a) => a.textContent)).toEqual([
+    const links = Array.from(nav.querySelectorAll("a"));
+    expect(links.map((a) => a.textContent)).toEqual([
       en.nav.home,
       en.nav.lessons,
+      en.nav.timer,
       en.nav.log,
       en.nav.whenToCall,
+    ]);
+    expect(links.map((a) => a.getAttribute("href"))).toEqual([
+      "/",
+      "/lessons",
+      "/start-tummy-time",
+      "/log",
+      "/when-to-call",
     ]);
   });
 });
@@ -120,16 +181,64 @@ describe("placeholder screens", () => {
 });
 
 describe("content screens", () => {
-  it("/lessons lists the lesson files and opens one", async () => {
+  it("/lessons lists the lesson files, each draft with its Draft tag, and opens one", async () => {
     renderAt("/lessons");
     expect(await screen.findByRole("heading", { level: 1, name: en.lessons.title })).toBeDefined();
-    fireEvent.click(screen.getByRole("link", { name: /^Why tummy time matters/ }));
+    const row = screen.getByRole("link", { name: /^Why Tummy Time Matters/ });
+    // The draft is marked where it is picked; the list itself has no draft box.
+    // One word on screen; the tag's text, which screen readers read, is the whole draft label.
+    expect(row.querySelector(".tag--draft")?.textContent).toBe(en.draftLabel);
+    expect(screen.queryByText(en.draftLabel, { exact: false })).toBeNull();
+    fireEvent.click(row);
     const heading = await screen.findByRole("heading", {
       level: 1,
-      name: "Why tummy time matters",
+      name: "Why Tummy Time Matters",
     });
     expect(document.activeElement).toBe(heading);
-    expect(screen.getByText(en.draftLabel, { exact: false })).toBeDefined();
+    // No draft box on the lesson screen either, only the small Draft tag (opened from a link,
+    // the screen still says it is a draft; the header's Draft badge says it for the whole app).
+    const main = screen.getByRole("main");
+    expect(main.querySelector(".tag--draft")?.textContent).toBe(en.draftLabel);
+    expect(main.querySelector(".tag--draft")?.className).toBe("tag tag--draft");
+    expect(screen.getByText(en.lessons.draftTag, { selector: ".tag--draft" })).toBeDefined();
+    expect(screen.queryByText(en.draftLabel, { exact: false })).toBeNull();
+  });
+
+  it("Home has the Draft badge in its header, no notice in the page and no footer", async () => {
+    renderAt("/");
+    await screen.findByRole("heading", { level: 1, name: en.home.title });
+    // Every lesson file is still a placeholder, so the badge is there, on the real site too.
+    const button = await screen.findByRole("button", { name: en.draftBadge.label });
+    expect(screen.getByRole("banner").contains(button)).toBe(true);
+    const main = screen.getByRole("main");
+    // No draft notice in the page. Home's lesson rows (Your lessons, PR 90) carry each draft
+    // lesson's own Draft tag, whose text for screen readers is the whole label; outside those tags
+    // the label is nowhere in Home.
+    await waitFor(() => {
+      expectDraftTagsSayNotReviewed(main);
+    });
+    const withoutTags = main.cloneNode(true) as HTMLElement;
+    for (const tag of withoutTags.querySelectorAll(".tag--draft")) tag.remove();
+    expect(withoutTags.textContent).not.toContain(en.draftLabel);
+    expect(screen.queryByText(en.testSiteBanner)).toBeNull();
+    // The footer's links moved to the badge's popover.
+    expect(within(main).queryByRole("link", { name: en.about.link })).toBeNull();
+    expect(within(main).queryByRole("link", { name: en.home.addToHomeScreen })).toBeNull();
+    fireEvent.click(button);
+    expect(screen.getByRole("dialog").textContent).toContain(en.draftLabel);
+    expect(screen.getByRole("dialog").textContent).not.toContain(en.testSiteBanner);
+  });
+
+  it("About says once that everything is a draft (its own card), and links to Add to home screen", async () => {
+    renderAt("/about");
+    await screen.findByRole("heading", { level: 1, name: en.about.title });
+    expect(screen.getByRole("heading", { level: 2, name: en.about.draftTitle })).toBeDefined();
+    expect(screen.queryByText(en.testSiteBanner)).toBeNull();
+    const main = screen.getByRole("main");
+    expect(main.textContent.match(/draft/gi)).toHaveLength(1);
+    expect(
+      within(main).getByRole("link", { name: en.home.addToHomeScreen }).getAttribute("href"),
+    ).toBe("/add-to-home-screen");
   });
 
   it("an unknown lesson id shows the not found screen", async () => {

@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// Browser tests for the client demo build (docs/demo.md): the whole click path on two phone
+// Browser tests for the client demo build (docs/demo.md): the whole click path on three phone
 // sizes, axe on every screen, and no Content Security Policy errors. The demo has no server:
 // `vite preview` only serves dist-demo with the same security headers as nginx.
 // Run: pnpm test:e2e:demo  (Chromium preinstalled elsewhere: set PW_CHROMIUM_PATH.)
@@ -19,6 +19,8 @@ export default defineConfig({
   projects: [
     { name: "android", use: { ...devices["Pixel 5"] } },
     { name: "small-phone", use: { ...devices["Pixel 5"], viewport: { width: 320, height: 640 } } },
+    // A large phone (iPhone 15 Pro Max and Pixel 8 Pro class), in Chromium.
+    { name: "large-phone", use: { ...devices["Pixel 5"], viewport: { width: 430, height: 932 } } },
   ],
   webServer: {
     command:

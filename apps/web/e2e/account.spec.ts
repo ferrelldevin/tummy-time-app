@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { axeViolations } from "./axe";
-import { sidewaysOverflow } from "./layout";
+import { sayWhoIAm, sayWhoIAmWithKeyboard } from "./caregiver-helpers";
+import { sidewaysOverflow, tapBox } from "./layout";
 
 /**
  * Sign-up, sign-in and sessions in a real browser, through the real family-code-pin provider,
@@ -40,7 +41,7 @@ async function tabTo(page: Page, role: "button" | "link" | "textbox", name: stri
 /** Creates an account with the keyboard only. Returns the family code read from the screen. */
 async function signUpWithKeyboard(page: Page, pin = PIN): Promise<string> {
   await page.goto("/create-account");
-  await checkScreen(page, "Create account");
+  await checkScreen(page, "Start without an email");
   await expect(
     page.getByText("This app does not replace advice from your baby's care team."),
   ).toBeVisible();
@@ -57,14 +58,14 @@ async function signUpWithKeyboard(page: Page, pin = PIN): Promise<string> {
 }
 
 async function signInWithKeyboard(page: Page, code: string, pin = PIN): Promise<void> {
-  await page.goto("/sign-in");
-  await checkScreen(page, "Sign in");
+  await page.goto("/sign-in/family-code");
+  await checkScreen(page, "Sign in with a family code");
   await tabTo(page, "textbox", "Family code");
   await page.keyboard.type(code);
   await tabTo(page, "textbox", "PIN");
   await page.keyboard.type(pin);
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { level: 1, name: "Log" })).toBeVisible();
+  await sayWhoIAmWithKeyboard(page);
 }
 
 test("keyboard only: create an account, see the code once, sign out, sign in again", async ({
@@ -106,7 +107,8 @@ test("keyboard only: create an account, see the code once, sign out, sign in aga
 
   await tabTo(page, "button", "I saved my code");
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { level: 1, name: "Log" })).toBeFocused();
+  // First time on this phone: say who is using it, then the log.
+  await sayWhoIAmWithKeyboard(page);
 
   // Reload: the code is gone for good from this phone, the session stays.
   await page.reload();
@@ -151,7 +153,7 @@ test("two phones on one account: sign out on one leaves the other; sign out ever
   try {
     const code = await signUpWithKeyboard(a, "730518");
     await a.getByRole("button", { name: "I saved my code" }).click();
-    await expect(a.getByRole("heading", { level: 1, name: "Log" })).toBeVisible();
+    await sayWhoIAm(a);
 
     await signInWithKeyboard(b, code, "730518");
     // Different phones, different sessions.
@@ -190,14 +192,16 @@ test("two phones on one account: sign out on one leaves the other; sign out ever
 test("errors are shown in words, announced, tied to the fields, and take focus", async ({
   page,
 }) => {
-  await page.goto("/sign-in");
-  await expect(page.getByRole("heading", { level: 1, name: "Sign in" })).toBeVisible();
+  await page.goto("/sign-in/family-code");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Sign in with a family code" }),
+  ).toBeVisible();
 
   // Nothing typed: focus goes to the first field with a problem.
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   const alert = page.getByRole("alert");
   await expect(alert).toContainText("Type your family code.");
-  await expect(alert).toContainText("Type a 6-digit PIN.");
+  await expect(alert).toContainText("Type your PIN. It is 6 numbers.");
   const codeField = page.getByLabel("Family code", { exact: true });
   await expect(codeField).toBeFocused();
   await expect(codeField).toHaveAttribute("aria-invalid", "true");
@@ -244,7 +248,11 @@ test("new screens hold at 320 px, have 44 px targets and keep When to call one t
   for (const [path, title] of [
     ["/welcome", "Welcome"],
     ["/sign-in", "Sign in"],
-    ["/create-account", "Create account"],
+    ["/sign-in/family-code", "Sign in with a family code"],
+    ["/create-family", "Create a family"],
+    ["/forgot-password", "Forgot your password?"],
+    ["/reset-password", "This link does not work"],
+    ["/create-account", "Start without an email"],
     ["/signed-out", "Signed out"],
   ] as const) {
     await page.goto(path);
@@ -252,10 +260,11 @@ test("new screens hold at 320 px, have 44 px targets and keep When to call one t
     const targets = page.locator("a:visible, button:visible");
     const count = await targets.count();
     for (let i = 0; i < count; i += 1) {
-      const box = await targets.nth(i).boundingBox();
+      // The area a finger can press, a button's tap layer included (layout.ts, pressBox).
+      const box = await tapBox(targets.nth(i));
       const name = await targets.nth(i).innerText();
-      expect(box?.width ?? 0, `${path}: ${name} width`).toBeGreaterThanOrEqual(44);
-      expect(box?.height ?? 0, `${path}: ${name} height`).toBeGreaterThanOrEqual(44);
+      expect(box.width, `${path}: ${name} width`).toBeGreaterThanOrEqual(44);
+      expect(box.height, `${path}: ${name} height`).toBeGreaterThanOrEqual(44);
     }
     await page
       .getByRole("navigation", { name: "Main" })

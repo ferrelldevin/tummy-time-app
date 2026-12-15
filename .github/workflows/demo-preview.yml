@@ -1,0 +1,157 @@
+name: Demo preview
+
+# A link to look at each pull request's demo before it goes live:
+#   https://ferrelldevin.github.io/tummy-time-app/pr-preview/pr-<number>/
+# The demo build of the pull request is put at that folder on the gh-pages branch; the public
+# demo at the root is not touched. The link is posted once on the pull request and kept up to
+# date. When the pull request closes, its folder is removed.
+# Only pull requests from this repository get a preview (not forks, not Dependabot), because
+# publishing needs a token that can write. This workflow file itself is read from the pull
+# request, which is fine only because just collaborators can push branches here, and they can
+# already write to gh-pages.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+
+permissions:
+  contents: read
+
+env:
+  PREVIEW_URL: https://ferrelldevin.github.io/tummy-time-app/pr-preview/pr-${{ github.event.pull_request.number }}/
+
+jobs:
+  # Read-only: build the pull request's demo. Its code and install scripts run here, with no
+  # token that can write.
+  build:
+    name: Build the demo for the preview
+    if: >-
+      github.event.action != 'closed'
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    # A newer push to the pull request stops an older build still running, so an older, slower
+    # build cannot publish after a newer one.
+    concurrency:
+      group: demo-preview-build-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # About shows the pull request's own last commit, not GitHub's test merge with main
+      # (walkthrough chapter 35). The full sha is cut to 7 by apps/web/tooling/build-commit.ts.
+      - run: pnpm build:demo
+        env:
+          TUMMY_BUILD_ID: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: demo-preview
+          path: apps/web/dist-demo
+          retention-days: 1
+
+  # Writes: copy the built files into the preview folder and post the link. It runs the scripts
+  # from main, not from the pull request, and only copies the built files.
+  publish:
+    name: Publish the preview link
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # One preview job per pull request at a time; a newer push replaces a waiting one. Not the
+    # gh-pages-writes group: GitHub keeps only one waiting job per group, so previews there
+    # could cancel a waiting restore. The script starts again if another push lands first.
+    concurrency:
+      group: demo-preview-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          path: tools
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: gh-pages
+          path: site
+          fetch-depth: 1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: demo-preview
+          path: preview
+      # Ask GitHub how the pull request stands now. If it closed while this build ran, take
+      # the preview away (this job may have replaced the waiting Remove job in the queue). If a
+      # newer commit was pushed, leave the preview to that commit's own run.
+      - name: Check the pull request is still open at this commit
+        id: still
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          now=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER" --jq '.state + " " + .head.sha')
+          if [ "${now%% *}" != open ]; then
+            echo "do=remove" >> "$GITHUB_OUTPUT"
+          elif [ "${now#* }" != "$SHA" ]; then
+            echo "do=skip" >> "$GITHUB_OUTPUT"
+            echo "A newer commit was pushed; its own run publishes the preview." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "do=publish" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Take the preview away (the pull request closed while this ran)
+        if: steps.still.outputs.do == 'remove'
+        working-directory: site
+        env:
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: bash ../tools/scripts/publish-preview.sh remove "$NUMBER"
+      - name: Put the build at the preview folder
+        if: steps.still.outputs.do == 'publish'
+        working-directory: site
+        env:
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: bash ../tools/scripts/publish-preview.sh publish "$NUMBER" ../preview
+      - name: Post the link on the pull request (once, then kept up to date)
+        if: steps.still.outputs.do == 'publish'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: bash tools/scripts/preview-comment.sh "$NUMBER" "$SHA" "$PREVIEW_URL"
+
+  remove:
+    name: Remove the preview
+    if: >-
+      github.event.action == 'closed'
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency:
+      group: demo-preview-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          path: tools
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: gh-pages
+          path: site
+          fetch-depth: 1
+      - name: Remove the preview folder
+        working-directory: site
+        env:
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: bash ../tools/scripts/publish-preview.sh remove "$NUMBER"

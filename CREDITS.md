@@ -5,6 +5,7 @@
 - Muhammad: developer.
 - Dr. Ajay Gupta: lab director, Hands-On Lab, Old Dominion University.
 - The client and the client's clinician: content owner and medical reviewer.
+- Lesson map (lesson numbers, titles, order and which lessons each one needs first): from the client's lesson map, first-round review version, used with the project lead's OK. Two titles are shortened to plain words for the reading level test (3c, 3d). The lesson words are the team's own placeholders, not hers.
 
 ## AI assistance
 Planning, documents and code in this repo are produced with AI assistance (Anthropic's Claude models) and reviewed by the people above. Each pull request says what was AI-drafted.
@@ -13,6 +14,7 @@ Planning, documents and code in this repo are produced with AI assistance (Anthr
 - OWASP Application Security Verification Standard, OWASP Top 10, OWASP Cheat Sheet Series.
 - NIST SP 800-63B, Digital Identity Guidelines.
 - W3C Web Content Accessibility Guidelines (WCAG) 2.2.
+- W3C Web Application Manifest (how relative addresses and `id` are read), used in scripts/demo-manifest.mjs.
 - Michael Nygard's Architecture Decision Record format (docs/adr).
 - STRIDE threat modeling (Microsoft), used in docs/threat-model.md.
 - PostgreSQL documentation (roles and privileges, pg_dump, pg_restore), used for infra/db/ and the backup scripts. PostgreSQL License.
@@ -37,7 +39,9 @@ Runtime libraries
 - @fastify/rate-limit 11.2.1 (general request limit, counted in memory), with its dependencies toad-cache, ip-address and @lukeed/ms. MIT.
 - argon2 (node-argon2) 0.45.1 by Ranieri Althoff (hashes and checks PINs with Argon2id; we write no hashing code ourselves). MIT. It binds the Argon2 reference C implementation by Daniel Dinu, Dmitry Khovratovich, Jean-Philippe Aumasson and Samuel Neves, which it ships inside the package: CC0 1.0 or Apache-2.0, at our option. Its dependencies: @phc/format 1.0.0, node-gyp-build 4.8.4, node-addon-api 8.9.2, cross-env 10.1.0 (with @epic-web/invariant and cross-spawn). All MIT. The package ships prebuilt binaries for Linux, macOS and Windows; pnpm does not run its install script, and none is needed.
 - @fastify/cookie 11.1.3 (reads and writes the session cookie), with its dependencies cookie 2.0.2 and fastify-plugin 6.0.1. MIT.
-- Node.js's built-in `node:crypto` (random bytes, HMAC-SHA-256, SHA-256, constant-time compare). MIT.
+- Node.js's built-in `node:crypto` (random bytes, HMAC-SHA-256, SHA-256, constant-time compare; from ADR 0014 also HKDF-SHA-256 to derive separate keys from the one server secret, and AES-256-GCM to keep the family code readable by its owner). MIT. We call these functions; we write no cryptography ourselves.
+- openid-client 6.9.1 by Filip Skokan ("sign in with Google or Microsoft", ADR 0014: discovery, PKCE, state, nonce and ID token checks; we write none of these checks ourselves). MIT. Its dependencies oauth4webapi 3.8.9 and jose 6.3.1, both by Filip Skokan. MIT.
+- Nodemailer 10.6.7 by Andris Reinman (sends the password reset email through the mail service set in SMTP_URL; off when none is set). MIT-0. No dependencies.
 - idb 8.0.4 by Jake Archibald (a small promise wrapper around the browser's IndexedDB, for the phone's copy of the log, its outbox and the last rev seen). ISC. No dependencies.
 - Workbox 7.4.1 by Google: workbox-core, workbox-precaching and workbox-routing are built into the service worker (`sw.js` and `workbox-*.js` in the build) by vite-plugin-pwa. They keep the app's own files on the phone and answer from them offline. MIT. No other library runs in the browser for offline or install; the page registers the worker with its own code (`apps/web/src/update/`).
 
@@ -48,12 +52,20 @@ Build and test tools
 - tsx (runs the API in development). MIT.
 - drizzle-kit 0.31.11 (writes SQL migration files from the schema; never connects to a database). MIT. Its old helper pulls in esbuild 0.18, which has a moderate advisory for development servers (GHSA-67mh-4wv8-2f99); `pnpm.overrides` in the root `package.json` moves that one copy to esbuild 0.25.12, the fixed line. Remove the override once drizzle-kit drops the helper.
 - @types/pg (type definitions). MIT.
+- @types/nodemailer 8.0.2 (type definitions). MIT.
+- jose 6.3.1 by Filip Skokan, also as a direct test tool: the API tests sign ID tokens with it for a stand-in sign-in provider on 127.0.0.1 (`apps/api/test/auth/fake-issuer.ts`). MIT.
 - Vitest (unit and API tests). MIT.
 - jsdom (browser stand-in for unit tests). MIT.
 - fake-indexeddb 6.2.6 by Jeremy Scheff (an in-memory IndexedDB for the web app's unit tests, which run in jsdom). Apache-2.0. No dependencies.
 - @testing-library/react and @testing-library/dom (test React screens like a user). MIT.
 - Playwright Test (@playwright/test) (end-to-end tests). Apache-2.0.
 - @axe-core/playwright and axe-core (automatic accessibility scan, in browser tests and in component unit tests). MPL-2.0.
+- Lighthouse CI (@lhci/cli, Google Chrome team) and Lighthouse, run in CI only through the GitHub Action treosh/lighthouse-ci-action (speed, accessibility and best-practice budgets for the demo build). Apache-2.0 (Lighthouse CI, Lighthouse); MIT (the action). Not a dependency of the app.
+- Build-only packages brought in by other tools, with licenses that are not MIT-style (checked by `pnpm check:licenses`, `scripts/check-licenses.mjs`). None of them ships to phones.
+  - lightningcss by Devon Govett (Vite's CSS minifier). MPL-2.0, used unchanged.
+  - caniuse-lite (browser support data from caniuse.com, by Alexis Deveria and contributors). CC-BY-4.0.
+  - argparse (via js-yaml, in the lint and test tools). Python-2.0.
+  - glob, minimatch, lru-cache, minipass, path-scurry and @isaacs/nonrecursive-glob-match by Isaac Z. Schlueter. BlueOak-1.0.0 (permissive).
 - @types/react, @types/react-dom, @types/node (type definitions). MIT.
 
 Code quality tools
@@ -75,13 +87,20 @@ Container images
 - caddy 2.10.2 (official Docker image; the HTTPS proxy in the production stack, infra/Caddyfile). Apache-2.0.
 
 Fonts
-- Atkinson Hyperlegible Next by the Braille Institute of America (designed for readers with low vision), latin subset, weights 400, 700 and 800, as woff2 files from the @fontsource/atkinson-hyperlegible-next 5.3.0 package. Copied into `apps/web/src/design/fonts/` and served from our own server; the package is not a dependency. SIL Open Font License 1.1, full text in `apps/web/src/design/fonts/OFL.txt`.
+- Nunito by Vernon Adams and The Nunito Project Authors, the app's one typeface (picked in the design studio, "Oat and sage" preset). The latin variable file (weights 200 to 1000, about 39 KB) from the @fontsource-variable/nunito 5.3.1 package, downloaded with `npm pack`, not a dependency. Copied into `apps/web/src/design/fonts/nunito-latin-wght-normal.woff2` and served from our own server. SIL Open Font License 1.1, full text in `apps/web/src/design/fonts/OFL-nunito.txt`.
+- Earlier fonts, removed when the studio look was applied: Atkinson Hyperlegible Next (Braille Institute of America) and Fraunces (Undercase Type and The Fraunces Project Authors), both SIL Open Font License 1.1. They are in the git history if a later pick brings them back.
 
 Images
-- Drawings of caregivers and babies (`apps/web/src/components/Illustration.tsx`): flat SVG scenes drawn in code for this repo, in three skin tones. PLACEHOLDER art, not medical diagrams: they do not show correct positions and must not be used to teach one. No third-party art, no AI image generator.
-- Picture-sort drawings and the turtle guide (Dec 2026: `crib`, `mat-asleep`, `chest-asleep`, `guide`, in the same file): drawn in code for this repo. The sort in the guided lesson does ask caregivers to tell sleep from tummy time by these drawings, so the exception above applies only while that lesson is a marked draft: each sort picture goes into the clinical review (threat model 16a) and is replaced by the client's photos. The turtle is a generic stand-in, not the client's character.
-- Line icons (`apps/web/src/components/Icon.tsx`) and the brand mark (`BrandMark.tsx`): drawn for this repo as SVG paths. No icon library.
+- Drawings of caregivers and babies (`apps/web/src/components/Illustration.tsx`): flat SVG scenes drawn in code for this repo, in three skin tones. PLACEHOLDER art, not medical diagrams: they do not show correct positions and must not be used to teach one. No third-party art, no AI image generator. Since ADR 0020 most scenes show a sample photo instead, and the drawings are the fallback.
+- Picture-sort drawings and the turtle guide (Dec 2026: `crib`, `mat-asleep`, `chest-asleep`, `guide`, in the same file): drawn in code for this repo. The sort in the guided lesson does ask caregivers to tell sleep from tummy time by these drawings (the sort always shows the drawings, even for scenes that have a sample photo, ADR 0020), so the exception above applies only while that lesson is a marked draft: each sort picture goes into the clinical review (threat model 16a) and is replaced by the client's photos. The turtle is a generic stand-in, not the client's character.
+- The brand mark (`BrandMark.tsx`): "First lift", a baby on a mat lifting their head, picked by Devin from the design studio's shortlist; "Embrace", the other shortlisted mark, is kept beside it. Both drawn for this repo as SVG shapes.
+- Icons (`apps/web/src/components/Icon.tsx`, the three alert icons in `apps/web/src/components/Alert.tsx`: info, check-circle, warning-circle, and the step pictures in `apps/web/src/install/InstallIcons.tsx`: export, plus-square, dots-three-vertical, device-mobile, monitor-arrow-up with its arrow turned to point down, compass, check-circle): Phosphor Icons, regular and fill weights, from `@phosphor-icons/core` 2.1.1 (https://github.com/phosphor-icons/core). MIT License, Copyright (c) 2023 Phosphor Icons. Picked by Devin in the design studio. Only the path data of the icons the app uses is copied into `Icon.tsx`, `Alert.tsx` and `InstallIcons.tsx`, with the copyright notice at the top of each of those files and the full MIT text shipped with the app as `apps/web/public/licenses/phosphor-icons-MIT.txt`; no package is added and nothing loads from outside the app.
+- Sample scene photos (`apps/web/public/media/scenes/`, listed in `apps/web/src/components/scenePhotos.ts`, ADR 0020): nine AI-generated photos (welcome, mat, chest, lap, calm, crib, path, idea, tubes), made on Dec 14 to 15, 2026 with Figma's AI image tool in the project's Figma file, using the gemini-3.1-flash-image model (eight) and gpt-image-2.5-flare (lap). `tubes` (lesson 4e) shows a baby with a nasal oxygen cannula during tummy time on a mat, checked against the lesson's safe-position rules and home-oxygen guidance (prongs taped at the cheeks, tube in view and running away from the baby, not around the neck or under the body). Prompted and chosen by Claude for the TeleTummy lab team, after a safe-position check of every baby; samples for the client to approve or replace. Figma's AI terms (https://www.figma.com/legal/ai-terms/) leave the rights to the output with the customer. Prompts and full-size originals are kept outside the repo in the team's design folder (asset manifest). No real people are shown.
+- Photo frame (`apps/web/src/components/PhotoSlot.tsx`): holds no client photo yet; it shows the scene's picture above until the client supplies photos.
 - Video: none. Lessons show a marked "video goes here" slot (`videoPlanned` in the lesson file) until the client supplies or approves real video.
-- App icons (`apps/web/public/icons/`): a PLACEHOLDER, drawn for this repo as a plain SVG in the design token colors, and rendered to PNG by `scripts/render-icons.mjs` with Playwright's Chromium. No third-party art, no fonts. Not the client's logo; replace it when the client supplies one.
+- App icons (`apps/web/public/icons/`): a PLACEHOLDER, the First lift mark drawn for this repo as a plain SVG in the design token colors, and rendered to PNG by `scripts/render-icons.mjs` with Playwright's Chromium. The current PNGs were drawn from the same shapes with Pillow (a Python imaging library, MIT-CMU license, used once in a cloud container with no browser; not added to the repo). No third-party art, no fonts. Not the client's logo; replace it when the client supplies one.
+
+Data
+- List of common long passwords refused at owner sign-up (`apps/api/src/auth/common-passwords.ts`, ADR 0014): the entries of 15 or more characters from SecLists, `Passwords/Common-Credentials/Pwdb_top-1000000.txt`, by Daniel Miessler, Jason Haddix and contributors (https://github.com/danielmiessler/SecLists). MIT, Copyright (c) 2018 Daniel Miessler. Filtered and lower-cased by `scripts/make-common-passwords.mjs`; the list holds no names, emails or other personal data of ours.
 
 Licenses are as published by each project; confirm before any release.

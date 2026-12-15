@@ -36,7 +36,11 @@ export function DemoPanel() {
         {en.about.demoReset}
       </Button>
       <div role="status">
-        {reset ? <Alert kind="success">{en.about.demoResetDone}</Alert> : null}
+        {reset ? (
+          <Alert kind="success" live={false}>
+            {en.about.demoResetDone}
+          </Alert>
+        ) : null}
       </div>
     </section>
   );

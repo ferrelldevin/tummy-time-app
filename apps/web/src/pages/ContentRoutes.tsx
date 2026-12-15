@@ -1,13 +1,17 @@
 import { useParams, useSearchParams } from "react-router";
+import { DraftBadge, hasDraftLessons } from "../components/DraftBadge";
 import { lessonIndex } from "../content/lessons";
+import { isOpen, nextLesson } from "../plan/path";
 import { planFor } from "../plan/pathways";
 import { usePlan } from "../plan/store";
 import { ActivityCheckIn } from "./ActivityCheckIn";
 import { GuidedLesson } from "./GuidedLesson";
 import { Lessons } from "./Lessons";
 import { LessonView } from "./LessonView";
+import { LockedLesson } from "./LockedLesson";
 import { NotFound } from "./NotFound";
 import { NextLessonCard } from "./home/NextLessonCard";
+import { YourLessons } from "./home/YourLessons";
 import { YourPlan } from "./start/YourPlan";
 
 /** Route screens that bring the bundled content files to the presentational screens. */
@@ -18,14 +22,32 @@ export function LessonsRoute() {
 export function LessonRoute() {
   const { id } = useParams();
   const [search] = useSearchParams();
-  const { profile } = usePlan();
+  const { profile, done } = usePlan();
   const all = lessonIndex.lessons;
   const lesson = all.find((l) => l.id === id);
   if (!lesson) return <NotFound />;
-  // "Next" follows the caregiver's plan when the lesson is in it, else the list order.
+  // A locked lesson opened by its address (a bookmark, a shared link) says what opens it.
+  // A lesson already done stays open, even if the path changed after it was done.
+  if (!done.includes(lesson.id) && !isOpen(lesson, done, all)) {
+    const plan = profile ? planFor(profile, all) : all;
+    return (
+      <LockedLesson lesson={lesson} lessons={all} done={done} start={nextLesson(plan, done, all)} />
+    );
+  }
+  // "Next" follows the caregiver's plan when the lesson is in it, else the list order. It is the
+  // next open lesson still to do (ADR 0013), first among those after this one, else any earlier
+  // one. It uses the real done list, so it never points at a lesson this one has not opened yet;
+  // once "Finish" marks this lesson done, the plan store updates and Next moves on with it.
   const plan = profile ? planFor(profile, all) : [];
   const order = plan.some((l) => l.id === lesson.id) ? plan : all;
-  const next = order[order.findIndex((l) => l.id === lesson.id) + 1];
+  const at = order.findIndex((l) => l.id === lesson.id);
+  const next =
+    nextLesson(order.slice(at + 1), done, all) ??
+    nextLesson(
+      order.filter((l) => l.id !== lesson.id),
+      done,
+      all,
+    );
   return (
     <>
       {lesson.screens ? (
@@ -48,7 +70,22 @@ export function YourPlanRoute() {
   return <YourPlan lessons={lessonIndex.lessons} />;
 }
 
-/** Home's "Your next lesson" card. Lives here so Home does not load the lesson files itself. */
+/**
+ * Home's "Your next lesson" card (the design studio's "hero") and "Your lessons" list (its
+ * "journey"). They live here so Home does not load the lesson files itself.
+ */
 export function NextLessonRoute() {
   return <NextLessonCard lessons={lessonIndex.lessons} />;
+}
+
+export function YourLessonsRoute() {
+  return <YourLessons lessons={lessonIndex.lessons} />;
+}
+
+/**
+ * The header's Draft badge (components/DraftBadge.tsx). Lives here because it needs to know
+ * whether any lesson is still a draft.
+ */
+export function DraftBadgeRoute() {
+  return <DraftBadge draft={hasDraftLessons(lessonIndex.lessons)} />;
 }

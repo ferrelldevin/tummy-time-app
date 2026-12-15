@@ -1,12 +1,12 @@
 ---
 id: spit-up
-version: 1
-title: If your baby spits up a lot
+version: 3
+title: If Your Baby Spits Up a Lot
 goal: Plan tummy time around feedings.
 status: placeholder
 order: 65
 minutes: 2
-illustration: lap
+illustration: mat
 pathways:
   - spit-up
 steps:

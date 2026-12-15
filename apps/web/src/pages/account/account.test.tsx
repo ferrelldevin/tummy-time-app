@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -9,6 +11,7 @@ import { planStore } from "../../plan/store";
 import { en } from "../../strings/en";
 import { apiError, stubApi } from "../../test/api-stub";
 import { axeViolations } from "../../test/axe";
+import { rules } from "../../test/css-rules";
 
 const a = en.account;
 
@@ -41,9 +44,13 @@ describe("what needs sign-in", () => {
     stubApi({ signedIn: false });
     const { container } = renderAt("/log");
     expect(await screen.findByRole("heading", { level: 1, name: a.welcome.title })).toBeDefined();
-    expect(screen.getByRole("link", { name: a.welcome.createAccount }).getAttribute("href")).toBe(
-      "/create-account",
+    // ADR 0014: the owner's way in comes first; the code-only family stays reachable.
+    expect(screen.getByRole("link", { name: a.welcome.createFamily }).getAttribute("href")).toBe(
+      "/create-family",
     );
+    expect(
+      screen.getByRole("link", { name: a.welcome.startWithoutEmail }).getAttribute("href"),
+    ).toBe("/create-account");
     expect(await axeViolations(container)).toEqual([]);
   });
 
@@ -89,10 +96,10 @@ describe("what needs sign-in", () => {
   );
 });
 
-describe("Sign in", () => {
+describe("Sign in with a family code", () => {
   it("has labelled fields with the right types and autocomplete values", async () => {
     stubApi();
-    const { container } = renderAt("/sign-in");
+    const { container } = renderAt("/sign-in/family-code");
     await screen.findByRole("heading", { level: 1, name: a.signIn.title });
     const code = field(a.signIn.codeLabel);
     const pin = field(a.signIn.pinLabel);
@@ -105,9 +112,27 @@ describe("Sign in", () => {
     expect(await axeViolations(container)).toEqual([]);
   });
 
+  it("names the phone keyboard's Enter key: Next on the code, which moves to the PIN; Go on the PIN", async () => {
+    const api = stubApi();
+    renderAt("/sign-in/family-code");
+    await screen.findByRole("heading", { level: 1, name: a.signIn.title });
+    const code = field(a.signIn.codeLabel);
+    const pin = field(a.signIn.pinLabel);
+    expect(code.getAttribute("enterkeyhint")).toBe("next");
+    expect(pin.getAttribute("enterkeyhint")).toBe("go");
+    code.focus();
+    // On an iPhone the "next" key sends Enter: it must move on, not send a half-filled form.
+    expect(fireEvent.keyDown(code, { key: "Enter" })).toBe(false);
+    expect(document.activeElement).toBe(pin);
+    expect(screen.queryByRole("alert")).toBeNull();
+    // On the last field Enter is left to the form, which sends it.
+    expect(fireEvent.keyDown(pin, { key: "Enter" })).toBe(true);
+    expect(api.calls.some((c) => c.url.startsWith("/api/auth/sign-in"))).toBe(false);
+  });
+
   it("Show PIN switches the field between hidden and shown", async () => {
     stubApi();
-    renderAt("/sign-in");
+    renderAt("/sign-in/family-code");
     const pin = await screen.findByLabelText(a.signIn.pinLabel, { selector: "input" });
     const toggle = screen.getByRole("button", { name: a.pin.show });
     expect(toggle.getAttribute("aria-pressed")).toBe("false");
@@ -120,7 +145,7 @@ describe("Sign in", () => {
 
   it("an empty form shows each problem, ties it to its field, announces it, and moves focus to the first", async () => {
     stubApi();
-    const { container } = renderAt("/sign-in");
+    const { container } = renderAt("/sign-in/family-code");
     await screen.findByRole("heading", { level: 1, name: a.signIn.title });
     fireEvent.click(screen.getByRole("button", { name: a.signIn.submit }));
     const alert = await screen.findByRole("alert");
@@ -140,7 +165,7 @@ describe("Sign in", () => {
     const api = stubApi({
       replies: { "POST /api/auth/sign-in/finish": [apiError("sign_in_failed", 401)] },
     });
-    renderAt("/sign-in");
+    renderAt("/sign-in/family-code");
     await screen.findByRole("heading", { level: 1, name: a.signIn.title });
     fireEvent.change(field(a.signIn.codeLabel), { target: { value: "abcd-efgh-jkmn" } });
     fireEvent.change(field(a.signIn.pinLabel), { target: { value: "482916" } });
@@ -167,7 +192,7 @@ describe("Sign in", () => {
     ["rate_limited", 429, a.errors.rateLimited],
   ] as const)("%s has its own plain message", async (code, status, text) => {
     stubApi({ replies: { "POST /api/auth/sign-in/finish": [apiError(code, status)] } });
-    renderAt("/sign-in");
+    renderAt("/sign-in/family-code");
     await screen.findByRole("heading", { level: 1, name: a.signIn.title });
     fireEvent.change(field(a.signIn.codeLabel), { target: { value: "ABCD EFGH JKMN" } });
     fireEvent.change(field(a.signIn.pinLabel), { target: { value: "482916" } });
@@ -177,7 +202,7 @@ describe("Sign in", () => {
 
   it("a network failure says so", async () => {
     stubApi({ replies: { "POST /api/auth/sign-in/finish": ["network-error"] } });
-    renderAt("/sign-in");
+    renderAt("/sign-in/family-code");
     await screen.findByRole("heading", { level: 1, name: a.signIn.title });
     fireEvent.change(field(a.signIn.codeLabel), { target: { value: "ABCD EFGH JKMN" } });
     fireEvent.change(field(a.signIn.pinLabel), { target: { value: "482916" } });
@@ -185,7 +210,7 @@ describe("Sign in", () => {
     expect((await screen.findByRole("alert")).textContent).toContain(a.errors.network);
   });
 
-  it("the button is disabled only while signing in, then the Log opens", async () => {
+  it("the button is busy only while signing in, then the Log opens", async () => {
     let release: (r: Response) => void = () => undefined;
     stubApi();
     const fetchStub = globalThis.fetch;
@@ -199,18 +224,48 @@ describe("Sign in", () => {
           : fetchStub(input, init),
       ),
     );
-    renderAt("/sign-in");
+    renderAt("/sign-in/family-code");
     await screen.findByRole("heading", { level: 1, name: a.signIn.title });
     const button = screen.getByRole("button", { name: a.signIn.submit });
-    expect(button.hasAttribute("disabled")).toBe(false);
+    expect(button.getAttribute("aria-disabled")).toBeNull();
     fireEvent.change(field(a.signIn.codeLabel), { target: { value: "ABCD EFGH JKMN" } });
     fireEvent.change(field(a.signIn.pinLabel), { target: { value: "482916" } });
     fireEvent.click(button);
     const busy = await screen.findByRole("button", { name: a.signIn.submitting });
-    expect(busy.hasAttribute("disabled")).toBe(true);
+    // Busy, but still focusable (Button's busy, not native disabled), and a second press sends
+    // nothing more: the stub would hang a second sign-in call.
+    expect(busy.getAttribute("aria-disabled")).toBe("true");
+    expect(busy.hasAttribute("disabled")).toBe(false);
+    const calls = vi.mocked(fetch).mock.calls.length;
+    fireEvent.click(busy);
+    expect(vi.mocked(fetch).mock.calls.length).toBe(calls);
     stubApi({ signedIn: true });
     release(Response.json({ signedIn: true }));
     expect(await screen.findByRole("heading", { level: 1, name: en.log.title })).toBeDefined();
+  });
+
+  it("two submits back to back (a fast double Enter) send one sign-in, not two", async () => {
+    // Two replies ready, so a second call would be answered and counted, not fail elsewhere.
+    const api = stubApi({
+      replies: {
+        "POST /api/auth/sign-in/finish": [
+          apiError("sign_in_failed", 401),
+          apiError("sign_in_failed", 401),
+        ],
+      },
+    });
+    renderAt("/sign-in/family-code");
+    await screen.findByRole("heading", { level: 1, name: a.signIn.title });
+    fireEvent.change(field(a.signIn.codeLabel), { target: { value: "ABCD EFGH JKMN" } });
+    fireEvent.change(field(a.signIn.pinLabel), { target: { value: "482916" } });
+    // Submit events on the form itself, not clicks on the busy button: this is the path an
+    // Enter key takes, which the button's own guard does not cover.
+    const form = screen.getByRole("button", { name: a.signIn.submit }).closest("form");
+    if (!form) throw new Error("no form");
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+    expect((await screen.findByRole("alert")).textContent).toContain(a.errors.signInFailed);
+    expect(api.calls.filter((c) => c.url === "/api/auth/sign-in/finish")).toHaveLength(1);
   });
 });
 
@@ -330,6 +385,28 @@ describe("Your account", () => {
     ).toBeDefined();
   });
 
+  // The header's Draft badge goes once every lesson is signed off, and its popover was the way to
+  // About. So About has its own row here, and on Welcome (the signed-out Account screen): a plain
+  // link at least 44 px tall (.link's min-height is --target-min, 45 px).
+  it.each([
+    ["Account", "/account", true],
+    ["Welcome", "/welcome", false],
+  ])(
+    "%s has a plain About this app link row that does not depend on the badge",
+    async (_, path, signedIn) => {
+      stubApi({ signedIn });
+      renderAt(path);
+      const about = await screen.findByRole("link", { name: en.about.link });
+      expect(screen.getByRole("main").contains(about)).toBe(true);
+      expect(about.getAttribute("href")).toBe("/about");
+      expect(about.className).toBe("link");
+      expect(about.parentElement?.tagName).toBe("P");
+      const styles = readFileSync(join(import.meta.dirname, "..", "..", "styles.css"), "utf8");
+      const link = rules(styles).find((r) => r.prelude === ".link" && r.within.length === 0);
+      expect(link?.body).toMatch(/min-height:\s*var\(--target-min\)/);
+    },
+  );
+
   it("delete needs the PIN; a wrong one is announced and nothing happens", async () => {
     stubApi({
       signedIn: true,
@@ -376,7 +453,7 @@ describe("offline: sign-in, create account, sign out and delete need a connectio
 
   it("sign-in says so, does not try, keeps what was typed, and moves focus to the sentence", async () => {
     const api = stubApi({ signedIn: false });
-    const { container } = renderAt("/sign-in");
+    const { container } = renderAt("/sign-in/family-code");
     const note = await screen.findByText(a.signIn.needsConnection);
     fireEvent.change(field(a.signIn.codeLabel), { target: { value: "ABCD-EFGH-JKMN" } });
     fireEvent.change(field(a.signIn.pinLabel), { target: { value: "482916" } });
@@ -404,7 +481,7 @@ describe("offline: sign-in, create account, sign out and delete need a connectio
 
   it("the sentence goes away when the phone is back online", async () => {
     stubApi({ signedIn: false });
-    renderAt("/sign-in");
+    renderAt("/sign-in/family-code");
     await screen.findByText(a.signIn.needsConnection);
     online = true;
     act(() => {

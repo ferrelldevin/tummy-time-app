@@ -2,11 +2,7 @@ import type { Scene } from "./Illustration";
 import { Icon } from "./Icon";
 import { Illustration } from "./Illustration";
 import { en } from "../strings/en";
-
-/** Lesson files keep media paths from the site root. The demo build serves from a folder. */
-export function media(path: string): string {
-  return `${import.meta.env.BASE_URL.replace(/\/$/, "")}${path}`;
-}
+import { media } from "../media";
 
 export interface LessonVideoProps {
   videoUrl?: string | undefined;
@@ -41,17 +37,27 @@ export function LessonVideo({
     return (
       <section className="stack" aria-labelledby={headingId}>
         <h2 id={headingId}>{en.lessons.video}</h2>
+        {/* playsInline: on an iPhone the video plays in the lesson, under its heading and next to
+            the transcript, instead of jumping to full screen the moment it starts. */}
         <video
           className="lesson-video"
           controls
+          playsInline
           preload="metadata"
           src={media(videoUrl)}
           onPlay={() => onMedia?.("play")}
         >
-          <track kind="captions" src={media(captionsUrl)} srcLang="en" label="English" default />
+          <track
+            kind="captions"
+            src={media(captionsUrl)}
+            srcLang="en"
+            label={en.lessons.captionsLabel}
+            default
+          />
         </video>
         {transcript ? (
           <details
+            className="transcript"
             onToggle={(e) => {
               if (e.currentTarget.open) onMedia?.("transcript");
             }}

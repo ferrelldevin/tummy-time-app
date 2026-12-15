@@ -14,14 +14,37 @@ import { EnvError } from "../env.js";
  *   worked out from the Host header, because the client controls Host.
  * - AUTH_PROVIDER: family-code-pin (default) or dev-fake. dev-fake is only for development
  *   and test, and the API refuses to start with it anywhere else.
+ *
+ * From ADR 0014 (the owner sign-in), all optional. Each feature stays off until it is set:
+ * - SMTP_URL and MAIL_FROM: the mail service for "forgot password". Both or neither.
+ * - GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET: "Sign in with Google". Both or neither.
+ * - MICROSOFT_CLIENT_ID and MICROSOFT_CLIENT_SECRET: "Sign in with Microsoft". Both or neither.
+ *   MICROSOFT_ISSUER picks which Microsoft accounts may sign in; the default is personal
+ *   Microsoft accounts only (the "consumers" issuer).
  */
+
+/** One "sign in with" provider, registered with that provider by the team (ADR 0014). */
+export interface OidcProviderSettings {
+  issuer: string;
+  clientId: string;
+  clientSecret: string;
+  /** Tests only, for a fake provider on http://127.0.0.1. Never read from the environment. */
+  allowInsecureRequests?: boolean;
+}
 
 export interface AuthSettings {
   provider: AuthMethod;
   codeLookupSecret: Buffer;
   appOrigin: string;
   nodeEnv: string;
+  mail: { smtpUrl: string; from: string } | null;
+  oidc: { google?: OidcProviderSettings; microsoft?: OidcProviderSettings };
 }
+
+export const GOOGLE_ISSUER = "https://accounts.google.com";
+/** Personal Microsoft accounts only. A school or work tenant has its own issuer address. */
+export const MICROSOFT_CONSUMERS_ISSUER =
+  "https://login.microsoftonline.com/9188040d-6c67-4c5b-b112-36a304b66dad/v2.0";
 
 const MIN_SECRET_BYTES = 32;
 /** A random 32-byte key has about 28 different byte values. Fewer than 16 means "not random". */
@@ -68,12 +91,79 @@ const originSchema = z.string().refine((value) => {
   }
 }, "must be an origin such as https://tummytime.example.org: https, no path, no trailing slash (http only for 127.0.0.1 or localhost)");
 
+/** An empty value counts as not set, as in .env.example. */
+const optional = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((value) => (value === "" ? undefined : value), schema.optional());
+
+const httpsUrl = z.string().refine((value) => {
+  try {
+    return new URL(value).protocol === "https:";
+  } catch {
+    return false;
+  }
+}, "must be an https address");
+
+/** Settings an SMTP_URL may carry (`?pool=true`); anything else is refused at start-up. */
+export const SMTP_URL_SETTINGS: ReadonlySet<string> = new Set([
+  "pool",
+  "maxConnections",
+  "maxMessages",
+  "connectionTimeout",
+  "greetingTimeout",
+  "socketTimeout",
+  "name",
+]);
+
+const smtpUrl = z
+  .string()
+  .refine((value) => {
+    try {
+      return ["smtp:", "smtps:"].includes(new URL(value).protocol);
+    } catch {
+      return false;
+    }
+  }, "must start with smtp:// or smtps://")
+  .refine(
+    (value) => {
+      try {
+        // Settings in the address win over the mailer's own options (mail.ts), and some would turn
+        // encryption off, send mail somewhere else (service, proxy), run a program (sendmail) or
+        // quietly drop it (jsonTransport). So only these harmless ones are allowed.
+        return [...new URL(value).searchParams.keys()].every((key) => SMTP_URL_SETTINGS.has(key));
+      } catch {
+        return false;
+      }
+    },
+    `may only hold these settings: ${[...SMTP_URL_SETTINGS].join(", ")} (encryption cannot be turned off)`,
+  );
+
 const authSchema = z.object({
   NODE_ENV: z.string().optional(),
   AUTH_PROVIDER: z.enum(authMethods).default("family-code-pin"),
   CODE_LOOKUP_SECRET: secretSchema,
   APP_ORIGIN: originSchema,
+  SMTP_URL: optional(smtpUrl),
+  MAIL_FROM: optional(z.string().min(3).max(320)),
+  GOOGLE_CLIENT_ID: optional(z.string().min(1).max(512)),
+  GOOGLE_CLIENT_SECRET: optional(z.string().min(1).max(512)),
+  MICROSOFT_CLIENT_ID: optional(z.string().min(1).max(512)),
+  MICROSOFT_CLIENT_SECRET: optional(z.string().min(1).max(512)),
+  MICROSOFT_ISSUER: optional(httpsUrl),
 });
+
+/** Settings that only work as a pair. Returns the name of the missing half, if any. */
+function missingHalf(
+  env: Partial<Record<string, unknown>>,
+  pairs: [string, string][],
+): string | undefined {
+  const given = new Map(Object.entries(env));
+  for (const [a, b] of pairs) {
+    const hasA = given.get(a) !== undefined;
+    const hasB = given.get(b) !== undefined;
+    if (hasA !== hasB) return hasA ? b : a;
+  }
+  return undefined;
+}
 
 export function loadAuthSettings(
   source: Record<string, string | undefined> = process.env,
@@ -99,10 +189,41 @@ export function loadAuthSettings(
         `It only runs when NODE_ENV is development or test (NODE_ENV is "${env.NODE_ENV ?? ""}").`,
     );
   }
+  const missing = missingHalf(env, [
+    ["SMTP_URL", "MAIL_FROM"],
+    ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"],
+    ["MICROSOFT_CLIENT_ID", "MICROSOFT_CLIENT_SECRET"],
+  ]);
+  if (missing !== undefined) {
+    throw new EnvError(
+      `The API cannot start because ${missing} is missing: it only works together with its pair ` +
+        "(see .env.example). Set both, or neither to keep that feature off.",
+    );
+  }
+  const oidc: AuthSettings["oidc"] = {};
+  if (env.GOOGLE_CLIENT_ID !== undefined && env.GOOGLE_CLIENT_SECRET !== undefined) {
+    oidc.google = {
+      issuer: GOOGLE_ISSUER,
+      clientId: env.GOOGLE_CLIENT_ID,
+      clientSecret: env.GOOGLE_CLIENT_SECRET,
+    };
+  }
+  if (env.MICROSOFT_CLIENT_ID !== undefined && env.MICROSOFT_CLIENT_SECRET !== undefined) {
+    oidc.microsoft = {
+      issuer: env.MICROSOFT_ISSUER ?? MICROSOFT_CONSUMERS_ISSUER,
+      clientId: env.MICROSOFT_CLIENT_ID,
+      clientSecret: env.MICROSOFT_CLIENT_SECRET,
+    };
+  }
   return {
     provider: env.AUTH_PROVIDER,
     codeLookupSecret: env.CODE_LOOKUP_SECRET,
     appOrigin: env.APP_ORIGIN,
     nodeEnv: env.NODE_ENV ?? "",
+    mail:
+      env.SMTP_URL !== undefined && env.MAIL_FROM !== undefined
+        ? { smtpUrl: env.SMTP_URL, from: env.MAIL_FROM }
+        : null,
+    oidc,
   };
 }

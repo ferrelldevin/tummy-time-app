@@ -21,7 +21,18 @@ try {
     await db.close();
     throw error;
   }
-  const auth = await createAuth({ db: db.db, settings: authSettings });
+  // Sign-in problems (a provider that cannot be reached, a reset email that did not go) are
+  // logged through the app's logger once it exists. The messages hold no secrets or emails.
+  let warn: (message: string) => void = (message) => {
+    console.warn(message);
+  };
+  const auth = await createAuth({
+    db: db.db,
+    settings: authSettings,
+    log: (message) => {
+      warn(message);
+    },
+  });
   const app = buildApp({
     ...env,
     db,
@@ -29,6 +40,9 @@ try {
     auth,
     study: { enabled: study.enabled },
   });
+  warn = (message) => {
+    app.log.warn(message);
+  };
   for (const signal of ["SIGINT", "SIGTERM"] as const) {
     process.once(signal, () => {
       void app.close().then(() => process.exit(0));

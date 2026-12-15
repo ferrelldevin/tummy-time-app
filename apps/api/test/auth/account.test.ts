@@ -60,7 +60,15 @@ describe("GET /api/me", () => {
     const acct = await signUp(t);
     const res = await me(t, acct.token);
     expect(res.statusCode).toBe(200);
-    expect(meResponseSchema.parse(res.json())).toEqual({ signedIn: true, phonesSignedIn: 1 });
+    expect(meResponseSchema.parse(res.json())).toEqual({
+      signedIn: true,
+      phonesSignedIn: 1,
+      role: "family",
+      codePhones: 1,
+      pinSet: true,
+      ownerSignIn: null,
+      caregiver: null,
+    });
     expect(res.body).not.toContain(acct.accountId);
     expect(res.body).not.toMatch(/hash|attempt|lock|argon|[0-9a-f]{64}/i);
   });
@@ -151,8 +159,24 @@ describe("one account cannot read or change another's data", () => {
     await addLogs(b.accountId, 2);
 
     // Each sees only its own phones.
-    expect((await me(t, a.token)).json()).toEqual({ signedIn: true, phonesSignedIn: 2 });
-    expect((await me(t, b.token)).json()).toEqual({ signedIn: true, phonesSignedIn: 1 });
+    expect((await me(t, a.token)).json()).toEqual({
+      signedIn: true,
+      phonesSignedIn: 2,
+      role: "family",
+      codePhones: 2,
+      pinSet: true,
+      ownerSignIn: null,
+      caregiver: null,
+    });
+    expect((await me(t, b.token)).json()).toEqual({
+      signedIn: true,
+      phonesSignedIn: 1,
+      role: "family",
+      codePhones: 1,
+      pinSet: true,
+      ownerSignIn: null,
+      caregiver: null,
+    });
 
     // A's "sign out everywhere" ends only A's sessions.
     await t.app.inject({

@@ -24,14 +24,30 @@ export interface LocalEntry {
   rev: number | null;
   /** The server refused this change for good (400 or 404), so the screen says it was not saved. */
   notSaved: boolean;
+  /**
+   * Who logged it (ADR 0015), as the server said, or this phone's caregiver until the server
+   * confirms it. Null when not known; missing on entries stored before ADR 0015.
+   */
+  caregiverId?: string | null;
+}
+
+/**
+ * A save. `ifExists` (ADR 0016) marks an edit of an entry the server already has: it is sent with
+ * If-Match: *, so the server changes the entry only if it still exists and is not deleted. A save
+ * without it (a new entry, or Undo) creates the entry or brings it back. Rows queued before this
+ * mark existed have no `ifExists`, and are sent as they always were: without the condition.
+ */
+export interface PutChange {
+  op: "put";
+  body: PutLogBody;
+  ifExists?: true;
 }
 
 export type OutboxChange =
-  | { id: string; seq: number; op: "put"; body: PutLogBody }
-  | { id: string; seq: number; op: "delete" };
+  ({ id: string; seq: number } & PutChange) | { id: string; seq: number; op: "delete" };
 
 /** A change as the caller gives it. The store numbers it. */
-export type NewChange = { op: "put"; body: PutLogBody } | { op: "delete" };
+export type NewChange = PutChange | { op: "delete" };
 
 interface LogDb extends DBSchema {
   entries: { key: string; value: LocalEntry };
@@ -43,7 +59,13 @@ export interface LogStore {
   allEntries(): Promise<LocalEntry[]>;
   pendingCount(): Promise<number>;
   lastRev(): Promise<number>;
-  /** Saves the entry and queues the change, replacing any older queued change for the same ID. */
+  /**
+   * Saves the entry and queues the change, replacing any older queued change for the same ID.
+   * An edit (`ifExists`) that replaces a queued save WITHOUT the condition (the entry's first
+   * save, or an Undo, not yet taken by the server, or on its way there now) is queued without it
+   * too: the server may not have the entry yet, and the queued save was going to create it or
+   * bring it back.
+   */
   saveChange(entry: LocalEntry, change: NewChange): Promise<void>;
   /** The oldest queued change, or undefined when the outbox is empty. */
   nextChange(): Promise<OutboxChange | undefined>;
@@ -70,6 +92,7 @@ function fromServer(entry: LogEntry): LocalEntry {
     deletedAt: entry.deletedAt,
     rev: entry.rev,
     notSaved: false,
+    caregiverId: entry.caregiverId,
   };
 }
 
@@ -105,9 +128,15 @@ export async function openLogStore(onClosed: () => void): Promise<LogStore> {
       const outbox = tx.objectStore("outbox");
       const last = await outbox.index("bySeq").openCursor(null, "prev");
       const seq = (last?.value.seq ?? 0) + 1;
+      const queued = await outbox.get(entry.id);
+      let next = change;
+      if (change.op === "put" && change.ifExists && queued?.op === "put" && !queued.ifExists) {
+        // Still the create (or Undo) the server has not confirmed: keep it unconditional.
+        next = { op: "put", body: change.body };
+      }
       // The entry first, then the queued change, in the same transaction.
       await tx.objectStore("entries").put(entry);
-      await outbox.put({ ...change, id: entry.id, seq });
+      await outbox.put({ ...next, id: entry.id, seq });
       await tx.done;
     },
 

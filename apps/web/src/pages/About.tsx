@@ -1,8 +1,11 @@
 import { lazy, Suspense, useState } from "react";
 import { Alert } from "../components/Alert";
+import { pageCommit } from "../buildCommit";
 import { Button } from "../components/Button";
 import { Illustration } from "../components/Illustration";
+import { Link } from "../components/Link";
 import { Page } from "../components/Page";
+import { fill } from "../plan/format";
 import { planStore } from "../plan/store";
 import { en } from "../strings/en";
 
@@ -11,7 +14,10 @@ const DemoPanel = __DEMO__
   ? lazy(() => import("./DemoPanel").then((m) => ({ default: m.DemoPanel })))
   : null;
 
-/** What this app is, what is still a draft, what it keeps, and "Start over" on this phone. */
+/**
+ * What this app is, what is still a draft, the way to Add to home screen, what it keeps, and
+ * "Start over" on this phone.
+ */
 export function About() {
   const [cleared, setCleared] = useState(false);
   return (
@@ -29,9 +35,18 @@ export function About() {
           <strong>{en.about.notAdvice}</strong>
         </p>
       </section>
+      {/* Home's footer used to link here and to Add to home screen. Both links now live in the
+          header's Draft badge; About keeps the way on to Add to home screen, which also works
+          once the badge is gone (all signed off, real site). */}
+      <p>
+        <Link to="/add-to-home-screen">{en.home.addToHomeScreen}</Link>
+      </p>
       <section className="stack" aria-labelledby="about-privacy">
         <h2 id="about-privacy">{en.about.privacyTitle}</h2>
         <p>{en.about.privacyBody}</p>
+        <p>
+          <Link to="/privacy">{en.about.privacyLink}</Link>
+        </p>
         <Button
           variant="secondary"
           onClick={() => {
@@ -42,10 +57,17 @@ export function About() {
           {en.about.startOver}
         </Button>
         <div role="status">
-          {cleared ? <Alert kind="success">{en.about.startOverDone}</Alert> : null}
+          {cleared ? (
+            <Alert kind="success" live={false}>
+              {en.about.startOverDone}
+            </Alert>
+          ) : null}
         </div>
       </section>
       <p className="fine-print">{en.about.credits}</p>
+      <p className="fine-print" data-testid="build-version">
+        {fill(en.about.version, { commit: pageCommit() })}
+      </p>
     </Page>
   );
 }

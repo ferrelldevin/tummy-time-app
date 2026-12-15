@@ -1,7 +1,7 @@
 ---
 id: first-tries
-version: 1
-title: Short and often
+version: 3
+title: Short and Often
 goal: Start with short tries and build up a little at a time.
 status: placeholder
 order: 40
@@ -9,7 +9,6 @@ minutes: 3
 illustration: mat
 videoPlanned: A few short tummy time tries, each ending before the baby gets upset.
 pathways:
-  - core
   - starting
 steps:
   - text: Start with a very short try. Stop before your baby gets upset.

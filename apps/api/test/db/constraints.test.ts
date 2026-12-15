@@ -52,7 +52,7 @@ describe("table constraints", () => {
   });
 
   it("audit events accept only the listed types", async () => {
-    expect(await state("INSERT INTO audit_events (type) VALUES ($1)", ["password_reset"])).toBe(
+    expect(await state("INSERT INTO audit_events (type) VALUES ($1)", ["email_sent"])).toBe(
       INVALID_ENUM,
     );
   });

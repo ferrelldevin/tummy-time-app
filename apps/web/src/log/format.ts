@@ -18,6 +18,16 @@ export function lengthText(totalSeconds: number): string {
   return `${minutes} ${secs}`;
 }
 
+/** A count of tummy times in plain words: "1 session", "3 sessions". */
+export function sessionsText(count: number): string {
+  return count === 1 ? t.sessionOne : fill(t.sessionsMany, { n: String(count) });
+}
+
+/** One day's total, as the log shows it under the day: "3 sessions, 12 minutes in all". */
+export function dayTotalText(sessions: number, seconds: number): string {
+  return fill(t.dayTotal, { sessions: sessionsText(sessions), time: lengthText(seconds) });
+}
+
 /** A running time as a clock face shows it: "0:05", "12:40", "1:02:03". */
 export function clockText(totalSeconds: number): string {
   const seconds = Math.max(0, Math.floor(totalSeconds));
@@ -55,6 +65,24 @@ export function dayHeading(date: Date, now: Date): string {
   const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
   if (key === localDayKey(yesterday)) return t.yesterday;
   return dayFormat.format(date);
+}
+
+const shortDay = new Intl.DateTimeFormat(locale, { month: "long", day: "numeric" });
+const shortDayWithYear = new Intl.DateTimeFormat(locale, {
+  month: "long",
+  day: "numeric",
+  year: "numeric",
+});
+
+/**
+ * The days a week covers: "December 8 to December 14". With the year when either end is in
+ * another year than today, so a week from last December is not taken for this one.
+ */
+export function weekRangeText(first: Date, last: Date, now: Date): string {
+  const year = now.getFullYear();
+  const format =
+    first.getFullYear() === year && last.getFullYear() === year ? shortDay : shortDayWithYear;
+  return fill(en.week.range, { start: format.format(first), end: format.format(last) });
 }
 
 /** "9:05 AM, 5 minutes": how one entry is named on buttons and in messages. */

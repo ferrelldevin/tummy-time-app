@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { sayWhoIAm } from "./caregiver-helpers";
 
 /**
  * The page's Content Security Policy, in a real browser (threat model #6).
@@ -59,7 +60,8 @@ test("the policy is live: an inline script and code made from text are both refu
 }) => {
   const seen = await watchPolicy(page);
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  // Home's h1 is screen-reader only (the header shows the name): wait for it to be in the page.
+  await expect(page.getByRole("heading", { level: 1 })).toBeAttached();
 
   // Both are started from here but run by the page itself a moment later, so the browser treats
   // them as the page's own doing. (Code a test runs directly is let through by the browser's
@@ -90,10 +92,13 @@ test("no screen breaks the policy, signed out or signed in", async ({ page }) =>
     ["/when-to-call", "When to call"],
     ["/baby-crying", "Baby crying? Try this"],
     ["/lessons", "Lessons"],
-    ["/lessons/why-tummy-time", "Why tummy time matters"],
+    ["/lessons/why-tummy-time", "Why Tummy Time Matters"],
     ["/add-to-home-screen", "Add to your home screen"],
     ["/welcome", "Welcome"],
     ["/sign-in", "Sign in"],
+    ["/sign-in/family-code", "Sign in with a family code"],
+    ["/create-family", "Create a family"],
+    ["/forgot-password", "Forgot your password?"],
     ["/no-such-page", "Page not found"],
   ];
   for (const [path, title] of signedOut) {
@@ -106,9 +111,9 @@ test("no screen breaks the policy, signed out or signed in", async ({ page }) =>
   await page.goto("/create-account");
   await page.getByLabel("PIN", { exact: true }).fill("385016");
   await page.getByLabel("Type the PIN again", { exact: true }).fill("385016");
-  await page.getByRole("button", { name: "Create account" }).click();
+  await page.getByRole("button", { name: "Make my family code" }).click();
   await page.getByRole("button", { name: "I saved my code" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Log" })).toBeVisible();
+  await sayWhoIAm(page);
   await page.goto("/start-tummy-time");
   await page.getByRole("button", { name: "Start" }).click();
   await page.getByRole("button", { name: "Stop and save" }).click();

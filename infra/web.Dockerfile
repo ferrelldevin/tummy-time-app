@@ -18,7 +18,7 @@ ENV SITE_BANNER=$SITE_BANNER TUMMY_BUILD_ID=$TUMMY_BUILD_ID
 COPY content content
 RUN pnpm --filter @tummy/shared build && pnpm --filter @tummy/web exec vite build
 
-FROM nginx:1.31.2-alpine
+FROM nginx:1.31.10-alpine
 # The nginx image fills ${API_PORT} in this template from the container's environment.
 COPY infra/nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY infra/nginx-security-headers.conf /etc/nginx/snippets/tummy-security-headers.conf

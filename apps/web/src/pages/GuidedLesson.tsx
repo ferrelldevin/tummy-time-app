@@ -1,16 +1,24 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import type { Lesson, LessonScreen } from "@tummy/shared";
+import type { Lesson, LessonPhoto, LessonScreen } from "@tummy/shared";
+import { isSafetyBasics } from "@tummy/shared";
 import { Alert } from "../components/Alert";
 import { Button } from "../components/Button";
+import { DoneToast } from "../components/DoneToast";
+import { Dots } from "../components/Dots";
 import { Icon } from "../components/Icon";
-import { Illustration } from "../components/Illustration";
+import { Drawing, Illustration, type Scene } from "../components/Illustration";
 import { LessonVideo } from "../components/LessonVideo";
+import { media } from "../media";
 import { Link } from "../components/Link";
 import { Page } from "../components/Page";
+import { PhotoSlot } from "../components/PhotoSlot";
+import { QuickCheck } from "../components/QuickCheck";
+import { StepList } from "../components/StepList";
 import { fill } from "../plan/format";
 import { howChoices, planStore, usePlan, type How } from "../plan/store";
 import { en } from "../strings/en";
 import { lessonEvents } from "../study/events";
+import { DraftTag } from "../components/DraftTag";
 
 type Screen<T extends LessonScreen["type"]> = Extract<LessonScreen, { type: T }>;
 
@@ -23,9 +31,13 @@ export function startIndex(screens: LessonScreen[], step: string | null): number
 
 /**
  * A guided lesson (ADR 0011): one screen at a time, in the client's pattern. Learn, practice by
- * sorting pictures, remember, try it with your baby, finish. Picture-sort answers are not saved.
+ * sorting pictures, remember, try it with your baby, finish. ADR 0017 adds numbered steps and one
+ * quick check per screen, so a screen holds about three sentences and at most one question.
+ * Picture-sort and quick-check answers are not saved.
  * The "Try it" result is saved on this phone only (docs/data-map.md). A draft lesson shows the
- * draft label on every screen, because a caregiver may never see the first one.
+ * small Draft tag beside the step count on every screen, because a caregiver may open it from a
+ * link and never see its card or Home (Devin's direction replaced ADR 0011's draft box on every
+ * screen with this tag; the Draft badge in the header says the lessons are drafts).
  */
 export function GuidedLesson({
   lesson,
@@ -53,11 +65,14 @@ export function GuidedLesson({
 
   // A new screen inside the lesson: move focus to its heading, so a screen reader announces it
   // and a keyboard user starts at the top. Not on the first screen, where the Page h1 has focus.
+  // Back on the first screen, which has no heading of its own, focus goes to the lesson's
+  // visible h1 (a hidden heading would leave a sighted keyboard user with no focus ring).
   useEffect(() => {
     if (!moved.current) return;
-    const scroller = heading.current?.closest(".app-scroll");
+    const target = heading.current ?? document.querySelector<HTMLElement>("main h1");
+    const scroller = target?.closest(".app-scroll");
     if (scroller) scroller.scrollTop = 0;
-    heading.current?.focus();
+    target?.focus();
   }, [index]);
 
   const go = (to: number) => {
@@ -73,17 +88,21 @@ export function GuidedLesson({
 
   return (
     <Page title={lesson.title}>
-      {lesson.status === "placeholder" ? <Alert kind="info">{en.draftLabel}</Alert> : null}
-      <Progress n={index + 1} total={screens.length} />
+      <Progress n={index + 1} total={screens.length} draft={lesson.status === "placeholder"} />
 
       <div className="guided">
         {screen.type === "intro" ? (
           <section className="guided__screen stack">
-            <h2 ref={heading} tabIndex={-1} className="visually-hidden">
-              {lesson.title}
-            </h2>
-            <Illustration scene={screen.picture ?? "guide"} tone={tone} />
-            <p className="lead">{screen.text}</p>
+            <ScreenPicture scene={screen.picture ?? "guide"} tone={tone} photo={screen.photo} />
+            {screen.text ? (
+              <p className="lead">{screen.text}</p>
+            ) : (
+              // No welcome text: the lesson's goal, as the scrolling lesson page shows it.
+              <section className="soft-card soft-card--teal">
+                <h2 className="kicker">{en.lessons.goal}</h2>
+                <p className="lead">{lesson.goal}</p>
+              </section>
+            )}
             <Button block large onClick={forward}>
               {en.guided.start}
             </Button>
@@ -122,7 +141,13 @@ export function GuidedLesson({
             <div className="remember">
               {screen.panels.map((panel, i) => (
                 <div key={i} className="remember__panel">
-                  {panel.picture ? <Illustration scene={panel.picture} tone={tone + i} /> : null}
+                  {panel.picture || panel.photo ? (
+                    <ScreenPicture
+                      scene={panel.picture ?? "guide"}
+                      tone={tone + i}
+                      photo={panel.photo}
+                    />
+                  ) : null}
                   <h3>{panel.heading}</h3>
                   <p>{panel.text}</p>
                 </div>
@@ -133,6 +158,30 @@ export function GuidedLesson({
               {en.guided.gotIt}
             </Button>
           </section>
+        ) : null}
+
+        {screen.type === "steps" ? (
+          <section className="guided__screen stack">
+            <h2 ref={heading} tabIndex={-1}>
+              {en.lessons.steps}
+            </h2>
+            <StepList steps={screen.steps} first={stepsBefore(screens, index) + 1} />
+            <Button block large onClick={forward}>
+              {en.guided.next}
+            </Button>
+          </section>
+        ) : null}
+
+        {screen.type === "check" ? (
+          <CheckScreen
+            key={index}
+            screen={screen}
+            headingRef={heading}
+            onNext={forward}
+            onAnswer={(choice) => {
+              events.answer(`check-${String(checkNumber(screens, index))}`, choice);
+            }}
+          />
         ) : null}
 
         {screen.type === "try" ? (
@@ -172,19 +221,72 @@ export function GuidedLesson({
   );
 }
 
-/** "Step 2 of 6" in words, with a bar for sighted people that a screen reader skips. */
-function Progress({ n, total }: { n: number; total: number }) {
+/** "Step 2 of 6" in words, with dots for sighted people that a screen reader skips. */
+function Progress({ n, total, draft }: { n: number; total: number; draft: boolean }) {
   return (
     <div className="guided-progress">
-      <p className="guided-progress__text">{fill(en.guided.progress, { n, total })}</p>
-      <div className="guided-progress__bar" aria-hidden="true">
-        <span style={{ width: `${String((n / total) * 100)}%` }} />
-      </div>
+      <p className="guided-progress__text">
+        <span>{fill(en.guided.progress, { n, total })}</span>
+        {draft ? (
+          <>
+            {" "}
+            <DraftTag />
+          </>
+        ) : null}
+      </p>
+      <Dots done={n - 1} total={total} />
     </div>
   );
 }
 
 type HeadingRef = React.RefObject<HTMLHeadingElement | null>;
+
+/** How many steps the "steps" screens before this one showed, so numbering carries on. */
+export function stepsBefore(screens: LessonScreen[], index: number): number {
+  return screens.slice(0, index).reduce((n, s) => n + (s.type === "steps" ? s.steps.length : 0), 0);
+}
+
+/**
+ * Which quick check this is, counted from 1 among the lesson's "check" screens. Research events
+ * name a check by this place ("check-2"), never by its words (ADR 0012, ADR 0017).
+ */
+export function checkNumber(screens: LessonScreen[], index: number): number {
+  return screens.slice(0, index + 1).filter((s) => s.type === "check").length;
+}
+
+/**
+ * A screen's picture: the client's photo when the screen has one and its description is in the
+ * word list, else the drawing, as before photos (ADR 0017). The photo frame shows the drawing
+ * too if the photo cannot be loaded. A photo is never shown without its description, and its
+ * credit shows only with the photo itself (PhotoSlot decides). A remember panel or try screen
+ * with a photo but no drawing named falls back to the guide drawing, as intro and finish do.
+ */
+export function ScreenPicture({
+  scene,
+  tone,
+  photo,
+}: {
+  scene: Scene;
+  tone: number;
+  photo?: LessonPhoto | undefined;
+}) {
+  const alt = photo ? en.photoAlt[photo.alt] : undefined;
+  if (!photo || !alt) return <Illustration scene={scene} tone={tone} />;
+  return (
+    <figure className="screen-photo">
+      <PhotoSlot
+        scene={scene}
+        tone={tone}
+        photo={{ src: media(photo.src), alt }}
+        caption={
+          <figcaption className="fine-print">
+            {fill(en.guided.photoCredit, { credit: photo.credit })}
+          </figcaption>
+        }
+      />
+    </figure>
+  );
+}
 
 function LearnScreen({
   screen,
@@ -204,10 +306,24 @@ function LearnScreen({
   const videoId = useId();
   return (
     <section className="guided__screen stack">
-      <h2 ref={headingRef} tabIndex={-1}>
-        {screen.heading}
-      </h2>
-      <p className="lead">{screen.text}</p>
+      {/* With no heading of its own, focus goes to the lesson's h1 instead (see the player). */}
+      {screen.heading ? (
+        <h2 ref={headingRef} tabIndex={-1}>
+          {screen.heading}
+        </h2>
+      ) : null}
+      {screen.text.split(/\n\s*\n/).map((paragraph, i) =>
+        isSafetyBasics(paragraph) ? (
+          <p key={i} className="safety-line">
+            <Icon name="check" size={18} />
+            <span>{paragraph.trim()}</span>
+          </p>
+        ) : (
+          <p key={i} className="lead">
+            {paragraph.trim()}
+          </p>
+        ),
+      )}
       <LessonVideo
         videoUrl={screen.videoUrl}
         captionsUrl={screen.captionsUrl}
@@ -260,7 +376,9 @@ function SortScreen({
       <p ref={pictureLabel} tabIndex={-1} className="guided-progress__text">
         {fill(en.guided.sortProgress, { n: item + 1, total: screen.items.length })}
       </p>
-      <Illustration
+      {/* Always the drawing: if some choices were photos and others drawings, the odd one out
+          would give the answer away (ADR 0020). */}
+      <Drawing
         className="sort__picture"
         scene={current.picture}
         tone={tone + item}
@@ -332,7 +450,50 @@ function SortScreen({
 }
 
 /**
- * One activity to try with the baby. "I did it!" asks how it went (optional, four fixed choices).
+ * One quick check on its own screen (ADR 0017), drawn by the same QuickCheck as the scrolling
+ * page: real radio buttons in a fieldset, a 44 px row for each choice, and feedback read out by a
+ * live region after a pick. Not a test: no score, a wrong pick can be changed, nothing is saved.
+ * "Next" appears once a choice is picked, as on a picture sort.
+ */
+function CheckScreen({
+  screen,
+  headingRef,
+  onNext,
+  onAnswer,
+}: {
+  screen: Screen<"check">;
+  headingRef: HeadingRef;
+  onNext: () => void;
+  /** A choice was picked (counted from 0). */
+  onAnswer: (choice: number) => void;
+}) {
+  const [picked, setPicked] = useState(false);
+  return (
+    <section className="guided__screen stack">
+      <div>
+        <h2 ref={headingRef} tabIndex={-1}>
+          {en.lessons.checkTitle}
+        </h2>
+        <p className="fine-print">{en.lessons.checkIntro}</p>
+      </div>
+      <QuickCheck
+        check={screen}
+        onAnswer={(choice) => {
+          setPicked(true);
+          onAnswer(choice);
+        }}
+      />
+      {picked ? (
+        <Button block large onClick={onNext}>
+          {en.guided.next}
+        </Button>
+      ) : null}
+    </section>
+  );
+}
+
+/**
+ * One activity to try with the baby. "I did it" asks how it went (optional, four fixed choices).
  * "Later" saves it, and a gentle check-in asks once on a later visit (ActivityCheckIn).
  */
 function TryScreen({
@@ -371,7 +532,9 @@ function TryScreen({
       <h2 ref={headingRef} tabIndex={-1}>
         {screen.heading}
       </h2>
-      {screen.picture ? <Illustration scene={screen.picture} tone={tone} /> : null}
+      {screen.picture || screen.photo ? (
+        <ScreenPicture scene={screen.picture ?? "guide"} tone={tone} photo={screen.photo} />
+      ) : null}
       <p className="lead">{screen.text}</p>
       {screen.careTeam ? (
         <p className="steps__item steps__item--gap">
@@ -480,8 +643,8 @@ function FinishScreen({
       <h2 ref={headingRef} tabIndex={-1}>
         {en.guided.finishTitle}
       </h2>
-      <Illustration scene={screen.picture ?? "guide"} tone={tone} />
-      <p className="lead">{screen.text}</p>
+      <ScreenPicture scene={screen.picture ?? "guide"} tone={tone} photo={screen.photo} />
+      {screen.text ? <p className="lead">{screen.text}</p> : null}
       {activity ? (
         <p className="fine-print">
           {activity.status === "later" ? en.guided.savedLater : en.guided.savedDone}
@@ -501,6 +664,7 @@ function FinishScreen({
               {en.lessons.markedDone}
             </p>
           ) : null}
+          {justDone ? <DoneToast /> : null}
         </div>
         {isDone ? null : (
           <Button

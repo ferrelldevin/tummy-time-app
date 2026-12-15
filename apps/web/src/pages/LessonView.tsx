@@ -1,25 +1,26 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Lesson } from "@tummy/shared";
-import { Alert } from "../components/Alert";
+import { DoneToast } from "../components/DoneToast";
 import { Icon } from "../components/Icon";
-import { Illustration } from "../components/Illustration";
-import { LessonVideo, media } from "../components/LessonVideo";
+import { LessonVideo } from "../components/LessonVideo";
 import { Link } from "../components/Link";
 import { Markdown } from "../components/Markdown";
 import { Page } from "../components/Page";
+import { PhotoSlot } from "../components/PhotoSlot";
 import { QuickCheck } from "../components/QuickCheck";
+import { StepList } from "../components/StepList";
 import { Button } from "../components/Button";
 import { fill } from "../plan/format";
 import { planStore, usePlan } from "../plan/store";
 import { en } from "../strings/en";
 import { lessonEvents } from "../study/events";
-
-/** A step the care team still has to write starts with this. It is shown as a marked gap. */
-const CARE_TEAM_GAP = "CARE TEAM:";
+import { DraftTag } from "../components/DraftTag";
 
 /**
  * One lesson: a drawing, the goal, the video (or its empty slot until the client records it),
- * the steps, quick checks, then "Mark as done" and the next lesson. A draft shows the banner.
+ * the steps, quick checks, then "Mark as done" and the next lesson. A draft shows the Draft tag
+ * under the drawing; that the lessons are drafts is said by the Draft badge in the header
+ * (components/DraftBadge.tsx).
  * Every lesson ends with where to get help.
  */
 export function LessonView({ lesson, next }: { lesson: Lesson; next?: Lesson | undefined }) {
@@ -41,17 +42,15 @@ export function LessonView({ lesson, next }: { lesson: Lesson; next?: Lesson | u
   return (
     <Page title={lesson.title}>
       <figure className="lesson-hero">
-        <Illustration scene={lesson.illustration ?? "idea"} tone={lesson.order} />
+        {/* A photo frame: the drawing until the client sends a photo for this lesson. */}
+        <PhotoSlot scene={lesson.illustration ?? "idea"} tone={lesson.order} />
         <figcaption className="lesson-hero__meta">
           <span>
             <Icon name="clock" size={18} /> {fill(en.lessons.minutes, { n: lesson.minutes })}
           </span>
-          {lesson.status === "placeholder" ? (
-            <span className="tag tag--draft">{en.lessons.draftTag}</span>
-          ) : null}
+          {lesson.status === "placeholder" ? <DraftTag /> : null}
         </figcaption>
       </figure>
-      {lesson.status === "placeholder" ? <Alert kind="info">{en.draftLabel}</Alert> : null}
       <section className="soft-card soft-card--teal">
         <h2 className="kicker">{en.lessons.goal}</h2>
         <p className="lead">{lesson.goal}</p>
@@ -75,30 +74,7 @@ export function LessonView({ lesson, next }: { lesson: Lesson; next?: Lesson | u
       {lesson.steps.length > 0 ? (
         <section className="stack" aria-labelledby="lesson-steps">
           <h2 id="lesson-steps">{en.lessons.steps}</h2>
-          <ol className="steps">
-            {lesson.steps.map((step, i) =>
-              step.text.startsWith(CARE_TEAM_GAP) ? (
-                <li key={i} className="steps__item steps__item--gap">
-                  <p>
-                    <strong>{en.lessons.careTeamNote}:</strong>{" "}
-                    {step.text.slice(CARE_TEAM_GAP.length).trim()}
-                  </p>
-                </li>
-              ) : (
-                <li key={i} className="steps__item">
-                  <p>{step.text}</p>
-                  {step.image && step.alt ? (
-                    <img
-                      className="step-image"
-                      src={media(step.image)}
-                      alt={step.alt}
-                      loading="lazy"
-                    />
-                  ) : null}
-                </li>
-              ),
-            )}
-          </ol>
+          <StepList steps={lesson.steps} />
         </section>
       ) : null}
 
@@ -137,6 +113,7 @@ export function LessonView({ lesson, next }: { lesson: Lesson; next?: Lesson | u
               {en.lessons.markedDone}
             </p>
           ) : null}
+          {justDone ? <DoneToast /> : null}
         </div>
         {isDone ? null : (
           <Button

@@ -1,12 +1,27 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { media } from "../media";
+import { scenePhotos } from "./scenePhotos";
 
 /**
+ * Scene pictures. Most scenes show a sample photo for now (scenePhotos.ts, ADR 0020); the
+ * drawings below are the rest, and stand in whenever a photo cannot be loaded.
+ *
  * Drawings made for this app (flat shapes, no photos). PLACEHOLDERS: they show the idea of a
  * scene, not a technique. A clinician checks every drawing that shows a baby's position before
  * the real app uses it, and the client may replace them with their own art.
  *
  * `tone` picks one of three skin tones, so the families shown are not all the same.
- * Colors come from the --color-ill-* tokens (design/tokens.css).
+ * Colors come from the --color-ill-* tokens and the soft tints (design/tokens.css).
+ *
+ * House rules, so every scene looks like one set (docs/design/README.md, "Illustrations"):
+ * - Flat fills, no outlines. Strokes only for small features (hair, eyes, mouth, "z" marks),
+ *   round-capped, in --color-ill-hair, 2 to 2.5 units wide (4 for a hair tuft).
+ * - One soft tint per scene for the background, and the same halo of window light behind the
+ *   top right of every scene (Backdrop below).
+ * - Light details (moon, sparkles, mattress) use --color-ill-light, which dims at night.
+ * - Cut-out shapes (the moon) are one path. Never paint the background tint over a shape to
+ *   hide part of it: the window light would show the cover as a dark patch.
+ * - Faces get a touch of blush (--color-ill-blush). No other decoration.
  */
 export type Scene =
   | "welcome"
@@ -17,6 +32,7 @@ export type Scene =
   | "idea"
   | "lap"
   | "crib"
+  | "tubes"
   | "mat-asleep"
   | "chest-asleep"
   | "guide";
@@ -74,6 +90,14 @@ function Baby({
       ) : (
         <circle cx={x + 66} cy={y - 12 - lift} r={2.2} fill="var(--color-ill-hair)" />
       )}
+      <ellipse
+        cx={x + 59}
+        cy={y - 4 - lift}
+        rx={4}
+        ry={2.6}
+        fill="var(--color-ill-blush)"
+        opacity={0.6}
+      />
       <path
         d={svg`M${x + 63} ${y - 3 - lift}q4 3 8 0`}
         stroke="var(--color-ill-hair)"
@@ -130,6 +154,22 @@ function Face({
           <circle cx={cx + dx + gap} cy={eyeY} r={2.4} fill="var(--color-ill-hair)" />
         </>
       )}
+      <ellipse
+        cx={cx + dx - r * 0.55}
+        cy={cy + r * 0.22}
+        rx={r * 0.16}
+        ry={r * 0.1}
+        fill="var(--color-ill-blush)"
+        opacity={0.6}
+      />
+      <ellipse
+        cx={cx + dx + r * 0.55}
+        cy={cy + r * 0.22}
+        rx={r * 0.16}
+        ry={r * 0.1}
+        fill="var(--color-ill-blush)"
+        opacity={0.6}
+      />
       <path
         d={svg`M${cx + dx - 6} ${cy + r * 0.4}q6 5 12 0`}
         stroke="var(--color-ill-hair)"
@@ -162,6 +202,7 @@ function BabyOnBack({ x, y, tone }: { x: number; y: number; tone: number }) {
         strokeLinecap="round"
         fill="none"
       />
+      <ellipse cx={x - 46} cy={y + 2} rx={4} ry={2.6} fill="var(--color-ill-blush)" opacity={0.6} />
       <ellipse cx={x} cy={y} rx={42} ry={17} fill="var(--color-ill-cloth)" />
       <ellipse cx={x - 26} cy={y - 12} rx={9} ry={6} fill={s} />
     </g>
@@ -184,13 +225,65 @@ function Sleep({ x, y }: { x: number; y: number }) {
 
 function Sparkles({ points }: { points: [number, number][] }) {
   return (
-    <g fill="var(--color-surface)">
+    <g fill="var(--color-ill-light)">
       {points.map(([x, y], i) => (
         <path
           key={i}
           d={svg`M${x} ${y - 6}l1.8 4.2 4.2 1.8-4.2 1.8-1.8 4.2-1.8-4.2-4.2-1.8 4.2-1.8Z`}
         />
       ))}
+    </g>
+  );
+}
+
+/**
+ * A crescent moon drawn as one shape: a disc at (cx, cy) with radius r, less a bite of radius
+ * `biteR` centered at (cx + dx, cy + dy). It is a single path (an outer arc of the disc, then an
+ * inner arc of the bite), so nothing is painted over it in a background color: the window light
+ * and the scene tint show through the bite as they should. The bite must cross the disc's edge.
+ */
+function Moon({
+  cx,
+  cy,
+  r,
+  dx,
+  dy,
+  biteR,
+}: {
+  cx: number;
+  cy: number;
+  r: number;
+  dx: number;
+  dy: number;
+  biteR: number;
+}) {
+  const d = Math.hypot(dx, dy);
+  const theta = Math.atan2(dy, dx); // From the disc's center toward the bite's.
+  // Distance from the disc's center to the chord through the two points where the circles meet.
+  const a = (d * d + r * r - biteR * biteR) / (2 * d);
+  const phi = Math.acos(a / r);
+  const round = (n: number) => Math.round(n * 100) / 100;
+  const x1 = round(cx + r * Math.cos(theta + phi));
+  const y1 = round(cy + r * Math.sin(theta + phi));
+  const x2 = round(cx + r * Math.cos(theta - phi));
+  const y2 = round(cy + r * Math.sin(theta - phi));
+  // Outer arc: the long way round the disc, away from the bite. Inner arc: back along the bite's
+  // edge, the short way, turning the other way.
+  return (
+    <path
+      className="illustration__moon"
+      d={svg`M${x1} ${y1}A${r} ${r} 0 1 1 ${x2} ${y2}A${biteR} ${biteR} 0 0 0 ${x1} ${y1}Z`}
+      fill="var(--color-ill-light)"
+    />
+  );
+}
+
+/** The same window light behind every scene: two soft rings at the top right. */
+function Backdrop() {
+  return (
+    <g fill="var(--color-ill-light)">
+      <circle cx={272} cy={40} r={96} opacity={0.22} />
+      <circle cx={272} cy={40} r={60} opacity={0.3} />
     </g>
   );
 }
@@ -289,11 +382,10 @@ const scenes: Record<Scene, { bg: string; draw: (tone: number) => ReactNode }> =
     bg: "var(--color-lilac-soft)",
     draw: (tone) => (
       <>
-        <circle cx={262} cy={52} r={20} fill="var(--color-surface)" />
-        <circle cx={272} cy={46} r={18} fill="var(--color-lilac-soft)" />
+        <Moon cx={262} cy={52} r={20} dx={10} dy={-6} biteR={18} />
         <path d="M100 200c0-44 26-70 60-70s60 26 60 70Z" fill="var(--color-ill-cloth)" />
         <Face cx={160} cy={98} r={30} tone={tone} look="front" closed />
-        <g stroke="var(--color-surface)" strokeWidth={4} strokeLinecap="round" fill="none">
+        <g stroke="var(--color-ill-light)" strokeWidth={4} strokeLinecap="round" fill="none">
           <path d="M40 92q20-14 40 0t40 0" />
           <path d="M200 132q20-14 40 0t40 0" />
         </g>
@@ -312,7 +404,7 @@ const scenes: Record<Scene, { bg: string; draw: (tone: number) => ReactNode }> =
       <>
         <path
           d="M30 170c60-10 70-60 130-60s70-50 130-60"
-          stroke="var(--color-surface)"
+          stroke="var(--color-ill-light)"
           strokeWidth={18}
           strokeLinecap="round"
           fill="none"
@@ -343,9 +435,8 @@ const scenes: Record<Scene, { bg: string; draw: (tone: number) => ReactNode }> =
     bg: "var(--color-lilac-soft)",
     draw: (tone) => (
       <>
-        <circle cx={262} cy={46} r={18} fill="var(--color-surface)" />
-        <circle cx={271} cy={40} r={16} fill="var(--color-lilac-soft)" />
-        <rect x={52} y={142} width={216} height={16} rx={4} fill="var(--color-surface)" />
+        <Moon cx={262} cy={46} r={18} dx={9} dy={-6} biteR={16} />
+        <rect x={52} y={142} width={216} height={16} rx={4} fill="var(--color-ill-light)" />
         <BabyOnBack x={170} y={126} tone={tone} />
         <Sleep x={96} y={92} />
         <g fill="var(--color-ill-mat)">
@@ -403,20 +494,20 @@ const scenes: Record<Scene, { bg: string; draw: (tone: number) => ReactNode }> =
     draw: () => (
       <>
         <ellipse cx={160} cy={176} rx={110} ry={14} fill="var(--color-ill-mat)" opacity={0.45} />
-        <ellipse cx={108} cy={168} rx={18} ry={11} fill="var(--color-sage-soft)" />
-        <ellipse cx={206} cy={168} rx={18} ry={11} fill="var(--color-sage-soft)" />
+        <ellipse cx={108} cy={168} rx={18} ry={11} fill="var(--color-ill-leaf)" />
+        <ellipse cx={206} cy={168} rx={18} ry={11} fill="var(--color-ill-leaf)" />
         <path d="M76 160c0-52 38-86 84-86s84 34 84 86Z" fill="var(--color-ill-cloth-2)" />
         <path
           d="M108 160c0-28 22-52 52-52s52 24 52 52M160 74v34M118 96l20 20M202 96l-20 20"
-          stroke="var(--color-surface)"
+          stroke="var(--color-ill-light)"
           strokeWidth={5}
           strokeLinecap="round"
           fill="none"
           opacity={0.8}
         />
         <rect x={70} y={152} width={180} height={14} rx={7} fill="var(--color-ill-cloth)" />
-        <circle cx={262} cy={122} r={30} fill="var(--color-sage-soft)" />
-        <path d="M244 140c6 10 24 14 34 2" fill="var(--color-sage-soft)" />
+        <circle cx={262} cy={122} r={30} fill="var(--color-ill-leaf)" />
+        <path d="M244 140c6 10 24 14 34 2" fill="var(--color-ill-leaf)" />
         <circle cx={270} cy={114} r={4} fill="var(--color-ill-hair)" />
         <path
           d="M262 132q8 6 16 0"
@@ -435,11 +526,33 @@ const scenes: Record<Scene, { bg: string; draw: (tone: number) => ReactNode }> =
       </>
     ),
   },
+  tubes: {
+    // Lesson 4e (oxygen or a feeding tube). The fallback for its photo: the mat scene with a thin
+    // oxygen tube from below the eye, back along the cheek, behind the head at ear height and away
+    // to the left, never across the mouth, around the neck or under the baby. A flat stand-in,
+    // not a technique, like every drawing here.
+    bg: "var(--color-teal-soft)",
+    draw: (tone) => (
+      <>
+        <rect x={24} y={150} width={272} height={22} rx={11} fill="var(--color-ill-mat)" />
+        <Baby x={126} y={136} tone={tone} lift={6} />
+        <path
+          d="M198 123h-20q-16 0-18-11q-4-16-24-14q-60 4-106 52"
+          stroke="var(--color-ill-light)"
+          strokeWidth={2.5}
+          strokeLinecap="round"
+          fill="none"
+        />
+        <rect x={224} y={132} width={70} height={20} rx={10} fill="var(--color-ill-cloth-2)" />
+        <Face cx={262} cy={112} r={24} tone={tone} look="left" />
+      </>
+    ),
+  },
   idea: {
     bg: "var(--color-sun-soft)",
     draw: () => (
       <>
-        <circle cx={160} cy={92} r={46} fill="var(--color-surface)" />
+        <circle cx={160} cy={92} r={46} fill="var(--color-ill-light)" />
         <path
           d="M160 62a26 26 0 0 0-14 48v10h28v-10a26 26 0 0 0-14-48Z"
           fill="var(--color-ill-mat)"
@@ -465,10 +578,51 @@ export interface IllustrationProps {
   tone?: number;
   /** What the drawing shows, for screen readers. Empty when the words next to it say it all. */
   alt?: string;
-  className?: string;
+  className?: string | undefined;
+  /** For a photo: how wide it shows (the img `sizes` attribute). Defaults to the page width. */
+  sizes?: string | undefined;
 }
 
-export function Illustration({ scene, tone = 0, alt = "", className }: IllustrationProps) {
+/**
+ * The picture for a scene: its sample photo where scenePhotos lists one, otherwise its drawing.
+ * If the photo cannot be loaded (offline, or the file is gone), the drawing takes its place in
+ * the same frame, with the same alt text, so a screen never shows a broken image.
+ */
+export function Illustration({
+  scene,
+  tone = 0,
+  alt = "",
+  className,
+  sizes = "(min-width: 40rem) 40rem, 100vw",
+}: IllustrationProps) {
+  // Which scene's photo failed, not just whether one did, so a new scene gets its own try.
+  const [failedScene, setFailedScene] = useState<Scene | null>(null);
+  const photo = scenePhotos[scene];
+  if (!photo || failedScene === scene) {
+    return <Drawing scene={scene} tone={tone} alt={alt} className={className} />;
+  }
+  const base = media(photo.base);
+  return (
+    <img
+      className={["illustration", "illustration--photo", className].filter(Boolean).join(" ")}
+      src={`${base}-960.webp`}
+      srcSet={`${base}-480.webp 480w, ${base}-960.webp 960w`}
+      sizes={sizes}
+      width={960}
+      height={644}
+      alt={alt}
+      loading="lazy"
+      decoding="async"
+      data-scene={scene}
+      onError={() => {
+        setFailedScene(scene);
+      }}
+    />
+  );
+}
+
+/** The drawing for a scene, always: for the style guide, and where a photo failed to load. */
+export function Drawing({ scene, tone = 0, alt = "", className }: IllustrationProps) {
   const s = scenes[scene];
   const labelled = alt.length > 0;
   return (
@@ -480,6 +634,7 @@ export function Illustration({ scene, tone = 0, alt = "", className }: Illustrat
       focusable="false"
     >
       <rect width={320} height={200} fill={s.bg} />
+      <Backdrop />
       {s.draw(tone)}
     </svg>
   );

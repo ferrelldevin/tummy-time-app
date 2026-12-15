@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { EMERGENCY_LINE, parseSafetyCardFile } from "../src/index.js";
+import { EMERGENCY_LINE, parseSafetyCardFile, parseWordListSignOffsFile } from "../src/index.js";
 import { buildLessonIndex, parseLessonFile } from "../src/lesson-files.js";
 
 // This test is the content gate. It runs under `pnpm test`, so CI runs it on every pull request.
@@ -24,8 +24,16 @@ const errorsOf = (source: string) => {
 describe("content/ folder", () => {
   it("holds only the files we know how to check", () => {
     const top = readdirSync(contentDir).sort();
-    // lesson-versions.json is checked by apps/web/src/content/content.test.ts (Block 10).
-    expect(top).toEqual(["README.md", "lesson-versions.json", "lessons", "safety-card.json"]);
+    // lesson-versions.json (Block 10) and approvals.json (Block 14) are checked by
+    // apps/web/src/content/content.test.ts. word-list-signoffs.json (ADR 0019) is checked below.
+    expect(top).toEqual([
+      "README.md",
+      "approvals.json",
+      "lesson-versions.json",
+      "lessons",
+      "safety-card.json",
+      "word-list-signoffs.json",
+    ]);
     for (const file of lessonFiles) {
       expect(file, "lesson files end in .md").toMatch(/\.md$/);
     }
@@ -54,6 +62,53 @@ describe("content/ folder", () => {
     }
     const card = parseSafetyCardFile(read(`${contentDir}safety-card.json`));
     expect(card.ok && card.value.status).toBe("placeholder");
+  });
+});
+
+describe("word-list sign-offs (ADR 0019)", () => {
+  const placeholder = { status: "placeholder" };
+  const errors = (value: unknown) => {
+    const result = parseWordListSignOffsFile(JSON.stringify(value));
+    return result.ok ? [] : result.errors;
+  };
+
+  it("the file matches the schema, and nothing in it is signed off yet", () => {
+    const result = parseWordListSignOffsFile(read(`${contentDir}word-list-signoffs.json`));
+    expect(result.ok ? [] : result.errors).toEqual([]);
+    expect(result.ok && Object.values(result.value).map((g) => g.status)).toEqual([
+      "placeholder",
+      "placeholder",
+    ]);
+  });
+
+  it("needs both groups and no others", () => {
+    expect(errors({ "baby-crying": placeholder })).not.toEqual([]);
+    expect(
+      errors({ "baby-crying": placeholder, "every-lesson": placeholder, extra: placeholder }),
+    ).not.toEqual([]);
+  });
+
+  it("needs a name and a date for an approved group, as a lesson does", () => {
+    const found = errors({ "baby-crying": { status: "approved" }, "every-lesson": placeholder });
+    expect(found.some((e) => e.includes("approvedBy"))).toBe(true);
+    expect(found.some((e) => e.includes("approvedOn"))).toBe(true);
+    expect(
+      errors({
+        "baby-crying": {
+          status: "approved",
+          approvedBy: "Sample Clinician",
+          approvedOn: "2000-01-01",
+        },
+        "every-lesson": placeholder,
+      }),
+    ).toEqual([]);
+  });
+
+  it("refuses an unknown key in a group and a file that is not JSON", () => {
+    expect(
+      errors({ "baby-crying": { status: "placeholder", note: "x" }, "every-lesson": placeholder }),
+    ).not.toEqual([]);
+    expect(parseWordListSignOffsFile("{").ok).toBe(false);
   });
 });
 
@@ -318,7 +373,8 @@ describe("guided lesson screens (ADR 0011)", () => {
   - type: finish
     text: Well done.
 `;
-  const withScreens = (s: string) => lessonFile(s);
+  // No text under the settings: a lesson with screens shows only its screens (ADR 0017).
+  const withScreens = (s: string) => lessonFile(s, "");
 
   it("accepts a lesson with every screen type", () => {
     expect(errorsOf(withScreens(screens))).toEqual([]);
@@ -368,5 +424,187 @@ describe("guided lesson screens (ADR 0011)", () => {
   it("leaves scrolling lessons alone: screens is optional", () => {
     const result = parseLessonFile("sample.md", lessonFile(""));
     expect(result.ok && result.value.screens).toBeUndefined();
+  });
+});
+
+describe("screens for short, one-question steps (ADR 0017)", () => {
+  /** A scrolling lesson's parts, moved onto screens: goal, text, steps, a quick check. */
+  const screens = `screens:
+  - type: intro
+  - type: learn
+    text: |-
+      First part.
+
+      Second part.
+  - type: steps
+    steps:
+      - text: Step one.
+      - text: "CARE TEAM: step two. (Placeholder: the care team fills this in.)"
+  - type: check
+    question: Which is it?
+    choices:
+      - text: This one
+        right: true
+      - text: That one
+    explain: This one is right.
+  - type: finish
+`;
+
+  it("accepts an intro and finish with no text, a learn screen with no heading, steps and a check", () => {
+    const result = parseLessonFile("sample.md", lessonFile(screens, ""));
+    expect(result.ok ? [] : result.errors).toEqual([]);
+    if (!result.ok) return;
+    expect(result.value.screens?.map((s) => s.type)).toEqual([
+      "intro",
+      "learn",
+      "steps",
+      "check",
+      "finish",
+    ]);
+  });
+
+  it("allows 1 to 3 steps on one steps screen", () => {
+    const none = screens.replace(
+      '    steps:\n      - text: Step one.\n      - text: "CARE TEAM: step two. (Placeholder: the care team fills this in.)"\n',
+      "    steps: []\n",
+    );
+    expect(errorsOf(lessonFile(none, "")).join(" ")).toMatch(/at least 1 step/);
+    const four = screens.replace(
+      "      - text: Step one.\n",
+      "      - text: Step one.\n      - text: A.\n      - text: B.\n",
+    );
+    expect(errorsOf(lessonFile(four, "")).join(" ")).toMatch(/at most 3 steps/);
+  });
+
+  it("needs a step picture's alt text on a steps screen too", () => {
+    const bad = screens.replace(
+      "      - text: Step one.\n",
+      "      - text: Step one.\n        image: /media/a.jpg\n",
+    );
+    expect(errorsOf(lessonFile(bad, "")).join(" ")).toMatch(/alt: is required/);
+  });
+
+  it("holds a check screen to the quick-check rules: one right choice, an explanation", () => {
+    const noRight = screens.replace("        right: true\n", "");
+    expect(errorsOf(lessonFile(noRight, "")).join(" ")).toMatch(/exactly one choice/);
+    const noExplain = screens.replace("    explain: This one is right.\n", "");
+    expect(errorsOf(lessonFile(noExplain, ""))).not.toEqual([]);
+  });
+
+  it("refuses steps, quick checks or a video outside the screens of a guided lesson", () => {
+    for (const extra of [
+      "steps:\n  - text: Hidden step.\n",
+      "checks:\n  - question: Hidden?\n    choices:\n      - text: A\n        right: true\n      - text: B\n    explain: Hidden.\n",
+      "videoPlanned: A hidden video.\n",
+      // Captions and a transcript belong to a video, which goes on a learn screen with them.
+      "captionsUrl: /media/hidden.vtt\n",
+      "transcript: A hidden transcript.\n",
+    ]) {
+      expect(errorsOf(lessonFile(`${extra}${screens}`, "")).join(" ")).toMatch(
+        /shows only its screens/,
+      );
+    }
+  });
+
+  it("refuses text under the settings of a guided lesson: the player would never show it", () => {
+    const errors = errorsOf(lessonFile(screens, "Baby awake, always watched."));
+    expect(errors).toEqual([
+      'body: a lesson with screens shows only its screens: move the text under the settings onto a "learn" screen, word for word',
+    ]);
+    // Only blank lines under the settings is no text at all.
+    expect(errorsOf(lessonFile(screens, "\n\n"))).toEqual([]);
+  });
+
+  it("still lets a scrolling lesson (no screens) keep its text, captions and transcript", () => {
+    const scrolling =
+      "videoUrl: /media/a.mp4\ncaptionsUrl: /media/a.vtt\ntranscript: What the video says.\n";
+    expect(errorsOf(lessonFile(scrolling, "Baby awake, always watched."))).toEqual([]);
+  });
+
+  it("takes an optional photo (path on our server, a word-list key, a credit) where a screen has a picture", () => {
+    const photo = (indent: string) =>
+      `${indent}photo:\n${indent}  src: /media/photos/chest.jpg\n${indent}  alt: chest-hold\n${indent}  credit: Sample Photo Studio\n`;
+    const withPhotos = screens
+      .replace("  - type: intro\n", `  - type: intro\n    picture: chest\n${photo("    ")}`)
+      .replace("  - type: finish\n", `  - type: finish\n${photo("    ")}`);
+    expect(errorsOf(lessonFile(withPhotos, ""))).toEqual([]);
+    const elsewhere = withPhotos.replace(
+      "src: /media/photos/chest.jpg",
+      "src: https://example.test/a.jpg",
+    );
+    expect(errorsOf(lessonFile(elsewhere, "")).join(" ")).toMatch(/path on our own server/);
+    const words = withPhotos.replace("alt: chest-hold", "alt: A baby on a chest");
+    expect(errorsOf(lessonFile(words, "")).join(" ")).toMatch(/word list/);
+    const noCredit = withPhotos.replace("  credit: Sample Photo Studio\n", "");
+    expect(errorsOf(lessonFile(noCredit, ""))).not.toEqual([]);
+  });
+});
+
+describe("lesson order: opensAfter, code and planned (ADR 0013)", () => {
+  const file = (id: string, settings = "", body = "Some text.") =>
+    lessonFile(settings, body).replace("id: sample", `id: ${id}`);
+  const index = (files: Record<string, string>) =>
+    buildLessonIndex(
+      Object.fromEntries(Object.entries(files).map(([id, src]) => [`/lessons/${id}.md`, src])),
+    );
+
+  it("is optional: a lesson with none of them is always open and written", () => {
+    const result = parseLessonFile("sample.md", lessonFile(""));
+    expect(result.ok && result.value.opensAfter).toEqual([]);
+    expect(result.ok && result.value.code).toBeUndefined();
+    expect(result.ok && result.value.planned).toBe(false);
+  });
+
+  it("refuses a lesson that waits for itself", () => {
+    expect(errorsOf(lessonFile("opensAfter: [sample]\n")).join(" ")).toMatch(/itself/);
+  });
+
+  it("accepts the client's numbers, and refuses anything else", () => {
+    const result = parseLessonFile("sample.md", lessonFile("code: 2c\n"));
+    expect(result.ok && result.value.code).toBe("2c");
+    expect(errorsOf(lessonFile("code: 2C\n")).join(" ")).toMatch(/such as 1a/);
+    expect(errorsOf(lessonFile("code: lesson-1\n")).join(" ")).toMatch(/such as 1a/);
+  });
+
+  it("refuses a planned lesson that has words in it", () => {
+    expect(errorsOf(lessonFile("planned: true\n")).join(" ")).toMatch(/not written yet/);
+    expect(errorsOf(lessonFile("planned: true\n", ""))).toEqual([]);
+  });
+
+  it("accepts a lesson that waits for two lessons, and one that waits for a planned lesson", () => {
+    const result = index({
+      gate: file("gate"),
+      begin: file("begin", "opensAfter: [gate]\n"),
+      both: file("both", "opensAfter: [gate, begin]\n"),
+      cues: file("cues", "opensAfter: [both]\nplanned: true\n", ""),
+      later: file("later", "opensAfter: [cues, both]\n"),
+    });
+    expect(result.problems).toEqual([]);
+    expect(result.lessons).toHaveLength(5);
+  });
+
+  it("reports and leaves out a lesson that waits for a lesson that does not exist", () => {
+    const result = index({ gate: file("gate"), next: file("next", "opensAfter: [gaet]\n") });
+    expect(result.lessons.map((l) => l.id)).toEqual(["gate"]);
+    expect(result.problems).toEqual([
+      { file: "next.md", errors: ["opensAfter: no lesson is called gaet"] },
+    ]);
+  });
+
+  it("reports two lessons with the same client number", () => {
+    const result = index({ a: file("a", "code: 1a\n"), b: file("b", "code: 1a\n") });
+    expect(result.lessons).toEqual([]);
+    expect(result.problems[0]?.errors[0]).toBe("code: 1a is used by a and b");
+  });
+
+  it("reports and leaves out lessons that wait on each other and could never open", () => {
+    const result = index({
+      gate: file("gate"),
+      a: file("a", "opensAfter: [b]\n"),
+      b: file("b", "opensAfter: [a]\n"),
+      c: file("c", "opensAfter: [gate, a]\n"),
+    });
+    expect(result.lessons.map((l) => l.id)).toEqual(["gate"]);
+    expect(result.problems.map((p) => p.file).sort()).toEqual(["a.md", "b.md", "c.md"]);
   });
 });

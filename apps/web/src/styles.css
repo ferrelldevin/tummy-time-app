@@ -1,4 +1,10 @@
-/* Layout and component styles. Every value comes from design/tokens.css. */
+/*
+ * Layout and component styles. Every value comes from design/tokens.css; the rules for using
+ * them are in docs/design/README.md.
+ *
+ * The look in one line ("Oat and sage" from the design studio): warm oat paper, white cards that
+ * rest on it with soft depth, one sage-green action color, everything set in Nunito.
+ */
 *,
 *::before,
 *::after {
@@ -19,11 +25,22 @@ body {
   overflow-wrap: break-word;
 }
 
+::selection {
+  background: var(--color-teal-soft);
+  color: var(--color-text);
+}
+
+/* Headings: Nunito in its heavy weight, a little tighter than body text. */
 h1,
 h2,
 h3 {
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  font-synthesis: none;
+  letter-spacing: var(--tracking-display);
   line-height: var(--line-height-heading);
   margin: 0 0 var(--space-3);
+  text-wrap: balance;
 }
 h1 {
   font-size: var(--font-size-h1);
@@ -33,9 +50,13 @@ h2 {
 }
 h3 {
   font-size: var(--font-size-h3);
+  letter-spacing: 0;
 }
 p {
   margin: 0 0 var(--space-4);
+}
+strong {
+  font-weight: 700;
 }
 
 :focus-visible {
@@ -54,6 +75,11 @@ p {
   flex-direction: column;
   height: 100vh;
   height: 100dvh;
+  /* Installed to the home screen, the page runs under the status bar and round the notch
+     (viewport-fit=cover in index.html). These keep the banner and header clear of them. On a
+     phone with no notch, and in a browser tab, env() is 0 and nothing moves. The bottom bar
+     keeps the bottom inset itself, so its color runs under the home indicator. */
+  padding-top: env(safe-area-inset-top, 0);
 }
 .app-scroll {
   flex: 1;
@@ -61,27 +87,23 @@ p {
   display: flex;
   flex-direction: column;
   overflow-y: auto;
+  /* A pull past the top or bottom stays in here: no pull-to-refresh or page bounce behind it. */
+  overscroll-behavior: contain;
+  /* The sides of a phone on its side, past the notch (see .app-shell). */
+  padding-left: env(safe-area-inset-left, 0);
+  padding-right: env(safe-area-inset-right, 0);
 }
-/* Test site only: a fixed strip above everything, so it never scrolls out of sight. */
-.site-banner {
-  margin: 0;
-  padding: var(--space-2) var(--space-4);
-  background: var(--color-info-bg);
-  border-bottom: var(--border-width) solid var(--color-border);
-  color: var(--color-text);
-  font-weight: 700;
-  text-align: center;
-}
+/* The header sits on the page itself, not on a bar: quieter, and it gives the page title room. */
 .app-header {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  padding: var(--space-2) var(--space-4);
-  background: var(--color-surface);
-  border-bottom: 1px solid var(--color-hairline);
-  font-weight: 700;
+  width: 100%;
+  max-width: calc(var(--measure) + 2 * var(--space-4));
+  margin: 0 auto;
+  padding: var(--space-3) var(--space-4) 0;
   font-size: var(--font-size-lead);
 }
 .brand {
@@ -91,28 +113,167 @@ p {
   min-height: var(--target-min);
   color: var(--color-text);
   text-decoration: none;
-  font-weight: 800;
-  letter-spacing: -0.01em;
+  border-radius: var(--radius-1);
 }
 .brand__mark {
   width: 2.25rem;
   height: 2.25rem;
   flex: none;
 }
-/* Sign in / Account: a text link with a full-size tap target. */
-.app-header__link {
+.brand__name {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.3125rem;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+}
+/* Sign in / Account: a quiet pill with a full-size tap target. Two classes, so it wins over
+   .link, which the same element also carries. */
+.app-header .app-header__link {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-height: var(--target-min);
   min-width: var(--target-min);
-  padding: 0 var(--space-2);
+  padding: 0 var(--space-4);
   font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  border: 1px solid var(--color-hairline);
+  box-shadow: var(--shadow-1);
+}
+@media (hover: hover) {
+  .app-header .app-header__link:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+}
+/* The right end of the header row: the Draft badge, then Sign in / Account. The badge's popover
+   is placed against this box, not the badge: Sign in sits to the badge's right, so a popover lined
+   up on the badge ran off the left of a 360 px screen. Lined up on the header's right edge, it
+   fits on any width, since its max-width is the screen less the header's gutters. */
+.app-header__end {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+/* The Draft badge (components/DraftBadge.tsx): a quiet tinted pill, no border and no shadow, so it
+   reads as a status mark beside the Sign in pill and not as a second button competing with it.
+   Full 44 px tap target. */
+.draft-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: var(--target-min);
+  min-width: var(--target-min);
+  padding: 0 var(--space-4) 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-sun-soft);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.draft-badge[aria-expanded="true"] {
+  box-shadow: var(--shadow-1);
+}
+@media (hover: hover) {
+  .draft-badge:hover .draft-badge__word {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+}
+/* Under 360 px the logo, the word and Sign in do not fit on one row, and the row would grow when
+   the badge comes in. There the badge shows its icon only; its name for screen readers stays. */
+@media (max-width: 22.4375rem) {
+  .draft-badge {
+    padding: 0;
+  }
+  .draft-badge__word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+/* A flex box, so the badge sits in it with no line-box gap under it. */
+.draft-badge-wrap {
+  display: flex;
+}
+/* The popover: a soft card under the badge and Sign in, its right edge on the header's right edge
+   (see .app-header__end). It never runs past the screen: at most the screen less the gutters. */
+.draft-popover {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  right: 0;
+  z-index: 20;
+  width: max-content;
+  max-width: min(20rem, calc(100vw - 2 * var(--space-4)));
+  padding: var(--space-4) var(--space-5) var(--space-5);
+  border-radius: var(--radius-2);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 1rem;
+  box-shadow:
+    var(--shadow-3),
+    0 0 0 1px var(--color-hairline);
+}
+.draft-popover:focus {
+  outline: none;
+}
+.draft-popover__close {
+  float: right;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--target-min);
+  height: var(--target-min);
+  margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-3)) 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .draft-popover__close:hover {
+    background: var(--color-surface-sunk);
+  }
+}
+.draft-popover__text p {
+  margin: 0;
+  font-weight: 700;
+}
+.draft-popover__text p + p {
+  margin-top: var(--space-2);
+}
+.draft-popover__links {
+  clear: both;
+  list-style: none;
+  margin: var(--space-4) 0 0;
+  padding: 0;
+}
+/* Each link is its own 44 px row, so a finger hits the one it means. */
+.draft-popover__links a {
+  display: flex;
+  align-items: center;
+  min-height: var(--target-min);
 }
 .app-main {
   flex: 1;
-  padding: var(--space-5) var(--space-4);
-  max-width: 40rem;
+  padding: var(--space-5) var(--space-4) var(--space-7);
+  max-width: calc(var(--measure) + 2 * var(--space-4));
   width: 100%;
   margin: 0 auto;
 }
@@ -127,71 +288,111 @@ p {
 .stack > * + * {
   margin-top: var(--space-4);
 }
+/* A screen breathes more between its parts than inside them. */
+.page > * + * {
+  margin-top: var(--space-5);
+}
+.page > .eyebrow + .page-heading {
+  margin-top: var(--space-1);
+}
+.page > .page-heading + * {
+  margin-top: var(--space-4);
+}
 
-/* Bottom bar */
+/* Bottom bar: a floating pill with five tabs (the design studio's bar). It stays in the page's
+   flow, so it never covers content, and the page shows around it. */
 .bottom-bar {
   flex: none;
-  background: var(--color-surface);
-  border-top: 1px solid var(--color-hairline);
-  box-shadow: 0 -4px 16px rgb(16 42 51 / 6%);
-  padding-bottom: env(safe-area-inset-bottom, 0);
+  /* The large-text rule at the end of this file asks how wide the bar is (container query). */
+  container: bottom-bar / inline-size;
+  /* The gap around the pill is in px, not rem, so it does not double with large text: at 200%
+     text on a 320 px phone, rem padding left room for one tab per row. */
+  padding-top: 4px;
+  padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  padding-left: calc(10px + env(safe-area-inset-left, 0px));
+  padding-right: calc(10px + env(safe-area-inset-right, 0px));
 }
+/* One row. Each tab is as wide as its word, and the room left over is shared out evenly, so the
+   long "When to call" does not squeeze the short words and every tab keeps the same look. At 16 px
+   the five words and their padding need about 324 px, so they stay on one line from a 360 px wide
+   phone up. Narrower, "When to call" alone wraps to two lines; nothing overlaps or is cut off. */
 .bottom-bar ul {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: var(--space-1);
   list-style: none;
-  margin: 0;
-  padding: var(--space-1);
+  max-width: calc(var(--measure) + 2 * var(--space-4));
+  margin: 0 auto;
+  padding: 5px;
+  background: var(--color-surface);
+  border-radius: var(--radius-3);
+  box-shadow:
+    var(--shadow-3),
+    0 0 0 1px var(--color-hairline);
 }
 .bottom-bar li {
-  flex: 1 1 4rem;
-  min-width: 0;
+  display: flex;
+  flex: 1 1 auto;
 }
 .bar-item {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: 0.125rem;
   align-items: center;
   justify-content: center;
-  font-size: 0.9375rem;
+  font-size: var(--font-size-small);
   line-height: 1.2;
   text-align: center;
-  overflow-wrap: anywhere;
+  /* break-word, not anywhere: a word never breaks inside itself to make a tab narrower. */
+  overflow-wrap: break-word;
   min-height: var(--target-min);
   min-width: var(--target-min);
   padding: var(--space-2) var(--space-1);
-  width: 100%;
-  border-radius: var(--radius-1);
-  color: var(--color-text);
+  border-radius: var(--radius-2);
+  color: var(--color-text-muted);
   text-decoration: none;
-  font-weight: 600;
-  border-bottom: 0.25rem solid transparent;
+  font-weight: 700;
 }
+.bar-item__label {
+  /* When "When to call" must wrap, it wraps as "When / to call", not with one word left alone. */
+  text-wrap: balance;
+}
+/* Every icon sits in a box of the same height, so the words of all five tabs line up. */
+.bar-item__icon {
+  display: grid;
+  place-items: center;
+  height: 24px;
+}
+/* The screen you are on: a tinted pill and the filled icon, as well as the color, so it does not
+   rest on color alone (WCAG 1.4.1). The weight stays the same, so the tabs do not shift. */
 .bar-item[aria-current="page"] {
-  border-bottom-color: var(--color-primary);
-  color: var(--color-primary);
   background: var(--color-teal-soft);
-  font-weight: 800;
+  color: var(--color-primary);
 }
-.bar-item[aria-current="page"] .bar-item__label {
-  text-decoration: underline;
-  text-underline-offset: 0.2rem;
+@media (hover: hover) {
+  .bar-item:hover .bar-item__label {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
 }
-.bar-item--call,
-.bar-item--call[aria-current="page"] {
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-}
-.bar-item--call[aria-current="page"] {
-  border-bottom-color: var(--color-on-accent);
+/* "When to call": the same muted word and pill as the others, with its phone in a small red chip.
+   The urgent red is used nowhere else. The chip is a shape, not text: red on the white bar is at
+   least 3:1 in both themes, and the white phone on red more. The thin ring in the bar's own color
+   keeps that edge on the tinted pill too (night red on the tinted pill alone is under 3:1). */
+.bar-item--call .bar-item__icon {
+  width: 32px;
+  border-radius: var(--radius-pill);
+  background: var(--color-urgent);
+  color: var(--color-on-urgent);
+  box-shadow: 0 0 0 2px var(--color-surface);
 }
 
 /* Skip link: off screen until it gets focus */
 .skip-link {
   position: absolute;
-  left: var(--space-2);
-  top: var(--space-2);
+  left: calc(var(--space-2) + env(safe-area-inset-left, 0px));
+  top: calc(var(--space-2) + env(safe-area-inset-top, 0px));
   z-index: 10;
   transform: translateY(-200%);
   padding: var(--space-3) var(--space-4);
@@ -200,6 +401,7 @@ p {
   color: var(--color-link);
   border: var(--border-width) solid var(--color-link);
   border-radius: var(--radius-1);
+  box-shadow: var(--shadow-2);
   font-weight: 700;
 }
 .skip-link:focus {
@@ -210,16 +412,27 @@ p {
 .link {
   color: var(--color-link);
   text-decoration: underline;
+  text-decoration-thickness: 0.08em;
   text-underline-offset: 0.2em;
   display: inline-block;
   min-height: var(--target-min);
   line-height: var(--target-min);
+  font-weight: 700;
 }
+@media (hover: hover) {
+  .link:hover {
+    text-decoration-thickness: 0.15em;
+  }
+}
+/* A button is drawn at --control-height (40 px), slimmer than the 45 px tap target. The tap
+   layer (.btn::after, below) makes up the difference, so the target a finger has to hit stays
+   45 px tall. position: relative is what that layer is measured from. */
 .btn {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: var(--target-min);
+  min-height: var(--control-height);
   min-width: var(--target-min);
   /* Never wider than its card, even at 200% text size on a small phone. */
   max-width: 100%;
@@ -229,29 +442,57 @@ p {
   border-radius: var(--radius-pill);
   font: inherit;
   font-weight: 700;
+  line-height: 1.25;
   text-align: center;
   text-decoration: none;
   cursor: pointer;
+}
+/* The tap layer: invisible, with no fill, and part of the button, so a press on it is a press on
+   the button. It reaches above and below a button drawn shorter than --target-min by half the
+   difference each way (100% is the button's height inside its border). On a button already at
+   least that tall, min() keeps it at 0: it adds nothing. */
+.btn::after {
+  content: "";
+  position: absolute;
+  top: min(0px, calc((100% - var(--target-min)) / 2));
+  bottom: min(0px, calc((100% - var(--target-min)) / 2));
+  left: 0;
+  right: 0;
 }
 .btn--primary {
   background: var(--color-primary);
   color: var(--color-on-primary);
   box-shadow: var(--shadow-1);
 }
-.btn--primary:hover {
-  background: var(--color-primary-strong);
-  border-color: var(--color-primary-strong);
+@media (hover: hover) {
+  .btn--primary:hover {
+    background: var(--color-primary-strong);
+    border-color: var(--color-primary-strong);
+  }
 }
 .btn--secondary {
   background: var(--color-surface);
   color: var(--color-link);
 }
+@media (hover: hover) {
+  .btn--secondary:hover {
+    background: var(--color-teal-soft);
+  }
+}
 .btn--block {
   display: flex;
   width: 100%;
 }
+/* Two full-width buttons one under the other in a card. A card puts no space between its
+   children, so they touched; drawn at 40 px, the tap layer of each (2.5 px above and below)
+   then reached into the other, and the lower one took the presses meant for the bottom edge of
+   the upper one (its target shrank to 42.5 px). The space is the card's own rhythm (--space-4),
+   more than the 5 px the two layers need, and it gives the pair room to breathe. */
+.card > .btn--block + .btn--block {
+  margin-top: var(--space-4);
+}
 .btn--large {
-  min-height: 4rem;
+  min-height: var(--control-height-large);
   font-size: var(--font-size-lead);
 }
 .btn:disabled,
@@ -259,10 +500,13 @@ p {
   cursor: not-allowed;
   border-style: dashed;
   opacity: 0.75;
+  box-shadow: none;
 }
 @media (prefers-reduced-motion: no-preference) {
   .btn {
-    transition: background-color 0.15s ease;
+    transition:
+      background-color var(--duration-1) ease,
+      transform var(--duration-1) var(--ease-out);
   }
 }
 
@@ -282,13 +526,22 @@ p {
 .field__input {
   display: block;
   width: 100%;
-  min-height: var(--target-min);
-  padding: var(--space-2) var(--space-3);
+  min-height: 3.25rem;
+  padding: var(--space-2) var(--space-4);
   font: inherit;
   color: var(--color-text);
   background: var(--color-surface);
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-1);
+  box-shadow: inset 0 1px 2px rgb(74 52 30 / 6%);
+}
+@media (hover: hover) {
+  .field__input:hover {
+    border-color: var(--color-text-muted);
+  }
+}
+.field__input:focus-visible {
+  border-color: var(--color-primary);
 }
 .field__input[aria-invalid="true"] {
   border-color: var(--color-danger);
@@ -301,41 +554,70 @@ p {
 }
 
 /* Card */
+/* Soft depth: cards rest on a shadow, not a line. --color-card-edge is transparent; the border
+   stays so it shows in Windows high-contrast mode, where shadows are removed. */
 .card {
   background: var(--color-surface);
-  border: 1px solid var(--color-hairline);
+  border: 1px solid var(--color-card-edge);
   border-radius: var(--radius-2);
-  padding: var(--space-4);
+  padding: var(--space-5) var(--space-4);
   box-shadow: var(--shadow-1);
 }
 .card > :last-child {
   margin-bottom: 0;
 }
+.card > h2,
+.card > h3 {
+  margin-bottom: var(--space-3);
+}
+.card ul {
+  margin: 0;
+  padding-left: var(--space-5);
+}
+.card li + li {
+  margin-top: var(--space-2);
+}
 
-/* Alert */
+/* Alert (components/Alert.tsx): a quiet inline notice, the way Apple Health and Headspace set
+   theirs. A soft tint resting on the card shadow, one small Phosphor icon and a bold word ("Note", "Done", "Problem") say what
+   kind it is; no coloured side stripe and no outline. Two tints only: the calm sage for notes and
+   done messages, the soft red for problems. It is as wide as its words, up to the column, so a
+   short note does not stretch across the screen. Meaning never rests on color alone (WCAG 1.4.1).
+   The border is transparent, as on cards, so Windows contrast themes still draw an edge. */
 .alert {
   display: flex;
   gap: var(--space-3);
   align-items: flex-start;
+  width: fit-content;
+  max-width: 100%;
   padding: var(--space-3) var(--space-4);
-  border: var(--border-width) solid var(--color-border);
+  border: 1px solid transparent;
   border-radius: var(--radius-1);
   background: var(--color-info-bg);
   color: var(--color-text);
-}
-.alert--success {
-  background: var(--color-success-bg);
-  border-color: var(--color-success);
+  /* Soft depth, as on cards: the studio's resting shadow lifts the tint off the oat page. */
+  box-shadow: var(--shadow-1);
 }
 .alert--error {
   background: var(--color-danger-bg);
-  border-color: var(--color-danger);
 }
+/* 20 px, centred on the first line of text (1.5rem tall). */
 .alert__icon {
   flex: none;
-  width: 1.5rem;
-  height: 1.5rem;
+  width: 1.25rem;
+  height: 1.25rem;
   margin-top: 0.125rem;
+  color: var(--color-primary);
+}
+.alert--success .alert__icon {
+  color: var(--color-success);
+}
+.alert--error .alert__icon,
+.alert--error .alert__label {
+  color: var(--color-danger);
+}
+.alert__body {
+  min-width: 0;
 }
 .alert__body > :last-child {
   margin-bottom: 0;
@@ -345,13 +627,16 @@ p {
 }
 
 /* Update notice (src/update/UpdateNotice.tsx), at the top of every screen */
+/* The same quiet family as .alert: the sage tint on the resting shadow, no outline (transparent,
+   for contrast themes). */
 .update-notice {
   margin-bottom: var(--space-4);
-  padding: var(--space-3) var(--space-4);
-  border: var(--border-width) solid var(--color-primary);
+  padding: var(--space-4);
+  border: 1px solid transparent;
   border-radius: var(--radius-1);
   background: var(--color-info-bg);
   color: var(--color-text);
+  box-shadow: var(--shadow-1);
 }
 .update-notice > * + * {
   margin-top: var(--space-3);
@@ -365,11 +650,13 @@ p {
   display: inline-flex;
   align-items: center;
   gap: var(--space-3);
+  color: var(--color-text-muted);
+  font-weight: 700;
 }
 .spinner__ring {
   width: 1.5rem;
   height: 1.5rem;
-  border: 0.25rem solid var(--color-border);
+  border: 0.25rem solid var(--color-surface-sunk);
   border-top-color: var(--color-primary);
   border-radius: 50%;
 }
@@ -388,19 +675,22 @@ p {
 .dialog {
   max-width: min(32rem, calc(100vw - 2rem));
   width: 100%;
-  padding: var(--space-4);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-2);
+  padding: var(--space-5);
+  border: 1px solid var(--color-card-edge);
+  border-radius: var(--radius-3);
   background: var(--color-surface);
   color: var(--color-text);
+  box-shadow: var(--shadow-3);
 }
 .dialog::backdrop {
-  background: rgb(28 43 51 / 60%);
+  /* The night sunk green (--color-surface-sunk, #0d120f) at 55%, so the dim behind a dialog matches
+     the sage palette. A backdrop cannot read the tokens in every browser, so it is written out. */
+  background: rgb(13 18 15 / 55%);
 }
 .dialog__actions {
   display: flex;
   justify-content: flex-end;
-  margin-top: var(--space-4);
+  margin-top: var(--space-5);
 }
 
 /* Lessons and the "When to call" card */
@@ -408,25 +698,59 @@ p {
   color: var(--color-text-muted);
   margin: 0;
 }
+/* The emergency line: the one place a screen is loud. No side stripe: the danger tint with a thin
+   red edge all round, a filled urgent-red "!" mark and heavy heading-size words carry it. */
+.card:has(.emergency-line) {
+  background: var(--color-danger-bg);
+  border: 1px solid var(--color-danger);
+  box-shadow: none;
+}
 .emergency-line {
+  overflow-wrap: break-word;
   font-size: var(--font-size-h2);
   font-weight: 800;
   line-height: var(--line-height-heading);
   color: var(--color-danger);
   margin: 0;
 }
-.steps {
-  margin: 0;
-  padding-left: var(--space-5);
-}
-.steps > li + li {
-  margin-top: var(--space-4);
+/* The mark, drawn in CSS (the page's security policy allows no image from a data: address).
+   Phosphor's "warning circle", filled: one line tall, white "!" on the urgent red. The empty text
+   after the slash keeps screen readers from reading the "!"; the plain line before it is for
+   browsers that do not know that form yet, which then show the same mark. It floats, so at
+   200% text on a small phone a long word that does not fit beside it drops below it instead of
+   sticking out of the card (a flex row could not wrap a word under the mark). */
+.emergency-line::before {
+  content: "!";
+  content: "!" / "";
+  float: left;
+  margin-right: var(--space-3);
+  display: grid;
+  place-items: center;
+  width: 1.65rem;
+  height: 1.65rem;
+  /* Transparent, so a Windows contrast theme, which drops the fill, still draws the ring. */
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: var(--color-urgent);
+  color: var(--color-on-urgent);
+  font-size: var(--font-size-lead);
+  font-weight: 900;
+  line-height: 1;
 }
 .lesson-video,
 .step-image {
   display: block;
   max-width: 100%;
   height: auto;
+}
+.lesson-video {
+  width: 100%;
+  border-radius: var(--radius-2);
+  background: var(--color-surface-sunk);
+}
+.step-image {
+  margin-top: var(--space-3);
+  border-radius: var(--radius-1);
 }
 .markdown ul,
 .markdown ol {
@@ -454,6 +778,9 @@ p {
 /* The family code, shown once after sign-up. Large, spaced, and never split mid-group. */
 .family-code {
   margin: 0;
+  padding: var(--space-4);
+  border-radius: var(--radius-1);
+  background: var(--color-surface-sunk);
   font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-size: 1.75rem;
   font-weight: 700;
@@ -491,32 +818,54 @@ p {
   color: var(--color-text-muted);
   font-weight: 700;
 }
+/* The timer: one calm card, big numbers, a very big button. */
 .timer-panel {
   display: flex;
   flex-direction: column;
-  align-items: stretch;
+  align-items: center;
   gap: var(--space-3);
-  padding: var(--space-4);
+  padding: var(--space-6) var(--space-4) var(--space-4);
   background: var(--color-surface);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-2);
+  border: 1px solid var(--color-card-edge);
+  border-radius: var(--radius-3);
+  box-shadow: var(--shadow-2);
   text-align: center;
 }
 .timer-panel__label {
   margin: 0;
+  color: var(--color-text-muted);
   font-weight: 700;
 }
 .timer-panel__time {
-  font-size: 3rem;
+  font-size: 3.5rem;
   font-weight: 700;
-  line-height: 1.1;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
+  color: var(--color-text);
 }
-/* Much bigger than the 44 px minimum: it is tapped with one hand, often while holding a baby. */
+/* Much bigger than the 44 px minimum: it is tapped with one hand, often while holding a baby.
+   A centered pill sized to its words, with a floor on its width, not a bar across the card. */
 .timer-panel__button {
   min-height: 6rem;
+  min-width: min(100%, 16rem);
+  padding-inline: var(--space-7);
   font-size: var(--font-size-h2);
+}
+.timer-panel__time,
+.timer-panel__message {
+  max-width: 100%;
+}
+/* The timer screen's other links: centered, each the size of its words, one under another. */
+.timer-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+.timer-actions:empty {
+  display: none;
 }
 .timer-panel__message {
   margin: 0;
@@ -533,13 +882,25 @@ p {
   flex: 1 1 12rem;
 }
 .log-day > h2 {
-  margin: var(--space-5) 0 var(--space-2);
+  margin: var(--space-5) 0 var(--space-1);
   font-size: var(--font-size-h3);
+  font-weight: 600;
+  letter-spacing: 0;
 }
+.log-day__total {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-muted);
+  font-weight: 700;
+}
+/* A day's sessions: one card, rows split by hairlines. */
 .log-list {
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: 0 var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-card-edge);
+  border-radius: var(--radius-2);
+  box-shadow: var(--shadow-1);
 }
 .log-entry {
   display: flex;
@@ -548,7 +909,9 @@ p {
   justify-content: space-between;
   gap: var(--space-2) var(--space-3);
   padding: var(--space-3) 0;
-  border-bottom: var(--border-width) solid var(--color-border);
+}
+.log-entry + .log-entry {
+  border-top: 1px solid var(--color-hairline);
 }
 .log-entry__text {
   margin: 0;
@@ -561,6 +924,7 @@ p {
   margin: 0;
   flex-basis: 100%;
   font-weight: 700;
+  color: var(--color-danger);
 }
 .unsent-warning:focus {
   outline: none;
@@ -575,13 +939,6 @@ p {
  * Soft tinted cards carry grouping; borders are kept for controls, where they mean "tap me".
  * Motion: every animation below sits inside prefers-reduced-motion: no-preference.
  * ---------------------------------------------------------------------------------------- */
-h1 {
-  letter-spacing: -0.02em;
-  text-wrap: balance;
-}
-h2 {
-  text-wrap: balance;
-}
 .page > .page-heading {
   margin-bottom: 0;
 }
@@ -592,16 +949,38 @@ h2 {
 }
 .lead {
   font-size: var(--font-size-lead);
+  line-height: 1.5;
+}
+/* The safety basics on a learn screen: one checked line, so it reads as a reminder, not prose. */
+.safety-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-1);
+  background: var(--color-teal-soft);
+  color: var(--color-text);
+  font-size: var(--font-size-small);
+  font-weight: 700;
+  width: fit-content;
+  max-width: 100%;
+}
+.safety-line svg {
+  flex: none;
 }
 .fine-print {
   color: var(--color-text-muted);
   font-size: var(--font-size-small);
 }
+/* A small label above a block. Clay, so it reads as a quiet signpost, not a heading. */
 .kicker {
   margin: 0 0 var(--space-1);
+  font-family: var(--font-family);
   font-size: var(--font-size-small);
-  color: var(--color-text-muted);
-  letter-spacing: 0.04em;
+  font-weight: 800;
+  color: var(--color-accent);
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 .icon {
@@ -613,15 +992,78 @@ h2 {
   height: auto;
   max-width: 100%;
 }
+/* A scene's sample photo (ADR 0020) fills the same frame its drawing would, cropped, never
+   stretched. One class only, so every frame rule further down (.hero-art, .setup-card__art and
+   the rest) still sets the shape; this 16:10 is only the default. */
+.illustration--photo {
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  background: var(--color-surface-sunk);
+}
+/* Focal points: where each photo's people sit, so the widest frames (the 16:7 next-lesson card,
+   the 16:8 set-up cards) keep the baby whole and the grown-up's face in frame. The baby wins when
+   both cannot fit, so a grown-up's hair can clip at 16:7. Checked at every frame shape from the
+   72x60 row thumbnail to 16:7. Chest also shifts left so the 72x60 row thumbnail keeps the baby; crib keeps the centre. */
+.illustration--photo[data-scene="chest"] {
+  object-position: 30% 50%;
+}
+.illustration--photo[data-scene="calm"] {
+  object-position: center 5%;
+}
+.illustration--photo[data-scene="idea"] {
+  object-position: center 60%;
+}
+.illustration--photo[data-scene="lap"] {
+  object-position: center 30%;
+}
+.illustration--photo[data-scene="mat"] {
+  object-position: center 58%;
+}
+.illustration--photo[data-scene="path"] {
+  object-position: center 60%;
+}
+.illustration--photo[data-scene="welcome"] {
+  object-position: center 35%;
+}
+.illustration--photo[data-scene="tubes"] {
+  object-position: 55% 60%;
+}
 .hero-art {
-  border-radius: var(--radius-2);
+  border-radius: var(--radius-3);
   aspect-ratio: 16 / 9;
+}
+
+/* A photo frame that shows a drawing until there is a photo (components/PhotoSlot.tsx). */
+.photo-slot {
+  position: relative;
+  margin: 0;
+  overflow: hidden;
+  border-radius: var(--radius-3);
+  background: var(--color-surface-sunk);
+  aspect-ratio: 16 / 9;
+}
+.photo-slot > .illustration,
+.photo-slot__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.photo-slot::after {
+  /* A hairline just inside the edge, so a light photo still has a clean edge on paper. */
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgb(74 52 30 / 8%);
+  pointer-events: none;
 }
 
 .soft-card {
   border-radius: var(--radius-2);
-  padding: var(--space-5) var(--space-4);
+  padding: var(--space-6) var(--space-4);
   background: var(--color-surface);
+  border: 1px solid var(--color-card-edge);
   box-shadow: var(--shadow-1);
 }
 .soft-card > :last-child {
@@ -629,19 +1071,24 @@ h2 {
 }
 .soft-card--teal {
   background: var(--color-teal-soft);
+  border-color: transparent;
   box-shadow: none;
 }
 .soft-card--sun {
   background: var(--color-sun-soft);
+  border-color: transparent;
   box-shadow: none;
 }
 .soft-card--lilac {
   background: var(--color-lilac-soft);
+  border-color: transparent;
   box-shadow: none;
 }
 .big-number {
-  font-size: var(--font-size-h2);
-  font-weight: 800;
+  font-family: var(--font-display);
+  font-size: var(--font-size-h1);
+  font-weight: var(--weight-display);
+  letter-spacing: var(--tracking-display);
   line-height: var(--line-height-heading);
   margin: 0;
 }
@@ -659,17 +1106,21 @@ h2 {
   margin: 0;
   color: var(--color-text-muted);
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 .chip {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
   margin: 0;
-  padding: var(--space-1) var(--space-3);
+  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2);
   border-radius: var(--radius-pill);
   background: var(--color-sun-soft);
   font-weight: 700;
   width: fit-content;
+}
+.chip > .icon {
+  color: var(--color-accent);
 }
 .tag {
   display: inline-block;
@@ -700,17 +1151,10 @@ h2 {
 .button-row--stack {
   flex-direction: column;
 }
-.footer-links {
-  list-style: none;
-  margin: var(--space-4) 0 0;
-  padding: var(--space-4) 0 0;
-  border-top: 1px solid var(--color-hairline);
-}
 .progress {
-  height: 0.625rem;
+  height: 0.5rem;
   border-radius: var(--radius-pill);
-  background: var(--color-surface);
-  border: 1px solid var(--color-hairline);
+  background: var(--color-surface-sunk);
   overflow: hidden;
 }
 .progress__fill {
@@ -720,18 +1164,120 @@ h2 {
 }
 
 /* Home */
-.hero-actions {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-3);
+/* Home's h1 is for screen readers only (Page titleHidden), so the first thing seen in the main
+   area, "Start tummy time", sits at the top with no gap left over from the hidden title. */
+.page > .page-heading.visually-hidden:not(:focus-visible) + * {
+  margin-top: 0;
 }
-.btn--hero {
-  min-height: 4.5rem;
+/* Page moves focus to the h1 after a navigation, as on every screen. With the keyboard, every
+   other screen then shows its h1 with the focus ring (.page-heading:focus-visible). A hidden h1
+   would hold that ring out of sight, so a keyboard user could not see where they are. So when it
+   has keyboard focus, the hidden h1 is drawn like any other screen's, ring and all, and it hides
+   again when focus moves on. A tap or click never shows it: :focus-visible stays off then. */
+.page-heading.visually-hidden:focus-visible {
+  position: static;
+  width: auto;
+  height: auto;
+  margin: 0;
+  overflow: visible;
+  clip-path: none;
+  white-space: normal;
+}
+/* Home's lead (Devin's decision, above the studio's sections): one primary action and one quiet
+   one, centered, each sized to its words. A bar that fills the screen's width reads as a banner
+   and makes the words look off to one side; a button the size of its words, like the primary
+   buttons in Apple Health and Headspace, reads as the one thing to tap. Each keeps max-width:
+   100%, so at 200% text it wraps, never spills. */
+.home-lead {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-5);
+  text-align: center;
+}
+/* "Start tummy time": the one primary action. A pill, taller than the 44 px minimum because it
+   is tapped one-handed, with a floor on its width so it never looks like a small chip. */
+.btn--lead {
+  min-height: 3.5rem;
+  min-width: min(100%, 15rem);
+  padding-inline: var(--space-6);
   font-size: var(--font-size-h3);
   box-shadow: var(--shadow-2);
 }
+/* A pill's icon and words as one run of text, not separate flex items. When the words wrap
+   (large text, a small phone), each line is centered in the pill, the icons ride along with the
+   word beside them, and lines are balanced so no word is left alone. With the icon as a flex item
+   beside a wrapped block, the lines centered in what was left of the pill, off its middle. */
+.pill-label {
+  display: block;
+  min-width: 0;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.pill-label > .icon {
+  display: inline-block;
+  vertical-align: -0.1875em;
+}
+.pill-label > .icon:first-child {
+  margin-inline-end: var(--space-2);
+}
+.pill-label > .icon:last-child:not(:first-child) {
+  margin-inline-start: var(--space-2);
+}
+/* "Baby crying? Try this": clearly second. A small tinted pill with no shadow, and its hint as a
+   plain line under it. The whole link (pill and hint) is the target, so the hint is part of its
+   name for a screen reader, as before. */
+.crying-link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 100%;
+  color: var(--color-text);
+  text-decoration: none;
+  border-radius: var(--radius-2);
+  overflow-wrap: anywhere;
+}
+.crying-link__chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  max-width: 100%;
+  min-height: var(--target-min);
+  padding: var(--space-2) var(--space-5);
+  border-radius: var(--radius-pill);
+  background: var(--color-lilac-soft);
+  font-weight: 800;
+  line-height: 1.25;
+}
+/* Clay, not red: the urgent red belongs to "When to call" alone. Decorative; the words say it. */
+.crying-link__chip .pill-label > .icon:first-child {
+  color: var(--color-accent);
+}
+.crying-link__chip .pill-label > .icon:last-child {
+  color: var(--color-text-muted);
+}
+.crying-link__hint {
+  color: var(--color-text-muted);
+}
+@media (hover: hover) {
+  .crying-link:hover .crying-link__chip {
+    background: color-mix(in srgb, var(--color-lilac-soft) 92%, var(--color-text));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .crying-link__chip {
+    transition:
+      background-color var(--duration-1) ease,
+      transform var(--duration-1) var(--ease-out);
+  }
+  .crying-link:active .crying-link__chip {
+    transform: scale(0.98);
+  }
+}
 .calm-card,
-.next-card__lesson,
 .lesson-row {
   display: flex;
   align-items: center;
@@ -741,28 +1287,33 @@ h2 {
   border-radius: var(--radius-2);
 }
 .calm-card {
-  min-height: 4.5rem;
-  padding: var(--space-3) var(--space-4);
+  min-height: 4.75rem;
+  padding: var(--space-3) var(--space-4) var(--space-3) var(--space-3);
   background: var(--color-lilac-soft);
   border: var(--border-width) solid transparent;
 }
-.calm-card:hover {
-  border-color: var(--color-border);
+@media (hover: hover) {
+  .calm-card:hover {
+    border-color: var(--color-border);
+  }
+}
+.calm-card > .icon {
+  color: var(--color-text-muted);
 }
 .calm-card__icon {
   display: grid;
   place-items: center;
+  /* Kept at 2.75rem so the words keep room at 200% text on a small phone. */
   width: 2.75rem;
   height: 2.75rem;
   flex: none;
   border-radius: 50%;
   background: var(--color-surface);
-  /* --color-danger, not --color-accent: the same red by day, and a lighter red at night, where
-     the accent red is too dark to see on the card. */
-  color: var(--color-danger);
+  box-shadow: var(--shadow-1);
+  /* Clay, not red: the urgent red belongs to "When to call" alone. Decorative; the words say it. */
+  color: var(--color-accent);
 }
 .calm-card__text,
-.next-card__text,
 .lesson-row__text,
 .choice__label {
   overflow-wrap: anywhere;
@@ -795,40 +1346,94 @@ h2 {
 .setup-card__art {
   aspect-ratio: 16 / 8;
 }
+@media (hover: hover) {
+  .lesson-row:hover {
+    border-color: var(--color-border);
+  }
+}
+/* The next lesson card: the design studio's "hero", "stacked" (the picture on top, full width,
+   then the words). With a lesson to start it is one white card with the lifted shadow; with none
+   (all done, or waiting) it is a plain section. */
 .next-card {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
 }
-.next-card__lesson {
-  align-items: stretch;
+.next-card--lesson {
+  gap: 0;
   overflow: hidden;
+  border-radius: var(--radius-2);
   background: var(--color-surface);
-  box-shadow: var(--shadow-1);
-  border: var(--border-width) solid transparent;
+  box-shadow: var(--shadow-2);
+  border: var(--border-width) solid var(--color-card-edge);
 }
-.next-card__lesson:hover,
-.lesson-row:hover {
-  border-color: var(--color-border);
-}
-.next-card__lesson .illustration {
-  /* At most a third of the card, so the title keeps room at 200% text on a small phone.
-     On a phone 375 px or wider at normal size it stays 7rem. */
-  width: min(7rem, 33%);
-  flex: none;
+.next-card--lesson > .illustration {
+  width: 100%;
   height: auto;
+  aspect-ratio: 16 / 7;
+  background: var(--color-surface-sunk);
 }
-.next-card__lesson {
+.next-card__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-4) var(--space-5);
+  overflow-wrap: anywhere;
+}
+/* "Your next lesson · 3 min": the studio's small clay kicker over the title. */
+.next-card__kicker {
+  display: flex;
   flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+  color: var(--color-accent);
+  font-weight: 800;
 }
-.next-card__text {
-  padding: var(--space-3) 0;
-  gap: var(--space-1);
-  /* When there is less than this beside the drawing (200% text on a small phone), the words
-     move below it and get the card's full width instead of one word per line. */
-  flex: 1 1 6rem;
-  padding-inline: var(--space-3);
+.next-card__kicker > h2 {
+  margin: 0;
+  font-size: var(--font-size-body);
+  color: inherit;
 }
+.next-card__title,
+.next-card__goal,
+.next-card__count,
+.next-card__meta {
+  margin: 0;
+}
+.next-card__title {
+  font-size: var(--font-size-h3);
+}
+.next-card__progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+.next-card__count {
+  color: var(--color-text-muted);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+/* Start: a pill the size of its words, like the lead, at the card's start edge. */
+.next-card__start {
+  justify-self: start;
+  margin-top: var(--space-2);
+}
+/* Plan lessons still locked behind lessons outside the plan, each with what it opens after. */
+.next-card__waiting {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.next-card__waiting > li {
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+/* The small muted line under a title: minutes and the Done or Draft tag on a lesson row, and the
+   next lesson card's lines. home-styles.test.ts checks both keep it. */
 .next-card__meta,
 .lesson-row__meta {
   display: flex;
@@ -837,13 +1442,27 @@ h2 {
   gap: var(--space-2);
   color: var(--color-text-muted);
 }
-.next-card__go {
+/* "See all lessons", at the end of the section's heading row. */
+.section-head__link {
+  font-weight: 700;
+}
+/* Today's round play button (the studio's): starts tummy time. 48 px, above the 44 px floor. */
+.today-go {
   display: grid;
   place-items: center;
-  /* If it wraps to a row of its own (200% text on a small phone), it stays on the right. */
-  margin-left: auto;
-  padding-right: var(--space-3);
-  color: var(--color-primary);
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+  margin-inline-start: auto;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  box-shadow: var(--shadow-1);
+}
+@media (hover: hover) {
+  .today-go:hover {
+    background: var(--color-primary-strong);
+  }
 }
 .today-line {
   margin: 0;
@@ -865,7 +1484,7 @@ h2 {
   background: var(--color-surface);
   box-shadow: var(--shadow-1);
   border: var(--border-width) solid transparent;
-  min-height: 4.5rem;
+  min-height: 4.75rem;
 }
 .lesson-row > .icon {
   color: var(--color-primary);
@@ -874,7 +1493,7 @@ h2 {
   position: relative;
   flex: none;
   width: 4.5rem;
-  height: 3.5rem;
+  height: 3.75rem;
   border-radius: var(--radius-1);
   overflow: hidden;
 }
@@ -890,18 +1509,67 @@ h2 {
   place-items: center;
   min-width: 1.5rem;
   height: 1.5rem;
+  padding: 0 0.3125rem;
   border-radius: var(--radius-pill);
   background: var(--color-surface);
   color: var(--color-text);
-  font-size: 0.875rem;
+  font-size: var(--font-size-small);
   font-weight: 800;
+  line-height: 1;
+  box-shadow: var(--shadow-1);
 }
 .lesson-row__check {
+  padding: 0;
   background: var(--color-success);
   color: var(--color-on-primary);
 }
 .lesson-row--done .lesson-row__title {
   color: var(--color-text-muted);
+}
+/* Lesson order (ADR 0013): a locked lesson is not a link, so it has no card and no shadow. */
+.lesson-row--locked {
+  background: transparent;
+  box-shadow: none;
+  border: var(--border-width) dashed var(--color-border);
+}
+.lesson-row--locked .lesson-row__art {
+  opacity: 0.55;
+  filter: saturate(0.4);
+}
+.lesson-row__check.lesson-row__lock {
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+/*
+ * The plan as a journey (the lesson map the client liked): the plan's lessons hang on one
+ * trail that runs through the drawings. Each link of the trail is drawn in the gap between two
+ * rows; it turns solid teal once the lesson above it is done, so the trail fills as you go.
+ * Decorative only: the order, the "Done" tags and the lock words carry the meaning.
+ */
+.lesson-rows--journey {
+  gap: var(--space-5);
+}
+.lesson-rows--journey > li {
+  position: relative;
+}
+.lesson-rows--journey > li + li::before {
+  content: "";
+  position: absolute;
+  /* The middle of the drawing: row border, row padding, half the drawing. */
+  left: calc(var(--border-width) + var(--space-2) + 2.25rem - 0.125rem);
+  bottom: 100%;
+  height: var(--space-5);
+  border-left: 0.25rem dotted var(--color-border);
+}
+.lesson-rows--journey > li:has(> .lesson-row--done) + li::before {
+  border-left-style: solid;
+  border-left-color: var(--color-primary);
+}
+/* The next lesson to do: lifted, with a clay ring, so the eye lands on it first. */
+.lesson-row--next {
+  box-shadow: var(--shadow-2);
+  border-color: var(--color-accent);
 }
 
 /* Getting started */
@@ -913,7 +1581,7 @@ h2 {
   flex: 1;
   height: 0.375rem;
   border-radius: var(--radius-pill);
-  background: var(--color-hairline);
+  background: var(--color-surface-sunk);
 }
 .stepper__dot--on {
   background: var(--color-primary);
@@ -930,8 +1598,10 @@ h2 {
   float: left;
   width: 100%;
   margin-bottom: var(--space-2);
+  font-family: var(--font-display);
   font-size: var(--font-size-h2);
-  font-weight: 800;
+  font-weight: var(--weight-display);
+  letter-spacing: var(--tracking-display);
   line-height: var(--line-height-heading);
   text-wrap: balance;
 }
@@ -963,6 +1633,12 @@ h2 {
   cursor: pointer;
   font-weight: 600;
 }
+@media (hover: hover) {
+  .choice:hover,
+  .check__choice:hover {
+    border-color: var(--color-primary);
+  }
+}
 .choice--on {
   border-color: var(--color-primary);
   background: var(--color-teal-soft);
@@ -991,11 +1667,18 @@ h2 {
   flex: none;
   border: var(--border-width) solid var(--color-border);
   border-radius: 50%;
-  color: transparent;
   background: var(--color-surface);
 }
+/* The tick is hidden, not drawn in a transparent color: a Windows contrast theme repaints every
+   text color, which would show a tick on a choice that is not picked. */
+.choice__box .icon {
+  visibility: hidden;
+}
+.choice--on .choice__box .icon {
+  visibility: visible;
+}
 .choice:has(input[type="checkbox"]) .choice__box {
-  border-radius: 0.375rem;
+  border-radius: var(--radius-0);
 }
 .choice--on .choice__box {
   background: var(--color-primary);
@@ -1007,7 +1690,7 @@ h2 {
 .lesson-hero {
   margin: 0;
   position: relative;
-  border-radius: var(--radius-2);
+  border-radius: var(--radius-3);
   overflow: hidden;
 }
 .lesson-hero .illustration {
@@ -1018,6 +1701,7 @@ h2 {
   left: var(--space-3);
   bottom: var(--space-3);
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
   align-items: center;
 }
@@ -1025,19 +1709,25 @@ h2 {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  padding: 0 var(--space-2);
+  padding: 0.125rem var(--space-3) 0.125rem var(--space-2);
   border-radius: var(--radius-pill);
   background: var(--color-surface);
+  box-shadow: var(--shadow-1);
   font-weight: 700;
 }
 .lesson-body {
   font-size: var(--font-size-lead);
 }
+/* The lesson's first line is its key point: bold, on the notices' sage tint with the cards' soft
+   shadow, rounded all round like every other panel, and no side rule. It sits on the oat page,
+   where the paler --color-teal-soft was 1.08 to 1 by day and all but vanished; --color-info-bg is
+   1.13 to 1 and the shadow gives it an edge either way (tokens.test.ts checks both). */
 .lesson-body p:first-child {
-  padding: var(--space-3) var(--space-4);
-  border-left: 0.375rem solid var(--color-primary);
-  background: var(--color-surface);
-  border-radius: 0 var(--radius-1) var(--radius-1) 0;
+  padding: var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius-1);
+  background: var(--color-info-bg);
+  box-shadow: var(--shadow-1);
   font-weight: 700;
 }
 .video-slot {
@@ -1063,6 +1753,7 @@ h2 {
   place-items: center;
   width: 4rem;
   height: 4rem;
+  padding-left: 0.25rem;
   border-radius: 50%;
   background: var(--color-surface);
   color: var(--color-primary);
@@ -1089,8 +1780,9 @@ h2 {
 .steps__item {
   counter-increment: step;
   position: relative;
-  padding: var(--space-3) var(--space-4) var(--space-3) 3.5rem;
+  padding: var(--space-3) var(--space-4) var(--space-3) 3.75rem;
   background: var(--color-surface);
+  border: 1px solid var(--color-card-edge);
   border-radius: var(--radius-1);
   box-shadow: var(--shadow-1);
 }
@@ -1101,12 +1793,14 @@ h2 {
   top: var(--space-3);
   display: grid;
   place-items: center;
-  width: 1.875rem;
-  height: 1.875rem;
+  width: 2rem;
+  height: 2rem;
   border-radius: 50%;
   background: var(--color-teal-soft);
   color: var(--color-primary);
-  font-weight: 800;
+  font-family: var(--font-display);
+  font-weight: 600;
+  line-height: 1;
 }
 .steps__item > p {
   margin: 0;
@@ -1122,7 +1816,7 @@ h2 {
      On a phone 384 px or wider at normal size, 5% is more than --space-4 and nothing changes;
      narrower ones lose a pixel or so a side. The same goes for the answer and choice boxes. */
   padding: min(var(--space-4), 5%);
-  border: 0;
+  border: 1px solid var(--color-card-edge);
   border-radius: var(--radius-2);
   background: var(--color-surface);
   box-shadow: var(--shadow-1);
@@ -1144,10 +1838,12 @@ h2 {
   display: grid;
   place-items: center;
   flex: none;
-  width: 1.875rem;
-  height: 1.875rem;
+  width: 2rem;
+  height: 2rem;
   border-radius: 50%;
   background: var(--color-sun-soft);
+  font-family: var(--font-display);
+  font-weight: 600;
 }
 .check__choices {
   clear: both;
@@ -1187,7 +1883,7 @@ h2 {
 }
 .check__result {
   margin: 0;
-  padding: var(--space-3);
+  padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-1);
   background: var(--color-sun-soft);
 }
@@ -1195,27 +1891,34 @@ h2 {
   background: var(--color-success-bg);
 }
 .done-note {
+  /* Focus moves here when a lesson is marked done; keep it clear of the "Lesson done" bar. */
+  scroll-margin-bottom: 5rem;
   display: flex;
   align-items: center;
   gap: var(--space-3);
+  width: fit-content;
+  max-width: 100%;
   margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-pill);
+  padding: var(--space-3) var(--space-4) var(--space-3) var(--space-3);
+  /* The notice radius, as on .alert: a rounded panel, not a capsule. */
+  border-radius: var(--radius-1);
   background: var(--color-success-bg);
   color: var(--color-success);
   font-weight: 800;
+  box-shadow: var(--shadow-1);
 }
 .done-note__icon {
   display: grid;
   place-items: center;
-  width: 2rem;
-  height: 2rem;
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
   border-radius: 50%;
   background: var(--color-success);
   color: var(--color-on-primary);
 }
 
-/* "Baby crying?" coach */
+/* "Baby crying?" coach: one --color-surface card, the guided lesson's step header above it. */
 .coach {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -1227,24 +1930,73 @@ h2 {
 .coach h2:focus-visible {
   outline: var(--focus-width) solid var(--color-focus);
 }
+/* The breathing guide (aria-hidden; the words are in the status line). A well (--color-teal-soft
+   by day, --color-surface-sunk at night), a --color-surface circle with two soft sage halos, and
+   the three breath dots under it. The circle is always lighter than its well, so it reads as
+   raised in both themes (BabyCrying.test.tsx checks it). */
+.breathe__stage {
+  /* The circle's size, its outer halo and how far it grows or shrinks, in one place. The room
+     around the circle is worked out from these same values, so changing one cannot let the
+     grown halo cover the dots again (BabyCrying.test.tsx checks it).
+     The size is 58% of the well, at most 9.5rem, and never under 5.5rem: at 200% text the 58%
+     alone made the circle smaller than the word "Breathe" (about 5.2rem with its padding, in
+     Nunito 800), so the word split. The floor is in rem, so it grows with the text. */
+  --breathe-size: max(min(9.5rem, 58%), 5.5rem);
+  --breathe-halo: 2rem;
+  --breathe-grow: 1.18;
+  --breathe-shrink: 0.86;
+  /* How far past its own box the circle paints on "Breathe in": the halo, grown, plus half of
+     what the circle itself grows by (it grows from its middle). The 58% inside the size reads
+     the same width in the circle's margin as in its width, so this holds on a narrow phone too. */
+  --breathe-reach: calc(
+    var(--breathe-halo) * var(--breathe-grow) + var(--breathe-size) * (var(--breathe-grow) - 1) / 2
+  );
+  display: grid;
+  justify-items: center;
+  gap: var(--space-5);
+  padding: var(--space-5) var(--space-4);
+  /* It sits inside the coach card (radius 21px, the studio pick), and an inner corner is never
+     rounder than the one around it: 16px, the same as the idea rows beside it. */
+  border-radius: var(--radius-1);
+  background: var(--color-teal-soft);
+  /* At 200% text the halos may reach past the well on the widest breath; its edge trims them. */
+  overflow: clip;
+}
 .breathe__circle {
-  position: relative;
   display: grid;
   place-items: center;
-  /* Never wider than the screen allows, even at 200% text size or when it grows on "Breathe in". */
-  width: min(11rem, 80%);
+  align-content: center;
+  gap: var(--space-1);
+  width: var(--breathe-size);
   aspect-ratio: 1;
-  margin: var(--space-3) auto;
+  /* Room for the grown halo above and below, so it never paints over the dots. */
+  margin-block: var(--breathe-reach);
   border-radius: 50%;
   background: var(--color-surface);
+  color: var(--color-primary);
+  /* Two soft sage halos, then the lifted shadow. */
   box-shadow:
-    0 0 0 1rem color-mix(in srgb, var(--color-surface) 45%, transparent),
-    0 0 0 2rem color-mix(in srgb, var(--color-surface) 25%, transparent);
+    0 0 0 calc(var(--breathe-halo) / 2) color-mix(in srgb, var(--color-primary) 16%, transparent),
+    0 0 0 var(--breathe-halo) color-mix(in srgb, var(--color-primary) 8%, transparent),
+    var(--shadow-2);
+  text-align: center;
+}
+/* The three breaths are taken: the circle settles back to its own size (no grow or shrink
+   class) and fills with --color-primary, like a finished breath dot, with the check and "Done"
+   in --color-on-primary (white by day, near-black at night). */
+.breathe__circle--done {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
 }
 .breathe__word {
+  padding-inline: var(--space-2);
   font-size: var(--font-size-h3);
   font-weight: 800;
-  color: var(--color-primary);
+  line-height: var(--line-height-heading);
+  /* Lines break only between words ("Breathe" / "in"), never inside one and with no hyphen.
+     The circle's 5.5rem floor keeps "Breathe" on one line inside it at 200% text. */
+  overflow-wrap: normal;
+  hyphens: none;
 }
 .idea-list {
   list-style: none;
@@ -1254,54 +2006,121 @@ h2 {
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
 }
+/* An idea is a tap row, like a quiz choice: an edge (it can be tapped), a numbered badge in the
+   accent's tint, the words, and an arrow that says "this takes you on". */
 .idea {
   display: flex;
   align-items: center;
   gap: var(--space-3);
   width: 100%;
   min-height: 3.5rem;
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-3);
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-1);
   background: var(--color-surface);
   color: var(--color-text);
   font: inherit;
-  font-weight: 600;
+  font-weight: 700;
   text-align: left;
   cursor: pointer;
 }
-.idea:hover {
-  border-color: var(--color-primary);
+@media (hover: hover) {
+  .idea:hover {
+    border-color: var(--color-primary);
+  }
+}
+.idea > .icon {
+  color: var(--color-text-muted);
+}
+.idea__text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .idea__num {
   display: grid;
   place-items: center;
   flex: none;
-  width: 1.875rem;
-  height: 1.875rem;
+  width: 2.25rem;
+  height: 2.25rem;
   border-radius: 50%;
-  background: var(--color-lilac-soft);
+  background: var(--color-sun-soft);
+  color: var(--color-accent);
   font-weight: 800;
 }
+/* The idea picked on the step before, shown again as a quiet tinted note. */
 .picked-idea {
-  padding: var(--space-3) var(--space-4);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
   border-radius: var(--radius-1);
-  background: var(--color-surface);
+  background: var(--color-sun-soft);
   font-weight: 700;
 }
+.picked-idea .idea__num {
+  background: var(--color-surface);
+}
 .coach__end .illustration {
+  /* Inside the 21px coach card, like the breathing well: 16px, never rounder than the card. */
   border-radius: var(--radius-1);
-  aspect-ratio: 16 / 8;
+  aspect-ratio: 16 / 9;
 }
 .praise {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-1);
+  background: var(--color-teal-soft);
   font-weight: 800;
   color: var(--color-primary);
+}
+
+/* At night the card (--color-surface) is already the circle's color, and the sage tint is
+   lighter still, so the circle sank into its well. The night well is the sunken color instead:
+   the circle sits raised on it, as it does on the light sage well by day. */
+@media (prefers-color-scheme: dark) {
+  .breathe__stage {
+    background: var(--color-surface-sunk);
+  }
+}
+/* Windows high contrast drops shadows and fills: give the circle a real edge. */
+@media (forced-colors: active) {
+  .breathe__circle {
+    border: 2px solid CanvasText;
+  }
+}
+/* With reduced motion the circle stays its size. A still cue marks the breath instead: a thick
+   sage ring on "Breathe in", a thin one on "Breathe out". It changes once every 4 seconds, with
+   no fade, and the words inside say the same thing. */
+@media (prefers-reduced-motion: reduce) {
+  /* No grow and no shrink at all: a scale of 1 either way. The room kept around the circle is
+     worked out from these, so it shrinks to just the halo too. */
+  .breathe__stage {
+    --breathe-grow: 1;
+    --breathe-shrink: 1;
+  }
+  .breathe__circle--in {
+    box-shadow:
+      inset 0 0 0 0.375rem var(--color-primary),
+      0 0 0 calc(var(--breathe-halo) / 2) color-mix(in srgb, var(--color-primary) 16%, transparent),
+      0 0 0 var(--breathe-halo) color-mix(in srgb, var(--color-primary) 8%, transparent),
+      var(--shadow-2);
+  }
+  .breathe__circle--out {
+    box-shadow:
+      inset 0 0 0 0.125rem var(--color-primary),
+      0 0 0 calc(var(--breathe-halo) / 2) color-mix(in srgb, var(--color-primary) 16%, transparent),
+      0 0 0 var(--breathe-halo) color-mix(in srgb, var(--color-primary) 8%, transparent),
+      var(--shadow-2);
+  }
 }
 
 /* Week chart */
 .week-chart__bars {
   list-style: none;
-  margin: var(--space-3) 0 0;
+  margin: var(--space-4) 0 0;
   padding: 0;
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -1310,9 +2129,12 @@ h2 {
 }
 .week-chart__day {
   display: grid;
-  grid-template-rows: 1.5rem 7rem auto;
+  grid-template-rows: 1.5rem 7rem auto auto;
   justify-items: center;
   gap: var(--space-1);
+  /* A narrow column at 320 px and 200% text: a count such as "12×" wraps rather than spill. */
+  min-inline-size: 0;
+  text-align: center;
 }
 .week-chart__value {
   font-weight: 800;
@@ -1325,17 +2147,18 @@ h2 {
   width: 100%;
   max-width: 2.25rem;
   height: 100%;
-  border-radius: 0.5rem;
-  background: var(--color-bg);
+  border-radius: var(--radius-0);
+  background: var(--color-surface-sunk);
 }
 .week-chart__bar {
   display: block;
   width: 100%;
-  border-radius: 0.5rem;
-  background: var(--color-ill-cloth);
+  border-radius: var(--radius-0);
+  background: var(--color-chart-bar);
 }
+/* Today in clay: the chart's one small mark. The bold label says "today" too. */
 .week-chart__day--today .week-chart__bar {
-  background: var(--color-primary);
+  background: var(--color-accent);
 }
 .week-chart__label {
   color: var(--color-text-muted);
@@ -1344,6 +2167,34 @@ h2 {
 .week-chart__day--today .week-chart__label {
   color: var(--color-text);
   font-weight: 800;
+}
+/* How many sessions that day, under the weekday: "2×". */
+.week-chart__count {
+  /* The same height on a day with no sessions, so every bar starts on one line. */
+  min-block-size: 1.5em;
+  font-size: var(--font-size-small);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.week-chart__range {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-muted);
+}
+.week-chart__key {
+  margin: var(--space-3) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+/* Previous week and Next week: side by side, one under the other when the text is large. */
+.week-chart__nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+.week-chart__nav > .btn {
+  flex: 1 1 9rem;
 }
 
 /* About and demo */
@@ -1366,18 +2217,17 @@ h2 {
   .idea,
   .lesson-row,
   .calm-card,
-  .next-card__lesson,
   .check__choice {
     transition:
       border-color var(--duration-1) ease,
       background-color var(--duration-1) ease,
+      box-shadow var(--duration-1) ease,
       transform var(--duration-1) var(--ease-out);
   }
   .choice:active,
   .idea:active,
   .lesson-row:active,
   .calm-card:active,
-  .next-card__lesson:active,
   .btn:active {
     transform: scale(0.98);
   }
@@ -1395,14 +2245,16 @@ h2 {
   .done-note--pop {
     animation: pop-in 360ms var(--ease-out);
   }
+  /* The breathing circle grows over 4 seconds on "Breathe in" and shrinks on "Breathe out":
+     slow and smooth, so it never flashes. */
   .breathe__circle {
-    transition: transform 4s ease-in-out;
+    transition: transform 4s var(--ease-in-out);
   }
   .breathe__circle--in {
-    transform: scale(1.18);
+    transform: scale(var(--breathe-grow));
   }
   .breathe__circle--out {
-    transform: scale(0.86);
+    transform: scale(var(--breathe-shrink));
   }
   /* The drawings settle in once when a screen opens, then stay still, so nothing keeps moving
      beside text someone is reading (WCAG 2.2.2, Pause, Stop, Hide). Looping motion inside the
@@ -1454,7 +2306,7 @@ h2 {
 /* Guided lessons (ADR 0011): one screen at a time. */
 .guided-progress {
   display: grid;
-  gap: var(--space-1);
+  gap: var(--space-2);
 }
 .guided-progress__text {
   margin: 0;
@@ -1462,27 +2314,22 @@ h2 {
   font-size: var(--font-size-small);
   font-weight: 700;
 }
-.guided-progress__bar {
-  height: 8px;
-  border-radius: 999px;
-  background: var(--color-teal-soft);
-  overflow: hidden;
-}
-.guided-progress__bar > span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--color-primary);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .guided-progress__bar > span {
-    transition: width 0.25s ease-out;
-  }
-}
 .guided__screen > .illustration,
 .sort__picture {
-  border-radius: var(--radius-2);
+  border-radius: var(--radius-3);
   aspect-ratio: 16 / 10;
+}
+/* A client photo on a guided screen (ADR 0017): same shape as the drawing it replaces. */
+.screen-photo {
+  margin: 0;
+  display: grid;
+  gap: var(--space-1);
+}
+.screen-photo .photo-slot {
+  aspect-ratio: 16 / 10;
+}
+.remember__panel .screen-photo {
+  margin-bottom: var(--space-3);
 }
 .remember {
   display: grid;
@@ -1491,14 +2338,19 @@ h2 {
 }
 .remember__panel {
   border-radius: var(--radius-2);
-  padding: var(--space-4);
+  padding: var(--space-3) var(--space-3) var(--space-4);
   background: var(--color-surface);
+  border: 1px solid var(--color-card-edge);
   box-shadow: var(--shadow-1);
 }
 .remember__panel .illustration {
   border-radius: var(--radius-1);
   margin-bottom: var(--space-3);
   aspect-ratio: 16 / 10;
+}
+.remember__panel h3,
+.remember__panel p {
+  padding-inline: var(--space-1);
 }
 .remember__panel h3 {
   margin: 0 0 var(--space-1);
@@ -1508,4 +2360,555 @@ h2 {
 }
 .how h3 {
   margin: 0;
+}
+
+/* The app could not draw a screen (components/ErrorBoundary.tsx). Plain, no app shell. */
+.crash-screen {
+  max-width: 36rem;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4);
+}
+
+/* A video's transcript toggle: a full-size tap target, like every other control. */
+.transcript > summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--target-min);
+  cursor: pointer;
+}
+
+/* Windows contrast themes (forced colors). The browser repaints colors with a few system colors
+   and drops backgrounds and shadows, so anything shown only by a fill or a shadow must also get
+   a border, an outline or a system color here. */
+@media (forced-colors: active) {
+  /* Picked: a thick border, so it still shows when the focus outline is drawn on the same
+     choice (the focus rule is more specific and would replace a second outline). */
+  /* Width and color only: a wrong answer keeps its dashed style. */
+  .choice--on,
+  .check__choice--right,
+  .check__choice--wrong {
+    border-width: var(--focus-width);
+    border-color: Highlight;
+  }
+  /* Stops the plain hover color from replacing the pick's color under a mouse. */
+  @media (hover: hover) {
+    .choice--on:hover,
+    .check__choice--right:hover,
+    .check__choice--wrong:hover {
+      border-color: Highlight;
+    }
+  }
+  .choice--on .choice__box {
+    forced-color-adjust: none;
+    background: Highlight;
+    border-color: Highlight;
+    color: HighlightText;
+  }
+  /* Bars and the progress fill are drawn by their background alone: keep them, in system colors. */
+  .week-chart__track,
+  .progress {
+    border: 1px solid CanvasText;
+  }
+  .week-chart__bar,
+  .progress__fill {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  .week-chart__day--today .week-chart__bar {
+    background: Highlight;
+  }
+  /* The current screen's pill in the bottom bar is a fill alone: mark it with a border too. Every
+     tab gets the same 2 px border, in the page's own color, so marking one does not make it
+     bigger and shift the others; the side padding gives back the 2 px, so the five words still
+     fit in one row from 360 px wide. */
+  .bar-item {
+    border: 2px solid Canvas;
+    padding-inline: calc(var(--space-1) - 2px);
+  }
+  .bar-item[aria-current="page"] {
+    border: 2px solid Highlight;
+  }
+}
+
+/* A short screen (a phone on its side, or a browser whose own text size is large): the bar drops
+   the floating pill and goes back to one slim strip along the edge, so the screen above it keeps
+   most of the height (WCAG 1.4.10). Text the page itself doubles does not trigger this rule, since
+   a media query's rem is the browser's text size; the pill's px gap handles that case. */
+@media (max-height: 30rem) {
+  .bottom-bar {
+    padding-top: 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+    background: var(--color-surface);
+    border-top: 1px solid var(--color-hairline);
+  }
+  .bottom-bar ul {
+    flex-wrap: nowrap;
+    padding: var(--space-1) var(--space-2);
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .bar-item {
+    flex-direction: row;
+    gap: var(--space-1);
+    padding-block: var(--space-1);
+    min-height: var(--target-min);
+  }
+  .bar-item__icon {
+    display: none;
+  }
+  /* Except the red chip: it is what marks "When to call" as urgent, so it stays, beside the word. */
+  .bar-item--call .bar-item__icon {
+    display: grid;
+    flex: none;
+  }
+  /* With the other icons gone, a ring marks the screen you are on, as well as the pill (WCAG
+     1.4.1). A ring, not heavier words: it takes no room, so no tab moves when you change screens. */
+  .bar-item[aria-current="page"] {
+    box-shadow: inset 0 0 0 2px var(--color-primary);
+  }
+}
+
+/* Large page text (the page's own text size, which a media query cannot see: its rem is the
+   browser's). When the bar is narrower than about 18 of the page's rem, the five words no longer
+   fit in one row, so the tabs wrap into rows, words may wrap, and the icons go to save height,
+   all but the red chip of "When to call", which moves beside its word so it adds no height. The
+   minimum height is in px so a tab stays a 44 px target without doubling with the text. */
+@container bottom-bar (max-width: 18rem) {
+  .bottom-bar ul {
+    flex-wrap: wrap;
+  }
+  .bottom-bar li {
+    flex: 1 1 4rem;
+  }
+  .bar-item {
+    min-height: 45px;
+    min-width: 45px;
+    padding: var(--space-1);
+  }
+  .bar-item__icon {
+    display: none;
+  }
+  /* The chip is what marks "When to call" as urgent: it stays, beside the word, not above it. */
+  .bar-item--call {
+    flex-direction: row;
+    gap: var(--space-1);
+  }
+  .bar-item--call .bar-item__icon {
+    display: grid;
+    flex: none;
+  }
+  /* With the other icons gone, a ring marks the screen you are on, as well as the pill (WCAG
+     1.4.1). A ring, not heavier words: it takes no room, so no tab moves when you change screens. */
+  .bar-item[aria-current="page"] {
+    box-shadow: inset 0 0 0 2px var(--color-primary);
+  }
+}
+
+/* Progress dots (components/Dots.tsx). Done dots are filled, the one you are on is a longer peach
+   pill, the rest hollow: shape changes as well as color. Decorative; the words say it. */
+.dots {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+}
+.dots__dot {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 1.5px var(--color-border);
+}
+.dots__dot--done {
+  background: var(--color-primary);
+  box-shadow: none;
+}
+.dots__dot--on {
+  width: 1.625rem;
+  background: var(--color-accent-fill);
+  box-shadow: inset 0 0 0 1.5px var(--color-accent);
+}
+
+/* The "lesson done" bar (components/DoneToast.tsx): slides up above the tab bar, then goes. */
+.done-toast {
+  position: fixed;
+  z-index: 20;
+  left: 50%;
+  /* Just above the tab bar, whatever its height (BottomBar measures it). The fallback is a safe
+     overestimate, used only before the first measure or where ResizeObserver is missing. */
+  bottom: calc(var(--bar-height, calc(6.5rem + env(safe-area-inset-bottom, 0px))) + var(--space-2));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: min(24rem, calc(100vw - 2 * var(--space-4)));
+  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-text);
+  color: var(--color-bg);
+  font-weight: 800;
+  box-shadow: var(--shadow-3);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .done-toast {
+    animation: done-toast 3.5s ease both;
+  }
+}
+.done-toast__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+@keyframes done-toast {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 1rem);
+  }
+  10%,
+  85% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, 0);
+  }
+}
+
+/* Home's "When to call" card: the urgent red marks it, as it marks the tab, and nothing else. */
+.call-card {
+  background: var(--color-surface);
+  box-shadow: var(--shadow-1);
+}
+.call-card__icon {
+  background: var(--color-urgent);
+  color: var(--color-on-urgent);
+  box-shadow: none;
+}
+
+/* Windows high contrast drops shadows and backgrounds: give the pill and the dots real edges. */
+@media (forced-colors: active) {
+  .bottom-bar ul,
+  .done-toast {
+    border: 1px solid CanvasText;
+  }
+  /* The short-screen strip has its own top line; a box around the list would double it. */
+  @media (max-height: 30rem) {
+    .bottom-bar ul {
+      border: 0;
+    }
+  }
+  .dots__dot {
+    border: 1px solid CanvasText;
+  }
+  .dots__dot--done,
+  .dots__dot--on {
+    background: CanvasText;
+  }
+}
+
+/* ---- Install: the "Add TeleTummy to your home screen" card and the Add to your home screen
+   page (install/InstallPrompt.tsx, install/InstallSteps.tsx, pages/AddToHomeScreen.tsx). ---- */
+
+/* The card's one hidden status line (InstallPrompt.tsx). It sits at the page's left edge, so
+   the usual -1px margin of .visually-hidden would put its 1px box past the edge of the screen. */
+.install-status {
+  margin: 0;
+}
+
+/* The card on Home: as wide as its words need, centered just above the tab bar (BottomBar
+   measures --bar-height), never edge to edge. */
+.install-card {
+  position: fixed;
+  z-index: 19;
+  left: 50%;
+  bottom: calc(var(--bar-height, calc(6.5rem + env(safe-area-inset-bottom, 0px))) + var(--space-2));
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(23rem, calc(100vw - 2 * var(--space-4)));
+  /* A short screen or large text: the card scrolls inside itself rather than leaving the screen. */
+  max-height: calc(100dvh - var(--bar-height, 6.5rem) - 2 * var(--space-4));
+  overflow-y: auto;
+  padding: var(--space-5);
+  background: var(--color-surface);
+  color: var(--color-text);
+  border-radius: var(--radius-2);
+  box-shadow:
+    var(--shadow-3),
+    0 0 0 1px var(--color-hairline);
+}
+/* The card fades in and grows up from its own bottom edge. Its bottom edge stays where it rests
+   for the whole entrance, so not even the first frame sits on the tab bar (a slide up from 1rem
+   lower started 16 px down, on the bar, and a browser test caught it mid-slide). */
+@media (prefers-reduced-motion: no-preference) {
+  .install-card {
+    transform-origin: 50% 100%;
+    animation: install-card-in 0.25s ease-out both;
+  }
+}
+@keyframes install-card-in {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+  }
+}
+.install-card__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.install-card__mark {
+  display: grid;
+  flex: none;
+}
+.install-card__mark .brand__mark {
+  width: 2.75rem;
+  height: 2.75rem;
+}
+.install-card__title {
+  margin: 0;
+  font-size: var(--font-size-lead);
+  line-height: 1.25;
+}
+.install-card p {
+  margin: var(--space-3) 0 0;
+}
+.install-card__steps {
+  list-style: none;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.install-card__steps li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+}
+.install-card__step-visual {
+  display: grid;
+  place-items: center;
+  flex: none;
+  min-width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-0);
+  background: var(--color-teal-soft);
+  color: var(--color-primary);
+}
+.install-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+.install-card__actions > * {
+  flex: 1 1 auto;
+}
+/* While the card shows, the page gets room at its end and focus scrolls clear of the card. */
+[data-install-card] .app-scroll {
+  scroll-padding-bottom: calc(var(--install-card-space, 0px) + var(--space-4));
+}
+[data-install-card] .app-scroll::after {
+  content: "";
+  flex: none;
+  height: calc(var(--install-card-space, 0px) + var(--space-4));
+}
+
+/* A button that is only a word on the phone ("Add", "Install"), drawn as that word. */
+.install-key {
+  display: inline-block;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-link);
+  box-shadow: var(--shadow-1);
+  font-weight: 700;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+/* The page: one column as wide as reads well, not the whole screen. */
+.install-guide {
+  display: grid;
+  gap: var(--space-5);
+  max-width: 32rem;
+}
+.install-guide > p {
+  margin: 0;
+}
+.install-guide__added,
+.install-panel__done {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+}
+.install-guide__added .icon,
+.install-panel__done .icon {
+  flex: none;
+  color: var(--color-success);
+}
+.install-guide__offer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  background: var(--color-surface);
+  border-radius: var(--radius-2);
+  box-shadow: var(--shadow-1);
+}
+.install-guide__offer p {
+  margin: 0;
+}
+.install-guide__offline,
+.install-panel__note {
+  color: var(--color-text-muted);
+}
+
+/* The device tabs: a small pill row, as wide as its three words. */
+.install-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-self: start;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunk);
+}
+.install-tabs__tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--target-min);
+  min-width: var(--target-min);
+  /* Three short words fit on one row down to a 320 px phone. */
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.install-tabs__tab[aria-selected="true"] {
+  background: var(--color-surface);
+  color: var(--color-primary);
+  box-shadow: var(--shadow-1);
+}
+@media (hover: hover) {
+  .install-tabs__tab:hover {
+    color: var(--color-text);
+  }
+  .install-tabs__tab[aria-selected="true"]:hover {
+    color: var(--color-primary);
+  }
+}
+.install-panel {
+  display: grid;
+  gap: var(--space-4);
+  border-radius: var(--radius-1);
+}
+.install-panel[hidden] {
+  display: none;
+}
+.install-panel > p {
+  margin: 0;
+}
+.install-panel__lead {
+  font-weight: 700;
+}
+
+/* Numbered steps, each with a picture of the button to look for. The number sits on the
+   picture's corner, so a step needs two columns, not three. */
+.install-steps {
+  list-style: none;
+  counter-reset: install-step;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+  container-type: inline-size;
+}
+.install-steps__item {
+  counter-increment: install-step;
+  position: relative;
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-4);
+  margin: 0;
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border-radius: var(--radius-2);
+  box-shadow: var(--shadow-1);
+}
+.install-steps__item::before {
+  content: counter(install-step);
+  position: absolute;
+  left: calc(var(--space-4) - 0.5rem);
+  top: calc(var(--space-4) - 0.5rem);
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1;
+}
+.install-steps__visual {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--radius-1);
+  background: var(--color-teal-soft);
+  color: var(--color-primary);
+}
+.install-steps__text {
+  align-self: center;
+  overflow-wrap: anywhere;
+}
+.install-steps__do {
+  display: block;
+  font-weight: 700;
+}
+.install-steps__hint {
+  display: block;
+  margin-top: 0.125rem;
+  color: var(--color-text-muted);
+}
+/* Very little room (a small phone at 200% text): the picture goes above the words. */
+@container (max-width: 17rem) {
+  .install-steps__item {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Windows high contrast drops shadows and backgrounds: give each box a real edge. */
+@media (forced-colors: active) {
+  .install-card,
+  .install-steps__item,
+  .install-tabs__tab[aria-selected="true"] {
+    border: 1px solid CanvasText;
+  }
 }

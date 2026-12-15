@@ -2,6 +2,8 @@
 
 Status: Proposed (Nov 10, 2026). The client picks the final method (Block 11; was Block 10 before the 4 Dec 2026 re-plan).
 
+Amended by [0014](0014-accounts-and-family-code.md) (Dec 14, 2026): an owner signs in with email and password or a provider, and the family code and PIN become the helpers' way in. Everything below about how the code and PIN work still holds.
+
 ## Context
 - Sign-in is required, and the method is undecided until the first client meeting. Email is one candidate.
 - An earlier note says the client asked that no personal information be collected. An email address is personal information. Both are unconfirmed.

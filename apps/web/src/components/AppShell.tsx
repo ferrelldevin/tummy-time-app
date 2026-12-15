@@ -7,16 +7,16 @@ import { Link } from "./Link";
 import { useOnline } from "../useOnline";
 import { BottomBar } from "./BottomBar";
 import { BrandMark } from "./BrandMark";
+import { DraftBadgeSlot } from "./DraftBadgeSlot";
 import { NavigatedContext } from "./Page";
-import { SiteBanner } from "./SiteBanner";
 import { SkipLink } from "./SkipLink";
 import { OfflineNotice } from "./StateViews";
 import { UpdateNotice } from "../update/UpdateNotice";
 import { screenChanged } from "../update/updates";
 
 /**
- * The frame around every screen: skip link, header, main area with the update and offline
- * notices, bottom bar.
+ * The frame around every screen: skip link, header (logo, Draft badge, Sign in), main area with
+ * the update and offline notices, bottom bar.
  */
 export function AppShell() {
   const { key } = useLocation();
@@ -38,7 +38,6 @@ export function AppShell() {
     <NavigatedContext.Provider value={navigated}>
       <div className="app-shell">
         <SkipLink targetId="main" />
-        <SiteBanner />
         {/* The one scrolling area. The bottom bar sits below it, never on top of it, so no
             control can end up partly hidden under the bar (WCAG 2.4.11, 2.5.8). */}
         <div className="app-scroll">
@@ -49,19 +48,29 @@ export function AppShell() {
                 <AppName />
               </span>
             </RouterLink>
-            {status === "signedIn" ? (
-              <Link to="/account" className="app-header__link">
-                {en.account.headerAccount}
-              </Link>
-            ) : (
-              <Link to="/sign-in" className="app-header__link">
-                {en.account.headerSignIn}
-              </Link>
-            )}
+            {/* The Draft badge and Sign in / Account share one row with the logo. The badge comes
+                in to the left of Sign in, so Sign in never moves when it arrives. */}
+            <div className="app-header__end">
+              <DraftBadgeSlot />
+              {status === "signedIn" ? (
+                <Link to="/account" className="app-header__link">
+                  {en.account.headerAccount}
+                </Link>
+              ) : (
+                <Link to="/sign-in" className="app-header__link">
+                  {en.account.headerSignIn}
+                </Link>
+              )}
+            </div>
           </header>
           <main id="main" className="app-main" tabIndex={-1}>
             <UpdateNotice />
-            {online ? null : <OfflineNotice />}
+            {/* An empty polite live region that is always here. A live region that arrives with
+                its text already in it is skipped by VoiceOver, so the notice is put inside this
+                one when the connection drops, and is announced. */}
+            <div className="offline-slot" role="status">
+              {online ? null : <OfflineNotice live={false} />}
+            </div>
             <Outlet />
           </main>
         </div>

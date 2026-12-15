@@ -183,6 +183,8 @@ A backup and restore inside the Docker containers were practiced during the Bloc
 
 `.github/workflows/ci.yml` starts a throwaway PostgreSQL 17 container next to the "Lint, types, tests" job and the "End to end" job. Each job creates the two users with `infra/db/init-roles.sh`, runs `pnpm db:migrate`, then runs its checks. The passwords in the workflow are for that throwaway database only and are not secrets. If the database does not start, those steps fail and the job fails.
 
+Two jobs need no database. "Demo build on three phone sizes" runs `pnpm test:e2e:demo` and keeps a picture of every screen as the `screen-tour` artifact, pass or fail. The "Lint, types, tests" job also runs `pnpm check:licenses`, which fails when a package brings in a license that is not on the list in `scripts/license-rules.mjs` (the check itself is `scripts/check-licenses.mjs`). Package names there match exactly; only the `lightningcss` platform builds match a pattern.
+
 ## 9. When something goes wrong
 
 | Message | What it means | What to do |
@@ -225,6 +227,21 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
 On your own machine, losing the key only costs your local test accounts: run `NODE_ENV=development pnpm db:reset`, then migrate and seed again.
 
 Each PIN check uses about 46 MB of memory for under a tenth of a second, and at most 4 run at once. Leave about 200 MB of room for the API on the server.
+
+### 10a. Owner sign-in settings (Block 11)
+
+All seven are optional. Each feature stays off, and the app works without it, until both settings of its pair are set. The API refuses to start if only one of a pair is set.
+
+| Setting | Turns on | Notes |
+|---|---|---|
+| `SMTP_URL`, `MAIL_FROM` | "Forgot password" emails | `smtps://user:password@host:465` (or `smtp://` on 587, which must switch to encryption before sending or the send fails). After a `?`, only `pool`, `maxConnections`, `maxMessages`, `connectionTimeout`, `greetingTimeout`, `socketTimeout` and `name` are allowed; anything else (settings that turn encryption off, `service`, `sendmail`, `proxy` and the like) is refused at start-up. The password is a secret: same rules as `CODE_LOOKUP_SECRET`. `MAIL_FROM` is the sender address. Waits on an ODU mail account |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | "Sign in with Google" | Made in a Google Cloud project. Redirect address: `<APP_ORIGIN>/api/auth/providers/google/callback`. Ask only for the `openid` scope. Needs Devin's account and his OK on Google's terms |
+| `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET` | "Sign in with Microsoft" | Made as an app registration in Microsoft Entra. Redirect address: `<APP_ORIGIN>/api/auth/providers/microsoft/callback`. Needs Devin's account and his OK |
+| `MICROSOFT_ISSUER` | Which Microsoft accounts may sign in | Leave it out for personal Microsoft accounts. For ODU accounts only, the ODU tenant's issuer address, from ODU IT |
+
+Check after setting any of them: `GET /api/auth/options` lists what is on. Turning a provider off later does not delete anyone's login: owners who linked it sign in with their password, or with the other provider.
+
+**`CODE_LOOKUP_SECRET` now does more.** Since Block 11 the server derives four keys from it: the family-code lookup, the email lookup, the provider lookup, and the key that encrypts family codes for owners. Losing or changing it now also means no owner can sign in by email or provider, and owners cannot see their code. Section 17's rule, do not rotate it, holds even more strongly.
 
 ## 11. Header checks (Block 7, done in Block 8)
 
@@ -274,7 +291,7 @@ Files on the server that are not in git, and why each matters:
 
 ### Two shapes: a temporary test site and the ODU server
 
-- **Temporary test site (the default path).** A server we can reach off campus, with a real DNS name pointing at it, ports 80 and 443 open to the internet, and Caddy getting its own certificate. Sample data only. Set `SITE_BANNER=test` in `infra/.env` before deploying, so every screen says "Test site. Sample data." Devin approved temporary staging; the hosting provider is not chosen.
+- **Temporary test site (the default path).** A server we can reach off campus, with a real DNS name pointing at it, ports 80 and 443 open to the internet, and Caddy getting its own certificate. Sample data only. Set `SITE_BANNER=test` in `infra/.env` before deploying, so the popover of the "Draft" badge in the header, next to Sign in, says "Test site. Sample data." Devin approved temporary staging; the hosting provider is not chosen.
 - **The ODU server.** Different, and not yet known: who issues the certificate, whether ODU puts its own proxy in front, whether containers are allowed at all, who patches the machine, how backups work. The questions are in `docs/hosting-questions.md`. Until ODU IT answers, treat every line of this page that mentions ODU as a question, not a fact. `infra/Caddyfile` lists the two shapes we can already see.
 
 ## 13. First-time server setup
@@ -416,7 +433,7 @@ You need: Docker with the Compose plugin, `git` and `curl`, on Linux or in WSL o
    infra/deploy.sh <version>
    ```
    Expect the last line to say `deploy: 8/8 done.` The certificate is still verified; the script now trusts one more authority, yours.
-8. Look at it. Open `https://localhost` in a browser and click through the warning. You should see the "Test site. Sample data." strip. Then try the rest of this page against it: section 14 (deploy a second version, and a broken one), section 16 (restore), section 17, section 18 and section 19. In every command from those sections, `YOUR-NAME` is `localhost`, and `curl` needs `--cacert "$HOME/tummy-practice-ca.crt"`.
+8. Look at it. Open `https://localhost` in a browser and click through the warning. Tap the "Draft" badge in the header; its popover should say "Test site. Sample data." Then try the rest of this page against it: section 14 (deploy a second version, and a broken one), section 16 (restore), section 17, section 18 and section 19. In every command from those sections, `YOUR-NAME` is `localhost`, and `curl` needs `--cacert "$HOME/tummy-practice-ca.crt"`.
 9. Clean up when you are done. This removes the practice database and certificate for good.
 
    Runs in: your terminal, in `infra/`
@@ -434,6 +451,8 @@ git fetch --tags
 git checkout <version>
 infra/deploy.sh <version>
 ```
+
+A final version (a `v` tag with no dash) goes to real families only if its Release gate on GitHub is green (section 27).
 
 What the script does, in order, and where it stops: it refuses without a private `infra/.env`; refuses as root unless `--allow-root`; refuses unless `<version>` is exactly what is checked out and clean; builds the images (nothing running changes); takes a backup labelled `pre-<version>`; runs the migrations as the migrator user; starts the new version; waits for `/api/health` through Caddy over HTTPS; on success records the version in `infra/.deployed-version`. If the health check fails it starts the previous version again and exits with a failure.
 
@@ -742,13 +761,15 @@ Also not covered: a failed backup or cleanup timer, a full disk, an expiring cer
 | `infra/healthcheck.sh` (section 21) | Practiced in the review container. From another machine: **NOT YET PRACTICED**. No one is alerted |
 | HTTPS, redirect from 80 to 443, HSTS | Practiced in the review container with a test certificate. **NOT YET PRACTICED** with a public certificate |
 | Cache and security headers (section 11) | Read in the review container. **Not yet on a real server** |
+| Release check before tagging (section 27) | Run on a developer machine for a final and a pre-release tag name. The GitHub workflow runs on the first `v*` tag pushed: **not yet run there** |
+| Weekly dependency routine (section 28) | **NOT YET RUN** on a schedule |
 
 ## 23. Practice list for the first real server
 
 Do these on the test site, in this order, and change this page where reality differs. Each one that works moves a row in section 22 to "practiced on a real server", with who did it and on which server. Most of them were already done in the review container (section 22); this list is about doing them where it counts.
 
 1. `docker compose ... config --quiet`, then `docker compose ... --profile tools build`. Then pin every image by digest (the top of `infra/docker-compose.prod.yml` says how).
-2. `infra/deploy.sh <version>` from empty. Open the site on a phone. Look for the "Test site. Sample data." strip if `SITE_BANNER=test`.
+2. `infra/deploy.sh <version>` from empty. Open the site on a phone. If `SITE_BANNER=test`, tap the "Draft" badge in the header and look for "Test site. Sample data." in its popover.
 3. Section 13, step 8 and section 11: ports and headers from outside, with the public certificate.
 4. Run both scheduled scripts by hand, then install the timers and read what they did the next day.
 5. Deploy a second version that is deliberately broken (for example, one with a wrong `API_PORT` in a throwaway branch) and watch `deploy.sh` return to the first. Write down what it said and how long the site was down.
@@ -800,3 +821,105 @@ If only one setting is given, the API starts with the study off and prints a war
 
 **Turning it off:** set `STUDY_ENABLED=false` (or remove it) and deploy. Phones that still hold unsent events are answered "off" and delete them without sending. Events already stored stay until the retention rules from Block 15 and the IRB say otherwise.
 
+
+## 26. Before showing the app to anyone
+
+The demo build (docs/demo.md) is what a client sees. Before each showing:
+
+1. On the pull request or `main`, every CI check is green, including the demo job.
+2. Download the `screen-tour` artifact from that run and look through the pictures for the screens you will show, day and night. Each `*-small-targets.json` in it should be `[]`.
+3. Build and open the demo (docs/demo.md). Tap "Reset the demo" on the About screen so the sample family starts fresh.
+4. Until the clinician signs off, each draft lesson carries the "Draft" tag in the lesson lists and on its own screens, the "Draft" badge in the header opens "Draft. Not yet reviewed by a clinician.", About says the lessons are drafts, and the When to call card carries the draft label. Do not hide any of them for a showing.
+5. Nothing in the demo leaves the browser, and it holds made-up data only. Never type a real family's details into it.
+
+## 27. Tagging a release (Block 14)
+
+A final release is a `v` tag with no dash, like `v1.0.0`. It is what real families get, so every item they can see needs a clinician's sign-off first. A tag with a dash, like `v0.4.0-demo` or `v1.0.0-rc.1`, is a test build: it may still show the placeholder label.
+
+Runs in: your own computer, on the commit you mean to tag.
+```bash
+pnpm content:release-check
+```
+
+It lists every lesson, the When to call card and any other item caregivers can see that has no sign-off. Until the list is empty, tag only with a dash. Then:
+```bash
+git tag v1.0.0 && git push origin v1.0.0
+```
+
+On every `v*` tag, GitHub runs the same check (`.github/workflows/release.yml`, "Release gate"). It fails for a final tag while anything is on the list, and only prints the list for a tag with a dash. Any tag fails, a tag with a dash too, when `content/approvals.json` does not match the content (for example, words changed after their sign-off): fix the content or the record first.
+
+The check is a red mark on the tag, not a lock: GitHub makes the tag before the check runs. So never deploy a final tag whose Release gate is red (section 14). Delete that tag and tag again once the list is empty.
+
+The coach and the lines shown on every lesson live in the word list. Their sign-offs are recorded in `content/word-list-signoffs.json` (ADR 0019), and the check lists them like a lesson until they are signed.
+
+## 28. Keep dependencies current (Block 17)
+
+Status: **not yet run on a schedule.** Dependabot opens update pull requests each week. Three are open and wait on a decision, not a merge (#35, #37, #44; see the last rows of the table). PR #53 changes the bot so they stop coming; this section is written for after it merges.
+
+**What sends updates.** `.github/dependabot.yml` opens a pull request each week for npm packages, GitHub Actions, the Dockerfiles in `infra/` and the compose images. CI runs every check on each one, including the dependency audit (`pnpm audit` and OSV) and the license check. CI has no schedule, so a new advisory shows on `main` only after the next push.
+
+**Every merge follows `CLAUDE.md`**: whoever writes a change never reviews it, and Devin approves merges to `main`. That includes a one-line fix pushed onto an update pull request.
+
+**Once a week**, whoever owns the repo:
+
+1. Run the audit on `main`, because CI only runs it on a push.
+
+   Runs in: your own computer, in the repo folder, on an up-to-date `main`.
+   ```bash
+   pnpm audit --audit-level high
+   pnpm outdated -r
+   ```
+2. Open the list of update pull requests: <https://github.com/ferrelldevin/tummy-time-app/pulls?q=is%3Apr+is%3Aopen+author%3Aapp%2Fdependabot>
+3. Sort each one with this table.
+
+| The update | What to do |
+|---|---|
+| Patch or minor, all checks green | Read the package's release notes for anything about security or a changed default. Then it can be approved and merged with a merge commit. |
+| Patch or minor, a check red | Find out why first. Never weaken a test to make it pass. If the fix is more than a line, close the update and open an issue; if it is one line, it still needs someone else's review. |
+| A major version of a library | Read the upgrade guide. Treat it as normal work: its own branch, tests, review. |
+| Node (the `node` image, `.nvmrc`, `engines`, `@types/node`) or PostgreSQL, a major version | Not a bump. It is a decision: write an ADR first. Node must change on every machine at once, and a PostgreSQL major needs a data upgrade and must match the ODU server. Once #53 merges, Dependabot skips these; if one appears anyway, close it with a link to the ADR or the issue. |
+| The CodeQL `init` and `analyze` steps | They must stay on the same version. Once #53 merges they arrive as one pull request; until then, merge both together. |
+
+4. When the `postgres` image changes, change it in all five places in the same pull request: `db` and `dbtools` in `infra/docker-compose.prod.yml` (tag and digest), `infra/docker-compose.yml` (tag), and both CI jobs in `.github/workflows/ci.yml` (tag and digest). Dependabot does not update the CI copies, which is why #35 passed while CI still tested on 17.
+5. To put merged updates on the server: tag (section 27), then deploy (section 14).
+6. **Security alerts** (GitHub's Security tab, or a red audit in step 1) do not wait for the weekly pass. Fix them the same week, or write down in the issue why the risk does not apply to this app.
+
+## 29. Every account and secret, and who holds it (Block 17)
+
+This lists **what** exists and **where** it is set, never a value. Names are blank on purpose, as in section 24: fill them in, in the private copy, once they are known. Any secret that is ever pasted into a chat, an issue, a log or this repo is burned: replace it as the table's "How to replace it" column says. `CODE_LOOKUP_SECRET` is the exception, with its own steps in section 17.
+
+The GitHub workflows use no repository secrets, only GitHub's built-in token: read access, plus permission for CodeQL to upload its scan results.
+
+**Accounts**
+
+| Account | What it is for | Who holds it |
+|---|---|---|
+| GitHub repository `ferrelldevin/tummy-time-app` | Code, pull requests, CI, Dependabot, the public demo on GitHub Pages (`docs/demo.md`) | Devin (owner). _(blank: the next student, added as a collaborator)_ |
+| GitHub Projects team board | The team's task board (`docs/team/plan.md`) | _(blank)_ |
+| The Claude Artifact that hosted the first client demo link | The first demo link (`docs/demo.md`) | _(blank)_ |
+| The temporary test site's host | The off-campus staging server (section 12). Devin approved it; the provider is not chosen | _(blank)_ |
+| The ODU server and its deploy user `tummydeploy` | Runs the app (sections 12 to 16) | _(blank: ODU IT or the CS systems group)_ |
+| The `tummydeploy` login (its SSH key) | Deploys and every server procedure | _(blank: who has a key)_ |
+| The site's DNS name | The address in `SITE_ADDRESS` and `APP_ORIGIN` | _(blank: depends on which server)_ |
+| Mail service for "Forgot password" | The account behind `SMTP_URL` | _(blank: not chosen; an ODU mail account was suggested)_ |
+| Google Cloud project for "Sign in with Google" | The OAuth client behind `GOOGLE_CLIENT_ID` | _(blank: not made yet)_ |
+| Microsoft Entra app for "Sign in with Microsoft" | The app behind `MICROSOFT_CLIENT_ID` | _(blank: not made yet)_ |
+| Uptime check machine | Runs `infra/healthcheck.sh` from outside (section 21) | _(blank: not chosen)_ |
+
+**Secrets and sensitive files** (each setting lives in `.env` on a developer machine and in `infra/.env`, mode 600, on the server; never in git)
+
+| What | What it protects | How to replace it | Who holds it |
+|---|---|---|---|
+| `CODE_LOOKUP_SECRET` | The keyed hash of every family code | **Do not rotate.** Section 17, "`CODE_LOOKUP_SECRET`: do NOT rotate it", has the steps if it leaks | _(blank)_ |
+| The separate backup of `CODE_LOOKUP_SECRET` | The only way back if the server is lost | Where it is kept is an open decision for Devin and Dr. Gupta (section 17) | _(blank)_ |
+| `DB_APP_PASSWORD`, `DB_MIGRATOR_PASSWORD`, `POSTGRES_PASSWORD` | The database users | Section 17 | _(blank)_ |
+| `SMTP_URL` | The mail account's password, inside the address | Change the password at the mail service, then in `infra/.env`, then deploy | _(blank)_ |
+| `GOOGLE_CLIENT_SECRET` | The Google sign-in client | Make a new secret in Google Cloud, put it in `infra/.env`, deploy, then delete the old one there | _(blank)_ |
+| `MICROSOFT_CLIENT_SECRET` | The Microsoft sign-in app | The same, in Microsoft Entra. Entra secrets expire: note when, in the private copy | _(blank)_ |
+| The HTTPS certificate, in the Docker volume `tummy-time-prod_caddy-data` | The site's address; the volume also holds the private key and Caddy's account with the certificate authority | Caddy renews it by itself, or ODU's process, which is not written yet (section 17). Back the volume up with the other secrets (section 12) | _(blank)_ |
+| The backups in `BACKUP_DIR` | Unencrypted copies of every family's logs | Not replaced: limit who can read the folder (section 20) | _(blank: who can read it)_ |
+| `STUDY_IRB_APPROVAL` | Not a secret: the IRB reference that turns the study on (section 25) | Set only after the IRB approves | _(blank)_ |
+
+**Who receives alerts.** Section 21: an open decision. _(blank)_
+
+**Who owns what.** _(blank: not decided. Who owns the code, the lesson content and the families' data, and who may reuse each, is for Devin, Dr. Gupta and the client to agree and record here. Until then, nothing here grants anyone a right.)_

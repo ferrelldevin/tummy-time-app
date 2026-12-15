@@ -22,7 +22,7 @@ This chapter explains the demo built to show the client: how the same app runs w
 | Week chart | `apps/web/src/pages/log/WeekChart.tsx`, `log/week.ts` | Yes |
 | New look: font, colors, icons, drawings, motion | `apps/web/src/design/`, `components/Icon.tsx`, `Illustration.tsx`, `styles.css` | Yes, with contrast tests and axe |
 | Night theme (follows the phone's dark mode) | `apps/web/src/design/tokens.css` (dark block), `index.html` | Yes: contrast of every pair in both themes (`tokens.test.ts`), axe in dark mode in the demo browser tests |
-| Demo browser tests | `apps/web/e2e-demo/demo.spec.ts` | Yes, 4 tests, each run on 2 phone sizes |
+| Demo browser tests | `apps/web/e2e-demo/demo.spec.ts` | Yes, the whole click path, the screen reader and phone checks, and the built manifest, each run on 3 phone sizes |
 
 ## 2. Why this way
 
@@ -117,6 +117,70 @@ Run the checks:
 pnpm --filter @tummy/web test      # unit tests, including the new screens
 pnpm test:e2e:demo                 # the demo in a real browser, two phone sizes
 ```
+
+## 5a. Later fix: the manifest in a folder
+
+The first GitHub Pages link served the demo from `/tummy-time-app/`, but the copied `manifest.webmanifest` still said `"start_url": "/"` and `"src": "/icons/icon-192.png"`. A browser reads those from the site's root, so "Add to Home Screen" would open the wrong page and find no icons. Vite's `base: "./"` fixes addresses in `index.html` and the bundles, but it does not touch a file copied from `public/`.
+
+The fix is one more step at the end of `scripts/build-demo.mjs`, with the rule in its own small file so a test can call it.
+
+The build script, old -> new:
+
+```js
+// old: the build ended after the U+FFFD escape; the manifest was copied as is
+
+// new: scripts/build-demo.mjs, last step
+const manifestFile = join(web, "dist-demo", "manifest.webmanifest");
+const manifest = relativeManifest(JSON.parse(readFileSync(manifestFile, "utf8")));
+const left = rootAddresses(manifest);
+if (left.length > 0) {
+  throw new Error(`build-demo: manifest still has root addresses: ${left.join(", ")}`);
+}
+writeFileSync(manifestFile, `${JSON.stringify(manifest, null, 2)}\n`);
+```
+
+The built manifest, old -> new:
+
+```json
+// old: dist-demo/manifest.webmanifest, copied as is
+"id": "/",
+"start_url": "/",
+"scope": "/",
+"icons": [{ "src": "/icons/icon-192.png", ... }]
+
+// new: rewritten by relativeManifest() in scripts/demo-manifest.mjs
+"start_url": "./",
+"scope": "./",
+"icons": [{ "src": "./icons/icon-192.png", ... }]
+```
+
+Three details matter:
+
+1. `relativeManifest()` rewrites each member that holds an address: `start_url`, `scope`, icons, and also shortcuts, screenshots and the share, file and protocol handlers, in case they are added later.
+2. `id` is dropped, not rewritten. The manifest standard reads `id` from the host's root, so `"./"` would still mean the whole `github.io` host. With no `id`, the browser uses `start_url`, which is the demo's folder.
+3. `rootAddresses()` does not reuse that list. It walks every value in the file, so a member nobody listed still stops the build. `//host/x` names another host, so it is not counted as a root address and is not rewritten.
+
+The rule itself is short (from `scripts/demo-manifest.mjs`):
+
+```js
+// "/x" starts at the host's root; "//host/x" names another host
+const atRoot = (value) => typeof value === "string" && /^\/(?!\/)/.test(value);
+const fix = (url) => (atRoot(url) ? `.${url}` : url);
+
+// the build's check: look at every value, not a list of known members
+const walk = (value) => {
+  if (atRoot(value)) found.push(value);
+  else if (value && typeof value === "object") Object.values(value).forEach(walk); // lists too
+};
+```
+
+The check cannot tell an address from other text, so any text that starts with one slash stops the build. That is on purpose: it is better to stop and look than to publish a broken demo.
+
+To check it yourself, from the repo root:
+
+1. `cd apps/web && npx vitest run tooling/demo-manifest.test.ts` runs the rule's tests.
+2. `cd ../.. && pnpm build:demo` builds the demo. Then open `apps/web/dist-demo/manifest.webmanifest`.
+3. In CI, `e2e-demo/demo.spec.ts` asks the demo server for the manifest and runs the same check on the file it sends.
 
 ## 6. What is still not proven
 

@@ -138,7 +138,15 @@ describe("two phones, sign-out and sign-out everywhere", () => {
   it("signing out on one phone leaves the other signed in", async () => {
     const acct = await signUp(t);
     const second = sessionToken(await signIn(t, acct.familyCode, acct.pin)) ?? "";
-    expect((await me(t, acct.token)).json()).toEqual({ signedIn: true, phonesSignedIn: 2 });
+    expect((await me(t, acct.token)).json()).toEqual({
+      signedIn: true,
+      phonesSignedIn: 2,
+      role: "family",
+      codePhones: 2,
+      pinSet: true,
+      ownerSignIn: null,
+      caregiver: null,
+    });
 
     const out = await t.app.inject({
       method: "POST",
@@ -156,7 +164,15 @@ describe("two phones, sign-out and sign-out everywhere", () => {
     expect(cleared).toContain("HttpOnly");
 
     expect((await me(t, acct.token)).statusCode).toBe(401);
-    expect((await me(t, second)).json()).toEqual({ signedIn: true, phonesSignedIn: 1 });
+    expect((await me(t, second)).json()).toEqual({
+      signedIn: true,
+      phonesSignedIn: 1,
+      role: "family",
+      codePhones: 1,
+      pinSet: true,
+      ownerSignIn: null,
+      caregiver: null,
+    });
     expect(await auditTypes(t.raw, acct.accountId)).toContain("sign_out");
   });
 

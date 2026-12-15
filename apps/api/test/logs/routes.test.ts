@@ -17,7 +17,17 @@ import {
   type AuthTestApp,
   type SignedUp,
 } from "../auth/helpers.js";
-import { deleteLog, getLogs, newId, pull, pullAll, put, putLog, sampleEntry } from "./helpers.js";
+import {
+  deleteLog,
+  editLog,
+  getLogs,
+  newId,
+  pull,
+  pullAll,
+  put,
+  putLog,
+  sampleEntry,
+} from "./helpers.js";
 
 /**
  * The tummy time log routes, through the real app, the real sign-in guard and the real database
@@ -51,10 +61,12 @@ describe("create, edit, delete, undo", () => {
     expect(entry).toMatchObject({ id, durationSeconds: 300, deletedAt: null });
     expect(new Date(entry.startedAt).getTime()).toBe(new Date(body.startedAt).getTime());
     expect(entry.rev).toBeGreaterThan(0);
-    // Only the five sync fields leave the server: no account ID, no updated_at.
+    // Only the sync fields and who logged it leave the server: no account ID, no updated_at.
     expect(Object.keys(res.json<object>()).sort()).toEqual(
-      ["deletedAt", "durationSeconds", "id", "rev", "startedAt"].sort(),
+      ["caregiverId", "deletedAt", "durationSeconds", "id", "rev", "startedAt"].sort(),
     );
+    // Nobody on this phone has said who they are yet, so the entry has no caregiver.
+    expect(entry.caregiverId).toBeNull();
   });
 
   it("PUT on an existing entry replaces it with a new rev", async () => {
@@ -151,6 +163,90 @@ describe("two phones on one account: the last write to reach the server wins", (
   });
 });
 
+describe("an edit (PUT with If-Match: *) only changes a live entry (ADR 0016)", () => {
+  async function row(id: string) {
+    const { rows } = await t.raw.query<{
+      account_id: string;
+      duration_seconds: number;
+      deleted_at: Date | null;
+      rev: string;
+    }>("SELECT account_id, duration_seconds, deleted_at, rev FROM tummy_logs WHERE id = $1", [id]);
+    return rows;
+  }
+
+  it("changes a live entry with a new rev, and the change is pulled like any other", async () => {
+    const id = newId();
+    const created = await put(t, a.token, id, sampleEntry(t, 40, 120));
+    const res = await editLog(t, a.token, id, sampleEntry(t, 35, 600));
+    expect(res.statusCode).toBe(200);
+    const edited = logEntrySchema.parse(res.json());
+    expect(edited).toMatchObject({ id, durationSeconds: 600, deletedAt: null });
+    expect(edited.rev).toBeGreaterThan(created.rev);
+    expect((await pull(t, a.token, created.rev)).entries.filter((e) => e.id === id)).toEqual([
+      edited,
+    ]);
+  });
+
+  it("an edit that arrives after another phone deleted the entry is refused, and it stays deleted", async () => {
+    const token2 = sessionToken(await signIn(t, a.familyCode, a.pin)) ?? "";
+    const id = newId();
+    await put(t, a.token, id, sampleEntry(t));
+    const deleted = logEntrySchema.parse((await deleteLog(t, token2, id)).json());
+    const res = await editLog(t, a.token, id, sampleEntry(t, 30, 360));
+    expect(res.statusCode).toBe(412);
+    expect(errorCode(res.body)).toBe("precondition_failed");
+    expect(await row(id)).toEqual([
+      {
+        account_id: a.accountId,
+        duration_seconds: 300,
+        deleted_at: new Date(deleted.deletedAt ?? ""),
+        rev: String(deleted.rev),
+      },
+    ]);
+    // Nothing new to pull: both phones still see it deleted.
+    expect((await pull(t, token2, deleted.rev)).entries.filter((e) => e.id === id)).toEqual([]);
+  });
+
+  it("never creates an entry: an ID this account never had answers 412 and nothing is stored", async () => {
+    const id = newId();
+    const res = await editLog(t, a.token, id, sampleEntry(t));
+    expect(res.statusCode).toBe(412);
+    expect(await row(id)).toEqual([]);
+  });
+
+  it("a PUT without If-Match still brings a deleted entry back (Undo is unchanged)", async () => {
+    const id = newId();
+    const body = sampleEntry(t);
+    await put(t, a.token, id, body);
+    await deleteLog(t, a.token, id);
+    expect((await editLog(t, a.token, id, body)).statusCode).toBe(412);
+    const back = await put(t, a.token, id, body);
+    expect(back.deletedAt).toBeNull();
+  });
+
+  it("any If-Match other than * answers 412 and changes nothing: this server hands out no tags", async () => {
+    const id = newId();
+    const created = await put(t, a.token, id, sampleEntry(t, 40, 120));
+    // "*, *" is how Node joins two If-Match headers; an empty one is still a condition. Both fail closed.
+    for (const tag of ['"abc"', 'W/"1"', String(created.rev), "*, *", ""]) {
+      const res = await editLog(t, a.token, id, sampleEntry(t, 35, 600), tag);
+      expect(res.statusCode).toBe(412);
+      expect(errorCode(res.body)).toBe("precondition_failed");
+    }
+    expect((await row(id))[0]).toMatchObject({ duration_seconds: 120, rev: String(created.rev) });
+  });
+
+  it("an edit is checked like any PUT: a start time out of range is a 400", async () => {
+    const id = newId();
+    await put(t, a.token, id, sampleEntry(t));
+    const tooOld = {
+      startedAt: new Date(t.clock.now().getTime() - LOG_MAX_AGE_MS - 1).toISOString(),
+      durationSeconds: 300,
+    };
+    expect((await editLog(t, a.token, id, tooOld)).statusCode).toBe(400);
+  });
+});
+
 describe("pull", () => {
   it("answers entries in rev order, with latestRev the highest rev in the answer", async () => {
     const fresh = await signUp(t);
@@ -235,6 +331,24 @@ describe("another account's entries (threat model #8)", () => {
       [id],
     );
     expect(rows[0]?.deleted_at).not.toBeNull();
+  });
+
+  it("an edit of another account's entry answers exactly like an ID nobody has, and leaves it untouched", async () => {
+    const id = newId();
+    const theirs = await put(t, b.token, id, sampleEntry(t, 10, 100));
+    const res = await editLog(t, a.token, id, sampleEntry(t, 15, 999));
+    const nobodys = await editLog(t, a.token, newId(), sampleEntry(t, 15, 999));
+    expect(res.statusCode).toBe(412);
+    expect(res.statusCode).toBe(nobodys.statusCode);
+    expect(res.body).toBe(nobodys.body);
+    const { rows } = await t.raw.query<{
+      account_id: string;
+      duration_seconds: number;
+      rev: string;
+    }>("SELECT account_id, duration_seconds, rev FROM tummy_logs WHERE id = $1", [id]);
+    expect(rows).toEqual([
+      { account_id: b.accountId, duration_seconds: 100, rev: String(theirs.rev) },
+    ]);
   });
 
   it("DELETE on another account's entry answers exactly like an ID that does not exist", async () => {

@@ -2,6 +2,7 @@ import { logEntrySchema, logsPageSchema, type LogEntry, type PutLogBody } from "
 import { apiCall, type ApiFailure, type ApiResult } from "../api";
 import { openLogStore, type LocalEntry, type LogStore, type OutboxChange } from "./store";
 import { recordEvent } from "../study/recorder";
+import { REQUEST_TIMEOUT_MS, retryDelay } from "./retry";
 
 /**
  * SYNC (ADR 0005, ADR 0009). The server is the source of truth; this phone keeps a copy.
@@ -12,7 +13,10 @@ import { recordEvent } from "../study/recorder";
  *   random so many phones do not all come back at once; and at once when the browser says it is
  *   online again or the app comes back to the front.
  * - A change the server refuses for good (400, 404) leaves the outbox, and its entry is marked
- *   "not saved". A 401 stops everything: the session layer wipes this phone's copy.
+ *   "not saved". An edit is sent with If-Match: * (ADR 0016); a 412 to it means the entry is no
+ *   longer on the server for this account (another phone deleted it), so it leaves the outbox and
+ *   the entry is removed here too, the same as when that delete is pulled. A 401 stops this engine for good and tells the session layer, which asks
+ *   GET /api/me: only a 401 there wipes this phone's copy; a 200 starts a new engine over it.
  * - The phone pulls "everything after the last rev seen" when sync starts, when the app comes
  *   back to the front, and each time the outbox empties, asking again while the server says
  *   there is more.
@@ -39,6 +43,19 @@ export interface LogSync {
   add(body: PutLogBody): Promise<LocalEntry>;
   /** Deletes an entry. Answers it as it was, for Undo. */
   remove(id: string): Promise<LocalEntry | undefined>;
+  /**
+   * Changes when an entry started and how long it lasted: the same entry, the same ID, sent as
+   * a PUT. Who logged it stays as it was, never the person editing (the server keeps its own tag
+   * the same way, ADR 0015). Answers the entry as it is now, or undefined when it is not on this
+   * phone (deleted here, or a delete from another phone already pulled).
+   *
+   * An entry the server has confirmed is sent with If-Match: * (ADR 0016): the server changes it
+   * only if it is still there, so an edit can never bring back an entry another phone deleted
+   * before this phone heard of it. That edit is then dropped and the entry removed here. An entry
+   * the server has not confirmed yet (its first save still queued, on its way, or refused) is
+   * sent as a plain PUT, which creates it.
+   */
+  update(id: string, body: PutLogBody): Promise<LocalEntry | undefined>;
   /** Undo: puts a deleted entry back exactly as it was. */
   restore(entry: LocalEntry): Promise<void>;
   /** Tries once, now, to send everything queued. Answers how many changes are still unsent. */
@@ -62,27 +79,19 @@ export interface SyncDeps {
   newId?: () => string;
   /** Where to listen for "online" and "visibilitychange". */
   events?: { window: EventTarget; document: Document };
+  /** Who is using this phone (ADR 0015), shown on a new entry until the server confirms it. */
+  currentCaregiverId?: () => string | null;
 }
 
-export const FIRST_RETRY_MS = 2000;
-export const MAX_RETRY_MS = 5 * 60 * 1000;
-/** A sync request that has not answered after this long counts as "can't reach the server". */
-export const REQUEST_TIMEOUT_MS = 20_000;
-
-/**
- * The wait before retry number `failures` (1, 2, 3 ...): 2 s doubled each time, capped at
- * 5 minutes, then shortened by up to a quarter at random. Never longer than the cap.
- */
-export function retryDelay(failures: number, random: () => number): number {
-  const base = Math.min(MAX_RETRY_MS, FIRST_RETRY_MS * 2 ** Math.min(failures - 1, 30));
-  return Math.round(base * (0.75 + 0.25 * random()));
-}
+// The waits between tries live in retry.ts, shared with the session layer.
+export { FIRST_RETRY_MS, MAX_RETRY_MS, REQUEST_TIMEOUT_MS, retryDelay } from "./retry";
 
 /** Failures that will never succeed if sent again. */
 function isPermanent(error: ApiFailure): boolean {
   return (
     error === "bad_request" ||
     error === "not_found" ||
+    error === "precondition_failed" ||
     error === "payload_too_large" ||
     error === "unsupported_media_type"
   );
@@ -168,9 +177,17 @@ export function createLogSync(deps: SyncDeps): LogSync {
 
   function send(change: OutboxChange): Promise<ApiResult<LogEntry>> {
     const path = `/api/logs/${change.id}`;
-    return change.op === "put"
-      ? call(path, logEntrySchema, { method: "PUT", body: change.body, signal: signal() })
-      : call(path, logEntrySchema, { method: "DELETE", signal: signal() });
+    if (change.op === "delete") {
+      return call(path, logEntrySchema, { method: "DELETE", signal: signal() });
+    }
+    return call(path, logEntrySchema, {
+      method: "PUT",
+      body: change.body,
+      signal: signal(),
+      // An edit: change it only if it is still there (ADR 0016). A row queued before this mark
+      // existed has no ifExists and goes as a plain PUT, as it always did.
+      ...(change.ifExists === true ? { ifMatch: "*" as const } : {}),
+    });
   }
 
   /** Handles a failed request. Answers what the loop should do next. */
@@ -195,6 +212,15 @@ export function createLogSync(deps: SyncDeps): LogSync {
         await s.changeSent(change, result.data);
       } else if (change.op === "delete" && result.error === "not_found") {
         // Not on the server for this account: the delete has nothing left to do.
+        await s.changeSent(change, null);
+      } else if (
+        change.op === "put" &&
+        change.ifExists === true &&
+        result.error === "precondition_failed"
+      ) {
+        // An edit of an entry that is no longer on the server (deleted on another phone). The
+        // delete wins: drop the edit and the entry here. Waiting for the pull is not enough: a
+        // pull made while the edit was queued may already have passed that delete's rev.
         await s.changeSent(change, null);
       } else if (isPermanent(result.error)) {
         await s.changeRefused(change);
@@ -352,6 +378,7 @@ export function createLogSync(deps: SyncDeps): LogSync {
         deletedAt: null,
         rev: null,
         notSaved: false,
+        caregiverId: deps.currentCaregiverId?.() ?? null,
       };
       await change(entry, { op: "put", body });
       // Research event (Block 10): how long, never when. Nothing unless the study is on.
@@ -365,6 +392,26 @@ export function createLogSync(deps: SyncDeps): LogSync {
       if (entry === undefined) return undefined;
       await change({ ...entry, deletedAt: new Date().toISOString() }, { op: "delete" });
       return entry;
+    },
+
+    async update(id, body) {
+      const s = await getStore();
+      const entry = (await s.allEntries()).find((e) => e.id === id && e.deletedAt === null);
+      if (entry === undefined) return undefined;
+      // No research event: an edit is the same tummy time, not a new one.
+      const edited: LocalEntry = {
+        ...entry,
+        startedAt: body.startedAt,
+        durationSeconds: body.durationSeconds,
+        notSaved: false,
+      };
+      // rev is set once the server has confirmed the entry. Until then this edit must create it.
+      // (The store also keeps it a plain PUT while the first save is still queued.)
+      await change(
+        edited,
+        entry.rev === null ? { op: "put", body } : { op: "put", body, ifExists: true },
+      );
+      return edited;
     },
 
     async restore(entry) {

@@ -1,5 +1,4 @@
 import { useId, useRef, useState } from "react";
-import type { SyntheticEvent } from "react";
 import { useNavigate } from "react-router";
 import { signUpFinishResponseSchema } from "@tummy/shared";
 import { apiCall } from "../../api";
@@ -11,6 +10,7 @@ import { PinField } from "../../components/PinField";
 import { useSession } from "../../session";
 import { en } from "../../strings/en";
 import { useOnline } from "../../useOnline";
+import { useSubmitOnce } from "../../useSubmitOnce";
 import {
   cleanPin,
   ErrorSummary,
@@ -39,6 +39,7 @@ export function CreateAccount() {
   const summaryRef = useRef<HTMLDivElement>(null);
   const offlineRef = useRef<HTMLDivElement>(null);
   const focusAfterSubmit = useFocusAfterSubmit();
+  const submitOnce = useSubmitOnce();
   const online = useOnline();
 
   if (familyCode !== null) {
@@ -52,8 +53,7 @@ export function CreateAccount() {
     );
   }
 
-  async function submit(event: SyntheticEvent) {
-    event.preventDefault();
+  async function submit() {
     if (!online) {
       // Creating an account needs the server. Say so; keep what was typed.
       focusAfterSubmit(offlineRef);
@@ -103,9 +103,16 @@ export function CreateAccount() {
       <p>{t.intro}</p>
       <p>{t.notAdvice}</p>
       {online ? null : <NeedsConnection text={t.needsConnection} ref={offlineRef} />}
-      <form className="stack" noValidate onSubmit={(e) => void submit(e)}>
+      <form
+        className="stack"
+        noValidate
+        onSubmit={(e) => {
+          submitOnce(e, submit);
+        }}
+      >
         <ErrorSummary id={summaryId} problems={problems} ref={summaryRef} />
         <PinField
+          enterKeyHint="next"
           label={t.pinLabel}
           hint={t.pinHint}
           {...(errors.pin ? { error: errors.pin } : {})}
@@ -116,6 +123,7 @@ export function CreateAccount() {
           ref={pinRef}
         />
         <PinField
+          enterKeyHint="go"
           label={t.confirmLabel}
           {...(errors.confirm ? { error: errors.confirm } : {})}
           value={confirm}
@@ -123,12 +131,12 @@ export function CreateAccount() {
           autoComplete="new-password"
           ref={confirmRef}
         />
-        <Button type="submit" block large disabled={submitting}>
+        <Button type="submit" block large busy={submitting}>
           {submitting ? t.submitting : t.submit}
         </Button>
       </form>
       <p>
-        {t.haveAccount} <Link to="/sign-in">{t.signInInstead}</Link>
+        {t.haveAccount} <Link to="/sign-in/family-code">{t.signInInstead}</Link>
       </p>
     </Page>
   );

@@ -81,5 +81,57 @@ export function buildLessonIndex(files: Record<string, string>): LessonIndex {
     }
   }
   lessons.sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
-  return { lessons, problems };
+  return checkLessonOrder(lessons, problems);
+}
+
+/**
+ * The rules that need every file at once (ADR 0013): each `opensAfter` names a lesson that
+ * exists, no two lessons share a client number (`code`), and every lesson can be opened by
+ * finishing lessons that open first. A lesson that breaks a rule is reported and left out, like a
+ * bad file. Planned lessons count as finishable here: they will open once they are written.
+ */
+function checkLessonOrder(lessons: Lesson[], problems: LessonIndex["problems"]): LessonIndex {
+  const ids = new Set(lessons.map((l) => l.id));
+  const bad = new Map<string, string>();
+  for (const lesson of lessons) {
+    const missing = lesson.opensAfter.filter((id) => !ids.has(id));
+    if (missing.length > 0) {
+      bad.set(lesson.id, `opensAfter: no lesson is called ${missing.join(", ")}`);
+    }
+  }
+  const codes = new Map<string, string[]>();
+  for (const lesson of lessons) {
+    if (lesson.code !== undefined) {
+      codes.set(lesson.code, [...(codes.get(lesson.code) ?? []), lesson.id]);
+    }
+  }
+  for (const [code, members] of codes) {
+    if (members.length < 2) continue;
+    for (const id of members) {
+      if (!bad.has(id)) bad.set(id, `code: ${code} is used by ${members.join(" and ")}`);
+    }
+  }
+  // Open everything that can be opened, round by round, from the lessons that are always open.
+  const reachable = new Set<string>();
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const lesson of lessons) {
+      if (reachable.has(lesson.id) || bad.has(lesson.id)) continue;
+      if (lesson.opensAfter.every((id) => reachable.has(id))) {
+        reachable.add(lesson.id);
+        grew = true;
+      }
+    }
+  }
+  for (const lesson of lessons) {
+    if (!reachable.has(lesson.id) && !bad.has(lesson.id)) {
+      bad.set(
+        lesson.id,
+        "opensAfter: this lesson can never open, because a lesson it waits for can never open",
+      );
+    }
+  }
+  for (const [id, error] of bad) problems.push({ file: `${id}.md`, errors: [error] });
+  return { lessons: lessons.filter((l) => !bad.has(l.id)), problems };
 }

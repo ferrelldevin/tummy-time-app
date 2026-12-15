@@ -54,7 +54,7 @@ describe("the update notice", () => {
     const u = fakeUpdater({ ready: false, heldByTimer: false, updating: false });
     setUpdater(u.fake);
     renderAt("/");
-    await screen.findByText(en.server.reachable);
+    await screen.findByRole("heading", { level: 1 });
     expect(screen.queryByText(t.title)).toBeNull();
     const main = screen.getByRole("main");
     const region = main.querySelector(".update-slot");
@@ -100,9 +100,10 @@ describe("the update notice", () => {
     const u = fakeUpdater({ ready: true, heldByTimer: false, updating: true });
     setUpdater(u.fake);
     renderAt("/");
-    expect((await screen.findByRole("button", { name: t.updating })).hasAttribute("disabled")).toBe(
-      true,
-    );
+    const button = await screen.findByRole("button", { name: t.updating });
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(button);
+    expect(u.fake.updateNow).not.toHaveBeenCalled();
   });
 
   it("moving to another screen is a safe moment; the first screen is not", async () => {
@@ -110,7 +111,7 @@ describe("the update notice", () => {
     const u = fakeUpdater({ ready: false, heldByTimer: false, updating: false });
     setUpdater(u.fake);
     renderAt("/");
-    await screen.findByText(en.server.reachable);
+    await screen.findByRole("heading", { level: 1 });
     expect(u.fake.screenChanged).not.toHaveBeenCalled();
     const nav = screen.getByRole("navigation", { name: en.nav.label });
     const link = Array.from(nav.querySelectorAll("a")).find(

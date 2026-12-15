@@ -1,6 +1,7 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { axeViolations } from "./axe";
-import { doubleTextSize, sidewaysOverflow } from "./layout";
+import { sayWhoIAm } from "./caregiver-helpers";
+import { doubleTextSize, sidewaysOverflow, tapBox } from "./layout";
 
 /**
  * The tummy time log and sync in a real browser, through the real family-code-pin provider,
@@ -18,11 +19,12 @@ async function targetsAtLeast44(page: Page, where: string): Promise<void> {
   const count = await targets.count();
   expect(count).toBeGreaterThan(3);
   for (let i = 0; i < count; i += 1) {
-    const box = await targets.nth(i).boundingBox();
+    // The area a finger can press, a button's tap layer included (layout.ts, pressBox).
+    const box = await tapBox(targets.nth(i));
     const name =
       (await targets.nth(i).getAttribute("aria-label")) ?? (await targets.nth(i).innerText());
-    expect(box?.width ?? 0, `${where}: ${name} width`).toBeGreaterThanOrEqual(44);
-    expect(box?.height ?? 0, `${where}: ${name} height`).toBeGreaterThanOrEqual(44);
+    expect(box.width, `${where}: ${name} width`).toBeGreaterThanOrEqual(44);
+    expect(box.height, `${where}: ${name} height`).toBeGreaterThanOrEqual(44);
   }
 }
 
@@ -40,19 +42,19 @@ async function signUp(page: Page, pin: string): Promise<string> {
   await page.goto("/create-account");
   await page.getByLabel("PIN", { exact: true }).fill(pin);
   await page.getByLabel("Type the PIN again", { exact: true }).fill(pin);
-  await page.getByRole("button", { name: "Create account" }).click();
+  await page.getByRole("button", { name: "Make my family code" }).click();
   const code = (await page.getByTestId("family-code").innerText()).trim();
   await page.getByRole("button", { name: "I saved my code" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Log" })).toBeVisible();
+  await sayWhoIAm(page);
   return code;
 }
 
 async function signIn(page: Page, code: string, pin: string): Promise<void> {
-  await page.goto("/sign-in");
+  await page.goto("/sign-in/family-code");
   await page.getByLabel("Family code", { exact: true }).fill(code);
   await page.getByLabel("PIN", { exact: true }).fill(pin);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Log" })).toBeVisible();
+  await sayWhoIAm(page);
 }
 
 /** "Add a time" through the form, for a time `minutesAgo` before now on the browser's clock. */

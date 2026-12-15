@@ -7,6 +7,7 @@ import type { Clock } from "../../src/auth/clock.js";
 import type { AuthSettings } from "../../src/auth/config.js";
 import { codeLookup } from "../../src/auth/family-code.js";
 import { createAuth } from "../../src/auth/index.js";
+import type { Mailer } from "../../src/auth/mail.js";
 import { createPinHasher, type PinHasher } from "../../src/auth/pin-hash.js";
 import { SESSION_COOKIE } from "../../src/auth/sessions.js";
 import { openDb } from "../../src/db/client.js";
@@ -75,6 +76,9 @@ export async function authTestApp(
     provider?: AuthMethod;
     rateLimits?: AuthRateLimits;
     app?: Partial<AppOptions>;
+    /** ADR 0014: a mailer for "forgot password", and "sign in with" providers. */
+    mailer?: Mailer;
+    oidc?: AuthSettings["oidc"];
   } = {},
 ): Promise<AuthTestApp> {
   const startedAt = new Date();
@@ -87,6 +91,8 @@ export async function authTestApp(
     codeLookupSecret: TEST_SECRET,
     appOrigin: TEST_ORIGIN,
     nodeEnv: "test",
+    mail: null,
+    oidc: options.oidc ?? {},
   };
   const auth = await createAuth({
     db: handle.db,
@@ -94,6 +100,7 @@ export async function authTestApp(
     clock,
     hasher,
     rateLimits: options.rateLimits ?? GENEROUS_LIMITS,
+    ...(options.mailer ? { mailer: options.mailer } : {}),
   });
   const app = buildApp({ db: handle, appOrigin: TEST_ORIGIN, auth, ...options.app });
   const made: string[] = [];

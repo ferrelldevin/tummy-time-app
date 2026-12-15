@@ -17,8 +17,7 @@ const { chromium } = createRequire(join(webDir, "package.json"))("@playwright/te
 const svg = readFileSync(join(iconsDir, "icon.svg"));
 const src = `data:image/svg+xml;base64,${svg.toString("base64")}`;
 
-// The art sits inside the middle 60%, so one drawing serves every purpose, maskable included
-// (Android may cut the icon to a circle that keeps only the middle 80%).
+// The art sits inside the circle Android keeps of a maskable icon (the middle 80%), so one drawing serves every purpose, maskable included
 const outputs = [
   { file: "icon-192.png", size: 192 },
   { file: "icon-512.png", size: 512 },

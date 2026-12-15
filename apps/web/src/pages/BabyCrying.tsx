@@ -1,11 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "../components/Button";
+import { Dots } from "../components/Dots";
 import { Icon } from "../components/Icon";
 import { Illustration } from "../components/Illustration";
 import { Link } from "../components/Link";
 import { Page } from "../components/Page";
 import { Alert } from "../components/Alert";
+import { timer } from "../log/timer";
 import { fill } from "../plan/format";
+import { wordListApproved } from "../content/word-list-signoffs";
 import { en } from "../strings/en";
 
 const t = en.babyCrying;
@@ -18,9 +21,13 @@ const HALF_MS = 4000;
  * caregivers get upset when a baby born early cries in tummy time, and stop. So it starts with
  * the caregiver (three slow breaths), then one idea, then says plainly that stopping is OK.
  * The ideas are DRAFTS until the care team checks them.
+ *
+ * It is also opened from a running timer (Block 13). The timer lives outside the screens
+ * (src/log/timer.ts), so it keeps going here, and the coach offers the way back to it.
  */
 export function BabyCrying() {
   const [step, setStep] = useState<Step>("breathe");
+  const timing = useSyncExternalStore(timer.subscribe, timer.isRunning);
   const [picked, setPicked] = useState<number | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const first = useRef(true);
@@ -38,8 +45,13 @@ export function BabyCrying() {
   return (
     <Page title={t.title}>
       <p className="lead">{t.intro}</p>
-      <div className="coach soft-card soft-card--lilac">
-        <p className="eyebrow">{fill(t.stepLabel, { n: number, total: 3 })}</p>
+      {/* The same step header as a guided lesson: the words, then the dots (hidden from screen
+          readers, since the words say it). */}
+      <div className="guided-progress">
+        <p className="guided-progress__text">{fill(t.stepLabel, { n: number, total: 3 })}</p>
+        <Dots done={number - 1} total={3} />
+      </div>
+      <div className="coach soft-card">
         {step === "breathe" ? (
           <Breathe
             headingRef={heading}
@@ -54,7 +66,7 @@ export function BabyCrying() {
               {t.tryTitle}
             </h2>
             <p>{t.tryBody}</p>
-            <ul className="idea-list">
+            <ul className="idea-list" role="list">
               {t.ideas.map((idea, i) => (
                 <li key={i}>
                   <button
@@ -68,12 +80,14 @@ export function BabyCrying() {
                     <span className="idea__num" aria-hidden="true">
                       {i + 1}
                     </span>
-                    <span>{idea}</span>
+                    <span className="idea__text">{idea}</span>
+                    <Icon name="arrowRight" />
                   </button>
                 </li>
               ))}
             </ul>
-            <p className="fine-print">{t.ideasDraft}</p>
+            {/* Until a clinician signs off the coach (ADR 0019), the ideas say they are drafts. */}
+            {wordListApproved("baby-crying") ? null : <p className="fine-print">{t.ideasDraft}</p>}
           </div>
         ) : null}
         {step === "how" ? (
@@ -81,7 +95,14 @@ export function BabyCrying() {
             <h2 ref={heading} tabIndex={-1}>
               {t.howTitle}
             </h2>
-            {picked !== null ? <p className="picked-idea">{t.ideas[picked]}</p> : null}
+            {picked !== null ? (
+              <p className="picked-idea">
+                <span className="idea__num" aria-hidden="true">
+                  {picked + 1}
+                </span>
+                <span className="idea__text">{t.ideas[picked]}</span>
+              </p>
+            ) : null}
             <div className="button-row button-row--stack">
               <Button
                 large
@@ -89,6 +110,7 @@ export function BabyCrying() {
                   setStep("good");
                 }}
               >
+                <Icon name="check" />
                 {t.better}
               </Button>
               <Button
@@ -111,7 +133,7 @@ export function BabyCrying() {
             </h2>
             <p>{t.goodBody}</p>
             <Link to="/start-tummy-time" appearance="primary" block>
-              {t.startTimer}
+              {timing ? t.backToTimer : t.startTimer}
             </Link>
           </div>
         ) : null}
@@ -122,7 +144,10 @@ export function BabyCrying() {
               {t.stopTitle}
             </h2>
             <p>{t.stopBody}</p>
-            <p className="praise">{t.stopCounts}</p>
+            <p className="praise">
+              <Icon name="heart" />
+              {t.stopCounts}
+            </p>
             <Button
               variant="secondary"
               block
@@ -137,7 +162,15 @@ export function BabyCrying() {
           </div>
         ) : null}
       </div>
-      <Alert kind="info">{en.draftLabel}</Alert>
+      {/* The end step has its own way back, so this one steps aside there. */}
+      {timing && step !== "good" ? (
+        <Link to="/start-tummy-time" appearance="secondary" block>
+          <Icon name="clock" />
+          {t.backToTimer}
+        </Link>
+      ) : null}
+      {/* Like a lesson's, the draft notice goes once the coach is signed off (ADR 0019). */}
+      {wordListApproved("baby-crying") ? null : <Alert kind="info">{en.draftLabel}</Alert>}
       <Link to="/when-to-call" appearance="secondary" block>
         <Icon name="phone" />
         {t.callLink}
@@ -145,6 +178,12 @@ export function BabyCrying() {
       <Link to="/">{t.backHome}</Link>
     </Page>
   );
+}
+
+/** Breaths finished so far, for the dots: the one being taken is the dot after these. */
+function breathsDone(half: number): number {
+  if (half > BREATHS * 2) return BREATHS;
+  return Math.max(0, Math.ceil(half / 2) - 1);
 }
 
 function Breathe({
@@ -184,18 +223,30 @@ function Breathe({
         {t.breatheTitle}
       </h2>
       <p>{t.breatheBody}</p>
-      <div
-        className={[
-          "breathe__circle",
-          half > 0 && !finished
-            ? breathingIn
-              ? "breathe__circle--in"
-              : "breathe__circle--out"
-            : "",
-        ].join(" ")}
-        aria-hidden="true"
-      >
-        <span className="breathe__word">{half === 0 ? "" : label}</span>
+      {/* The breathing guide: a soft circle in a sage well that grows as you breathe in and
+          shrinks as you breathe out (4 seconds each), with the words inside it. With reduced
+          motion it stays still and its ring thickens on "in" instead (styles.css). The dots
+          under it count the three breaths. All of it is hidden from screen readers: the status
+          line below says the same thing in words. */}
+      <div className="breathe__stage" aria-hidden="true">
+        <div
+          className={[
+            "breathe__circle",
+            half > 0 && !finished
+              ? breathingIn
+                ? "breathe__circle--in"
+                : "breathe__circle--out"
+              : "",
+            finished ? "breathe__circle--done" : "",
+          ]
+            .filter(Boolean)
+            .join(" ")}
+        >
+          {half === 0 ? <Icon name="wind" size={40} /> : null}
+          {finished ? <Icon name="check" size={32} /> : null}
+          {half === 0 ? null : <span className="breathe__word">{label}</span>}
+        </div>
+        <Dots done={breathsDone(half)} total={BREATHS} />
       </div>
       {/* The circle is hidden from screen readers, so its words are read from here as they
           change. Always on the page, so the first change is announced too. */}

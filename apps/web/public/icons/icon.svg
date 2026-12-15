@@ -1,11 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <!-- PLACEHOLDER ICON, made for this repo from the design tokens (color-primary,
-       color-on-primary, color-bg in src/design/tokens.css). Not the client's logo: none
-       exists yet.
-       A plain round shape and a bar, all inside the middle 60% so it also works as a
-       maskable icon. Rendered to PNG by scripts/render-icons.mjs. -->
-  <rect width="512" height="512" fill="#0a5a6a"/>
-  <circle cx="196" cy="226" r="54" fill="#ffffff"/>
-  <rect x="150" y="296" width="212" height="44" rx="22" fill="#ffffff"/>
-  <rect x="270" y="252" width="92" height="44" rx="22" fill="#f5f6f3"/>
+       color-on-primary and color-brand-accent in src/design/tokens.css). Not the client's logo:
+       none exists yet.
+       The brand mark (src/components/BrandMark.tsx), "First lift" from the design studio's
+       shortlist, at 12.8 times: a baby on their tummy with their head up, on a mat. All of it
+       sits inside the circle that Android keeps of a maskable icon (the middle 80%). Rendered to PNG by
+       scripts/render-icons.mjs. -->
+  <rect width="512" height="512" fill="#3d6b54"/>
+  <g transform="translate(51.2 30.72) scale(6.4)">
+    <rect x="6.5" y="49.5" width="51" height="5" rx="2.5" fill="#eeb08f"/>
+    <path d="M9 46c0-6 6-10 14-10h9c6 0 10 3 12 10z" fill="#ffffff"/>
+    <circle cx="45" cy="25" r="9" fill="#ffffff"/>
+  </g>
 </svg>

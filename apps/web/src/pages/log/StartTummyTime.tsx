@@ -2,6 +2,7 @@ import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import { LOG_MAX_DURATION_SECONDS, LOG_MIN_DURATION_SECONDS } from "@tummy/shared";
 import { Alert } from "../../components/Alert";
 import { Button } from "../../components/Button";
+import { Icon } from "../../components/Icon";
 import { Link } from "../../components/Link";
 import { Page } from "../../components/Page";
 import { clockText, fill, lengthText } from "../../log/format";
@@ -39,12 +40,29 @@ function useTimerView() {
   }, [startedAtMs]);
 
   const running = startedAtMs !== null;
+  // The screen stays on while the timer runs: KeepScreenOnWhileTiming in App.tsx, so it holds on
+  // every screen, not only this one.
   const seconds = running ? elapsedSeconds(startedAtMs, now) : (last ?? 0);
   return { running, seconds, stopped: !running && last !== null, setLast };
 }
 
 /**
- * One large Start / Stop control and the running time. The time is a role="timer" region with
+ * The crying coach, one tap away while the timer runs (Block 13). Same words as Home's card. The
+ * timer keeps going while the coach is open, and the coach links back here.
+ */
+function CoachLink({ running }: { running: boolean }) {
+  if (!running) return null;
+  return (
+    <Link to="/baby-crying" appearance="secondary">
+      <Icon name="heart" />
+      {en.babyCrying.title}
+    </Link>
+  );
+}
+
+/**
+ * One large Start / Stop control, centered and sized to its words (not the screen's width), and
+ * the running time. The time is a role="timer" region with
  * aria-live="off": a screen reader can read it at any moment, but is not interrupted every
  * second. The message under it (role="status") announces starting and stopping once, politely,
  * and sits right above the button so it is in sight when the button is tapped.
@@ -80,10 +98,9 @@ function TimerFace({
         {message}
       </p>
       <Button
-        block
         className="timer-panel__button"
         variant={running ? "secondary" : "primary"}
-        disabled={busy}
+        busy={busy}
         onClick={onToggle}
       >
         {running ? stopLabel : t.start}
@@ -97,6 +114,9 @@ export function StartTummyTime() {
   const { state } = useLogSync();
   const { running, seconds, stopped, setLast } = useTimerView();
   const [message, setMessage] = useState("");
+  // What the last stop came to, when it was not saved, so the screen can offer "Add a time".
+  // Kept apart from the words, so changing the wording can never hide the offer.
+  const [unsaved, setUnsaved] = useState<"tooLong" | "saveFailed" | null>(null);
   const [busy, setBusy] = useState(false);
 
   async function toggle() {
@@ -104,6 +124,7 @@ export function StartTummyTime() {
       setLast(null);
       timer.start(Date.now());
       setMessage(t.started);
+      setUnsaved(null);
       return;
     }
     const done = timer.stop(Date.now());
@@ -116,6 +137,7 @@ export function StartTummyTime() {
     }
     if (total > LOG_MAX_DURATION_SECONDS) {
       setMessage(t.tooLong);
+      setUnsaved("tooLong");
       return;
     }
     setBusy(true);
@@ -127,7 +149,10 @@ export function StartTummyTime() {
       });
       setMessage(fill(t.saved, { time: lengthText(total) }));
     } catch {
-      setMessage(en.account.errors.unexpected);
+      // The timer has already stopped, so "try again" cannot save it. Say the time, and offer
+      // Add a time below so it is not lost.
+      setMessage(fill(t.saveFailed, { time: lengthText(total) }));
+      setUnsaved("saveFailed");
     } finally {
       setBusy(false);
     }
@@ -145,14 +170,17 @@ export function StartTummyTime() {
         message={message}
         onToggle={() => void toggle()}
       />
-      {message === t.tooLong ? (
-        <Link to="/log/add" appearance="secondary" block>
-          {t.addInstead}
+      <div className="timer-actions">
+        <CoachLink running={running} />
+        {unsaved !== null ? (
+          <Link to="/log/add" appearance="secondary">
+            {t.addInstead}
+          </Link>
+        ) : null}
+        <Link to="/log" appearance="secondary">
+          {t.seeLog}
         </Link>
-      ) : null}
-      <Link to="/log" appearance="secondary" block>
-        {t.seeLog}
-      </Link>
+      </div>
     </Page>
   );
 }
@@ -204,15 +232,11 @@ export function TryTummyTime() {
     <Page title={t.title}>
       <Alert kind="info">{checkFailed ? t.checkFailed : t.notSignedIn}</Alert>
       {checkFailed ? (
-        <Button
-          variant="secondary"
-          block
-          // aria-disabled, not disabled: a disabled button drops keyboard focus to the page.
-          aria-disabled={checking}
-          onClick={() => void checkAgain()}
-        >
-          {checking ? en.states.loading : en.states.tryAgain}
-        </Button>
+        <div className="timer-actions">
+          <Button variant="secondary" busy={checking} onClick={() => void checkAgain()}>
+            {checking ? en.states.loading : en.states.tryAgain}
+          </Button>
+        </div>
       ) : null}
       <TimerFace
         seconds={seconds}
@@ -223,11 +247,14 @@ export function TryTummyTime() {
         message={message}
         onToggle={toggle}
       />
-      {checkFailed ? null : (
-        <Link to="/welcome" appearance="secondary" block>
-          {t.signInToSave}
-        </Link>
-      )}
+      <div className="timer-actions">
+        <CoachLink running={running} />
+        {checkFailed ? null : (
+          <Link to="/welcome" appearance="secondary">
+            {t.signInToSave}
+          </Link>
+        )}
+      </div>
     </Page>
   );
 }

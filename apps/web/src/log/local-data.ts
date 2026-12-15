@@ -6,9 +6,12 @@ import type { LogSync, SyncStatus } from "./engine";
  * as their own file, only once someone is signed in.
  *
  * Threat model #13: on sign-out (this phone or everywhere), on account deletion, and whenever
- * the server answers 401, wipeLocalData() deletes the app's whole IndexedDB database. Unsent
- * changes are lost on a 401: that is the accepted trade for never leaving a family's data on a
- * phone that is no longer signed in.
+ * the server says this phone is no longer signed in, wipeLocalData() deletes the app's whole
+ * IndexedDB database. A 401 to a sync request is first checked with GET /api/me by the session
+ * layer (src/session.tsx), because it can also mean the cookie was just replaced (adding an
+ * owner ends the old token while a sync request may still be out with it). Unsent changes are
+ * lost only when /api/me says 401 too: that is the accepted trade for never leaving a family's
+ * data on a phone that is no longer signed in.
  */
 
 /** The app's IndexedDB database: this account's entries, the outbox, and the last rev seen. */
@@ -18,32 +21,70 @@ let running: Promise<LogSync> | null = null;
 /** The same engine as `running`, once it has loaded, for callers that cannot wait. */
 let loaded: LogSync | null = null;
 let onUnauthorized: () => void = () => undefined;
+/** The caregiver using this phone (ADR 0015), from /api/me. Memory only. */
+let caregiverId: string | null = null;
+
+/**
+ * Who is using this phone, so a new entry shows their name before the server confirms it. The
+ * server tags the entry itself, from the session; this is only for the screen.
+ */
+export function setCurrentCaregiver(id: string | null): void {
+  caregiverId = id;
+}
+
+/** Who wants to know when a new engine starts (the log screens, src/log/useLogSync.ts). */
+const engineListeners = new Set<() => void>();
 
 /** The session layer says what to do when the server answers 401 to a sync request. */
 export function setUnauthorizedHandler(handler: () => void): void {
   onUnauthorized = handler;
 }
 
-/** Loads and starts sync (once). Safe to call again: answers the same engine. */
+/**
+ * Calls `listener` each time startLogSync() starts a new engine, which happens after a 401 that
+ * /api/me did not confirm. Answers a function that stops the calls.
+ */
+export function onNewLogSync(listener: () => void): () => void {
+  engineListeners.add(listener);
+  return () => {
+    engineListeners.delete(listener);
+  };
+}
+
+/**
+ * Loads and starts sync (once). Safe to call again: answers the same engine, until a 401 stops
+ * that engine; the next call then starts a new one over the same copy of the log.
+ */
 export function startLogSync(): Promise<LogSync> {
-  running ??= import("./engine").then(
+  if (running !== null) return running;
+  const starting: Promise<LogSync> = import("./engine").then(
     (m) => {
       const engine = m.createLogSync({
         onUnauthorized: () => {
+          // The engine has stopped itself and will not start again. Forget it, so that once
+          // the session layer has checked that this phone is still signed in, startLogSync()
+          // starts a new one. Nothing is deleted here: only the session layer decides that.
+          if (running === starting) {
+            running = null;
+            loaded = null;
+          }
           onUnauthorized();
         },
+        currentCaregiverId: () => caregiverId,
       });
       engine.start();
       loaded = engine;
+      for (const listener of engineListeners) listener();
       return engine;
     },
     (error: unknown) => {
       // The code could not load (no signal on first open). The next call tries again.
-      running = null;
+      if (running === starting) running = null;
       throw error;
     },
   );
-  return running;
+  running = starting;
+  return starting;
 }
 
 /** Stops sync without deleting anything (the app is closing). */
@@ -86,6 +127,7 @@ function deleteDatabase(name: string): Promise<void> {
  * stopped first, so nothing can write to the database (or make a new one) after it is gone.
  */
 export async function wipeLocalData(): Promise<void> {
+  caregiverId = null;
   const engine = running;
   running = null;
   loaded = null;
