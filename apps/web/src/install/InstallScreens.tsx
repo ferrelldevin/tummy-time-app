@@ -8,9 +8,8 @@ import InstallGuide from "./InstallGuide";
  * visit, and the Add to your home screen page. None of it is in the app's first load (the 150 KB
  * budget).
  *
- * One file rather than two on purpose: the build groups shared code by which files use it, and
- * two small install files that use the catalog and buttons but not the page frame made it split
- * that shared code into extra pieces, which cost more on first load than this whole file.
+ * One file for both: they share the steps, icons and rules, and a person who sees the card often
+ * opens the page next. (Whatever later files there are, the first load stays one file: ADR 0022.)
  */
 export { default as InstallPrompt } from "./InstallPrompt";
 

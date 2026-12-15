@@ -9,6 +9,10 @@ import { listenForInstall } from "./install/install-prompt";
 import { startUpdates } from "./update/updates";
 
 async function start() {
+  // The browser's own "install" offer ("beforeinstallprompt") can come very early, and is sent
+  // only once, so listen before anything waits (the demo below awaits its pretend API). It is
+  // kept for the Add to your home screen page and the card on Home.
+  listenForInstall();
   const root = document.getElementById("root");
   if (!root) {
     throw new Error("Missing #root element in index.html");
@@ -32,11 +36,8 @@ async function start() {
     </StrictMode>,
   );
 
-  // Offline and install (Block 7): the service worker, update checks, and the browser's own
-  // "install" offer, kept for the Add to your home screen page and the card on Home. The demo
-  // has no worker.
+  // Offline (Block 7): the service worker and update checks. The demo has no worker.
   if (!__DEMO__) startUpdates();
-  listenForInstall();
   // Research visit events (Block 10). The demo records nothing, so it does not start them.
   if (!__DEMO__) {
     void import("./study/visits").then(({ startStudyVisits }) => {

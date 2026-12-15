@@ -16,6 +16,12 @@ const UA = {
     "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1",
   iphoneChrome:
     "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0.6778.73 Mobile/15E148 Safari/604.1",
+  // The Google app on an iPhone: keeps "Safari/" but adds "GSA/"; its Share menu cannot add to
+  // the home screen.
+  iphoneGoogleApp:
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) GSA/350.0.712345678 Mobile/15E148 Safari/604.1",
+  ipadGoogleApp:
+    "Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) GSA/350.0.712345678 Mobile/15E148 Safari/604.1",
   // Another app's built-in browser: no "Safari/" token, and no Share menu to add from.
   iphoneInApp:
     "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 SomeApp/1.0",
@@ -51,12 +57,27 @@ describe("which device", () => {
     expect(canAddByHandOnIos({ userAgent: UA.iphoneChrome })).toBe(true);
     expect(canAddByHandOnIos({ userAgent: UA.ipad })).toBe(true);
     expect(canAddByHandOnIos({ userAgent: UA.iphoneInApp })).toBe(false);
+    expect(canAddByHandOnIos({ userAgent: UA.iphoneGoogleApp })).toBe(false);
+    expect(canAddByHandOnIos({ userAgent: UA.ipadGoogleApp })).toBe(false);
     expect(canAddByHandOnIos({ userAgent: UA.android })).toBe(false);
     expect(canAddByHandOnIos({ userAgent: UA.windows })).toBe(false);
   });
 
+  it("the Google app on an iPhone gets the open-in-Safari card; Chrome for iOS keeps the steps", () => {
+    expect(isIosInApp({ userAgent: UA.iphoneGoogleApp })).toBe(true);
+    expect(canAddByHandOnIos({ userAgent: UA.iphoneGoogleApp })).toBe(false);
+    // Chrome for iOS has had Add to Home Screen in its Share menu since iOS 16.4, so it is not
+    // sent away to Safari.
+    expect(isIosInApp({ userAgent: UA.iphoneChrome })).toBe(false);
+    expect(canAddByHandOnIos({ userAgent: UA.iphoneChrome })).toBe(true);
+    // "GSA/" alone means nothing off an iPhone or iPad.
+    expect(isIosInApp({ userAgent: `${UA.android} GSA/350.0` })).toBe(false);
+  });
+
   it("knows another app's built-in browser on an iPhone, and nothing else as one", () => {
     expect(isIosInApp({ userAgent: UA.iphoneInApp })).toBe(true);
+    expect(isIosInApp({ userAgent: UA.iphoneGoogleApp })).toBe(true);
+    expect(isIosInApp({ userAgent: UA.ipadGoogleApp })).toBe(true);
     expect(isIosInApp({ userAgent: UA.iphoneSafari })).toBe(false);
     expect(isIosInApp({ userAgent: UA.iphoneChrome })).toBe(false);
     expect(isIosInApp({ userAgent: UA.android })).toBe(false);

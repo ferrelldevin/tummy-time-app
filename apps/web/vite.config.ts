@@ -48,7 +48,18 @@ export default defineConfig(({ mode, isPreview }) => {
       __APP_VERSION__: JSON.stringify(appVersion),
     },
     base: demo ? "./" : "/",
-    ...(demo ? { build: { outDir: "dist-demo" } } : {}),
+    build: {
+      ...(demo ? { outDir: "dist-demo" } : {}),
+      // First load is ONE file (ADR 0022). Every module the app's entry imports, directly or
+      // through other modules, goes into the entry chunk; only screens loaded later (lazy()
+      // and import()) get files of their own. Without this, Rolldown cut the first-load code
+      // into about fourteen small shared files, one for each mix of later screens that used it,
+      // so adding one later screen could reshuffle them and cost first-load bytes (walkthrough
+      // chapter 46). scripts/check-bundle-size.mjs keeps the 150 KB budget.
+      rolldownOptions: {
+        output: { codeSplitting: { groups: [{ name: "index", tags: ["$initial"] }] } },
+      },
+    },
     plugins: [
       react(),
       // Writes the build's label into index.html (<meta name="tummy-build">), so a person, a

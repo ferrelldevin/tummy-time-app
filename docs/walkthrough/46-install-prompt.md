@@ -272,6 +272,73 @@ Each fix has a test that failed on the old code first.
 <aside ref={cardRef} className="install-card" aria-labelledby={titleId}>
 ```
 
+### Step 9: a second review: room under the budget, the Google app, an early offer
+
+**1. The first load was over the budget after merging main.** The second review measured 149.8 KB of the 150 KB budget, and after merging main (Home order, quiet notices) it was 150.04 KB (153,637 bytes): over. About 0.9 KB of this pull request's 1 KB growth was not new code. Step 8's "one shared lazy file keeps the pieces as they were" was only half true.
+
+Root cause: Vite 8 bundles with Rolldown, which puts each module in a file by the set of entry points that reach it (the app's entry plus each screen loaded later). It does not fold code the entry already loads back into the entry's file, so the first load was already about fourteen files. The install file is a new later screen that uses buttons, links and the word catalog but not the `Alert` box or `api.ts`. So `Alert` was cut out of `Button`'s file, and `api.ts` out of the shared package's file, each into a new first-load file. Found by building with source maps and listing which modules each file holds, before and after.
+
+The fix is at that root, not a list of file names: one group with Rolldown's own `$initial` tag puts every module the entry reaches into the entry's file (ADR 0022). Later screens keep their own files.
+
+```ts
+// old (apps/web/vite.config.ts)
+...(demo ? { build: { outDir: "dist-demo" } } : {}),
+// new
+build: {
+  ...(demo ? { outDir: "dist-demo" } : {}),
+  rolldownOptions: {
+    output: { codeSplitting: { groups: [{ name: "index", tags: ["$initial"] }] } },
+  },
+},
+```
+
+| First load (gzipped), merged with main | Files | Size |
+|---|---|---|
+| Before (Rolldown's own cuts) | 14 | 150.04 KB (153,637 bytes), over |
+| After (one entry file) | 1 | 143.86 KB (147,309 bytes) |
+
+One small function moves into the first load: `isSafetyBasics` (about 0.5 KB before gzip), because the shared package's index file re-exports it and that file is on the first-load chain. Everything else loaded later stays later.
+
+**2. The Google app on an iPhone got the Safari steps.** The Google app keeps "Safari/" in its user agent and adds "GSA/", so the rules took it for a browser that can add the page from the Share menu. Its menu cannot. Now it counts as another app's browser and gets the "open in Safari" card.
+
+```ts
+// old (rules.ts)
+export function canAddByHandOnIos(nav: NavigatorLike): boolean {
+  return isIos(nav) && nav.userAgent.includes("Safari/");
+}
+export function isIosInApp(nav: NavigatorLike): boolean {
+  return isIos(nav) && !nav.userAgent.includes("Safari/");
+}
+// new
+export function isIosInApp(nav: NavigatorLike): boolean {
+  if (!isIos(nav)) return false;
+  return !nav.userAgent.includes("Safari/") || /\bGSA\//.test(nav.userAgent);
+}
+export function canAddByHandOnIos(nav: NavigatorLike): boolean {
+  return isIos(nav) && !isIosInApp(nav);
+}
+```
+
+Chrome for iOS ("CriOS") keeps the Share steps on purpose. The review suggested sending it to Safari too, but Chrome for iOS has had Add to Home Screen in its Share menu since 2023 (iOS 16.4 and later), and it has no "Open in Safari" menu item, so the Safari card would leave a Chrome user stuck. A test pins both.
+
+**3. An early install offer could be missed in the demo.** `listenForInstall()` ran after the demo's `await` for its pretend API, and Chrome sends its offer once. Now it is the first thing `start()` does, in every build.
+
+```tsx
+// old (main.tsx)
+async function start() {
+  ...
+  if (__DEMO__) { const { installDemoServer } = await import("./demo/demo-server"); ... }
+  createRoot(root).render(...);
+  if (!__DEMO__) startUpdates();
+  listenForInstall();
+// new
+async function start() {
+  listenForInstall();
+  ...
+```
+
+`src/main.test.tsx` replaces what `main.tsx` starts with stand-ins and checks that listening comes first, before the app draws. On the old order it fails (drawing came first).
+
 ## 4. Build it yourself
 
 1. Read MDN's "Making PWAs installable" and "Trigger installation from your PWA" pages, and the WAI-ARIA Authoring Practices "Tabs" pattern.
@@ -284,8 +351,9 @@ Each fix has a test that failed on the old code first.
 
 ```bash
 pnpm install --frozen-lockfile && pnpm build:shared
-cd apps/web && npx vitest run src/install src/pages/AddToHomeScreen.test.tsx
+cd apps/web && npx vitest run src/install src/pages/AddToHomeScreen.test.tsx src/main.test.tsx
 cd ../.. && pnpm lint && pnpm --filter @tummy/web typecheck && pnpm build:demo
+cd apps/web && pnpm build && cd ../.. && pnpm check:size   # first-load size, one file
 pnpm test:e2e:demo   # needs a Playwright Chromium; CI runs it
 ```
 

@@ -15,6 +15,9 @@ const IPHONE_UA =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
 const IPHONE_IN_APP_UA =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 SomeApp/1.0";
+// The Google app keeps "Safari/" in its user agent but adds "GSA/" (rules.ts).
+const IPHONE_GOOGLE_APP_UA =
+  "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) GSA/350.0.712345678 Mobile/15E148 Safari/604.1";
 const ANDROID_UA =
   "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
 const COMPUTER_UA =
@@ -370,6 +373,16 @@ describe("Add TeleTummy to your home screen: the card on Home", () => {
       "/add-to-home-screen",
     );
     expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("in the Google app on an iPhone, it also shows how to open the page in Safari first", async () => {
+    useAgent(IPHONE_GOOGLE_APP_UA);
+    stubApi({ signedIn: false });
+    await homeAfterALesson();
+    const shown = card();
+    if (!shown) throw new Error("card expected");
+    expect(within(shown).getByText(t.inAppBody)).toBeDefined();
+    expect(within(shown).queryByText(t.iphoneBody)).toBeNull();
   });
 
   it("where the browser never offers (the demo in Chrome), there is no card and the steps page still works", async () => {

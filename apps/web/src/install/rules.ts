@@ -35,22 +35,27 @@ export function platformOf(nav: NavigatorLike): Platform {
 }
 
 /**
- * On an iPhone or iPad, a page can only be added by hand from the Share menu. That works in
- * Safari, and in other browsers since iOS 16.4, but not inside another app's built-in browser
- * (a text or social app). Those leave "Safari" out of the user agent, so they get no card.
- */
-export function canAddByHandOnIos(nav: NavigatorLike): boolean {
-  return isIos(nav) && nav.userAgent.includes("Safari/");
-}
-
-/**
  * Another app's built-in browser on an iPhone or iPad (a text, mail or social app). It has no
- * Add to Home Screen, so the person must open the page in Safari first. Safari shown inside an
+ * Add to Home Screen, so the person must open the page in Safari first.
+ *
+ * Most leave "Safari" out of the user agent. The Google app keeps "Safari/" but adds "GSA/", and
+ * its Share menu has no Add to Home Screen either, so it counts as one. Safari shown inside an
  * app (SFSafariViewController) looks the same as Safari to a page, so it cannot be told apart;
  * the steps page has a line for it.
  */
 export function isIosInApp(nav: NavigatorLike): boolean {
-  return isIos(nav) && !nav.userAgent.includes("Safari/");
+  if (!isIos(nav)) return false;
+  return !nav.userAgent.includes("Safari/") || /\bGSA\//.test(nav.userAgent);
+}
+
+/**
+ * On an iPhone or iPad, a page can only be added by hand from the Share menu. That works in
+ * Safari, and in other browsers since iOS 16.4 (Chrome for iOS, "CriOS", added it to its Share
+ * menu in 2023), but not inside another app's built-in browser (isIosInApp), which gets the
+ * "open in Safari" card instead.
+ */
+export function canAddByHandOnIos(nav: NavigatorLike): boolean {
+  return isIos(nav) && !isIosInApp(nav);
 }
 
 /** The parts of `window` the rules read. */
