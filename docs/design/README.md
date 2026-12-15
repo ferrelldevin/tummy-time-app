@@ -27,7 +27,7 @@ Every color is a token. Never type a hex value outside `tokens.css`. Write token
 | `--color-urgent` | crimson | crimson | "When to call" only |
 | `--color-teal-soft`, `--color-sun-soft`, `--color-sage-soft`, `--color-lilac-soft` | pale tints | deep tints | Grouping cards and illustration backgrounds. `sun-soft` is the accent's tint. `teal-soft` is now a sage-green tint; the name is kept so components need no change |
 | `--color-accent-fill` | peach | peach | Decorative fills only (the current progress dot, with the layout picks). Never text: it fails text contrast by day |
-| `--color-info-bg`, `--color-success-bg`, `--color-danger-bg` | pale tints | deep tints | Alert backgrounds |
+| `--color-info-bg`, `--color-success-bg`, `--color-danger-bg` | pale tints, a step deeper than the oat page (about 1.13 to 1) | deep tints | Notice backgrounds (alerts, the update notice, the done message) and a lesson's key point, each on `--shadow-1` so it reads as a soft panel |
 | `--color-danger`, `--color-success` | deep red (darker than the urgent red, and tested to differ), green | light red, green | Error and done text and edges |
 | `--color-border` | grey | grey | Edges of controls (3:1 against the page) |
 | `--color-hairline` | warm line | dark line | Dividers and the bottom bar's top edge (decoration, not a control edge) |
@@ -98,7 +98,7 @@ Every animation and transition sits inside `@media (prefers-reduced-motion: no-p
 |---|---|
 | Button / Link | Primary (sage fill) and secondary (white with sage edge), pill shaped. `btn--lead` is the one primary Home action ("Start tummy time"): a centered pill sized to its words, never a full-width bar. Its icon and words sit in one `.pill-label`, so wrapped lines stay centered. A link that goes somewhere is a link, even when it looks like a button |
 | Card, soft-card | White card with soft shadow, or a tinted card without shadow |
-| Alert | Tinted panel with a thick left edge, an icon and a word ("Note", "Done", "Problem") |
+| Alert | Quiet inline notice: a soft tint (sage for notes and done, soft red for problems) on the resting shadow, a small Phosphor icon and a bold word ("Note", "Done", "Problem"). No coloured side stripe on either side, anywhere (`no-side-stripes.test.ts` fails on one); as wide as its words, up to the column |
 | TextField, PinField | Visible label, hint above, error in words below |
 | Dialog | Browser `<dialog>`, largest radius, `shadow-3` |
 | LessonRow | Drawing, number badge, title, minutes, state. `next` lifts the next lesson with a terracotta ring |
