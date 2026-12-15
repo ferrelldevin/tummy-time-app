@@ -46,14 +46,33 @@ async function openGuide(page: Page) {
   await expect(page.getByRole("tablist", { name: "Your device" })).toBeVisible();
 }
 
-/** A made-up plan with one lesson done, so the card's "has used the app" rule is met. */
-async function usedTheApp(page: Page) {
+/**
+ * A made-up plan with one lesson done on an earlier visit, stored before the app opens. It must
+ * NOT bring the card: only something done during this visit does.
+ */
+async function doneOnAnEarlierVisit(page: Page) {
   await page.addInitScript(() => {
     localStorage.setItem(
       "tummy-plan",
       JSON.stringify({ profile: null, done: ["sample-lesson"], activities: {} }),
     );
   });
+}
+
+/** Times a short tummy time during this visit, the way a person does, then goes back to Home. */
+async function timeATummyTime(page: Page) {
+  const nav = page.getByRole("navigation", { name: "Main" });
+  await nav.getByRole("link", { name: "Timer" }).click();
+  await page.getByRole("button", { name: "Start", exact: true }).click();
+  await page.getByRole("button", { name: /^Stop/ }).click();
+  await nav.getByRole("link", { name: "Home" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "TeleTummy" })).toBeVisible();
+}
+
+/** The card never comes on the first screen, even with an offer and a lesson from before. */
+async function noCardOnFirstScreen(page: Page) {
+  await page.waitForTimeout(1500);
+  await expect(page.locator(".install-card")).toHaveCount(0);
 }
 
 /**
@@ -166,11 +185,13 @@ for (const theme of THEMES) {
   test(`the card on Home: Install, then No problem, then the steps, ${theme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: theme });
     await page.setViewportSize({ width: 390, height: 844 });
-    await usedTheApp(page);
+    await doneOnAnEarlierVisit(page);
     await watchCardOverBar(page);
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1, name: "TeleTummy" })).toBeVisible();
     await offerInstall(page, "dismissed");
+    await noCardOnFirstScreen(page);
+    await timeATummyTime(page);
     const card = page.getByRole("group", { name: "Add TeleTummy to your home screen" });
     await expect(card).toBeVisible();
     await expect(page.getByRole("button", { name: "Install", exact: true })).toBeVisible();
@@ -189,7 +210,7 @@ for (const theme of THEMES) {
     expect(await axeViolations(page)).toEqual([]);
     await page.screenshot({ path: resolve(OUT, `install-card-${theme}-390.png`) });
 
-    // Not now: the card points to the steps, and focus goes with it.
+    // No in the browser's question: the card points to the steps, and focus goes with it.
     await page.getByRole("button", { name: "Install", exact: true }).click();
     const later = page.getByRole("heading", { level: 2, name: "No problem" });
     await expect(later).toBeFocused();
@@ -204,10 +225,10 @@ for (const theme of THEMES) {
 
   test(`Escape closes the card and focus stays in the page, ${theme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: theme });
-    await usedTheApp(page);
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1, name: "TeleTummy" })).toBeVisible();
     await offerInstall(page, "accepted");
+    await timeATummyTime(page);
     const notNow = page.getByRole("button", { name: "Not now" });
     await notNow.focus();
     await page.keyboard.press("Escape");
@@ -227,9 +248,12 @@ test.describe("on an iPhone", () => {
     }) => {
       await page.emulateMedia({ colorScheme: theme });
       await page.setViewportSize({ width: 390, height: 844 });
-      await usedTheApp(page);
+      await doneOnAnEarlierVisit(page);
       await watchCardOverBar(page);
       await page.goto("/");
+      await expect(page.getByRole("heading", { level: 1, name: "TeleTummy" })).toBeVisible();
+      await noCardOnFirstScreen(page);
+      await timeATummyTime(page);
       const card = page.getByRole("group", { name: "Add TeleTummy to your home screen" });
       await expect(card).toBeVisible();
       await expect(card.getByRole("listitem")).toHaveCount(3);

@@ -33,7 +33,8 @@ async function start() {
   );
 
   // Offline and install (Block 7): the service worker, update checks, and the browser's own
-  // "install" offer, which only the Add to your home screen page uses. The demo has no worker.
+  // "install" offer, kept for the Add to your home screen page and the card on Home. The demo
+  // has no worker.
   if (!__DEMO__) startUpdates();
   listenForInstall();
   // Research visit events (Block 10). The demo records nothing, so it does not start them.

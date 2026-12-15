@@ -852,6 +852,9 @@ export const en = {
     tabsLabel: "Your device",
     tabs: { iphone: "iPhone", android: "Android", computer: "Computer" },
     iphoneLead: "Use Safari on your iPhone or iPad.",
+    // Inside another app (a text, mail or social app) the Share menu has no Add to Home Screen.
+    iphoneInApp:
+      "Came from a text or another app? First open this page in Safari, from that app's menu.",
     iphoneSteps: [
       {
         icon: "share",
@@ -887,10 +890,17 @@ export const en = {
     // Only where the browser offers to install (Chrome on Android, for example).
     canInstall: "This phone can add the app for you.",
     installButton: "Install the app",
-    // The card on Home (install/InstallPrompt.tsx), once the person has used the app a little.
+    // The card on Home (install/InstallPrompt.tsx), after the person finishes a lesson or times
+    // a tummy time during this visit.
     prompt: {
       title: "Add TeleTummy to your home screen",
       body: "Then it opens with one tap, like any app.",
+      // On a computer (Chrome or Edge), where there is no home screen.
+      computerTitle: "Add the app to your computer",
+      computerBody: "Then it opens in its own window, like any app.",
+      // Said once by a screen reader when the card appears, before the card's title. The card
+      // itself is not read out.
+      announce: "Tip at the bottom of the screen:",
       install: "Install",
       notNow: "Not now",
       iphoneBody: "Add it from Safari in a few taps:",
@@ -898,6 +908,12 @@ export const en = {
         "Tap Share. It may be under the three dots.",
         "Tap Add to Home Screen.",
         "Tap Add.",
+      ],
+      // Another app's built-in browser on an iPhone: it cannot add to the home screen.
+      inAppBody: "To add it to your home screen, open this page in Safari first:",
+      inAppSteps: [
+        "Tap this app's menu. It may be three dots.",
+        "Tap Open in Safari, or Open in browser.",
       ],
       allSteps: "See all the steps",
       laterTitle: "No problem",

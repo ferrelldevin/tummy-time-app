@@ -3,7 +3,7 @@ import type { KeyboardEvent } from "react";
 import { Button } from "../components/Button";
 import { InstallIcon } from "./InstallIcons";
 import { InstallSteps } from "./InstallSteps";
-import { install, useCanInstall } from "./install-prompt";
+import { install, useCanInstall } from "./install-offer";
 import { isStandalone, platformOf } from "./rules";
 import type { Platform } from "./rules";
 import { en } from "../strings/en";
@@ -29,8 +29,8 @@ function nextTab(key: string, at: number): number | null {
 /**
  * The body of the Add to your home screen page (pages/AddToHomeScreen.tsx): one tab per kind of
  * device, opening on the person's own, with numbered steps and a small picture of each button to
- * look for. Its own file, loaded when the page is opened, so it costs nothing on the app's first
- * load (the 150 KB budget). The app's offline copy still holds it.
+ * look for. Loaded with InstallScreens.tsx when the page is opened, so it costs nothing on the
+ * app's first load (the 150 KB budget). The app's offline copy still holds it.
  *
  * The tabs follow the WAI-ARIA tabs pattern: one Tab stop for the row, the arrow keys (and Home,
  * End) move between tabs and show each one at once, then Tab goes into the open panel.
@@ -106,6 +106,7 @@ export default function InstallGuide() {
           className="install-panel"
         >
           <p className="install-panel__lead">{PANEL[p].lead}</p>
+          {p === "iphone" ? <p className="install-panel__note">{t.iphoneInApp}</p> : null}
           <InstallSteps steps={PANEL[p].steps} />
           <p className="install-panel__done">
             <InstallIcon name="done" />

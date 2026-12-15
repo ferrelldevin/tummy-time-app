@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   canAddByHandOnIos,
-  hasUsedTheApp,
   isIos,
+  isIosInApp,
   isStandalone,
   platformOf,
   promptKind,
@@ -54,6 +54,14 @@ describe("which device", () => {
     expect(canAddByHandOnIos({ userAgent: UA.android })).toBe(false);
     expect(canAddByHandOnIos({ userAgent: UA.windows })).toBe(false);
   });
+
+  it("knows another app's built-in browser on an iPhone, and nothing else as one", () => {
+    expect(isIosInApp({ userAgent: UA.iphoneInApp })).toBe(true);
+    expect(isIosInApp({ userAgent: UA.iphoneSafari })).toBe(false);
+    expect(isIosInApp({ userAgent: UA.iphoneChrome })).toBe(false);
+    expect(isIosInApp({ userAgent: UA.android })).toBe(false);
+    expect(isIosInApp({ userAgent: UA.windows })).toBe(false);
+  });
 });
 
 describe("already installed", () => {
@@ -85,12 +93,13 @@ describe("which card shows on Home", () => {
     standalone: false,
     installedNow: false,
     dismissed: false,
-    used: true,
+    didSomething: true,
     canInstall: true,
     iosByHand: false,
+    iosInApp: false,
   };
 
-  it("the browser's offer, once the person has used the app, on Home", () => {
+  it("the browser's offer, once the person has done something this visit, on Home", () => {
     expect(promptKind(ready)).toBe("install");
   });
 
@@ -99,10 +108,11 @@ describe("which card shows on Home", () => {
     ["already on the home screen", { standalone: true }],
     ["installed while open", { installedNow: true }],
     ["after Not now", { dismissed: true }],
-    ["before the person has used the app (first screen of a first visit)", { used: false }],
+    ["before the person does something this visit (never on first paint)", { didSomething: false }],
   ] as const)("nothing %s", (_why, change) => {
     expect(promptKind({ ...ready, ...change })).toBeNull();
     expect(promptKind({ ...ready, ...change, canInstall: false, iosByHand: true })).toBeNull();
+    expect(promptKind({ ...ready, ...change, canInstall: false, iosInApp: true })).toBeNull();
   });
 
   it("the iPhone steps where a page cannot install itself", () => {
@@ -113,22 +123,12 @@ describe("which card shows on Home", () => {
     expect(promptKind({ ...ready, iosByHand: true })).toBe("install");
   });
 
+  it("inside another app's browser on an iPhone: open in Safari first", () => {
+    expect(promptKind({ ...ready, canInstall: false, iosInApp: true })).toBe("openInSafari");
+  });
+
   it("nothing where the browser does neither (the demo in Chrome, Firefox on a computer)", () => {
     expect(promptKind({ ...ready, canInstall: false, iosByHand: false })).toBeNull();
-  });
-});
-
-describe("has used the app a little", () => {
-  const none = { answeredGettingStarted: false, lessonsDone: 0 };
-
-  it("not on a first open with nothing done", () => {
-    expect(hasUsedTheApp(none, false)).toBe(false);
-  });
-
-  it("after Getting started, a finished lesson, or opening the timer", () => {
-    expect(hasUsedTheApp({ ...none, answeredGettingStarted: true }, false)).toBe(true);
-    expect(hasUsedTheApp({ ...none, lessonsDone: 1 }, false)).toBe(true);
-    expect(hasUsedTheApp(none, true)).toBe(true);
   });
 });
 
@@ -137,20 +137,16 @@ describe("memory while the app is open", () => {
     promptMemory.reset();
   });
 
-  it("remembers Not now and the timer, tells listeners once each, and stores nothing", () => {
+  it("remembers Not now, tells listeners once, and stores nothing", () => {
     const listener = vi.fn();
     const stop = promptMemory.subscribe(listener);
     const keys = () => Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i));
     const before = keys();
     expect(promptMemory.dismissed()).toBe(false);
-    expect(promptMemory.openedTimer()).toBe(false);
     promptMemory.dismiss();
     promptMemory.dismiss();
-    promptMemory.sawTimer();
-    promptMemory.sawTimer();
     expect(promptMemory.dismissed()).toBe(true);
-    expect(promptMemory.openedTimer()).toBe(true);
-    expect(listener).toHaveBeenCalledTimes(2);
+    expect(listener).toHaveBeenCalledTimes(1);
     expect(keys()).toEqual(before);
     expect(sessionStorage.length).toBe(0);
     stop();

@@ -2,10 +2,10 @@
  * The rules for the "Add TeleTummy to your home screen" card on Home (InstallPrompt.tsx), kept
  * apart from the screen so each rule has its own unit test (rules.test.ts).
  *
- * Nothing here is stored. "Not now" and "used the timer" last while this copy of the app is open
- * in memory. Remembering "Not now" across visits needs a new localStorage key, and a stored key
- * must first be in docs/data-map.md with Devin's OK (CLAUDE.md). Until then the card may come
- * back the next time the app is opened fresh, once the person has used the app a little.
+ * Nothing here is stored. "Not now" lasts while this copy of the app is open in memory.
+ * Remembering "Not now" across visits needs a new localStorage key, and a stored key must first
+ * be in docs/data-map.md with Devin's OK (CLAUDE.md). Until then the card may come back on a
+ * later visit, but only after the person does something during that visit (install/moment.ts).
  */
 
 /** Which steps to show. Also which tab the Add to your home screen page opens on. */
@@ -43,6 +43,16 @@ export function canAddByHandOnIos(nav: NavigatorLike): boolean {
   return isIos(nav) && nav.userAgent.includes("Safari/");
 }
 
+/**
+ * Another app's built-in browser on an iPhone or iPad (a text, mail or social app). It has no
+ * Add to Home Screen, so the person must open the page in Safari first. Safari shown inside an
+ * app (SFSafariViewController) looks the same as Safari to a page, so it cannot be told apart;
+ * the steps page has a line for it.
+ */
+export function isIosInApp(nav: NavigatorLike): boolean {
+  return isIos(nav) && !nav.userAgent.includes("Safari/");
+}
+
 /** The parts of `window` the rules read. */
 export interface WindowLike {
   navigator: NavigatorLike;
@@ -56,7 +66,7 @@ export function isStandalone(win: WindowLike): boolean {
   return win.matchMedia("(display-mode: standalone)").matches;
 }
 
-export type PromptKind = "install" | "iphone" | null;
+export type PromptKind = "install" | "iphone" | "openInSafari" | null;
 
 export interface PromptFacts {
   /** The person is on Home. The card shows nowhere else. */
@@ -65,14 +75,16 @@ export interface PromptFacts {
   standalone: boolean;
   /** The browser said "appinstalled" while this page was open. */
   installedNow: boolean;
-  /** The person chose "Not now" (or closed the card) while the app was open. */
+  /** The person chose "Not now", closed the card, or left Home after it showed, this visit. */
   dismissed: boolean;
-  /** The person has used the app a little. See `hasUsedTheApp`. */
-  used: boolean;
+  /** The person did something during this visit (install/moment.ts). */
+  didSomething: boolean;
   /** The browser offered to install ("beforeinstallprompt" was kept). */
   canInstall: boolean;
   /** An iPhone or iPad browser that can add the page by hand. */
   iosByHand: boolean;
+  /** Another app's built-in browser on an iPhone or iPad. */
+  iosInApp: boolean;
 }
 
 /**
@@ -81,34 +93,16 @@ export interface PromptFacts {
  * and the Add to your home screen page still has the steps.
  */
 export function promptKind(f: PromptFacts): PromptKind {
-  if (!f.onHome || f.standalone || f.installedNow || f.dismissed || !f.used) return null;
+  if (!f.onHome || f.standalone || f.installedNow || f.dismissed || !f.didSomething) return null;
   if (f.canInstall) return "install";
   if (f.iosByHand) return "iphone";
+  if (f.iosInApp) return "openInSafari";
   return null;
-}
-
-/** What the rules know about the plan stored on this phone (plan/store.ts, already in the map). */
-export interface PlanFacts {
-  answeredGettingStarted: boolean;
-  lessonsDone: number;
-}
-
-/**
- * "Has used the app a little": answered Getting started, finished a lesson, or opened the tummy
- * time timer while the app was open. Never on the very first screen of a first visit.
- */
-export function hasUsedTheApp(plan: PlanFacts, openedTimer: boolean): boolean {
-  return plan.answeredGettingStarted || plan.lessonsDone > 0 || openedTimer;
 }
 
 // While this copy of the app is open (memory only, never stored).
 let dismissed = false;
-let openedTimer = false;
 const listeners = new Set<() => void>();
-
-function changed() {
-  for (const l of listeners) l();
-}
 
 export const promptMemory = {
   subscribe: (listener: () => void): (() => void) => {
@@ -118,21 +112,14 @@ export const promptMemory = {
     };
   },
   dismissed: (): boolean => dismissed,
-  openedTimer: (): boolean => openedTimer,
   dismiss: (): void => {
     if (dismissed) return;
     dismissed = true;
-    changed();
-  },
-  sawTimer: (): void => {
-    if (openedTimer) return;
-    openedTimer = true;
-    changed();
+    for (const l of listeners) l();
   },
   /** Tests only. */
   reset: (): void => {
     dismissed = false;
-    openedTimer = false;
-    changed();
+    for (const l of listeners) l();
   },
 };

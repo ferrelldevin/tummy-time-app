@@ -15,6 +15,14 @@ const IPHONE_UA =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
 const IPHONE_IN_APP_UA =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 SomeApp/1.0";
+const ANDROID_UA =
+  "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
+const COMPUTER_UA =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0";
+
+function useAgent(userAgent: string) {
+  vi.spyOn(navigator, "userAgent", "get").mockReturnValue(userAgent);
+}
 
 function renderAt(path: string) {
   return render(
@@ -36,25 +44,47 @@ function offerInstall(outcome: "accepted" | "dismissed" = "accepted") {
   return event;
 }
 
-/** The person has finished one lesson on this phone (made-up lesson ID). */
-function finishedALesson() {
-  planStore.markDone("sample-lesson");
+/** A lesson finished on an earlier visit: stored on this phone before the app opens. */
+function doneOnAnEarlierVisit() {
+  planStore.markDone("sample-lesson-earlier");
+}
+
+/** The person finishes a lesson during this visit (made-up lesson ID). */
+function finishALessonNow() {
+  act(() => {
+    planStore.markDone("sample-lesson");
+  });
 }
 
 const card = () => screen.queryByRole("group", { name: t.title });
+/** What the status line says when the card appears on a phone. */
+const SAID = `${t.announce} ${t.title}`;
+/** The one hidden status line that speaks for the card. */
+const statusLine = () => document.querySelector<HTMLElement>("[data-install-status]");
 
 /**
- * Lets the card's own file (loaded on first show) arrive, so "no card" below means none was asked
- * for, not "not loaded yet", and a card that was asked for is on the page.
+ * Lets the card's own file (loaded once the moment comes) arrive, so "no card" below means none
+ * was asked for, not "not loaded yet", and a card that was asked for is on the page.
  */
 async function settle() {
   await act(async () => {
-    await import("./InstallCard");
+    await import("./InstallScreens");
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
 }
 
+/** Opens Home, then finishes a lesson during this visit. */
+async function homeAfterALesson() {
+  const rendered = renderAt("/");
+  await screen.findByRole("heading", { level: 1 });
+  finishALessonNow();
+  await settle();
+  return rendered;
+}
+
 beforeEach(() => {
+  // Chrome on an Android phone unless a test says otherwise (jsdom's own reads as a computer).
+  useAgent(ANDROID_UA);
   listenForInstall();
 });
 afterEach(() => {
@@ -67,7 +97,8 @@ afterEach(() => {
 });
 
 describe("Add TeleTummy to your home screen: the card on Home", () => {
-  it("is not on the first screen of a first visit, even when the browser offers", async () => {
+  it("is not on the first screen, even with lessons done on an earlier visit and the browser offering", async () => {
+    doneOnAnEarlierVisit();
     stubApi({ signedIn: false });
     renderAt("/");
     await screen.findByRole("heading", { level: 1 });
@@ -75,13 +106,15 @@ describe("Add TeleTummy to your home screen: the card on Home", () => {
     await settle();
     expect(card()).toBeNull();
     expect(screen.queryByRole("button", { name: t.install })).toBeNull();
+    // Not even loaded: the card's code waits for something done during this visit.
+    expect(statusLine()).toBeNull();
   });
 
-  it("shows once the person has used the app, with Install and Not now, passes axe, and only on Home", async () => {
-    finishedALesson();
+  it("shows after a lesson is finished during this visit, with Install and Not now, passes axe, and only on Home", async () => {
     stubApi({ signedIn: false });
     const { container } = renderAt("/");
     await screen.findByRole("heading", { level: 1 });
+    finishALessonNow();
     await settle();
     expect(card()).toBeNull(); // nothing until the browser offers
     offerInstall();
@@ -92,9 +125,15 @@ describe("Add TeleTummy to your home screen: the card on Home", () => {
     expect(within(shown).getByText(t.body)).toBeDefined();
     expect(within(shown).getByRole("button", { name: t.install })).toBeDefined();
     expect(within(shown).getByRole("button", { name: t.notNow })).toBeDefined();
-    // Announced politely once, not a modal: it takes no focus when it appears.
-    expect(shown.closest('[role="status"]')).not.toBeNull();
+    // Not a modal: it takes no focus when it appears.
     expect(shown.contains(document.activeElement)).toBe(false);
+    // Said once, by one hidden status line outside the card. The card itself is not a live
+    // region, so a change inside it is not read out again.
+    expect(shown.closest('[role="status"], [role="alert"], [aria-live]')).toBeNull();
+    const status = statusLine();
+    expect(status?.getAttribute("role")).toBe("status");
+    expect(status?.contains(shown)).toBe(false);
+    expect(status?.textContent).toBe(SAID);
     // Leaves room at the end of the page so it covers nothing there.
     expect(document.documentElement.dataset.installCard).toBe("");
     expect(await axeViolations(container)).toEqual([]);
@@ -103,13 +142,18 @@ describe("Add TeleTummy to your home screen: the card on Home", () => {
     await screen.findByRole("heading", { level: 1, name: en.lessons.title });
     expect(card()).toBeNull();
     expect(document.documentElement.dataset.installCard).toBeUndefined();
+
+    // At most once a visit: back on Home, it does not come back.
+    fireEvent.click(screen.getByRole("link", { name: en.nav.home }));
+    await screen.findByRole("heading", { level: 1, name: en.home.title });
+    await settle();
+    expect(card()).toBeNull();
+    expect(status?.textContent).toBe(SAID);
   });
 
   it("Install opens the browser's own question once; once added, the card is gone and focus stays in the page", async () => {
-    finishedALesson();
     stubApi({ signedIn: false });
-    renderAt("/");
-    await screen.findByRole("heading", { level: 1 });
+    await homeAfterALesson();
     const event = offerInstall("accepted");
     await settle();
     const install = screen.getByRole("button", { name: t.install });
@@ -125,10 +169,8 @@ describe("Add TeleTummy to your home screen: the card on Home", () => {
   });
 
   it("if the person says no in the browser's question, the card points to the steps", async () => {
-    finishedALesson();
     stubApi({ signedIn: false });
-    renderAt("/");
-    await screen.findByRole("heading", { level: 1 });
+    await homeAfterALesson();
     offerInstall("dismissed");
     await settle();
     const install = screen.getByRole("button", { name: t.install });
@@ -148,11 +190,9 @@ describe("Add TeleTummy to your home screen: the card on Home", () => {
     expect(screen.queryByRole("heading", { level: 2, name: t.laterTitle })).toBeNull();
   });
 
-  it("Not now points to the steps; Close (or Escape) ends it for the rest of the visit", async () => {
-    finishedALesson();
+  it("Not now points to the steps and is said once (by focus), not twice; Close (or Escape) ends it for the rest of the visit", async () => {
     stubApi({ signedIn: false });
-    renderAt("/");
-    await screen.findByRole("heading", { level: 1 });
+    await homeAfterALesson();
     offerInstall();
     await settle();
     const notNow = screen.getByRole("button", { name: t.notNow });
@@ -160,6 +200,9 @@ describe("Add TeleTummy to your home screen: the card on Home", () => {
     fireEvent.click(notNow);
     const later = screen.getByRole("heading", { level: 2, name: t.laterTitle });
     expect(document.activeElement).toBe(later);
+    // Focus on the heading says "No problem"; the status line does not say it again.
+    expect(statusLine()?.textContent).toBe(SAID);
+    expect(later.closest('[role="status"], [role="alert"], [aria-live]')).toBeNull();
     expect(screen.getByRole("link", { name: t.howTo }).getAttribute("href")).toBe(
       "/add-to-home-screen",
     );
@@ -167,21 +210,33 @@ describe("Add TeleTummy to your home screen: the card on Home", () => {
     expect(screen.queryByRole("heading", { level: 2, name: t.laterTitle })).toBeNull();
     expect(document.activeElement).toBe(document.getElementById("main"));
 
-    // Away and back, with a new offer from the browser: still nothing this visit.
+    // Away and back, with a new offer and another lesson: still nothing this visit.
     fireEvent.click(screen.getByRole("link", { name: en.nav.lessons }));
     await screen.findByRole("heading", { level: 1, name: en.lessons.title });
     fireEvent.click(screen.getByRole("link", { name: en.nav.home }));
     await screen.findByRole("heading", { level: 1, name: en.home.title });
+    act(() => {
+      planStore.markDone("sample-lesson-2");
+    });
     offerInstall();
     await settle();
     expect(card()).toBeNull();
   });
 
-  it("Close on the Not now card ends it too", async () => {
-    finishedALesson();
+  it("Not now with focus elsewhere: the status line says No problem, once", async () => {
     stubApi({ signedIn: false });
-    renderAt("/");
-    await screen.findByRole("heading", { level: 1 });
+    await homeAfterALesson();
+    offerInstall();
+    await settle();
+    // A tap that does not move focus (Safari on a Mac does not focus a clicked button).
+    fireEvent.click(screen.getByRole("button", { name: t.notNow }));
+    expect(screen.getByRole("heading", { level: 2, name: t.laterTitle })).toBeDefined();
+    expect(statusLine()?.textContent).toBe(t.laterTitle);
+  });
+
+  it("Close on the Not now card ends it too", async () => {
+    stubApi({ signedIn: false });
+    await homeAfterALesson();
     offerInstall();
     await settle();
     fireEvent.click(screen.getByRole("button", { name: t.notNow }));
@@ -191,10 +246,8 @@ describe("Add TeleTummy to your home screen: the card on Home", () => {
   });
 
   it("Escape on the first card closes it without asking again", async () => {
-    finishedALesson();
     stubApi({ signedIn: false });
-    renderAt("/");
-    await screen.findByRole("heading", { level: 1 });
+    await homeAfterALesson();
     offerInstall();
     await settle();
     const install = screen.getByRole("button", { name: t.install });
@@ -206,7 +259,6 @@ describe("Add TeleTummy to your home screen: the card on Home", () => {
   });
 
   it("never shows when the app is already on the home screen", async () => {
-    finishedALesson();
     vi.stubGlobal(
       "matchMedia",
       vi.fn((query: string) => ({
@@ -217,18 +269,15 @@ describe("Add TeleTummy to your home screen: the card on Home", () => {
       })),
     );
     stubApi({ signedIn: false });
-    renderAt("/");
-    await screen.findByRole("heading", { level: 1 });
+    await homeAfterALesson();
     offerInstall();
     await settle();
     expect(card()).toBeNull();
   });
 
   it("goes away when the browser says the app was installed", async () => {
-    finishedALesson();
     stubApi({ signedIn: false });
-    renderAt("/");
-    await screen.findByRole("heading", { level: 1 });
+    await homeAfterALesson();
     offerInstall();
     await settle();
     expect(card()).not.toBeNull();
@@ -238,24 +287,49 @@ describe("Add TeleTummy to your home screen: the card on Home", () => {
     expect(card()).toBeNull();
   });
 
-  it("opening the timer counts as using the app", async () => {
+  it("opening the timer is not enough; timing a tummy time during this visit is", async () => {
     stubApi({ signedIn: false });
     renderAt("/start-tummy-time");
     await screen.findByRole("heading", { level: 1, name: en.startTummyTime.title });
+    offerInstall();
     fireEvent.click(screen.getByRole("link", { name: en.nav.home }));
     await screen.findByRole("heading", { level: 1, name: en.home.title });
-    offerInstall();
+    await settle();
+    expect(card()).toBeNull();
+
+    fireEvent.click(screen.getByRole("link", { name: en.nav.timer }));
+    await screen.findByRole("heading", { level: 1, name: en.startTummyTime.title });
+    fireEvent.click(screen.getByRole("button", { name: en.startTummyTime.start }));
+    // Running is not the moment: the card waits until tummy time is over.
+    await settle();
+    expect(statusLine()).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: en.startTummyTime.stopSignedOut }));
+    await settle();
+    expect(statusLine()).not.toBeNull();
+    fireEvent.click(screen.getByRole("link", { name: en.nav.home }));
+    await screen.findByRole("heading", { level: 1, name: en.home.title });
     await settle();
     expect(card()).not.toBeNull();
   });
 
-  it("on an iPhone, where a page cannot install itself, it shows the three taps and links to all the steps", async () => {
-    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(IPHONE_UA);
-    finishedALesson();
+  it("on a computer it says install on your computer, not home screen", async () => {
+    useAgent(COMPUTER_UA);
     stubApi({ signedIn: false });
-    const { container } = renderAt("/");
-    await screen.findByRole("heading", { level: 1 });
+    const { container } = await homeAfterALesson();
+    offerInstall();
     await settle();
+    const shown = screen.getByRole("group", { name: t.computerTitle });
+    expect(within(shown).getByText(t.computerBody)).toBeDefined();
+    expect(within(shown).getByRole("button", { name: t.install })).toBeDefined();
+    expect(shown.textContent).not.toMatch(/home screen/i);
+    expect(statusLine()?.textContent).toBe(`${t.announce} ${t.computerTitle}`);
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("on an iPhone, where a page cannot install itself, it shows the three taps and links to all the steps", async () => {
+    useAgent(IPHONE_UA);
+    stubApi({ signedIn: false });
+    const { container } = await homeAfterALesson();
     const shown = card();
     if (!shown) throw new Error("card expected");
     expect(within(shown).getByText(t.iphoneBody)).toBeDefined();
@@ -268,27 +342,35 @@ describe("Add TeleTummy to your home screen: the card on Home", () => {
     expect(within(shown).getByRole("link", { name: t.allSteps }).getAttribute("href")).toBe(
       "/add-to-home-screen",
     );
+    expect(statusLine()?.textContent).toBe(SAID);
     expect(await axeViolations(container)).toEqual([]);
     fireEvent.click(within(shown).getByRole("button", { name: t.notNow }));
     expect(card()).toBeNull();
   });
 
-  it("not inside another app's built-in browser on an iPhone (no Share menu there)", async () => {
-    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(IPHONE_IN_APP_UA);
-    finishedALesson();
+  it("inside another app's built-in browser on an iPhone, it shows how to open the page in Safari first", async () => {
+    useAgent(IPHONE_IN_APP_UA);
     stubApi({ signedIn: false });
-    renderAt("/");
-    await screen.findByRole("heading", { level: 1 });
-    await settle();
-    expect(card()).toBeNull();
+    const { container } = await homeAfterALesson();
+    const shown = card();
+    if (!shown) throw new Error("card expected");
+    expect(within(shown).getByText(t.inAppBody)).toBeDefined();
+    expect(
+      within(shown)
+        .getAllByRole("listitem")
+        .map((li) => li.textContent),
+    ).toEqual([...t.inAppSteps]);
+    // Not the Share steps: that menu has no Add to Home Screen inside another app.
+    expect(within(shown).queryByText(t.iphoneBody)).toBeNull();
+    expect(within(shown).getByRole("link", { name: t.allSteps }).getAttribute("href")).toBe(
+      "/add-to-home-screen",
+    );
+    expect(await axeViolations(container)).toEqual([]);
   });
 
   it("where the browser never offers (the demo in Chrome), there is no card and the steps page still works", async () => {
-    finishedALesson();
     stubApi({ signedIn: false });
-    renderAt("/");
-    await screen.findByRole("heading", { level: 1 });
-    await settle();
+    await homeAfterALesson();
     expect(card()).toBeNull();
     fireEvent.click(screen.getByRole("link", { name: en.home.addToHomeScreen }));
     expect(await screen.findByRole("heading", { level: 1, name: en.install.title })).toBeDefined();

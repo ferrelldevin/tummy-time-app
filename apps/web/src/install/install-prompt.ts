@@ -1,5 +1,3 @@
-import { useSyncExternalStore } from "react";
-
 /**
  * Chrome (on Android, and on computers) offers to install a web app with an event,
  * "beforeinstallprompt", that the page may keep and use later. Safari never sends it, which is
@@ -7,7 +5,11 @@ import { useSyncExternalStore } from "react";
  *
  * We keep the event, and stop Chrome's own small install bar, so the app decides when to offer:
  * the Add to your home screen page, and the one small card on Home (InstallPrompt.tsx), which
- * waits until the person has used the app a little. Nothing is stored.
+ * waits until the person has done something during this visit. Nothing is stored.
+ *
+ * This file is in the app's first load (main.tsx listens at start, because the event can come
+ * before any screen asks), so it only listens and keeps the offer. What the screens use (the
+ * hooks and the Install button's call) is in install-offer.ts, which loads with them.
  */
 
 /** Chrome's event. Not in TypeScript's built-in types because it is not a web standard. */
@@ -50,40 +52,22 @@ export function resetInstall(win: Window = window): void {
   set(null);
 }
 
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
-
-/** True while the browser has offered to install the app. */
-export function useCanInstall(): boolean {
-  return useSyncExternalStore(
-    subscribe,
-    () => offer !== null,
-    () => false,
-  );
-}
-
-/** True once the browser has said the app was installed while this page was open. */
-export function useInstalledNow(): boolean {
-  return useSyncExternalStore(
-    subscribe,
-    () => installed,
-    () => false,
-  );
-}
-
-/**
- * Shows the browser's own install question and says what the person chose. The offer can be
- * used once. "unavailable": there was no offer to use (already used, or never sent).
- */
-export async function install(): Promise<"accepted" | "dismissed" | "unavailable"> {
-  const current = offer;
-  if (current === null) return "unavailable";
-  set(null);
-  await current.prompt();
-  const choice = await current.userChoice;
-  return choice.outcome;
-}
+/** The kept offer, for install-offer.ts. */
+export const installOffer = {
+  subscribe: (listener: () => void): (() => void) => {
+    listeners.add(listener);
+    return () => {
+      listeners.delete(listener);
+    };
+  },
+  /** True while the browser has offered to install the app. */
+  offered: (): boolean => offer !== null,
+  /** True once the browser has said the app was installed while this page was open. */
+  installed: (): boolean => installed,
+  /** Hands over the offer and forgets it: the browser lets a page use it once. */
+  take: (): BeforeInstallPromptEvent | null => {
+    const current = offer;
+    if (current !== null) set(null);
+    return current;
+  },
+};

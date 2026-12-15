@@ -6,13 +6,17 @@ import { Link } from "../components/Link";
 import { en } from "../strings/en";
 import { InstallIcon } from "./InstallIcons";
 import type { InstallIconName } from "./InstallIcons";
+import type { Platform } from "./rules";
 
 const t = en.install.prompt;
 const GUIDE = "/add-to-home-screen";
 const IPHONE_ICONS: readonly (InstallIconName | null)[] = ["share", "addSquare", null];
+const IN_APP_ICONS: readonly InstallIconName[] = ["menu", "safari"];
 
 export interface InstallCardProps {
-  shown: "install" | "iphone" | "later";
+  shown: "install" | "iphone" | "openInSafari" | "later";
+  /** On a computer the card says "your computer", not "home screen". */
+  device: Platform;
   busy: boolean;
   /** The card's box, for InstallPrompt to tell whether focus is inside it. */
   cardRef: RefObject<HTMLDivElement | null>;
@@ -24,11 +28,13 @@ export interface InstallCardProps {
 }
 
 /**
- * The card itself, drawn only when InstallPrompt decides to show it. Its own file, loaded when
- * first needed, so it costs nothing on the first load of the app (the 150 KB budget).
+ * The card itself, drawn only when InstallPrompt decides to show it. Loaded with InstallPrompt,
+ * only once the person has done something this visit, so it costs nothing on the first load of
+ * the app (the 150 KB budget).
  */
 export default function InstallCard({
   shown,
+  device,
   busy,
   cardRef,
   focusLater,
@@ -110,17 +116,39 @@ export default function InstallCard({
               <BrandMark />
             </span>
             <h2 id={titleId} className="install-card__title">
-              {t.title}
+              {device === "computer" && shown === "install" ? t.computerTitle : t.title}
             </h2>
           </div>
           {shown === "install" ? (
             <>
-              <p>{t.body}</p>
+              <p>{device === "computer" ? t.computerBody : t.body}</p>
               <div className="install-card__actions">
                 <Button onClick={onInstall} busy={busy}>
                   {t.install}
                 </Button>
                 <Button variant="secondary" onClick={onNotNow} busy={busy}>
+                  {t.notNow}
+                </Button>
+              </div>
+            </>
+          ) : shown === "openInSafari" ? (
+            <>
+              <p>{t.inAppBody}</p>
+              <ol className="install-card__steps" role="list">
+                {t.inAppSteps.map((step, i) => (
+                  <li key={step}>
+                    <span className="install-card__step-visual" aria-hidden="true">
+                      <InstallIcon name={IN_APP_ICONS[i] ?? "menu"} size={22} />
+                    </span>
+                    <span>{step}</span>
+                  </li>
+                ))}
+              </ol>
+              <div className="install-card__actions">
+                <Link appearance="secondary" to={GUIDE} onClick={onClose}>
+                  {t.allSteps}
+                </Link>
+                <Button variant="secondary" onClick={onClose}>
                   {t.notNow}
                 </Button>
               </div>

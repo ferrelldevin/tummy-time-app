@@ -8,21 +8,22 @@ Devin added TeleTummy to his home screen from the demo and liked it. He asked fo
 
 | Change | Where |
 |---|---|
-| The rules: which device, already installed or not, "has used the app a little", and which card to show | `apps/web/src/install/rules.ts` |
-| The card on Home: decides when to show, and loads its drawing only then | `apps/web/src/install/InstallPrompt.tsx`, `InstallCard.tsx` |
-| The browser's install offer now also says what the person chose, and whether the app was installed | `apps/web/src/install/install-prompt.ts` |
+| The rules: which device, already installed or not, inside another app's browser or not, and which card to show | `apps/web/src/install/rules.ts` |
+| The moment: a lesson finished or a tummy time timed during this visit (first load, tiny) | `apps/web/src/install/moment.ts`, `InstallPromptWhenReady.tsx` |
+| The card on Home, loaded only once the moment comes | `apps/web/src/install/InstallPrompt.tsx`, `InstallCard.tsx`, `InstallScreens.tsx` |
+| The browser's install offer: kept at start (first load), and what the screens use of it (loaded with them) | `apps/web/src/install/install-prompt.ts`, `install-offer.ts` |
 | Numbered steps with a small picture of each button | `apps/web/src/install/InstallSteps.tsx`, `InstallIcons.tsx` |
 | The Add to your home screen page, redone with one tab per device | `apps/web/src/pages/AddToHomeScreen.tsx`, `install/InstallGuide.tsx` |
-| One line in `App.tsx` to mount the card | `apps/web/src/App.tsx` |
+| One line in `App.tsx` to mount the card's watcher | `apps/web/src/App.tsx` |
 | Words for the card, the tabs and the steps | `apps/web/src/strings/en.ts` (`install` group) |
 | Styles, in their own block at the end | `apps/web/src/styles.css` |
-| Tests | `install/rules.test.ts`, `install/InstallPrompt.test.tsx`, `pages/AddToHomeScreen.test.tsx`, `e2e/offline.spec.ts`, `e2e-demo/install.spec.ts` |
+| Tests | `install/rules.test.ts`, `install/moment.test.ts`, `install/InstallPrompt.test.tsx`, `pages/AddToHomeScreen.test.tsx`, `e2e/offline.spec.ts`, `e2e-demo/install.spec.ts` |
 
 ## 2. Why this way
 
-**Two kinds of browser.** Chrome and Edge (Android and computers) send an event, `beforeinstallprompt`, that a page can keep and use later. Calling its `prompt()` opens the browser's own "Install app?" question, so adding the app is one tap. Safari on iPhone and iPad sends nothing: a page there cannot install itself. The only way is by hand from the Share menu. So the card has two forms: an Install button, or the three taps to make.
+**Two kinds of browser.** Chrome and Edge (Android and computers) send an event, `beforeinstallprompt`, that a page can keep and use later. Calling its `prompt()` opens the browser's own "Install app?" question, so adding the app is one tap. Safari on iPhone and iPad sends nothing: a page there cannot install itself. The only way is by hand from the Share menu. So the card has two forms: an Install button, or the three taps to make. Inside another app's built-in browser on an iPhone (a text or social app), the Share menu has no Add to Home Screen, so the card says to open the page in Safari first. On a computer it says "Add the app to your computer", not "home screen".
 
-**Not on the first screen.** A card that asks before the person has seen anything is noise. The card waits until the person has answered Getting started, finished a lesson, or opened the tummy time timer. It shows only on Home, never on top of a lesson or the timer.
+**At a sensible moment, not on the first screen.** A card that asks before the person has done anything is noise. The card waits until the person finishes a lesson or times a tummy time (the timer ran, then stopped) during this visit. What is stored from earlier visits does not count, so it never pops up the moment the app opens. It shows only on Home, never on top of a lesson or the timer, and at most once a visit: Not now, Close, Escape, or leaving Home while it shows ends it until the app is opened again.
 
 **Never when already installed.** Opened from the home screen, the page runs in `display-mode: standalone` (and Safari sets `navigator.standalone`). Both are checked, plus the `appinstalled` event while the page is open.
 
@@ -30,11 +31,11 @@ Devin added TeleTummy to his home screen from the demo and liked it. He asked fo
 
 **Sized to its words.** The card is `width: max-content` with a cap, centered just above the tab bar, not an edge-to-edge banner. The device tabs are a small pill row as wide as their three words. The page is one column of at most 32rem.
 
-**Accessible without stealing focus.** The card is not a modal, so it does not take focus when it appears; a reader on Home is not pulled away. It sits in a polite status region, so a screen reader hears it once. Escape closes it. When focus was inside the card and the card closes, focus goes to the main area, not to the top of the page. While it shows, the page gets room at its end, and focused controls scroll clear of it (WCAG 2.4.11, focus not hidden).
+**Accessible without stealing focus.** The card is not a modal, so it does not take focus when it appears; a reader on Home is not pulled away. One visually hidden status line, outside the card, says one short line when it appears, so a screen reader hears it once. The card itself is not a live region, so a change inside it (Not now turning it into "No problem") is not read out a second time; focus on the "No problem" heading says that. Escape closes it. When focus was inside the card and the card closes, focus goes to the main area, not to the top of the page. While it shows, the page gets room at its end, and focused controls scroll clear of it (WCAG 2.4.11, focus not hidden).
 
 **Tabs done the standard way.** The WAI-ARIA tabs pattern: one Tab stop for the row, arrow keys (wrapping), Home and End move between tabs, `aria-selected` on the open one, and each panel is named by its tab. The page opens on the person's own device.
 
-**Small first load.** The app's first load has a 150 KB budget. The card's drawing (`InstallCard.tsx`) and the page's body (`InstallGuide.tsx`) load as their own files the first time they are needed. The offline copy still holds both.
+**Small first load.** The app's first load has a 150 KB budget. Only a tiny watcher (`moment.ts`) and the listener that keeps the browser's offer are in it. The card, its rules and the page's body load together from one file (`InstallScreens.tsx`) the first time either is needed. The offline copy still holds it.
 
 **Our own pictures.** The step pictures are Phosphor icons (already credited) copied as path data, so nothing loads from outside. Buttons that are only a word on the phone ("Add", "Install") are drawn as that word in a small pill.
 
@@ -128,7 +129,8 @@ The "three dots" hint is for newer iPhones, where Safari can tuck Share into its
 ### Step 5: tests
 
 - `rules.test.ts`: every rule, with real-shaped made-up user agents.
-- `InstallPrompt.test.tsx`: no card on a first visit; the card after a lesson; Install calls `prompt()` once; a "no" leads to the steps; Not now, Close and Escape; never when standalone or after `appinstalled`; the timer counts; the iPhone form; none in another app's browser; none where the browser never offers, with the page still working. Axe on the card.
+- `InstallPrompt.test.tsx`: no card on the first screen, even with a lesson from an earlier visit; the card after a lesson finished this visit, and not again that visit; Install calls `prompt()` once; a "no" leads to the steps; Not now, Close and Escape; one status line, said once; never when standalone or after `appinstalled`; timing a tummy time counts, opening the timer does not; the computer wording; the iPhone form; the open-in-Safari form inside another app; none where the browser never offers, with the page still working. Axe on the card.
+- `moment.test.ts`: what counts as "done during this visit", and that nothing is stored.
 - `AddToHomeScreen.test.tsx`: the old checks kept in the new shape (every step's words, in order, in its own list; axe; no Install button unless offered; linked from Home and Account; the Install button works once; gone after install). New: opens on the person's device, and the keyboard pattern.
 - The card loads its own file, so a "no card" check could pass just because the file had not arrived. The tests wait for that file first (`settle()`), and a test that removes the "has used the app" rule was run to prove a first-visit check then fails.
 - `e2e-demo/install.spec.ts` (CI): the page at 360, 390 and 430 px, day and night, every tab: one row of tabs narrower than the column, 44 px targets, each picture beside its words, no sideways scroll, axe; the card above the tab bar and not edge to edge; Install, then No problem, then the steps; Escape; the iPhone card. Pictures go into the `screen-tour` artifact as `install-*.png`.
@@ -181,6 +183,76 @@ await page.getByRole("tab", { name: "Computer" }).click();
 await expect(steps).toHaveCount(2);
 ```
 
+### Step 8: an independent review's fixes
+
+**1. The card came back within a second of every visit.** It read "has used the app" from what is stored on the phone (lessons done on any visit), so on the second visit the card showed as soon as Home drew. Devin asked for a sensible moment. The root cause was the rule's input, so the input changed: only something done during this visit counts, kept in memory.
+
+```ts
+// old (rules.ts): stored facts, true from the first paint of a later visit
+export function hasUsedTheApp(plan: PlanFacts, openedTimer: boolean): boolean {
+  return plan.answeredGettingStarted || plan.lessonsDone > 0 || openedTimer;
+}
+// new (moment.ts): only a change during this visit
+export function watchForMoment(onMoment: () => void): () => void {
+  const atStart = new Set(planStore.get().done);
+  let timing = timer.isRunning();
+  const stopPlan = planStore.subscribe(() => {
+    if (planStore.get().done.some((id) => !atStart.has(id))) onMoment();
+  });
+  const stopTimer = timer.subscribe(() => {
+    if (timing && !timer.isRunning()) onMoment();
+    timing = timer.isRunning();
+  });
+  // ...returns a function that stops both
+}
+```
+
+At most once a visit: once the card has shown, leaving Home ends it like Not now does.
+
+```ts
+// old: only the "No problem" card closed when the person left Home
+useEffect(() => {
+  if (!onHome && phase === "later") setPhase("closed");
+}, [onHome, phase]);
+// new: any card that has shown
+useEffect(() => {
+  if (onHome || !wasShown.current || phase === "closed") return;
+  promptMemory.dismiss();
+  setPhase("closed");
+}, [onHome, phase]);
+```
+
+**2. The first-load budget.** The card was mounted from `App.tsx` with its rules and its words in the first load. Now `App.tsx` mounts a small watcher, and the card loads only once the moment comes. The listener for the browser's offer stays in the first load (the event can come early); the hooks the screens use moved to `install-offer.ts`, which loads with them.
+
+```tsx
+// old (App.tsx)
+import { InstallPrompt } from "./install/InstallPrompt";
+<InstallPrompt />
+// new (App.tsx)
+import { InstallPromptWhenReady } from "./install/InstallPromptWhenReady";
+<InstallPromptWhenReady />
+// new (InstallPromptWhenReady.tsx)
+const InstallPrompt = lazy(() =>
+  import("./InstallScreens").then((m) => ({ default: m.InstallPrompt })),
+);
+```
+
+The card and the steps page share one lazy file on purpose. The build groups shared code by which files use it. Two small install files that used the word list and buttons but not the page frame made it cut that shared code into extra pieces, and the extra pieces cost more on first load than the whole install file. One file that also draws the page frame keeps the pieces as they were.
+
+**3. Read out twice.** The whole card sat inside `role="status"`, so every change inside it was read out, and "No problem" was heard twice (the status region, then the focused heading). Now one hidden line outside the card speaks, once.
+
+```tsx
+// old
+<div className="install-slot" role="status">{card}</div>
+// new
+<p className="visually-hidden" role="status" data-install-status="">{said}</p>
+<div className="install-slot">{card}</div>
+```
+
+**4. Small fixes.** On a computer the card says "Add the app to your computer". Inside another app's browser on an iPhone it shows how to open the page in Safari (Safari shown inside an app looks the same as Safari to a page, so the steps page's iPhone tab also has a line for it). The page's comment no longer says where it is linked from.
+
+Each fix has a test that failed on the old code first.
+
 ## 4. Build it yourself
 
 1. Read MDN's "Making PWAs installable" and "Trigger installation from your PWA" pages, and the WAI-ARIA Authoring Practices "Tabs" pattern.
@@ -198,6 +270,6 @@ cd ../.. && pnpm lint && pnpm --filter @tummy/web typecheck && pnpm build:demo
 pnpm test:e2e:demo   # needs a Playwright Chromium; CI runs it
 ```
 
-To see the card in Chrome: open the app, finish a lesson, go to Home. Chrome must have offered to install (the real build has a service worker; the demo build does not, so Chrome may not offer there). On an iPhone, the card shows the three taps instead.
+To see the card in Chrome: open the app, finish a lesson (or time a tummy time), go to Home. Chrome must have offered to install (the real build has a service worker; the demo build does not, so Chrome may not offer there). On an iPhone, the card shows the three taps instead.
 
 Written with AI assistance and reviewed by Devin Ferrell.

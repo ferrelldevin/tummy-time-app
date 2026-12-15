@@ -118,6 +118,19 @@ describe("Add to your home screen", () => {
     }
   });
 
+  it("the iPhone tab says to open the page in Safari first when it came from another app", async () => {
+    useAgent(IPHONE_UA);
+    stubApi({ signedIn: false });
+    renderAt("/add-to-home-screen");
+    const panel = await screen.findByRole("tabpanel");
+    expect(panel.getAttribute("aria-labelledby")).toBe(
+      screen.getByRole("tab", { name: t.tabs.iphone }).id,
+    );
+    expect(within(panel).getByText(t.iphoneInApp)).toBeDefined();
+    fireEvent.click(screen.getByRole("tab", { name: t.tabs.android }));
+    expect(within(screen.getByRole("tabpanel")).queryByText(t.iphoneInApp)).toBeNull();
+  });
+
   it("the tabs work from the keyboard: one Tab stop, arrows (wrapping), Home and End", async () => {
     useAgent(IPHONE_UA);
     stubApi({ signedIn: false });
@@ -174,7 +187,7 @@ describe("Add to your home screen", () => {
     // Nothing on the first screen of a first visit: neither this page's button nor the card
     // (given time for the card's own file to load, so "none" is not "not loaded yet").
     await act(async () => {
-      await import("../install/InstallCard");
+      await import("../install/InstallScreens");
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
     expect(screen.queryByRole("button", { name: t.installButton })).toBeNull();
