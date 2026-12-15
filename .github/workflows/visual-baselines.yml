@@ -4,11 +4,13 @@ name: Visual baselines
 # on GitHub's Linux runner, where CI compares them. Pictures made on a laptop differ (fonts and
 # anti-aliasing), so they are never made by hand.
 #
-# How: add the label "update-visual-baselines" to a pull request (or run this workflow by hand
-# from the Actions tab, on a branch). The new pictures come back as the "visual-baselines"
-# artifact. Download it into apps/web/e2e-demo/visual-baselines/ in place of the old folder and
-# commit it to that PR. Only a design-change PR Devin approves may change the pictures.
-# Nothing here commits or pushes: the job has read-only access.
+# How: add the label "update-visual-baselines" to a pull request. The first job makes every
+# picture again (nothing old is kept) and keeps them as the "visual-baselines" artifact. The
+# second job commits them to that pull request's branch as one commit. Then take the label off,
+# and close and reopen the pull request (or push the next commit) so CI checks the new pictures:
+# GitHub does not start CI for a commit its own token made.
+# Run by hand (Actions tab, "Run workflow", on a branch), only the artifact is made.
+# Only a design-change PR Devin approves may change the pictures (definition of done).
 
 on:
   pull_request:
@@ -48,7 +50,7 @@ jobs:
           set -uo pipefail
           rm -rf apps/web/e2e-demo/visual-baselines
           # A layout problem fails the run but still writes the pictures; the gate reports it on
-          # the PR. The step after this one fails if no pictures were made.
+          # the PR. The check after this fails if no pictures were made.
           pnpm --filter @tummy/web exec playwright test -c playwright.demo.config.ts visual.spec.ts --update-snapshots=all || echo "::warning::The visual gate found problems; see the log and the review sheet."
           count="$(find apps/web/e2e-demo/visual-baselines -name '*.png' 2>/dev/null | wc -l)"
           echo "Pictures made: $count"
@@ -66,3 +68,62 @@ jobs:
           path: apps/web/review-sheet/review-sheet.html
           retention-days: 7
           if-no-files-found: warn
+
+  # A separate job, so the one job that can push never runs the branch's own code: it only
+  # downloads the pictures, checks they are PNG files in the expected folders, and commits.
+  # Only for a branch in this repository (a fork's pull request gets the artifact only).
+  commit:
+    name: Commit the new baselines to the pull request
+    needs: baselines
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      # The exact commit the pictures were made from. The push below only goes through if the
+      # branch has not moved since (no force push), so pictures always match their code.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Download the pictures
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+        run: gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name visual-baselines --dir "$RUNNER_TEMP/baselines"
+      - name: Check and commit them
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          src="$RUNNER_TEMP/baselines"
+          # Only PNG pictures, one folder per visual project, nothing else.
+          bad="$(find "$src" -type f ! -name '*.png' -o -type l | head -5)"
+          if [ -n "$bad" ]; then echo "::error::Not a picture: $bad"; exit 1; fi
+          for dir in "$src"/*/; do
+            name="$(basename "$dir")"
+            case "$name" in
+              v360-light|v360-dark|v390-light|v390-dark|v430-light|v430-dark|iphone-13|iphone-se) ;;
+              *) echo "::error::Unexpected folder: $name"; exit 1 ;;
+            esac
+          done
+          for f in $(find "$src" -name '*.png'); do
+            head -c 8 "$f" | od -An -tx1 | tr -d ' \n' | grep -qx '89504e470d0a1a0a' || { echo "::error::Not a PNG: $f"; exit 1; }
+          done
+          dest=apps/web/e2e-demo/visual-baselines
+          rm -rf "$dest"
+          mkdir -p "$dest"
+          cp -R "$src"/. "$dest"/
+          git add -A "$dest"
+          if git diff --cached --quiet; then
+            echo "The pictures are the same as the ones committed. Nothing to commit."
+            exit 0
+          fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Visual baselines: every picture made again by CI run $RUN_ID"
+          git push origin "HEAD:refs/heads/$HEAD_REF"
+          echo "Committed. Take the label off, then close and reopen the pull request so CI checks the new pictures."

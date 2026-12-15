@@ -93,9 +93,15 @@ export function smallTargets(page: Page, screen: string): Promise<SmallTarget[]>
   }, screen);
 }
 
-/** The layout checks and review flags, measured in the page. */
-function layoutFindings(page: Page, withFlags: boolean): Promise<Finding[]> {
-  return page.evaluate((flags) => {
+/**
+ * The layout checks and review flags, measured in the page.
+ * whole: run with the window as tall as the screen (wholeScreen() in visual.spec.ts), where
+ * nothing is scrolled out of sight. Text and controls are checked there, because a control
+ * scrolled out of sight is clipped by the scroll area, and its box would seem to sit on the tab
+ * bar. Otherwise: the screen as the phone shows it, for the tab bar and the review flags.
+ */
+function layoutFindings(page: Page, opts: { whole: boolean; flags: boolean }): Promise<Finding[]> {
+  return page.evaluate(({ whole, flags }) => {
     const found: {
       rule:
         | "clipped-text"
@@ -145,55 +151,59 @@ function layoutFindings(page: Page, withFlags: boolean): Promise<Finding[]> {
       return tops.length;
     };
 
-    // Clipped text: an element with its own text whose content is wider than its box, or taller
-    // than a box that hides the rest. Typed values in a field are left out: a field scrolls.
-    for (const el of document.body.querySelectorAll("*")) {
-      if (el.closest("svg, input, textarea, select")) continue;
-      if (!ownText(el) || !visible(el)) continue;
-      const style = getComputedStyle(el);
-      if (style.display === "inline" || style.display === "contents") continue;
-      const wide = el.scrollWidth > el.clientWidth + 1;
-      const hidesY = style.overflowY !== "visible";
-      const tall = hidesY && el.scrollHeight > el.clientHeight + 1;
-      const cut = style.textOverflow === "ellipsis" && wide;
-      if (wide || tall || cut) {
-        found.push({
-          rule: "clipped-text",
-          hard: true,
-          message: `Text is cut off or sticks out of its box: "${short(el.textContent)}".`,
-          tags: [tag(el)],
-        });
-      }
-    }
-
-    // Controls on top of each other. A radio or checkbox drawn as a card counts as its card.
-    const controls = new Set<Element>();
-    for (const el of document.querySelectorAll(
-      "a[href], button, select, textarea, input:not([type=hidden]), summary, [role=button], [role=tab]",
-    )) {
-      const target =
-        el instanceof HTMLInputElement && (el.type === "radio" || el.type === "checkbox")
-          ? (el.closest("label") ?? el)
-          : el;
-      if (visible(target)) controls.add(target);
-    }
-    const list = [...controls];
-    for (const [i, a] of list.entries()) {
-      for (const b of list.slice(i + 1)) {
-        if (a.contains(b) || b.contains(a)) continue;
-        const ra = a.getBoundingClientRect();
-        const rb = b.getBoundingClientRect();
-        const w = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left);
-        const h = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
-        if (w > 1 && h > 1) {
+    if (whole) {
+      // Clipped text: an element with its own text whose content is wider than its box, or taller
+      // than a box that hides the rest. Typed values in a field are left out: a field scrolls.
+      for (const el of document.body.querySelectorAll("*")) {
+        if (el.closest("svg, input, textarea, select")) continue;
+        if (!ownText(el) || !visible(el)) continue;
+        const style = getComputedStyle(el);
+        if (style.display === "inline" || style.display === "contents") continue;
+        const wide = el.scrollWidth > el.clientWidth + 1;
+        const hidesY = style.overflowY !== "visible";
+        const tall = hidesY && el.scrollHeight > el.clientHeight + 1;
+        const cut = style.textOverflow === "ellipsis" && wide;
+        if (wide || tall || cut) {
           found.push({
-            rule: "overlap",
+            rule: "clipped-text",
             hard: true,
-            message: `"${short(a.textContent)}" and "${short(b.textContent)}" sit on top of each other.`,
-            tags: [tag(a), tag(b)],
+            message: `Text is cut off or sticks out of its box: "${short(el.textContent)}".`,
+            tags: [tag(el)],
           });
         }
       }
+
+      // Controls on top of each other. A radio or checkbox drawn as a card counts as its card.
+      const controls = new Set<Element>();
+      for (const el of document.querySelectorAll(
+        "a[href], button, select, textarea, input:not([type=hidden]), summary, [role=button], [role=tab]",
+      )) {
+        const target =
+          el instanceof HTMLInputElement && (el.type === "radio" || el.type === "checkbox")
+            ? (el.closest("label") ?? el)
+            : el;
+        if (visible(target)) controls.add(target);
+      }
+      const list = [...controls];
+      for (const [i, a] of list.entries()) {
+        for (const b of list.slice(i + 1)) {
+          if (a.contains(b) || b.contains(a)) continue;
+          const ra = a.getBoundingClientRect();
+          const rb = b.getBoundingClientRect();
+          const w = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left);
+          const h = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
+          if (w > 1 && h > 1) {
+            found.push({
+              rule: "overlap",
+              hard: true,
+              message: `"${short(a.textContent)}" and "${short(b.textContent)}" sit on top of each other.`,
+              tags: [tag(a), tag(b)],
+            });
+          }
+        }
+      }
+
+      return found;
     }
 
     // The bottom tab bar: one row, even, inside the pill, the screen and the safe area, and every
@@ -312,7 +322,7 @@ function layoutFindings(page: Page, withFlags: boolean): Promise<Finding[]> {
       }
     }
     return found;
-  }, withFlags);
+  }, opts);
 }
 
 /** axe (every WCAG 2.0 to 2.2 A and AA rule plus best practices, contrast on) as findings. */
@@ -342,8 +352,9 @@ async function axeFindings(page: Page): Promise<Finding[]> {
 }
 
 /**
- * Every check on the screen as it is now. The screen is scrolled to the top first, as a person
- * first sees it. withFlags adds the review-sheet flags.
+ * Every check that reads the screen as the phone shows it, scrolled to the top as a person first
+ * sees it: the tab bar, sideways scroll, tap targets and axe. withFlags adds the review-sheet
+ * flags.
  */
 export async function checkScreen(
   page: Page,
@@ -353,7 +364,7 @@ export async function checkScreen(
   await page.locator(".app-scroll").evaluate((el) => {
     el.scrollTo(0, 0);
   });
-  const findings = await layoutFindings(page, withFlags);
+  const findings = await layoutFindings(page, { whole: false, flags: withFlags });
   const sideways = await sidewaysOverflow(page);
   if (sideways > 0) {
     findings.push({
@@ -373,6 +384,11 @@ export async function checkScreen(
   }
   findings.push(...(await axeFindings(page)));
   return findings;
+}
+
+/** The checks that need the whole screen in sight: clipped text and overlapping controls. */
+export function checkWholeScreen(page: Page): Promise<Finding[]> {
+  return layoutFindings(page, { whole: true, flags: false });
 }
 
 /** Where each tagged element is on the page now, in CSS px from the top left. */

@@ -827,10 +827,28 @@ If only one setting is given, the API starts with the study off and prints a war
 The demo build (docs/demo.md) is what a client sees. Before each showing:
 
 1. On the pull request or `main`, every CI check is green, including the demo job.
-2. Download the `screen-tour` artifact from that run and look through the pictures for the screens you will show, day and night. Each `*-small-targets.json` in it should be `[]`.
+2. Download the `review-sheet` artifact from that run and open `review-sheet.html`: every main screen at 390 px on one page, with a red outline and a reason on any screen that needs a look (walkthrough chapter 38). For more sizes and the night theme, the `screen-tour` artifact has a picture of every screen; each `*-small-targets.json` in it should be `[]`.
 3. Build and open the demo (docs/demo.md). Tap "Reset the demo" on the About screen so the sample family starts fresh.
 4. Every lesson and the When to call card carry the draft label until the clinician signs off. Do not hide it for a showing.
 5. Nothing in the demo leaves the browser, and it holds made-up data only. Never type a real family's details into it.
+
+## 26a. Preview before promote (the public demo on GitHub Pages)
+
+The public demo link is the root of the `gh-pages` branch (`/tummy-time-app/`). A new build is never put there first. It goes to `/tummy-time-app/preview/`, passes the gate there, and only then is the same commit put at the root. Publish only when Devin asks, because the client sees the link (docs/demo.md).
+
+1. **Build the preview** from the commit to publish, after its PR is merged and `main` is green:
+
+   Runs in: Git Bash, from the repo root, on `main` at that commit
+   ```bash
+   git checkout main && git pull
+   pnpm install --frozen-lockfile
+   pnpm build:demo:preview      # writes apps/web/dist-demo-preview/, for /tummy-time-app/preview/
+   ```
+2. **Publish it to `/preview/`.** On the `gh-pages` branch, replace only the `preview/` folder with the files in `apps/web/dist-demo-preview/`, and push a new commit (never a force push). Name the source commit in the message, like "Preview: main abc1234".
+3. **Check the preview.** Open `https://ferrelldevin.github.io/tummy-time-app/preview/` on a phone, light and dark. The `review-sheet` artifact from that commit's CI run on `main` must have no unexplained red outlines, and the demo job must be green. The version line on About (where the build has one) must name the same commit.
+4. **Promote the same commit.** Build the normal demo (`pnpm build:demo`) from that same commit, replace every file at the root of `gh-pages` except the `preview/` folder with `apps/web/dist-demo/`, and push a new commit ("Demo: rebuild from main abc1234"). Never promote a different commit from the one checked in step 3.
+
+Why the preview cannot be hidden by the live site: neither demo build has a service worker (ADR 0010), so nothing at the root can answer for `/preview/` from an old cache. `scripts/build-demo.mjs` stops either build if a service worker file ever appears in it. GitHub Pages caches files for about ten minutes; the built file names change with their content, so only `index.html` can be old for that long. Reload once if the preview still shows the old version.
 
 ## 27. Tagging a release (Block 14)
 

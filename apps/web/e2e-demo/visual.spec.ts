@@ -1,15 +1,15 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { sayWhoIAm } from "../e2e/caregiver-helpers";
-import { checkScreen, taggedBoxes, untag, type Finding } from "./visual-checks";
+import { checkScreen, checkWholeScreen, taggedBoxes, untag, type Finding } from "./visual-checks";
 import { writeShot, type SheetFlag } from "./visual-sheet";
 
 /**
  * The visual gate (ADR 0021, walkthrough chapter 38). Walks every main screen and state the way a
  * person does, by tapping, at each size and theme in playwright.demo.config.ts (projects v360-*,
  * v390-*, v430-*, iphone-13, iphone-se). On each screen it:
- * 1. runs the layout checks and axe (e2e-demo/visual-checks.ts); a hard finding fails the test,
- * 2. compares the whole screen, scrolled part included, with its approved picture in
+ * 1. compares the whole screen, scrolled part included, with its approved picture in
  *    e2e-demo/visual-baselines/<project>/; a difference over the threshold fails the test,
+ * 2. runs the layout checks and axe (e2e-demo/visual-checks.ts); a hard finding fails the test,
  * 3. on v390-light only, writes the screen and its flags for the review sheet.
  * Every problem on a screen is collected and the walk goes on, so one run shows them all.
  */
@@ -32,7 +32,15 @@ const KNOWN_ISSUES: readonly {
   message: RegExp;
   /** What is wrong and which branch or PR fixes it. */
   fixedBy: string;
-}[] = [];
+}[] = [
+  {
+    rule: "tab-bar",
+    screens: /./,
+    projects: /./,
+    message: /^The tab label "When to call" wraps onto two lines\.$/,
+    fixedBy: 'the bottom bar redesign on claude/nav-five-tabs; "When to call" wraps at every width',
+  },
+];
 
 /** The fake clock's start: a weekday morning, so the greeting and the sample week never change. */
 const START = new Date("2026-03-04T15:00:00Z");
@@ -128,6 +136,11 @@ function camera(page: Page, info: TestInfo, walk: number) {
       await page.clock.resume();
 
       const findings = await checkScreen(page, title, sheet);
+      const { more, boxes } = await wholeScreen(page, async () => ({
+        more: await checkWholeScreen(page),
+        boxes: await taggedBoxes(page),
+      }));
+      findings.push(...more);
       const knownFor = findings.map((f) =>
         KNOWN_ISSUES.find(
           (k) =>
@@ -149,7 +162,6 @@ function camera(page: Page, info: TestInfo, walk: number) {
         }
       }
       if (picture) {
-        const boxes = await wholeScreen(page, () => taggedBoxes(page));
         const flags: SheetFlag[] = findings.map((f, i) => {
           const known = knownFor[i];
           return {
@@ -257,9 +269,14 @@ test("lessons and every step of lesson 1a", async ({ page }, info) => {
   await expect(h2(page, "Tummy to tummy")).toBeVisible();
   await cam.shoot("lesson-1a-step-5-tummy-to-tummy", 'Lesson 1a, step 5: "Tummy to tummy"');
   await page.getByRole("button", { name: "I did it" }).click();
-  await expect(h2(page, "How did it go?")).toBeVisible();
-  await cam.shoot("lesson-1a-step-6-how-did-it-go", "Lesson 1a, step 6: how did it go");
+  await expect(page.getByRole("heading", { name: "How did it go?" })).toBeVisible();
+  await cam.shoot("lesson-1a-step-5-how-did-it-go", "Lesson 1a, step 5: how did it go");
   await page.getByRole("button", { name: "It went okay." }).click();
+  await expect(page.getByText("Thanks for telling us.")).toBeVisible();
+  await cam.shoot("lesson-1a-step-6-finish", "Lesson 1a, step 6: finish");
+  // Stopped clock: the "Lesson done" bar stays up for the picture instead of timing out.
+  await freeze(page);
+  await page.getByRole("button", { name: "Finish" }).click();
   await expect(page.getByText("Done. Nice work.")).toBeVisible();
   await cam.shoot("lesson-1a-done", "Lesson 1a, done");
   cam.done();
