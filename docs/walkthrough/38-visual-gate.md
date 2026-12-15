@@ -103,7 +103,7 @@ outDir: "dist-demo"                            outDir: demoOptions.outDir ("dist
 
 1. Write one test that walks screens by tapping, the way a person does. After each screen appears (wait for its heading), call a `shoot(name)` helper.
 2. In `shoot`, first take the picture. Make the window taller by `scrollHeight - clientHeight` of the scrolling box (repeat until nothing is hidden), call `expect.soft(page).toHaveScreenshot(name)`, then put the window back. `expect.soft` lets the walk go on after a difference.
-3. Then check the screen. In one `page.evaluate`, measure: elements with their own text whose `scrollWidth` is larger than `clientWidth` (cut off); pairs of controls whose boxes overlap and that do not contain each other; text or controls with something else on top (`elementFromPoint`); rings drawn by `box-shadow` spread that reach over text; the tab bar's items (same top, same width, even gaps, inside the bar and the window). Collect problems in a list and fail once at the end of the walk.
+3. Then check the screen. In one `page.evaluate`, measure: elements with their own text whose `scrollWidth` is larger than `clientWidth` (cut off); pairs of controls whose boxes overlap and that do not contain each other; text or controls with something else on top (`elementFromPoint`); rings drawn by `box-shadow` spread that reach over text; the tab bar's items (same top, same padding and border, the leftover room shared out evenly, even gaps, inside the bar and the window). Collect problems in a list and fail once at the end of the walk.
 4. Add flags for the sheet: the first `.btn--primary` below the bottom of the scroll box; runs of side-by-side paragraphs and lists taller than half the box; buttons whose text has more than one line top (`Range.getClientRects()` on the text).
 5. Tag each element a finding is about with a `data-vg` attribute, read the tagged boxes with the window tall, and write the picture and findings to a folder. In `globalTeardown`, put them into one HTML page with the pictures inlined as base64 and a red box per finding, placed in percent of the picture.
 6. Use `page.clock.install({ time })` before the first page load. To freeze a moving screen, `pauseAt` a moment just ahead, tap, `runFor` a set time, take the picture, then `resume()`. Never run axe while the clock is stopped: axe waits on timers.
@@ -207,7 +207,7 @@ Smaller fixes: the long demo click path gets 180 s instead of 90 s on WebKit iPh
 
 ## 7. Second review round: what changed and why
 
-A second independent review found the gate safe, with two things to fix and four small ones. Each fix, old -> new.
+A second independent review found the gate safe, with two things to fix and four small ones. Each fix, old -> new, then what changed when `main` moved.
 
 **The sign-in race had no issue.** It was only written up in `docs/testing/open-issues.md`, where nobody is assigned to it. It is now issue #110, and the entry links it.
 
@@ -259,6 +259,18 @@ registersServiceWorker(files):                   ->  usesServiceWorker(files):
 ```
 
 One test line changed meaning: `const s = navigator.serviceWorker; s.ready` used to pass the check and now fails it, on purpose (that copy is exactly how a worker gets registered without the word "register" next to it). New tests cover brackets, optional chaining, a copy of the container and the allowed feature test.
+
+**Main moved under the gate.** The five-tab bar (PR #93) merged into `main` while this round ran, and the first CI run on the merge failed in two ways that are not about pictures. Both are the gate doing its job, and both are fixed at the rule:
+
+- The known issue "When to call wraps at every width" stopped happening, so the gate failed until its line was deleted, as designed. It is deleted.
+- The tab bar check asked for five tabs of the same width. That was the old bar. The new bar is designed so each tab starts at its word's width and the room left over is shared out evenly (chapter 36), so "When to call" is rightly wider. The check now asks for that: every tab has the same padding and border, and each is wider than its own width by the same amount (within 1.5 px), read the way the bar's own check reads it. A tab given extra padding, or a bar that squeezes one tab, still fails. The same design lets "When to call" alone take two lines under 360 px wide (the 320 px iPhone SE); the gate now flags that for a person instead of failing, the same rule as `e2e-demo/nav.spec.ts`. Anywhere else a wrapped tab label still fails.
+
+```
+tabs not the same width (> 1.5 px)               ->  tabs not the same padding and border, or the
+                                                     room left not shared out evenly (> 1.5 px)
+KNOWN_ISSUES: "When to call" wraps (all sizes)   ->  (deleted) wrap on "When to call" under 360 px:
+                                                     a flag; anywhere else: fails
+```
 
 Not done this round, on purpose: the approved pictures are not made again. That happens once, after the other design PRs merge, so there is one picture commit for all of them.
 

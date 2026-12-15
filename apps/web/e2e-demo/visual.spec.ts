@@ -48,13 +48,6 @@ const KNOWN_ISSUES: readonly {
   fixedBy: string;
 }[] = [
   {
-    rule: "tab-bar",
-    screens: /./,
-    projects: /./,
-    message: /^The tab label "When to call" wraps onto two lines\.$/,
-    fixedBy: 'the bottom bar redesign on claude/nav-five-tabs; "When to call" wraps at every width',
-  },
-  {
     rule: "overlap",
     screens: /^crying-1-breath/,
     projects: /./,

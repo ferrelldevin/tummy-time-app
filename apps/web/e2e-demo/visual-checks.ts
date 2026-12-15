@@ -344,8 +344,12 @@ function layoutFindings(page: Page, opts: { whole: boolean; flags: boolean }): P
       return found;
     }
 
-    // The bottom tab bar: one row, even, inside the pill, the screen and the safe area, and every
-    // label on one line and whole.
+    // The bottom tab bar: one row, balanced, inside the pill, the screen and the safe area, and
+    // every label on one line and whole. Balanced is the five-tab design (walkthrough chapter 36):
+    // every tab looks the same (same padding and border), each starts at its word's width, and
+    // the room left over is shared out evenly, so each tab is wider than its word by the same
+    // amount. (Before that design the tabs were equal columns, and this check asked for the same
+    // width, which the long "When to call" now rightly breaks.)
     const nav = document.querySelector('nav[aria-label="Main"]');
     const pill = nav?.querySelector("ul");
     if (nav && pill) {
@@ -359,9 +363,52 @@ function layoutFindings(page: Page, opts: { whole: boolean; flags: boolean }): P
       if (first && boxes.some((b) => Math.abs(b.top - first.top) > 1)) {
         bar("The tabs do not fit in one row.", items);
       }
-      if (first && boxes.some((b) => Math.abs(b.width - first.width) > 1.5)) {
-        const widths = boxes.map((b) => String(Math.round(b.width))).join(", ");
-        bar(`The tabs are not the same width (${widths} px).`, items);
+      // The same padding and border on every tab, the current one included.
+      const look = (a: Element) => {
+        const css = getComputedStyle(a);
+        return [css.paddingLeft, css.paddingRight, css.borderLeftWidth, css.borderRightWidth].join(
+          " ",
+        );
+      };
+      const [firstItem] = items;
+      if (firstItem && items.some((a) => look(a) !== look(firstItem))) {
+        const looks = items.map((a) => `${short(a.textContent)}: ${look(a)}`).join("; ");
+        bar(`The tabs do not have the same padding and border (${looks}).`, items);
+      }
+      // Each tab's own width before the leftover room is shared out (its word, or the 45 px
+      // target minimum where the word is shorter, as for "Log"): read by letting every tab and
+      // its list item take that width for a moment (no grow, no shrink), then putting them back.
+      // The same way the five-tab bar's own check reads it (e2e-demo/nav.spec.ts, spareWidth).
+      const lis = [...pill.querySelectorAll<HTMLElement>(":scope > li")];
+      const held = [...lis, ...items.filter((a): a is HTMLElement => a instanceof HTMLElement)];
+      for (const el of held) el.style.setProperty("flex", "0 0 auto");
+      const natural = items.map((a) => a.getBoundingClientRect().width);
+      for (const el of held) el.style.removeProperty("flex");
+      const pillCss = getComputedStyle(pill);
+      const inside =
+        pill.clientWidth -
+        Number.parseFloat(pillCss.paddingLeft) -
+        Number.parseFloat(pillCss.paddingRight);
+      const spare =
+        inside -
+        Number.parseFloat(pillCss.columnGap || "0") * Math.max(items.length - 1, 0) -
+        natural.reduce((sum, w) => sum + w, 0);
+      // With room to spare, every tab gets the same share. Without it a word must wrap, which
+      // the label checks below report.
+      if (spare >= 0) {
+        const extra = boxes.map((b, i) => b.width - (natural[i] ?? b.width));
+        const [firstExtra] = extra;
+        if (firstExtra !== undefined && extra.some((e) => Math.abs(e - firstExtra) > 1.5)) {
+          const widths = boxes
+            .map(
+              (b, i) => `${String(Math.round(b.width))} for ${String(Math.round(natural[i] ?? 0))}`,
+            )
+            .join(", ");
+          bar(
+            `The room left in the tab bar is not shared out evenly (px wide for the word: ${widths}).`,
+            items,
+          );
+        }
       }
       const gaps = boxes.slice(1).map((b, i) => b.left - (boxes[i]?.right ?? b.left));
       const [firstGap] = gaps;
@@ -395,8 +442,25 @@ function layoutFindings(page: Page, opts: { whole: boolean; flags: boolean }): P
         bar("The tab bar runs off the bottom of the screen or under the home indicator.", [pill]);
       }
       for (const label of pill.querySelectorAll(".bar-item__label")) {
-        if (lines(label) > 1)
-          bar(`The tab label "${short(label.textContent)}" wraps onto two lines.`, [label]);
+        const name = short(label.textContent);
+        const count = lines(label);
+        // The five-tab design lets "When to call" alone take two lines on a phone under 360 px
+        // wide (the 320 px iPhone SE), as "When / to call" (walkthrough chapter 36; the same
+        // rule as e2e-demo/nav.spec.ts). There it is a flag for a person to look at, not a
+        // failure. Anywhere else, or on three lines, it fails.
+        const allowed = count === 2 && name === "When to call" && width < 360;
+        if (allowed) {
+          found.push({
+            rule: "wrapped-label",
+            hard: false,
+            message: `The tab label "${name}" takes two lines, as the design allows under 360 px wide.`,
+            tags: [tag(label)],
+          });
+        } else if (count > 1) {
+          bar(`The tab label "${name}" wraps onto ${count > 2 ? "more than two" : "two"} lines.`, [
+            label,
+          ]);
+        }
         if (label.scrollWidth > label.clientWidth + 1) {
           bar(`The tab label "${short(label.textContent)}" is cut off.`, [label]);
         }
