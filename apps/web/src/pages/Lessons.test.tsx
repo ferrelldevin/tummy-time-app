@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
 import { en } from "../strings/en";
 import { axeViolations } from "../test/axe";
+import { expectDraftTagsSayNotReviewed } from "../test/draft-tags";
 import { LessonView } from "./LessonView";
 import { Lessons } from "./Lessons";
 
@@ -44,9 +45,27 @@ describe("Lessons list", () => {
     );
   });
 
-  it("marks only the drafts", () => {
+  it("marks only the drafts, each on its own card", () => {
     wrap(<Lessons lessons={[base, { ...approved, id: "other", title: "Other lesson" }]} />);
     expect(screen.getAllByText(en.lessons.draftTag)).toHaveLength(1);
+    const draftRow = screen.getByRole("link", { name: /^Sample lesson/ });
+    // On screen the tag is one word; its text, read by screen readers as part of the link's name,
+    // is the whole draft label (components/DraftTag.tsx).
+    expect(draftRow.querySelector(".tag--draft")?.textContent).toBe(en.draftLabel);
+    expect(draftRow.querySelector(".tag--draft .visually-hidden")?.textContent).toBe(
+      en.lessons.draftTagRest,
+    );
+    expect(
+      screen.getByRole("link", { name: /^Sample lesson.*Not yet reviewed by a clinician\./ }),
+    ).toBe(draftRow);
+    expectDraftTagsSayNotReviewed(document.body);
+    const approvedRow = screen.getByRole("link", { name: /^Other lesson/ });
+    expect(approvedRow.querySelector(".tag--draft")).toBeNull();
+  });
+
+  it("has no draft box of its own, even with drafts (the header's Draft badge says it for the whole app)", () => {
+    wrap(<Lessons lessons={[base, { ...approved, id: "other", title: "Other lesson" }]} />);
+    expect(screen.queryByText(en.draftLabel, { exact: false })).toBeNull();
   });
 
   it("shows an empty state with no lessons", () => {
@@ -61,11 +80,15 @@ describe("Lessons list", () => {
 });
 
 describe("Lesson screen", () => {
-  it("shows the draft banner for a placeholder lesson and not for an approved one", () => {
-    wrap(<LessonView lesson={base} />);
-    expect(screen.getByText(en.draftLabel, { exact: false })).toBeDefined();
+  it("marks a placeholder lesson with the Draft tag only, and an approved one not at all", () => {
+    const { container } = wrap(<LessonView lesson={base} />);
+    expect(screen.getByText(en.lessons.draftTag)).toBeDefined();
+    expectDraftTagsSayNotReviewed(container);
+    // No draft box: the Draft badge in the header says that the lessons are drafts.
+    expect(screen.queryByText(en.draftLabel, { exact: false })).toBeNull();
     cleanup();
     wrap(<LessonView lesson={approved} />);
+    expect(screen.queryByText(en.lessons.draftTag)).toBeNull();
     expect(screen.queryByText(en.draftLabel, { exact: false })).toBeNull();
   });
 

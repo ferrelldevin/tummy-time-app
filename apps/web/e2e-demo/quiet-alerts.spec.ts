@@ -1,6 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { draftBoxes, expectDraftTag } from "../e2e/draft-tag";
 import { doubleTextSize, sidewaysOverflow } from "../e2e/layout";
 
 /**
@@ -87,11 +88,15 @@ function token(page: Page, name: string): Promise<string> {
   }, name);
 }
 
-/** Every .alert on the screen: no stripe, a word for its kind, a small icon, inside the column. */
-async function checkAlerts(page: Page, screen: string) {
+/**
+ * Every .alert on the screen: no stripe, a word for its kind, a small icon, inside the column.
+ * `atLeastOne: false` is for a screen that may show none (a lesson: its draft label is the small
+ * Draft tag, walkthrough chapter 33), where any alert that does show is still checked.
+ */
+async function checkAlerts(page: Page, screen: string, { atLeastOne = true } = {}) {
   const alerts = page.locator("main .alert");
   const count = await alerts.count();
-  expect(count, `${screen}: has an alert to check`).toBeGreaterThan(0);
+  if (atLeastOne) expect(count, `${screen}: has an alert to check`).toBeGreaterThan(0);
   for (let i = 0; i < count; i++) {
     const alert = alerts.nth(i);
     await noStripe(alert, `${screen} alert ${String(i + 1)}`);
@@ -190,7 +195,8 @@ for (const width of WIDTHS) {
         document.documentElement.style.removeProperty("font-size");
       });
 
-      // A plain lesson: its draft note and its key point (the first line).
+      // A plain lesson: its key point (the first line), and its draft label, which is the small
+      // Draft tag, not a note box (walkthrough chapter 33).
       await tap(page, "/lessons");
       await expect(h1(page)).toHaveText("Lessons");
       let opened = false;
@@ -214,7 +220,9 @@ for (const width of WIDTHS) {
       expect(point.bg).toBe(await token(page, "--color-info-bg"));
       expect(point.shadow, "key point has the soft shadow").not.toBe("none");
       expect(point.radius).toBe("16px");
-      await checkAlerts(page, "lesson");
+      await expectDraftTag(page.locator("main .tag--draft").first());
+      await expect(draftBoxes(page)).toHaveCount(0);
+      await checkAlerts(page, "lesson", { atLeastOne: false });
       await keyPoint.scrollIntoViewIfNeeded();
       await shoot(page, width, theme, "lesson");
     });

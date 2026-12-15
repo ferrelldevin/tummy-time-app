@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { axeViolations } from "./axe";
+import { draftBoxes, expectDraftTag } from "./draft-tag";
 
 test("home page works on a phone and has no accessibility violations", async ({ page }) => {
   // Home asks the server once on load. Wait for that answer, so the check below means "the
@@ -12,7 +13,21 @@ test("home page works on a phone and has no accessibility violations", async ({ 
   expect((await health).ok()).toBe(true);
   // The server is up in these tests, so Home says nothing about it (src/pages/Home.tsx).
   await expect(page.getByText("We can't connect right now.", { exact: false })).toHaveCount(0);
+  // The lessons are drafts, so the real site's header has the Draft badge. Its popover says so,
+  // and says nothing about a test site. Home has no footer and no draft box in the page: the only
+  // place the full label is in Home's text is inside a lesson's Draft tag (Your lessons), where
+  // sighted people see "Draft" and screen readers hear the whole label.
+  const badge = page.getByRole("banner").getByRole("button", { name: "About this draft" });
+  await expect(badge).toHaveText("Draft");
+  await expect(draftBoxes(page)).toHaveCount(0);
+  await expectDraftTag(page.locator(".your-lessons .tag--draft").first());
+  await expect(page.locator("main").getByRole("link", { name: "About this app" })).toHaveCount(0);
   await expect(page).toHaveTitle("TeleTummy");
+  expect(await axeViolations(page)).toEqual([]);
+  await badge.click();
+  const popover = page.getByRole("dialog", { name: "About this draft" });
+  await expect(popover).toContainText("Draft. Not yet reviewed by a clinician.");
+  await expect(popover).not.toContainText("Test site. Sample data.");
   expect(await axeViolations(page)).toEqual([]);
 });
 

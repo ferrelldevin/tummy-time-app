@@ -3,15 +3,19 @@ import { resolve } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { axeViolations } from "./axe";
 import { doubleTextSize, sidewaysOverflow, tapBox } from "./layout";
+import { draftBoxes, expectDraftTag } from "./draft-tag";
 
-const screens = [
+// draft: "label" for a safety screen that keeps its own draft label, "tag" for a lesson screen,
+// which shows no draft box (the Draft badge in the header says it) but marks each draft lesson with the
+// small Draft tag, false for neither.
+const screens: { path: string; title: string; draft: "label" | "tag" | false }[] = [
   // Signed out, Start tummy time is a timer that saves nothing (client demo round). The
   // signed-in screen, which saves, is checked in log.spec.ts.
   { path: "/start-tummy-time", title: "Start tummy time", draft: false },
-  { path: "/baby-crying", title: "Baby crying? Try this", draft: true },
-  { path: "/when-to-call", title: "When to call", draft: true },
-  { path: "/lessons", title: "Lessons", draft: true },
-  { path: "/lessons/why-tummy-time", title: "Why Tummy Time Matters", draft: true },
+  { path: "/baby-crying", title: "Baby crying? Try this", draft: "label" },
+  { path: "/when-to-call", title: "When to call", draft: "label" },
+  { path: "/lessons", title: "Lessons", draft: "tag" },
+  { path: "/lessons/why-tummy-time", title: "Why Tummy Time Matters", draft: "tag" },
   // The Log needs sign-in (Block 4). Signed out, it shows the Welcome screen. The signed-in Log
   // is checked in account.spec.ts.
   { path: "/log", title: "Welcome", draft: false },
@@ -31,8 +35,21 @@ for (const { path, title, draft } of screens) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
     await expect(page).toHaveTitle(`${title} | TeleTummy`);
-    if (draft) {
+    // Every lesson is still a draft, so every screen has the Draft badge in its header.
+    await expect(
+      page.getByRole("banner").getByRole("button", { name: "About this draft" }),
+    ).toBeVisible();
+    if (draft === "label") {
       await expect(page.getByText("Draft. Not yet reviewed by a clinician.")).toBeVisible();
+    }
+    if (draft === "tag") {
+      await expect(draftBoxes(page)).toHaveCount(0);
+      // Opened straight from its address, a lesson still says it is a draft (CLAUDE.md): "Draft"
+      // on screen, the whole label to screen readers.
+      await expectDraftTag(page.locator("main .tag--draft").first());
+    }
+    if (path === "/lessons") {
+      await expectDraftTag(page.locator(".lesson-rows .tag--draft").first());
     }
     expect(await axeViolations(page)).toEqual([]);
   });

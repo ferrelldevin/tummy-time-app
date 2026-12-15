@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -9,6 +11,7 @@ import { planStore } from "../../plan/store";
 import { en } from "../../strings/en";
 import { apiError, stubApi } from "../../test/api-stub";
 import { axeViolations } from "../../test/axe";
+import { rules } from "../../test/css-rules";
 
 const a = en.account;
 
@@ -381,6 +384,28 @@ describe("Your account", () => {
       within(screen.getByRole("banner")).getByRole("link", { name: a.headerSignIn }),
     ).toBeDefined();
   });
+
+  // The header's Draft badge goes once every lesson is signed off, and its popover was the way to
+  // About. So About has its own row here, and on Welcome (the signed-out Account screen): a plain
+  // link at least 44 px tall (.link's min-height is --target-min, 45 px).
+  it.each([
+    ["Account", "/account", true],
+    ["Welcome", "/welcome", false],
+  ])(
+    "%s has a plain About this app link row that does not depend on the badge",
+    async (_, path, signedIn) => {
+      stubApi({ signedIn });
+      renderAt(path);
+      const about = await screen.findByRole("link", { name: en.about.link });
+      expect(screen.getByRole("main").contains(about)).toBe(true);
+      expect(about.getAttribute("href")).toBe("/about");
+      expect(about.className).toBe("link");
+      expect(about.parentElement?.tagName).toBe("P");
+      const styles = readFileSync(join(import.meta.dirname, "..", "..", "styles.css"), "utf8");
+      const link = rules(styles).find((r) => r.prelude === ".link" && r.within.length === 0);
+      expect(link?.body).toMatch(/min-height:\s*var\(--target-min\)/);
+    },
+  );
 
   it("delete needs the PIN; a wrong one is announced and nothing happens", async () => {
     stubApi({

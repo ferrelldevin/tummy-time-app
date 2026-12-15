@@ -4,6 +4,8 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { planStore, type Profile } from "../plan/store";
 import { Lessons } from "./Lessons";
+import { expectDraftTagsSayNotReviewed } from "../test/draft-tags";
+import { NextLessonCard } from "./home/NextLessonCard";
 import { YourLessons } from "./home/YourLessons";
 import { YourPlan } from "./start/YourPlan";
 
@@ -106,5 +108,21 @@ describe.each(screens)("%s: the next lesson's look", (_name, Screen) => {
     expect(nextRows()).toEqual([]);
     expect(currentRows()).toEqual([]);
     expect(document.querySelectorAll("a.lesson-row--done")).toHaveLength(3);
+  });
+});
+
+// Home's next lesson card and Your lessons show a draft lesson with the shared Draft tag
+// (components/DraftTag.tsx): "Draft" on screen, the whole placeholder label for screen readers.
+describe.each([
+  ["Home, next lesson card", () => <NextLessonCard lessons={lessons} />],
+  ["Home, Your lessons", () => <YourLessons lessons={lessons} />],
+] as const)("%s: a draft lesson's tag", (_name, Screen) => {
+  it("says the whole draft label", () => {
+    const { container } = render(
+      <MemoryRouter>
+        <Screen />
+      </MemoryRouter>,
+    );
+    expectDraftTagsSayNotReviewed(container);
   });
 });
