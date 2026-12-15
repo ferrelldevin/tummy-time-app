@@ -534,7 +534,8 @@ strong {
   box-shadow: var(--shadow-3);
 }
 .dialog::backdrop {
-  /* The night page-dark green, so the dim behind a dialog matches the sage palette. */
+  /* The night sunk green (--color-surface-sunk, #0d120f) at 55%, so the dim behind a dialog matches
+     the sage palette. A backdrop cannot read the tokens in every browser, so it is written out. */
   background: rgb(13 18 15 / 55%);
 }
 .dialog__actions {

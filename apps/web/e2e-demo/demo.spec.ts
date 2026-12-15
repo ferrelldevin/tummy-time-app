@@ -8,7 +8,8 @@ import { rootAddresses } from "../../../scripts/demo-manifest.mjs";
 
 /**
  * The night page color as the browser reports it, read from tokens.css so a new palette does not
- * need this file changed (the "Oat and sage" change broke a hard-coded value here).
+ * need this file changed (the "Oat and sage" change broke a hard-coded value here). Expects a
+ * six-digit hex value and throws a clear error otherwise.
  */
 function nightBg(): string {
   const css = readFileSync(new URL("../src/design/tokens.css", import.meta.url), "utf8");
