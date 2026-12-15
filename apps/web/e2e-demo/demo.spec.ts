@@ -211,6 +211,9 @@ test("the whole demo click path works, passes axe on every screen, with no error
   await page.getByRole("textbox", { name: "Family code", exact: true }).fill("DEMQ 2345 TEST");
   await page.getByLabel("PIN", { exact: true }).fill("246810");
   await page.getByRole("button", { name: "Sign in" }).click();
+  // Signing in takes the phone to the Log by itself. Wait for the form to go, so the tab tap
+  // cannot land while the sign-in is still on its way (a race the WebKit iPhone SE run hit).
+  await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeHidden();
   await nav(page).getByRole("link", { name: "Log" }).click();
   // A family code phone says who is using it first; Jordan is one of the sample caregivers.
   await sayWhoIAm(page, "Jordan");
@@ -300,6 +303,9 @@ test("nothing sticks out at 200% text size on a lesson, the timer and the signed
   await page.getByRole("textbox", { name: "Family code", exact: true }).fill("DEMQ 2345 TEST");
   await page.getByLabel("PIN", { exact: true }).fill("246810");
   await page.getByRole("button", { name: "Sign in" }).click();
+  // Signing in takes the phone to the Log by itself. Wait for the form to go, so the tab tap
+  // cannot land while the sign-in is still on its way (a race the WebKit iPhone SE run hit).
+  await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeHidden();
   await nav(page).getByRole("link", { name: "Log" }).click();
   await expect(h1).toHaveText("Who is using this phone?");
   await expect(page.getByRole("button", { name: "Continue" })).toBeVisible();

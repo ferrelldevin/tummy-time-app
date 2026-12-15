@@ -40,6 +40,15 @@ const KNOWN_ISSUES: readonly {
     message: /^The tab label "When to call" wraps onto two lines\.$/,
     fixedBy: 'the bottom bar redesign on claude/nav-five-tabs; "When to call" wraps at every width',
   },
+  {
+    rule: "overlap",
+    screens: /^crying-1-breath/,
+    projects: /./,
+    message: /^The ring drawn around .* spreads over /,
+    fixedBy:
+      "the Baby crying redesign on claude/crying-design; the breathing circle's outer halo " +
+      "(2rem box-shadow spread, 1.125rem margin) is painted over the words above it and the button below",
+  },
 ];
 
 /** The fake clock's start: a weekday morning, so the greeting and the sample week never change. */
@@ -77,7 +86,9 @@ async function wholeScreen<T>(page: Page, work: () => Promise<T>): Promise<T> {
   if (!size) throw new Error("The visual gate needs a fixed viewport.");
   try {
     let height = size.height;
+    // Settle before each measure: a picture or a font that lands late makes the screen taller.
     for (let i = 0; i < 5; i++) {
+      await settle(page);
       const hidden = await page
         .locator(".app-scroll")
         .evaluate((el) => el.scrollHeight - el.clientHeight);
@@ -85,7 +96,6 @@ async function wholeScreen<T>(page: Page, work: () => Promise<T>): Promise<T> {
       height = Math.min(height + hidden, 16_000);
       await page.setViewportSize({ width: size.width, height });
     }
-    await settle(page);
     return await work();
   } finally {
     await page.setViewportSize(size);
@@ -326,6 +336,9 @@ test("sign-in, log, timer running, About and When to call", async ({ page }, inf
   await page.getByRole("textbox", { name: "Family code", exact: true }).fill("DEMQ 2345 TEST");
   await page.getByLabel("PIN", { exact: true }).fill("246810");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  // Signing in takes the phone to the Log by itself. Wait for the form to go, so a tap on the
+  // tab bar cannot land while the sign-in is still on its way (a race seen in WebKit).
+  await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeHidden();
   await nav(page).getByRole("link", { name: "Log" }).click();
   await sayWhoIAm(page, "Jordan");
   await expect(h2(page, "This week")).toBeVisible();
@@ -349,6 +362,9 @@ test("sign-in, log, timer running, About and When to call", async ({ page }, inf
   if (process.env.GITHUB_SHA && (await version.count()) > 0) {
     await expect(version).toContainText(process.env.GITHUB_SHA.slice(0, 7));
   }
+  // The demo's own panel loads on its own after the page (lazy), so wait for it, or the picture
+  // can be taken before it is there (seen once on iphone-13).
+  await expect(page.getByRole("button", { name: "Reset the demo" })).toBeVisible();
   await cam.shoot("about", "About this app");
   await nav(page).getByRole("link", { name: "When to call" }).click();
   await expect(h1(page)).toHaveText("When to call");
