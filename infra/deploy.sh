@@ -119,7 +119,10 @@ if ! [[ "$timeout" =~ ^[0-9]+$ ]] || [ "$timeout" -lt 10 ]; then
 fi
 
 export TUMMY_VERSION="$version"
-TUMMY_BUILD_ID="$(git -C "$INFRA_DIR" rev-parse --short=12 HEAD)"
+# The commit, first 7 characters: the same length About shows (apps/web/tooling/build-commit.ts),
+# so the deploy log and a phone show the same string. Cut by hand: --short can give more.
+build_commit="$(git -C "$INFRA_DIR" rev-parse HEAD)"
+TUMMY_BUILD_ID="${build_commit:0:7}"
 export TUMMY_BUILD_ID
 previous=""
 if [ -s "$STATE_FILE" ]; then

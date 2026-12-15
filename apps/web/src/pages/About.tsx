@@ -1,9 +1,11 @@
 import { lazy, Suspense, useState } from "react";
 import { Alert } from "../components/Alert";
+import { pageCommit } from "../buildCommit";
 import { Button } from "../components/Button";
 import { Illustration } from "../components/Illustration";
 import { Link } from "../components/Link";
 import { Page } from "../components/Page";
+import { fill } from "../plan/format";
 import { planStore } from "../plan/store";
 import { en } from "../strings/en";
 
@@ -54,6 +56,9 @@ export function About() {
         </div>
       </section>
       <p className="fine-print">{en.about.credits}</p>
+      <p className="fine-print" data-testid="build-version">
+        {fill(en.about.version, { commit: pageCommit() })}
+      </p>
     </Page>
   );
 }

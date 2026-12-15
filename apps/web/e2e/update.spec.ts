@@ -2,6 +2,7 @@ import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { axeViolations } from "./axe";
 import { sidewaysOverflow } from "./layout";
 import { NEXT_BUILD_COOKIE } from "./next-build-preview";
+import { buildLabel as labelFor, gitHead } from "../tooling/build-commit.ts";
 import {
   buildLabel,
   signUp,
@@ -14,7 +15,8 @@ import {
  * A new version reaching a phone (Block 7, threat model #17), with the real service worker.
  *
  * How a "new version" is made here: playwright.config.ts builds the app twice. dist/ is labelled
- * "local"; dist-e2e-next/ is the same code labelled "e2e-next", so its index.html, and with it
+ * the usual way (FIRST_BUILD below: the commit checked out, tooling/build-commit.ts);
+ * dist-e2e-next/ is the same code labelled "e2e-next", so its index.html, and with it
  * the worker's file list and sw.js, differ, just as after a real deploy. A browser that carries
  * the test cookie is served the second build (e2e/next-build-preview.ts); no other test sees it.
  *
@@ -36,6 +38,9 @@ async function comeBackToTheFront(page: Page): Promise<void> {
 }
 
 const notice = (page: Page) => page.locator(".update-notice");
+
+/** The label of the first build, worked out the same way vite.config.ts does for dist/. */
+const FIRST_BUILD = labelFor(process.env, gitHead(import.meta.dirname));
 
 /** A mark that only survives while the page is not reloaded. */
 async function markPage(page: Page): Promise<void> {
@@ -69,7 +74,9 @@ test("a new version shows Update available; Update now, by keyboard, switches to
   // Typed text holds the safe moments back; the page was not reloaded by itself.
   await comeBackToTheFront(page);
   await page.waitForTimeout(500);
-  expect(await buildLabel(page)).toBe("local");
+  // The two builds must differ, or "still the first build" below would prove nothing.
+  expect(FIRST_BUILD).not.toBe("e2e-next");
+  expect(await buildLabel(page)).toBe(FIRST_BUILD);
   await expect(page.getByLabel("Family code", { exact: true })).toHaveValue("ABCD");
 
   expect(await axeViolations(page)).toEqual([]);
@@ -128,7 +135,7 @@ test("by itself: never under a running timer, even at safe moments; at the next 
   // Waiting here is the point: a reload, if one were coming, comes within this time.
   await page.waitForTimeout(1500);
   expect(await samePage(page)).toBe(true);
-  expect(await buildLabel(page)).toBe("local");
+  expect(await buildLabel(page)).toBe(FIRST_BUILD);
 
   // The timer is still running, on the old version.
   await tapNav(page, "Log");
