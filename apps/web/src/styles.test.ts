@@ -141,3 +141,48 @@ describe("Windows contrast themes (forced colors)", () => {
     expect(forced('.bar-item[aria-current="page"]')).toMatch(/border:[^;]*Highlight/);
   });
 });
+
+// Slim buttons (walkthrough chapter 47). The heights come from the size tokens, and a button
+// drawn shorter than --target-min gets an invisible layer that keeps its tap target at 45 px.
+// e2e-demo/slim-buttons.spec.ts measures the result in a browser; this keeps the rules in place.
+describe("slim buttons keep a full tap target", () => {
+  const top = (selector: string): string =>
+    all
+      .filter((r) => r.prelude === selector && r.within.length === 0)
+      .map((r) => r.body)
+      .join(";");
+  const value = (body: string, prop: string): string =>
+    new RegExp(`(?:^|;)\\s*${prop}:([^;]+)`).exec(body)?.[1]?.trim() ?? "";
+
+  it("a button's height is the size token, not a number typed in", () => {
+    expect(value(top(".btn"), "min-height")).toBe("var(--control-height)");
+    expect(value(top(".btn--large"), "min-height")).toBe("var(--control-height-large)");
+  });
+
+  it("the tap layer reaches to --target-min above and below, and paints nothing", () => {
+    expect(value(top(".btn"), "position")).toBe("relative");
+    const layer = top(".btn::after");
+    expect(value(layer, "content")).toBe('""');
+    expect(value(layer, "position")).toBe("absolute");
+    for (const side of ["top", "bottom"]) {
+      expect(value(layer, side)).toBe("min(0px, calc((100% - var(--target-min)) / 2))");
+    }
+    expect(value(layer, "left")).toBe("0");
+    expect(value(layer, "right")).toBe("0");
+    expect(layer).not.toMatch(/background|border|box-shadow|pointer-events/);
+  });
+
+  it("two block buttons one under the other in a card get room, so their layers cannot meet", () => {
+    // The layers reach 2.5 px each way (45 px target, 40 px drawn): touching buttons share 5 px.
+    expect(value(top(".card > .btn--block + .btn--block"), "margin-top")).toBe("var(--space-4)");
+  });
+
+  it("no other rule takes the layer away or puts it to other use", () => {
+    const others = all.filter(
+      (r) =>
+        /\.btn[\w-]*(?:\[[^\]]*\])?(?::[\w-]+)*::after/.test(r.prelude) &&
+        r.prelude !== ".btn::after",
+    );
+    expect(others.map((r) => r.prelude)).toEqual([]);
+  });
+});

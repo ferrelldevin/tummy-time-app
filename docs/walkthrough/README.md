@@ -56,6 +56,7 @@ A study guide for the project, written for a CS student. One chapter per build b
 | Demo safety | [A preview link for every pull request](42-pull-request-previews.md) | Written. Workflow and scripts only; script tests on a throwaway repository |
 | Demo polish | [Quiet notices: no coloured side stripes](44-quiet-alerts.md) | Written. Look only; app unit tests with axe, a side-stripe guard proved to fail, contrast tests, lint, types, demo build; browser check and pictures run in CI |
 | Demo polish | [Adding the app to the home screen: one tap where the browser allows it](46-install-prompt.md) | Written. Branch for review; app unit tests with axe, lint, types, build, size check; demo browser checks in CI; not yet on a real phone. Remembering "Not now" waits on a data map row |
+| Demo polish | [Sleeker buttons: less height, the same 44 px tap targets](47-slim-buttons.md) | Written. Looks and tests only; unit tests, lint, types, demo build; the browser check runs in CI |
 
 ## Open the project on your own computer
 
