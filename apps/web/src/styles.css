@@ -1450,13 +1450,16 @@ strong {
 .lesson-body {
   font-size: var(--font-size-lead);
 }
-/* The lesson's first line is its key point: bold, on the app's soft sage tint, rounded all round
-   like every other panel. No side rule and no shadow, so it reads as a quiet lead, not a card. */
+/* The lesson's first line is its key point: bold, on the notices' sage tint with the cards' soft
+   shadow, rounded all round like every other panel, and no side rule. It sits on the oat page,
+   where the paler --color-teal-soft was 1.08 to 1 by day and all but vanished; --color-info-bg is
+   1.13 to 1 and the shadow gives it an edge either way (tokens.test.ts checks both). */
 .lesson-body p:first-child {
   padding: var(--space-4);
   border: 1px solid transparent;
   border-radius: var(--radius-1);
-  background: var(--color-teal-soft);
+  background: var(--color-info-bg);
+  box-shadow: var(--shadow-1);
   font-weight: 700;
 }
 .video-slot {

@@ -27,7 +27,7 @@ Every color is a token. Never type a hex value outside `tokens.css`. Write token
 | `--color-urgent` | crimson | crimson | "When to call" only |
 | `--color-teal-soft`, `--color-sun-soft`, `--color-sage-soft`, `--color-lilac-soft` | pale tints | deep tints | Grouping cards and illustration backgrounds. `sun-soft` is the accent's tint. `teal-soft` is now a sage-green tint; the name is kept so components need no change |
 | `--color-accent-fill` | peach | peach | Decorative fills only (the current progress dot, with the layout picks). Never text: it fails text contrast by day |
-| `--color-info-bg`, `--color-success-bg`, `--color-danger-bg` | pale tints, a step deeper than the oat page (about 1.13 to 1) | deep tints | Notice backgrounds (alerts, the update notice, the done message), each on `--shadow-1` so it reads as a soft panel |
+| `--color-info-bg`, `--color-success-bg`, `--color-danger-bg` | pale tints, a step deeper than the oat page (about 1.13 to 1) | deep tints | Notice backgrounds (alerts, the update notice, the done message) and a lesson's key point, each on `--shadow-1` so it reads as a soft panel |
 | `--color-danger`, `--color-success` | deep red (darker than the urgent red, and tested to differ), green | light red, green | Error and done text and edges |
 | `--color-border` | grey | grey | Edges of controls (3:1 against the page) |
 | `--color-hairline` | warm line | dark line | Dividers and the bottom bar's top edge (decoration, not a control edge) |

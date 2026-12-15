@@ -12,7 +12,7 @@ Devin looked at the app on a call and said the alert boxes looked "too AI sloppy
 | Two tints instead of three: sage for notes and done messages, soft red for problems | same |
 | The update notice and the "lesson done" note join the same family (same radius, no outline, no capsule) | `styles.css` (`.update-notice`, `.done-note`) |
 | The When to call card: no red bar; the danger tint, a thin red edge all round, a red "!" mark and heavy words | `styles.css` (`.card:has(.emergency-line)`, `.emergency-line::before`) |
-| A lesson's key point: no teal rule; bold words on the sage tint, rounded all round | `styles.css` (`.lesson-body p:first-child`) |
+| A lesson's key point: no teal rule; bold words on the notices' sage tint with the soft shadow, rounded all round | `styles.css` (`.lesson-body p:first-child`) |
 | The gap rows in the clinician review pack: a dashed box, not a bar | `src/content/review-pack.ts` |
 | A test that fails on any side stripe, with a one-entry allow-list | `apps/web/src/no-side-stripes.test.ts` |
 | Contrast checks for the new pairs; the night danger tint a shade deeper | `src/design/tokens.test.ts`, `src/design/tokens.css` |
@@ -193,14 +193,15 @@ Old:
 }
 ```
 
-New:
+New (after the second review, see the last step):
 
 ```css
 .lesson-body p:first-child {
   padding: var(--space-4);
   border: 1px solid transparent;
   border-radius: var(--radius-1);
-  background: var(--color-teal-soft);
+  background: var(--color-info-bg);
+  box-shadow: var(--shadow-1);
   font-weight: 700;
 }
 ```
@@ -289,6 +290,62 @@ New:
 And `.alert`, `.update-notice` and `.done-note` get the cards' resting shadow, `box-shadow: var(--shadow-1);`, so each sits on the page as a soft panel. The shadow has no sideways offset, so the guard is happy with it.
 
 Text on the new tints by day: body text 11.63 (note), 11.74 (done), 11.60 (problem); the sage icon and links 4.80 on the note tint; the done green 5.06 on its tint; the problem red 6.37 and the urgent "!" mark 5.14 on the problem tint; muted text 4.98 on the problem tint. Night is unchanged (its tints were already 1.20 to 1.27 to 1 on the night page). `tokens.test.ts` checks every one of these pairs at 4.5:1 (3:1 for the mark).
+
+### Second review round: the key point and four more stripe shapes
+
+A second reviewer found the key point had the same problem the notices had: it sat on the oat page in `--color-teal-soft`, 1.08 to 1 by day, with no shadow, so it all but vanished.
+
+Old:
+
+```css
+  background: var(--color-teal-soft);
+  font-weight: 700;
+```
+
+New:
+
+```css
+  background: var(--color-info-bg);
+  box-shadow: var(--shadow-1);
+  font-weight: 700;
+```
+
+The notices' tint is 1.13 to 1 on oat, and the cards' resting shadow gives the panel an edge even where a tint is hard to see. Text on it: body text 11.63 by day and 12.61 at night, muted text 5.00 and 6.65, links 4.80 and 7.18.
+
+The root cause was that nothing checked a panel's tint against the page, so `tokens.test.ts` gets two new checks:
+
+- each notice tint (`--color-info-bg`, `--color-success-bg`, `--color-danger-bg`) is at least 1.1 to 1 against `--color-bg`, day and night (not a WCAG number; it is the floor the deeper tints were set to);
+- `.alert`, `.update-notice` and the key point each use one of those tints and `var(--shadow-1)`, so a panel cannot slip back to a paler tint without a test failing.
+
+It also adds the pair muted text on `--color-info-bg`, the one text pair on the key point not yet checked.
+
+The reviewer also listed stripe shapes the guard did not know. None is in the app's CSS today; each is now a self-check case, so the guard is shown to catch it:
+
+| Shape | Example the guard now fails on |
+|---|---|
+| A hard-stop gradient at one side | `linear-gradient(to right, red 4px, transparent 4px)`, also `calc(100% - 4px)` stops, `red 0 0.25rem`, a later stop at `0`, and 3% or 97% |
+| A sideways drop shadow | `filter: drop-shadow(-4px 0 0 red)` |
+| An inset shadow with a tiny vertical offset | `box-shadow: inset 4px 1px 0 red` (the vertical offset is smaller than the sideways one) |
+| A pseudo-element bar not quite full height | `::before { height: calc(100% - 1rem); width: 4px; background: red; }`, or `height: 90%` |
+
+Old (a shadow layer counted as a bar only with no vertical offset at all):
+
+```ts
+if (!x || !y || x.zero || !y.zero) return false;
+```
+
+New:
+
+```ts
+if (!x || !y || x.zero) return false;
+const sideways =
+  y.zero || (x.px !== null && y.px !== null && Math.abs(y.px) < Math.abs(x.px));
+if (!sideways) return false;
+```
+
+And the same reading is applied to each `drop-shadow()` inside a `filter`, each `linear-gradient()` that runs across the box is read stop by stop, and a pseudo-element's height counts as full at 80% or more or `calc(100% - x)`. Shapes that must still pass (a retro `2px 2px 0` shadow, a soft drop shadow, a top-to-bottom gradient, a 50% split) are in the "good" list.
+
+**Known gap.** A pseudo-element with no height of its own, stretched by a flex or grid parent, cannot be seen from the stylesheet text. The browser check covers it on the screens it visits: it now measures each `::before` and `::after` as drawn, whatever its `position`, counts a background image as paint, and reads `drop-shadow()` and small vertical offsets the same way the unit test does. It also checks the key point's tint is `--color-info-bg` and that it has a shadow.
 
 ## 4. How to build it yourself
 

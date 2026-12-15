@@ -27,26 +27,36 @@ function edges(el: Locator): Promise<Edge> {
   return el.evaluate((node) => {
     const s = getComputedStyle(node);
     let shadowBar: string | null = null;
+    // Hard, as in no-side-stripes.test.ts: a sideways offset, no vertical offset or a smaller
+    // one, and a blur of 2 px or less, or less than the offset.
+    const hard = (layer: string) => {
+      const nums = layer
+        .replace(/[a-z]+\([^)]*\)/gi, "")
+        .match(/-?[0-9.]+px/g)
+        ?.map((n) => parseFloat(n)) ?? [0, 0, 0];
+      const [x = 0, y = 0, blur = 0] = nums;
+      return x !== 0 && Math.abs(y) < Math.abs(x) && (blur <= 2 || blur < Math.abs(x));
+    };
     if (s.boxShadow !== "none") {
       for (const layer of s.boxShadow.split(/,(?![^(]*\))/)) {
-        const nums = layer
-          .replace(/[a-z]+\([^)]*\)/gi, "")
-          .match(/-?[0-9.]+px/g)
-          ?.map((n) => parseFloat(n)) ?? [0, 0, 0];
-        const [x = 0, y = 0, blur = 0] = nums;
-        // Hard, as in no-side-stripes.test.ts: a blur of 2 px or less, or less than the offset.
-        if (x !== 0 && y === 0 && (blur <= 2 || blur < Math.abs(x))) shadowBar = layer.trim();
+        if (hard(layer)) shadowBar = layer.trim();
       }
     }
+    for (const m of s.filter.matchAll(/drop-shadow\(((?:[^()]|\([^()]*\))*)\)/g)) {
+      if (hard(m[1] ?? "")) shadowBar = `drop-shadow(${m[1] ?? ""})`;
+    }
+    // A ::before or ::after drawn as a thin bar most of the box's height, measured as the browser
+    // drew it, so a bar stretched by a flex or grid parent (which the stylesheet test cannot see)
+    // is caught here too, whatever its position.
     const box = node.getBoundingClientRect();
     const pseudoBar = (["::before", "::after"] as const).some((which) => {
       const p = getComputedStyle(node, which);
       return (
         p.content !== "none" &&
-        p.position === "absolute" &&
+        p.display !== "none" &&
         parseFloat(p.width) <= 12 &&
         parseFloat(p.height) >= box.height * 0.8 &&
-        p.backgroundColor !== "rgba(0, 0, 0, 0)"
+        (p.backgroundColor !== "rgba(0, 0, 0, 0)" || p.backgroundImage !== "none")
       );
     });
     return {
@@ -198,8 +208,11 @@ for (const width of WIDTHS) {
       const point = await keyPoint.evaluate((el) => ({
         bg: getComputedStyle(el).backgroundColor,
         radius: getComputedStyle(el).borderTopLeftRadius,
+        shadow: getComputedStyle(el).boxShadow,
       }));
-      expect(point.bg).toBe(await token(page, "--color-teal-soft"));
+      // The notices' tint on the cards' soft shadow, so it stands off the oat page.
+      expect(point.bg).toBe(await token(page, "--color-info-bg"));
+      expect(point.shadow, "key point has the soft shadow").not.toBe("none");
       expect(point.radius).toBe("16px");
       await checkAlerts(page, "lesson");
       await keyPoint.scrollIntoViewIfNeeded();

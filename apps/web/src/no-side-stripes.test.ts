@@ -11,17 +11,26 @@ import { rules } from "./test/css-rules";
  *   border-right, border-inline-start, border-inline-end, or their -width forms;
  * - a border-width or border-inline-width whose two sides differ, or a full border with one side
  *   then set to zero (what is left is a stripe on the other side);
- * - a box-shadow layer that is a hard bar on one side: a sideways offset, no vertical offset and
- *   a blur that is 2 px or less, or smaller than the offset. Custom properties named *shadow* are
- *   read the same way, so a stripe cannot hide in a token;
+ * - custom properties named *shadow* are read as box-shadows, so a stripe cannot hide in a token;
+ * - a box-shadow layer, or a filter: drop-shadow(), that is a hard bar on one side: a sideways
+ *   offset, no vertical offset or a smaller one ("inset 4px 1px 0"), and a blur that is 2 px or
+ *   less, or smaller than the offset;
+ * - a background linear-gradient that runs across the box with a hard stop (two stops at the
+ *   same place, or a later one at 0) within 12 px or 5% of the left or right edge;
  * - a ::before or ::after drawn as a thin full-height bar: a narrow width (12 px or less, 5% or
  *   less, or a var()/calc() width the test cannot size) with a background, made tall by
- *   height/block-size 100%, top plus bottom, inset-block, or an inset whose top and bottom are set;
+ *   height/block-size 80% or more or calc(100% - x), top plus bottom, inset-block, or an inset
+ *   whose top and bottom are set;
  * - an inline style or a CSS string in a .ts or .tsx file that sets a side border.
  *
  * A width or offset written with var() or calc() counts as not zero unless it is plainly zero
  * (calc(0px)), because the test cannot know what the variable holds: a guard has to assume the worst.
  * A rule may keep one only if it is on ALLOWED below with the reason it is not an accent.
+ *
+ * Known gap: a pseudo-element with no height of its own, stretched full height by a flex or grid
+ * parent, cannot be seen from the stylesheet text (the parent's layout decides it). The demo e2e
+ * check (e2e-demo/quiet-alerts.spec.ts) measures the drawn ::before and ::after boxes in a real
+ * browser on every alert, notice, the When to call card and the key point, which covers it there.
  */
 
 /** Selectors that may draw a side border, each with why it is not a side-stripe accent. */
@@ -133,7 +142,12 @@ function shadowBar(layer: string): boolean {
     const [x, y, blur = { zero: true, px: 0 }] = lengths.map(
       (w): Size => size(w) ?? { zero: false, px: null },
     );
-    if (!x || !y || x.zero || !y.zero) return false;
+    if (!x || !y || x.zero) return false;
+    // Sideways: no vertical offset, or a known one smaller than the sideways one, so
+    // "inset 4px 1px 0 red" (a 4 px bar with a 1 px line along the top) is still a bar. A var()
+    // vertical offset is left alone: the test cannot compare it, and a soft drop shadow uses one.
+    const sideways = y.zero || (x.px !== null && y.px !== null && Math.abs(y.px) < Math.abs(x.px));
+    if (!sideways) return false;
     // Hard: no blur, a blur the test cannot size, 2 px or less, or less than the offset. Soft only
     // when both are known and the blur is over 2 px and at least as wide as the offset.
     const soft = blur.px !== null && blur.px > 2 && x.px !== null && blur.px >= x.px;
@@ -166,7 +180,91 @@ function stripeIn(prop: string, value: string): string | null {
   if (prop === "box-shadow" || (prop.startsWith("--") && prop.includes("shadow"))) {
     for (const layer of layers(v)) if (shadowBar(layer)) return `${prop}: ${layer}`;
   }
+  // filter: drop-shadow(x y blur color) follows the box's shape, so a hard sideways one is the
+  // same bar as a box-shadow: read each drop-shadow() the same way.
+  if (prop === "filter" || prop === "-webkit-filter") {
+    for (const inner of calls(v, "drop-shadow")) if (shadowBar(inner)) return `${prop}: ${value}`;
+  }
+  // A linear-gradient with a hard stop near the left or right edge paints a stripe.
+  if (["background", "background-image"].includes(prop)) {
+    for (const inner of calls(v, "linear-gradient"))
+      if (gradientStripe(inner)) return `${prop}: ${value}`;
+  }
   return null;
+}
+
+/** The insides of every call to fn() in a value, nested parentheses kept whole. */
+function calls(value: string, fn: string): string[] {
+  const out: string[] = [];
+  const re = new RegExp(`(?:^|[^a-z-])${fn}\\(`, "g");
+  for (const m of value.matchAll(re)) {
+    const start = m.index + m[0].length;
+    let depth = 1;
+    let i = start;
+    for (; i < value.length && depth > 0; i++) {
+      if (value[i] === "(") depth++;
+      else if (value[i] === ")") depth--;
+    }
+    out.push(value.slice(start, i - 1));
+  }
+  return out;
+}
+
+/** Gradient directions that run across the box, so a hard stop makes a full-height band. */
+const ACROSS = new Set([
+  "to right",
+  "to left",
+  "to inline-end",
+  "to inline-start",
+  "90deg",
+  "-90deg",
+  "270deg",
+  "-270deg",
+  "0.25turn",
+  "0.75turn",
+]);
+
+/** A stop position near the left or right edge: 12 px or less in from either side, or a var()/calc(). */
+function nearEdge(pos: string): boolean {
+  if (/^calc\(\s*100%\s*-/.test(pos)) {
+    const inner = /-\s*([^)]+)\)$/.exec(pos)?.[1]?.trim() ?? "";
+    const s = size(inner);
+    return s?.px == null || s.px <= 12;
+  }
+  const s = size(pos);
+  if (!s) return false;
+  if (pos.endsWith("%")) return parseFloat(pos) <= 5 || parseFloat(pos) >= 95;
+  return s.zero || s.px === null || s.px <= 12;
+}
+
+/** True when a linear-gradient's arguments draw a hard-edged band at one side. */
+function gradientStripe(args: string): boolean {
+  const parts = layers(args);
+  const first = parts[0]?.trim() ?? "";
+  if (!ACROSS.has(first)) return false;
+  // Each stop is a color with zero, one or two positions; two positions are two stops.
+  const positions: string[] = [];
+  for (const stop of parts.slice(1)) {
+    const ws = words(stop);
+    const lengths = ws.filter((w) => size(w) !== null && !w.startsWith("var("));
+    positions.push(...(lengths.length ? lengths : [""]));
+  }
+  // A hard stop: two stops in a row at the same place (or the second before the first, which CSS
+  // draws as a hard edge too), near either side.
+  for (let i = 1; i < positions.length; i++) {
+    const a = positions[i - 1] ?? "";
+    const b = positions[i] ?? "";
+    if (!a || !b) continue;
+    // Comparable when both are percentages, or both sizes in px are known.
+    const pct = a.endsWith("%") && b.endsWith("%");
+    const na = pct ? parseFloat(a) : (size(a)?.px ?? null);
+    const nb = pct ? parseFloat(b) : (size(b)?.px ?? null);
+    // A later stop at 0 is clamped to the one before it: the usual way to write a hard stop.
+    const clamped = size(b)?.zero === true;
+    const same = a === b || clamped || (na !== null && nb !== null && nb <= na);
+    if (same && (nearEdge(a) || nearEdge(b))) return true;
+  }
+  return false;
 }
 
 /** The two side widths a rule sets, in order, so "border: 2px; border-right: 0" is seen. */
@@ -223,6 +321,13 @@ function narrow(width: string | undefined): boolean {
   return s.px === null || s.px <= 12;
 }
 
+/** A height that runs (nearly) the box's full height: 80% or more, or calc(100% - something). */
+function fullHeight(value: string | undefined): boolean {
+  if (value === undefined) return false;
+  if (/^(calc|min|max|clamp)\(\s*100%/.test(value)) return true;
+  return value.endsWith("%") && parseFloat(value) >= 80;
+}
+
 /** Every stripe in a stylesheet, as "file: selector { declaration }", allowed ones left out. */
 function stripesInCss(css: string, file: string): string[] {
   const found: string[] = [];
@@ -252,8 +357,8 @@ function stripesInCss(css: string, file: string): string[] {
     if (/::?(before|after)\b/.test(rule.prelude)) {
       const width = decls.get("width") ?? decls.get("inline-size");
       const tall =
-        ["height", "block-size", "min-height", "min-block-size"].some(
-          (p) => decls.get(p) === "100%",
+        ["height", "block-size", "min-height", "min-block-size"].some((p) =>
+          fullHeight(decls.get(p)),
         ) ||
         bothSet(decls.get("top"), decls.get("bottom")) ||
         bothSet(decls.get("inset-block-start"), decls.get("inset-block-end")) ||
@@ -306,10 +411,20 @@ describe("no coloured side stripes", () => {
       .x { border-inline-width: 0 4px; }
       .y { border: 2px solid red; border-right: 0; }
       .z { border: var(--border-width) solid red; border-inline-start-width: 0; }
+      .aa { box-shadow: inset 4px 1px 0 red; }
+      .ab { filter: drop-shadow(-4px 0 0 red); }
+      .ac { filter: saturate(0.5) drop-shadow(0.25rem 0 0 var(--color-danger)); }
+      .ad { background: linear-gradient(to right, red 4px, transparent 4px); }
+      .ae { background-image: linear-gradient(90deg, transparent calc(100% - 4px), red calc(100% - 4px)); }
+      .af { background: linear-gradient(to left, red 0 0.25rem, transparent 0.25rem) no-repeat; }
+      .ag { background: linear-gradient(90deg, red 3%, transparent 3%); }
+      .aj { background: linear-gradient(270deg, red 97%, transparent 0); }
+      .ah::before { content: ""; position: absolute; left: 0; top: 0.5rem; height: calc(100% - 1rem); width: 4px; background: red; }
+      .ai::after { content: ""; position: absolute; right: 0; height: 90%; width: 0.25rem; background: red; }
     `;
     const hits = stripesInCss(bad, "self-check.css");
     const selectors = [...bad.matchAll(/^\s*(\.[a-z:]+) \{/gm)].map((m) => m[1] ?? "");
-    expect(selectors).toHaveLength(26);
+    expect(selectors).toHaveLength(36);
     for (const selector of selectors) {
       expect(
         hits.some((h) => h.includes(` ${selector} {`)),
@@ -330,6 +445,14 @@ describe("no coloured side stripes", () => {
       .k { --shadow-1: 0 1px 2px rgb(0 0 0 / 5%), 0 10px 28px -14px rgb(0 0 0 / 22%); }
       .l::before { content: ""; position: absolute; inset: 0; width: 100%; height: 100%; background: red; }
       .m { border-bottom: var(--border-width) solid var(--color-border); }
+      .n { box-shadow: 2px 2px 0 red, inset 1px 4px 0 red; }
+      .o { filter: saturate(0.4) drop-shadow(0 2px 6px rgb(0 0 0 / 20%)); }
+      .p { filter: drop-shadow(4px 0 12px red); }
+      .q { background: linear-gradient(to right, red, blue); }
+      .r { background: linear-gradient(to bottom, red 4px, transparent 4px); }
+      .s { background: linear-gradient(90deg, red 50%, transparent 50%); }
+      .t::before { content: ""; position: absolute; left: 0; height: calc(100% - 1rem); width: 2rem; background: red; }
+      .u::before { content: ""; position: absolute; left: 0; height: 50%; width: 4px; background: red; }
     `;
     expect(stripesInCss(good, "self-check.css")).toEqual([]);
   });
