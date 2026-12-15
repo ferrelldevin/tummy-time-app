@@ -977,7 +977,7 @@ export const en = {
     // heading above already says which week, so this line does not repeat it. Sessions come
     // first, in the same words as each day's total on the Log list.
     total: "{sessions}, {time} in all",
-    // The same, for an earlier week.
+    // The same, for an earlier week. Kept as its own key in case a language needs other words.
     totalEarlier: "{sessions}, {time} in all",
     previous: "Previous week",
     next: "Next week",
@@ -988,7 +988,7 @@ export const en = {
     count: "{n}×",
     // Under the chart, so the two numbers by each bar are clear. Screen readers get each day
     // in words instead.
-    key: "Top: minutes that day. Bottom: sessions that day.",
+    key: "The top number is minutes. The bottom number is sessions.",
     // Screen reader text for one bar. {day} is a weekday, {time} a length, {sessions} a count.
     bar: "{day}: {time}, {sessions}",
     // Screen reader text for a day with nothing logged. {day} is a weekday.

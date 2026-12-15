@@ -790,9 +790,15 @@ describe("demo server: who is using the family (ADR 0015)", () => {
     } as unknown as DemoState;
     const up = upgradeSampleFamily(saved, now);
     const entries = up.accounts[DEMO_FAMILY_CODE]?.entries ?? [];
-    expect(entries.map((e) => [e.id, e.durationSeconds])).toEqual(
+    const live = entries.filter((e) => e.deletedAt === null);
+    expect(live.map((e) => [e.id, e.durationSeconds])).toEqual(
       fresh.map((e) => [e.id, e.durationSeconds]),
     );
+    // The id this plan no longer makes is marked deleted with a new rev, so a phone that synced
+    // it pulls the delete.
+    const retired = entries.find((e) => e.id === "0d3e5a10-0000-4000-8000-000000000fff");
+    expect(retired?.deletedAt).not.toBeNull();
+    expect(retired?.rev).toBeGreaterThan(flat.length);
     expect(upgradeSampleFamily(up, now)).toBe(up);
   });
 });
