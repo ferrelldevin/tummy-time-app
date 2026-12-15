@@ -53,7 +53,7 @@ function useTimerView() {
 function CoachLink({ running }: { running: boolean }) {
   if (!running) return null;
   return (
-    <Link to="/baby-crying" appearance="secondary" block>
+    <Link to="/baby-crying" appearance="secondary">
       <Icon name="heart" />
       {en.babyCrying.title}
     </Link>
@@ -61,7 +61,8 @@ function CoachLink({ running }: { running: boolean }) {
 }
 
 /**
- * One large Start / Stop control and the running time. The time is a role="timer" region with
+ * One large Start / Stop control, centered and sized to its words (not the screen's width), and
+ * the running time. The time is a role="timer" region with
  * aria-live="off": a screen reader can read it at any moment, but is not interrupted every
  * second. The message under it (role="status") announces starting and stopping once, politely,
  * and sits right above the button so it is in sight when the button is tapped.
@@ -97,7 +98,6 @@ function TimerFace({
         {message}
       </p>
       <Button
-        block
         className="timer-panel__button"
         variant={running ? "secondary" : "primary"}
         busy={busy}
@@ -170,15 +170,17 @@ export function StartTummyTime() {
         message={message}
         onToggle={() => void toggle()}
       />
-      <CoachLink running={running} />
-      {unsaved !== null ? (
-        <Link to="/log/add" appearance="secondary" block>
-          {t.addInstead}
+      <div className="timer-actions">
+        <CoachLink running={running} />
+        {unsaved !== null ? (
+          <Link to="/log/add" appearance="secondary">
+            {t.addInstead}
+          </Link>
+        ) : null}
+        <Link to="/log" appearance="secondary">
+          {t.seeLog}
         </Link>
-      ) : null}
-      <Link to="/log" appearance="secondary" block>
-        {t.seeLog}
-      </Link>
+      </div>
     </Page>
   );
 }
@@ -230,9 +232,11 @@ export function TryTummyTime() {
     <Page title={t.title}>
       <Alert kind="info">{checkFailed ? t.checkFailed : t.notSignedIn}</Alert>
       {checkFailed ? (
-        <Button variant="secondary" block busy={checking} onClick={() => void checkAgain()}>
-          {checking ? en.states.loading : en.states.tryAgain}
-        </Button>
+        <div className="timer-actions">
+          <Button variant="secondary" busy={checking} onClick={() => void checkAgain()}>
+            {checking ? en.states.loading : en.states.tryAgain}
+          </Button>
+        </div>
       ) : null}
       <TimerFace
         seconds={seconds}
@@ -243,12 +247,14 @@ export function TryTummyTime() {
         message={message}
         onToggle={toggle}
       />
-      <CoachLink running={running} />
-      {checkFailed ? null : (
-        <Link to="/welcome" appearance="secondary" block>
-          {t.signInToSave}
-        </Link>
-      )}
+      <div className="timer-actions">
+        <CoachLink running={running} />
+        {checkFailed ? null : (
+          <Link to="/welcome" appearance="secondary">
+            {t.signInToSave}
+          </Link>
+        )}
+      </div>
     </Page>
   );
 }

@@ -57,8 +57,11 @@ interface Measured {
   overlaps: string[];
 }
 
-/** Buttons with their own height rule, owned elsewhere: the Home hero and the timer's Start. */
-const OWN = ["btn--hero", "timer-panel__button"];
+/**
+ * Buttons with their own height rule, owned elsewhere: Home's lead "Start tummy time" (.btn--lead,
+ * 56 px) and the timer's Start and Stop (96 px).
+ */
+const OWN = ["btn--lead", "timer-panel__button"];
 
 /**
  * Where to look: a screen, or the open dialog. A modal dialog makes the page behind it inert and

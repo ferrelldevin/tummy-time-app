@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
@@ -45,11 +45,15 @@ describe("Home", () => {
     const api = stubApi({ signedIn: true });
     renderAt("/");
     expect(screen.getByRole("heading", { level: 1, name: "TeleTummy" })).toBeDefined();
-    expect(screen.getByRole("link", { name: en.home.startTummyTime }).getAttribute("href")).toBe(
-      "/start-tummy-time",
-    );
+    // The two main actions are Home's lead. Today's play button shares the first one's name (one
+    // place, one name), so the check looks inside the lead.
+    const lead = screen.getByRole("main").querySelector<HTMLElement>("[data-home-lead]");
+    if (!lead) throw new Error("no lead on Home");
     expect(
-      screen
+      within(lead).getByRole("link", { name: en.home.startTummyTime }).getAttribute("href"),
+    ).toBe("/start-tummy-time");
+    expect(
+      within(lead)
         .getByRole("link", { name: new RegExp(`^${en.home.babyCrying.replace("?", "\\?")}`) })
         .getAttribute("href"),
     ).toBe("/baby-crying");

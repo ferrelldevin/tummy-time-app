@@ -22,7 +22,7 @@ Before and after, at 390 px wide and the default text size (before: from the CSS
 |---|---|---|---|---|
 | Default (`.btn`), for example "Sign in to keep a log" on the timer screen, "Worried? See When to call" in the crying coach | 45 px | 45 px | **40 px** | 45 px |
 | Large (`.btn--large`), for example Sign in, a lesson's Next, the Welcome choices | 60 px | 60 px | **48 px** | 48 px |
-| Home "Start tummy time" (`.btn--hero`) | unchanged: its own rule, owned by the Home pull request | | | |
+| Home's lead "Start tummy time" (`.btn--lead`) | unchanged: 56 px, its own rule, owned by the Home pull request (PR 90) | | | |
 | The timer's Start and Stop (`.timer-panel__button`) | unchanged: 96 px, its own rule | | | |
 | Header Sign in / Account pill, the bottom bar | unchanged: not buttons of this kind, and owned elsewhere | | | |
 
@@ -253,6 +253,45 @@ const RUNS_IN_REASON = "runs in android (Chromium) and the two iPhones (WebKit) 
 test.skip(!RUNS_IN.has(testInfo.project.name), RUNS_IN_REASON);
 ```
 Why both iPhones: the walks set their own widths (360, 390 and 430 px), so a project's own width (320 px on Playwright's iPhone SE, 390 px on its iPhone 13) does not limit them. What still differs between the two is pixel ratio (3 on the iPhone 13, 2 on the SE; the android project's Pixel 5 is 2.75), and that changes how a 2.5 px edge rounds to screen pixels. The `small-phone` and `large-phone` projects stay skipped: they are Chromium at one other size each, which the walks' own sizes already cover. Not yet seen running in WebKit: that happens in CI once PR 94 is merged.
+
+**9. Meeting the new Home and the quiet notices** (`apps/web/e2e-demo/hero-size.spec.ts`, `apps/web/e2e-demo/slim-buttons.spec.ts`)
+
+Two pull requests merged into `main` while this one was open: Home in the studio's order (PR 90, chapter 34) and the quiet notices (PR 108, chapter 44). Merging `main` in raised two things.
+
+First, Home's "Start tummy time" is now `.btn--lead`, 56 px by its own rule; `.btn--hero` is gone. The browser check's list of buttons with their own height rule named the old class, so it would have measured the lead pill as a plain large button and expected 48 px. It now names the new one.
+
+Old:
+```ts
+const OWN = ["btn--hero", "timer-panel__button"];
+```
+New:
+```ts
+const OWN = ["btn--lead", "timer-panel__button"];
+```
+
+Second, PR 90 added a browser check, `hero-size.spec.ts`, that the timer's links are centered and "at least 44 px tall". It read the drawn box, which on this branch is 40 px, so it would fail every slim button, though each one's press area is 45 px. The root cause is the same one section 5 fixed in the other e2e files: a 44 px check has to measure the area that takes the press. It now uses `tapBox`, and checks the width too. The two buttons drawn big on purpose keep a floor on their drawn size: Home's lead at 56 px, the timer's Start and Stop at 88 px.
+
+Old:
+```ts
+function expectCentredButton(box: Box, name: string, minHeight = 44) {
+  // ...
+  expect(box.height, `${name} is at least ${String(minHeight)} px tall`).toBeGreaterThanOrEqual(minHeight);
+}
+```
+New:
+```ts
+function expectCentredButton(box: Box, name: string, drawnMin?: number) {
+  // ...
+  expect(box.press.height, `${name}'s tap target is at least 44 px tall`).toBeGreaterThanOrEqual(44);
+  expect(box.press.width, `${name}'s tap target is at least 44 px wide`).toBeGreaterThanOrEqual(44);
+  if (drawnMin !== undefined) {
+    expect(box.height, `${name} is drawn at least ${String(drawnMin)} px tall`).toBeGreaterThanOrEqual(drawnMin);
+  }
+}
+```
+`measure` takes `press: await tapBox(page.locator(selector).first())` beside the drawn box.
+
+The quiet notices changed how a notice is drawn (no side stripe), not its buttons, so nothing there needed a change. The walks still open the same screens: Home's "Baby crying? Try this" is a link with a pill inside it, not a `.btn`, so it is not measured as a button, but it still counts as a neighbour in the overlap check.
 
 ## 4. Build it yourself, and run it
 
