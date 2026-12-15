@@ -10,6 +10,10 @@ import { DemoScreenWatch } from "./update/DemoScreenWatch";
 import { demoStartEntries, startDemoUpdates, startUpdates } from "./update/updates";
 
 async function start() {
+  // The browser's own "install" offer ("beforeinstallprompt") can come very early, and is sent
+  // only once, so listen before anything waits (the demo below awaits its pretend API). It is
+  // kept for the Add to your home screen page and the card on Home.
+  listenForInstall();
   const root = document.getElementById("root");
   if (!root) {
     throw new Error("Missing #root element in index.html");
@@ -40,12 +44,11 @@ async function start() {
     </StrictMode>,
   );
 
-  // Offline and install (Block 7): the service worker, update checks, and the browser's own
-  // "install" offer, which only the Add to your home screen page uses. The demo has no worker,
-  // so it only looks for a newer published demo when it starts or comes back to the front.
+  // Offline (Block 7): the service worker and update checks. The demo has no worker, so it only
+  // looks for a newer published demo when it starts or comes back to the front. The install
+  // offer is listened for at the top of start().
   if (__DEMO__) startDemoUpdates();
   else startUpdates();
-  listenForInstall();
   // Research visit events (Block 10). The demo records nothing, so it does not start them.
   if (!__DEMO__) {
     void import("./study/visits").then(({ startStudyVisits }) => {
