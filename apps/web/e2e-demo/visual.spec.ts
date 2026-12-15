@@ -540,10 +540,10 @@ test("one changed word fails the picture compare", async ({ page }, info) => {
     error = e instanceof Error ? e.message : String(e);
   }
   const differ = /(\d+) pixels/.exec(error)?.[1] ?? "?";
-  info.annotations.push({
-    type: "one changed word",
-    description: `"${change?.word ?? ""}" to "${change?.swapped ?? ""}": ${differ} pixels differ`,
-  });
+  const note = `"${change?.word ?? ""}" to "${change?.swapped ?? ""}": ${differ} pixels differ`;
+  info.annotations.push({ type: "one changed word", description: note });
+  // In the CI log too, so the size of the gap between "one word" and the limit is on record.
+  console.log(`One changed word on ${info.project.name}: ${note} (limit: 10).`);
   expect(error, `Changing "${change?.word ?? ""}" must fail the compare`).toMatch(
     /pixels .*different/,
   );
