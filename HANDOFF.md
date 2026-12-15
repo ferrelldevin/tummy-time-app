@@ -29,6 +29,9 @@ Each was checked by CI and reviewed by a reviewer that did not write it; the rev
 | 99 | Installed demo picks up a new version when opened (Devin OK'd its stored key) |
 | 109 | Install card at a sensible moment, per-platform steps page; first-load JS 144.1 KB of 150 KB. The conflict fix from merging main back in was checked by a session that did not write it. One Lighthouse phone run scored 0.88 against 0.90; a local side-by-side showed this build slightly faster than `main`, and the one re-run passed |
 | 113 | Sample family: four made-up weeks (sessions grow, three days off), Jordan, Nana and Alex; older saved demos upgrade once and keep what the viewer added |
+| 53 | Dependabot stops offering Node, `@types/node` and PostgreSQL major versions, and moves the CodeQL init and analyze actions together as one group |
+
+Closed without merging (Devin's call): 35, 37, 44, 83 and 86 (Node, `@types/node` and PostgreSQL majors; these will be a planned upgrade with its own ADR) and 52 (`main` already lets written lessons open past planned ones, ADR 0017). The CodeQL bumps 84 and 85 should be replaced by one grouped Dependabot PR on its next run.
 
 ## In progress (open PRs)
 
