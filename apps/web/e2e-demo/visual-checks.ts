@@ -203,6 +203,67 @@ function layoutFindings(page: Page, opts: { whole: boolean; flags: boolean }): P
         }
       }
 
+      // Words or controls painted over by something else, such as a picture, a scaled-up circle
+      // or a bar. Found by asking the browser what is on top at points across each line of text
+      // and inside each control: it must be the thing itself or something inside it.
+      const ownsPoint = (el: Element, hit: Element | null) =>
+        hit === null ||
+        el === hit ||
+        el.contains(hit) ||
+        hit.contains(el) ||
+        // A radio or checkbox drawn as a card: the hidden input sits on its own label's words.
+        (hit.closest("label") !== null && hit.closest("label") === el.closest("label"));
+      const covered = new Set<string>();
+      const coveredBy = (el: Element, hit: Element, what: string) => {
+        const key = `${tag(el)}|${tag(hit)}`;
+        if (covered.has(key)) return;
+        covered.add(key);
+        found.push({
+          rule: "overlap",
+          hard: true,
+          message: `${what} is covered by something else on the screen.`,
+          tags: [tag(el), tag(hit)],
+        });
+      };
+      const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      for (let n = texts.nextNode(); n; n = texts.nextNode()) {
+        const owner = n.parentElement;
+        if (!owner || (n.textContent ?? "").trim() === "" || !visible(owner)) continue;
+        if (owner.closest("svg, script, style, .skip-link")) continue;
+        const range = document.createRange();
+        range.selectNodeContents(n);
+        for (const line of range.getClientRects()) {
+          if (line.width < 4 || line.height < 4) continue;
+          for (const fx of [0.15, 0.5, 0.85]) {
+            const hit = document.elementFromPoint(
+              line.left + line.width * fx,
+              line.top + line.height / 2,
+            );
+            if (hit && !ownsPoint(owner, hit)) {
+              coveredBy(owner, hit, `The words "${short(n.textContent ?? "")}"`);
+            }
+          }
+        }
+      }
+      for (const control of list) {
+        const box = control.getBoundingClientRect();
+        for (const [fx, fy] of [
+          [0.5, 0.5],
+          [0.25, 0.25],
+          [0.75, 0.25],
+          [0.25, 0.75],
+          [0.75, 0.75],
+        ] as const) {
+          const hit = document.elementFromPoint(
+            box.left + box.width * fx,
+            box.top + box.height * fy,
+          );
+          if (hit && !ownsPoint(control, hit)) {
+            coveredBy(control, hit, `"${short(control.textContent)}"`);
+          }
+        }
+      }
+
       return found;
     }
 

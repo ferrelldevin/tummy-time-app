@@ -1,0 +1,137 @@
+# The visual gate: looking at every screen like a user
+
+Until now, "done" meant the tests were green and someone had read the code. Tests read the page's structure (is there a button called "Next"?), not how it looks. So a bottom bar whose "When to call" label broke onto two lines at phone size passed every check. This chapter adds a gate that looks at the screens: it measures each one in a real browser at real phone sizes, compares it with an approved picture, and makes one page a person can look through in a minute.
+
+**Where this stands.** Tests, CI and docs only. No screen, route, stored field or string changed. See ADR 0021.
+
+## 1. What was built
+
+| Change | Where |
+|---|---|
+| A walk through every main screen and state, by tapping, with checks and a picture on each | `apps/web/e2e-demo/visual.spec.ts` |
+| The checks: sideways scroll, clipped text, overlapping controls, the tab bar, tap targets, axe, and the review flags | `apps/web/e2e-demo/visual-checks.ts` |
+| The review sheet: one HTML page with every screen at 390 px, flagged screens outlined in red with a reason | `apps/web/e2e-demo/visual-sheet.ts`, `visual-teardown.ts` |
+| Eight new test projects: 360, 390 and 430 px wide in Chromium, light and dark; iPhone 13 and iPhone SE in WebKit | `apps/web/playwright.demo.config.ts` |
+| The approved pictures, one folder per project | `apps/web/e2e-demo/visual-baselines/` |
+| CI installs WebKit too, keeps the `review-sheet` and `visual-diffs` artifacts, and has 40 minutes | `.github/workflows/ci.yml` (job name unchanged) |
+| A workflow that makes every approved picture again on CI and commits them to the PR | `.github/workflows/visual-baselines.yml` |
+| `pnpm build:demo:preview`, the demo built for `/tummy-time-app/preview/`; both demo builds stop if a service worker appears | `package.json`, `scripts/build-demo.mjs`, `scripts/demo-preview.mjs`, `apps/web/vite.config.ts` |
+| Unit tests for the sheet page and the service worker check | `apps/web/tooling/visual-sheet.test.ts`, `tooling/demo-preview.test.ts` |
+| The definition of done, the PR template and the runbook's "Preview before promote" | `docs/knowledge/definition-of-done.md`, `.github/pull_request_template.md`, `docs/runbook.md` 26a |
+
+## 2. Why this way
+
+**Established tools, nothing homemade.** Playwright already drives the demo tests. Its `toHaveScreenshot` compares pictures, and `@axe-core/playwright` is already how we run axe. The gate adds checks and a walk, not a framework.
+
+**Measure what a person sees.** Every check reads real boxes from the browser (`getBoundingClientRect`, `scrollWidth`). "Too much text" is judged the same way: a run of paragraphs taller than half the screen gets flagged, whatever the word count, because a short sentence in a narrow card can fill a phone too.
+
+**The whole screen, not just the top.** The app scrolls inside one box, `.app-scroll`, not the page. Playwright's "full page" picture only sees the first screen of it. The gate makes the window as tall as the screen's content, so the box shows everything, takes the picture, and puts the window back. The app's own layout is untouched.
+
+**Pictures that do not wobble.** A picture compare fails on any change, so everything that moves by itself is pinned: animations and the text cursor are frozen by Playwright; the page's clock is Playwright's fake clock, starting at the same morning on every run; the clock is stopped for the running timer (it reads 1:05), the breathing circle and the "Lesson done" bar; a new family's random code and the build's version line are masked.
+
+**Approved pictures come from CI.** Fonts and anti-aliasing differ between a laptop and GitHub's Linux runner, so a picture made on a laptop would fail on CI forever. A workflow makes all of them on CI and commits them.
+
+**Hard checks fail; flags ask for a look.** Things that are simply wrong (cut-off text, overlapping buttons, a broken tab bar, a small target, axe) fail the gate. Things that need judgment (the main button below the fold, a wall of text, a button label on two lines) go on the review sheet with a red outline for a person to decide.
+
+**Known problems stay visible.** The gate found that "When to call" wraps in the tab bar at every width, which another branch is fixing. It is listed in `KNOWN_ISSUES`, still shows on the sheet, and the gate fails once it stops happening until the line is deleted, so the list cannot rot.
+
+## 3. Old -> new
+
+`apps/web/playwright.demo.config.ts`, the projects:
+
+```
+android, small-phone, large-phone          ->  the same three (they skip visual.spec.ts)
+(Chromium only)                                + v360-light, v360-dark, v390-light, v390-dark,
+                                                 v430-light, v430-dark (visual.spec.ts only)
+                                               + iphone-13, iphone-se (WebKit, every demo test)
+```
+
+`apps/web/playwright.demo.config.ts`, new settings:
+
+```
+(none)                                     ->  snapshotPathTemplate: e2e-demo/visual-baselines/{project}/{name}.png
+                                               toHaveScreenshot: maxDiffPixelRatio 0.002, animations
+                                                 "disabled", caret "hide", scale "css"
+                                               globalTeardown: writes the review sheet
+                                               workers: 4 on CI
+```
+
+`.github/workflows/ci.yml`, the demo job:
+
+```
+timeout-minutes: 20                        ->  timeout-minutes: 40
+playwright install --with-deps chromium    ->  playwright install --with-deps chromium webkit
+artifacts: screen-tour                     ->  screen-tour, review-sheet (always), visual-diffs (on failure)
+```
+
+`apps/web/e2e-demo/tour.spec.ts`, the tap-target check:
+
+```
+function smallTargets(...) { ... }  (local)  ->  import { smallTargets } from "./visual-checks"
+                                                 (same rule, now shared with the gate)
+```
+
+`apps/web/vite.config.ts`, the demo's folder:
+
+```
+base: demo ? "./" : "/"                    ->  base: demo ? demoBase : "/"
+outDir: "dist-demo"                            outDir: "dist-demo", or "dist-demo-preview" for a preview
+                                               (DEMO_BASE must be "./" or a folder like /a-b/c/)
+```
+
+`scripts/build-demo.mjs`, the end:
+
+```
+(nothing)                                  ->  stop the build if dist-demo or dist-demo-preview
+                                               holds sw.js, registerSW.js or workbox-*.js
+```
+
+`docs/knowledge/definition-of-done.md`, "Every feature": new required lines (review sheet looked at and attached, iPhone runs green, axe plus a screen reader pass, WCAG 2.2 AA, version matches the commit, preview before promote, design picks, approved pictures only in an approved design PR).
+
+## 4. Build it yourself
+
+1. Write one test that walks screens by tapping, the way a person does. After each screen appears (wait for its heading), call a `shoot(name)` helper.
+2. In `shoot`, first take the picture. Make the window taller by `scrollHeight - clientHeight` of the scrolling box (repeat until nothing is hidden), call `expect.soft(page).toHaveScreenshot(name)`, then put the window back. `expect.soft` lets the walk go on after a difference.
+3. Then check the screen. In one `page.evaluate`, measure: elements with their own text whose `scrollWidth` is larger than `clientWidth` (cut off); pairs of controls whose boxes overlap and that do not contain each other; the tab bar's items (same top, same width, even gaps, inside the bar and the window). Collect problems in a list and fail once at the end of the walk.
+4. Add flags for the sheet: the first `.btn--primary` below the bottom of the scroll box; runs of side-by-side paragraphs and lists taller than half the box; buttons whose text has more than one line top (`Range.getClientRects()` on the text).
+5. Tag each element a finding is about with a `data-vg` attribute, read the tagged boxes with the window tall, and write the picture and findings to a folder. In `globalTeardown`, put them into one HTML page with the pictures inlined as base64 and a red box per finding, placed in percent of the picture.
+6. Use `page.clock.install({ time })` before the first page load. To freeze a moving screen, `pauseAt` a moment just ahead, tap, `runFor` a set time, take the picture, then `resume()`. Never run axe while the clock is stopped: axe waits on timers.
+7. Add a project per size and theme, and set `snapshotPathTemplate` so the approved pictures sit in one committed folder.
+
+## 5. Run it
+
+On your computer (pictures will not match CI's, so expect picture differences; the checks and the sheet still work):
+
+Runs in: Git Bash, from the repo root
+```bash
+pnpm install --frozen-lockfile
+pnpm --filter @tummy/web exec playwright install chromium webkit   # once
+pnpm test:e2e:demo                                                 # everything
+pnpm --filter @tummy/web exec playwright test -c playwright.demo.config.ts visual.spec.ts --project v390-light
+```
+
+The sheet is written to `apps/web/review-sheet/review-sheet.html`. Open it in a browser.
+
+On CI: every pull request runs it in the job "Demo build on three phone sizes, with a screenshot of every screen". On the run's page, under Artifacts, download `review-sheet`; if a picture differed, `visual-diffs` has the expected, actual and difference images.
+
+### Make new approved pictures (after a screen changes on purpose)
+
+1. Push the change to its pull request.
+2. Add the label `update-visual-baselines` to the pull request. The "Visual baselines" workflow makes every picture again and commits them to the branch as one commit, "Visual baselines: every picture made again by CI run ...".
+3. Take the label off. Close and reopen the pull request (or push your next commit), so CI checks the new pictures. GitHub does not start CI for a commit its own token made.
+4. Look at the changed pictures in the PR's "Files changed" (GitHub shows old and new side by side). Only a design-change PR Devin approves may change them.
+
+When several branches have changed screens, merge them first, then do this once on one PR: one CI run, one commit, every picture.
+
+### Read the review sheet
+
+- The title says how many screens there are and how many are flagged. "Only flagged" hides the rest; "Dark page" switches the sheet itself (not the screens) to dark.
+- A red outline means "look at this screen". Each red line says why, in plain words, and the red boxes on the picture show where.
+- "(known: ...)" marks a problem another branch is fixing.
+- A flag is a question, not a verdict: a long lesson screen may be fine. Say why in the PR when you keep one.
+
+## Credits
+
+Playwright (Apache 2.0) and axe-core with @axe-core/playwright (MPL 2.0) were already in the project and are listed in `CREDITS.md`. Playwright's WebKit build is downloaded by CI to run the tests and is not shipped in the app. No new library or asset.
+
+Written with AI assistance and reviewed by Devin Ferrell.

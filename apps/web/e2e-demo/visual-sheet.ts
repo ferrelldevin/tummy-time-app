@@ -135,17 +135,37 @@ document.getElementById("theme").addEventListener("click", (e) => { const dark =
 `;
 }
 
+function readShots(): { screen: SheetScreen; png64: string }[] {
+  if (!existsSync(RAW_DIR)) return [];
+  return readdirSync(RAW_DIR)
+    .filter((f) => f.endsWith(".json"))
+    .map((f) => f.slice(0, -".json".length))
+    .map((key) => ({
+      screen: JSON.parse(readFileSync(join(RAW_DIR, `${key}.json`), "utf8")) as SheetScreen,
+      png64: readFileSync(join(RAW_DIR, `${key}.png`)).toString("base64"),
+    }));
+}
+
+/** The sheet's flags as plain text, one screen per line, for the test log. */
+export function summary(): string {
+  const shots = readShots()
+    .map((s) => s.screen)
+    .sort((a, b) => a.key.localeCompare(b.key));
+  const flagged = shots.filter((s) => s.flags.length > 0);
+  const lines = flagged.map(
+    (s) =>
+      `- ${s.title}: ${[...new Set(s.flags.map((f) => f.message + (f.known ? " (known)" : "")))].join(" | ")}`,
+  );
+  return [
+    `Review sheet: ${String(shots.length)} screens, ${String(flagged.length)} flagged.`,
+    ...lines,
+  ].join("\n");
+}
+
 /** Puts the page together from raw/. Does nothing if no screen was written (no sheet project ran). */
 export function writeSheet(): boolean {
-  if (!existsSync(RAW_DIR)) return false;
-  const keys = readdirSync(RAW_DIR)
-    .filter((f) => f.endsWith(".json"))
-    .map((f) => f.slice(0, -".json".length));
-  if (keys.length === 0) return false;
-  const screens = keys.map((key) => ({
-    screen: JSON.parse(readFileSync(join(RAW_DIR, `${key}.json`), "utf8")) as SheetScreen,
-    png64: readFileSync(join(RAW_DIR, `${key}.png`)).toString("base64"),
-  }));
+  const screens = readShots();
+  if (screens.length === 0) return false;
   const commit = (process.env.GITHUB_SHA ?? "local").slice(0, 7);
   writeFileSync(SHEET_FILE, buildSheet(screens, commit));
   return true;

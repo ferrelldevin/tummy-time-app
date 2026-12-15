@@ -128,7 +128,8 @@ function camera(page: Page, info: TestInfo, walk: number) {
       const picture = await wholeScreen(page, async () => {
         await expect
           .soft(page, `${title} looks as approved`)
-          .toHaveScreenshot(`${key}.png`, { mask: masks() });
+          // A tall screen on an iPhone (3 device pixels per CSS pixel) takes a few seconds.
+          .toHaveScreenshot(`${key}.png`, { mask: masks(), timeout: 30_000 });
         if (!sheet) return null;
         const png = await page.screenshot({ animations: "disabled", caret: "hide", scale: "css" });
         return { png, height: page.viewportSize()?.height ?? 0 };
