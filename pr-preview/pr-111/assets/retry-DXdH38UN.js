@@ -1,1 +1,0 @@
-var e=2e3,t=3e5,n=2e4;function r(n,r){let i=Math.min(t,e*2**Math.min(n-1,30));return Math.round(i*(.75+.25*r()))}export{r as i,t as n,n as r,e as t};
