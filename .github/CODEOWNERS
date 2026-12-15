@@ -1,0 +1,16 @@
+# Changes to the review checks need Devin's review (docs/visual-review.md, "devin" lane).
+# Takes effect once "Require review from Code Owners" is on for main.
+/.github/                               @ferrelldevin
+/scripts/review-lane.mjs                @ferrelldevin
+/scripts/review-lane-rules.mjs          @ferrelldevin
+/scripts/review-lane-rules.d.mts        @ferrelldevin
+/scripts/check-*                        @ferrelldevin
+/scripts/license-rules.mjs              @ferrelldevin
+/apps/web/e2e-demo/                     @ferrelldevin
+/apps/web/playwright.config.ts          @ferrelldevin
+/apps/web/playwright.demo.config.ts     @ferrelldevin
+/apps/web/e2e/axe.ts                    @ferrelldevin
+/apps/web/e2e/layout.ts                 @ferrelldevin
+/apps/web/tooling/page-headers.ts       @ferrelldevin
+/package.json                           @ferrelldevin
+/apps/web/package.json                  @ferrelldevin

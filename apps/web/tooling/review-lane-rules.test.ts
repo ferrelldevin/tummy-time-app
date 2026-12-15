@@ -27,6 +27,12 @@ describe("the review lane for one file", () => {
       "apps/web/e2e-demo/tour.spec.ts",
       "apps/web/playwright.demo.config.ts",
       "apps/web/playwright.config.ts",
+      "apps/web/e2e/axe.ts",
+      "apps/web/e2e/layout.ts",
+      "apps/web/tooling/page-headers.ts",
+      "package.json",
+      "apps/web/package.json",
+      ".github/CODEOWNERS",
     ]) {
       expect(laneForFile("modified", path).lane, path).toBe("devin");
     }
@@ -58,6 +64,7 @@ describe("the review lane for one file", () => {
     expect(laneForFile("modified", "apps/web/src/components/Button.tsx").lane).toBe("visual");
     expect(laneForFile("modified", "packages/shared/src/logs.ts").lane).toBe("visual");
     expect(laneForFile("modified", "scripts/build-demo.mjs").lane).toBe("visual");
+    expect(laneForFile("modified", "pnpm-lock.yaml").lane).toBe("visual");
   });
 });
 

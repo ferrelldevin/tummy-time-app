@@ -9,7 +9,7 @@ Status: Accepted (Devin chose Argos on Dec 15). Uploads stay off until Argos is 
 
 ## Decision
 - **Argos** (argos-ci.com, free Hobby plan) compares each upload with the approved baseline and asks for approve or reject only on what changed. It is wired the way Argos's Playwright quickstart describes: the `@argos-ci/playwright` reporter, `argosScreenshot` (which waits for fonts and images and hides the caret before each picture), and its text-rendering launch flags. One build holds the Pixel 5 screen tour (`screens/`) and each scene photo and icon (`assets/`).
-- **CI picks the review lane** from the files a change touches (`scripts/review-lane-rules.mjs`): functional, visual, taste or devin. The lane goes in the job summary and a `review-lane` commit status. Edits to the checks themselves are the `devin` lane, so a builder cannot loosen its own checks.
+- **CI picks the review lane** from the files a change touches (`scripts/review-lane-rules.mjs`): functional, visual, taste or devin. The lane goes in the job summary and a `review-lane` commit status. Edits to the checks themselves are the `devin` lane, and `.github/CODEOWNERS` makes Devin's review required for them once code-owner review is on for `main`. Every push to `main` uploads, so Argos always has a baseline.
 - **Token only in GitHub secrets.** The project token is the repository secret `ARGOS_TOKEN`, added by Devin; it is never in a file or a chat. GitHub does not give secrets to pull requests from forks.
 - **Budget.** Only the Pixel 5 size uploads; functional changes and drafts upload nothing and send a skipped build so the check passes.
 - **Off without the secret.** Nothing goes to Argos until `ARGOS_TOKEN` exists.

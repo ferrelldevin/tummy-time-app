@@ -63,6 +63,10 @@ function smallTargets(page: Page, screen: string): Promise<SmallTarget[]> {
 }
 
 test.describe.configure({ mode: "serial" });
+// argosScreenshot adds a small inline script and style to the page to steady it before each
+// picture, and the demo's real security rules (no inline script or style) would block them. The
+// rules are still checked on every screen by demo.spec.ts and e2e/policy.spec.ts.
+test.use({ bypassCSP: true });
 
 for (const theme of ["light", "dark"] as const) {
   test(`screen tour, ${theme}`, async ({ page }, info) => {

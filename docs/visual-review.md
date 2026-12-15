@@ -13,7 +13,7 @@ Who looks at what before a change that alters a screen is merged. The rule: **ch
 
 ## Lanes
 
-A change takes the highest lane of any file it touches. CI picks the lane; the builder cannot.
+A change takes the highest lane of any file it touches. CI picks the lane from the files. Edits to the lane rules and the other checks are the devin lane, and `.github/CODEOWNERS` makes Devin's review required for them once "Require review from Code Owners" is on for `main`.
 
 | Lane | What it covers | Who decides | Reaches Devin? |
 |---|---|---|---|
@@ -27,7 +27,7 @@ Argos itself clears two more cases with no one looking: a screenshot identical t
 ## What counts as taste (written guideline)
 
 - Any word a caregiver reads, any picture, the logo or icons, any color, font or spacing token, and any new screen.
-- Everything else that can move pixels is "visual": a layout fix, a component refactor, a dependency update.
+- Everything else that can move pixels is "visual": a layout fix, a component refactor, a dependency update (`pnpm-lock.yaml`).
 - A functional fault is never a taste call. A broken switch, text running off the screen, a contrast failure or a missing picture fails a CI check and the builder fixes the cause. Devin never has to catch one.
 - When unsure, the lane rules choose the higher lane.
 
@@ -62,14 +62,17 @@ Devin's steps (his account):
 1. Sign in at argos-ci.com with GitHub.
 2. Install the Argos GitHub app on `ferrelldevin/tummy-time-app` only, and create the Argos project from that repository.
 3. Save the project's Argos token as a GitHub Actions repository secret named `ARGOS_TOKEN` (GitHub: Settings → Secrets and variables → Actions → New repository secret). Never in a file or a chat.
+4. Save the same token as a Dependabot secret named `ARGOS_TOKEN` (GitHub: Settings → Secrets and variables → Dependabot), because Dependabot's pull requests can't read Actions secrets. Without it they wait on Argos forever once its check is required.
+5. Turn on "Require review from Code Owners" for `main`, so edits to the checks need his review.
 
 Then ours:
-4. Push once and confirm the first Argos build in the Actions log. Until a build runs on `main`, pull request builds have nothing to compare with, so the first build on `main` is the baseline.
-5. Mark the Argos check as required on `main`, after its first run.
-6. Check on day one that the free plan accepts reviews through the Argos CLI and API (its pricing lists team reviews under the paid plan).
+6. Push once and confirm the first Argos build in the Actions log. Every push to `main` uploads, and that build is the baseline pull requests are compared with; until one runs, pull request builds have nothing to compare with.
+7. Mark the Argos check as required on `main`, after its first run.
+8. Check on day one that the free plan accepts reviews through the Argos CLI and API (its pricing lists team reviews under the paid plan).
 
 ## How to run it yourself
 
 - Lane for a list of files: `node scripts/review-lane.mjs files.tsv` (one `status<TAB>path` line per file).
 - Screen tour and asset pictures: `pnpm test:e2e:demo`; the pictures land in `apps/web/tour-shots/`.
+- If the tour fails partway, Argos gets a partial build where the missing screens show as removed. The job is red then, so fix the tour first.
 - Screens go to Argos only from CI. Locally `ARGOS_UPLOAD` is unset, so nothing uploads; the pictures land in `apps/web/test-results/`.

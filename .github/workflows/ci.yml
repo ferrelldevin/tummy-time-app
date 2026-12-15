@@ -205,8 +205,12 @@ jobs:
       # A "review-lane" status on the commit, so anyone (and the batched ping to Devin) can see
       # which lane a change took. A change to the checks themselves stays pending: Devin merges
       # those himself, so no builder can loosen its own checks.
+      # Skipped for pull requests from forks, whose GitHub token can't write a status. A change
+      # that has reached main is settled, so a push only ever records success.
       - name: Record the lane on the commit
+        if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
         env:
+          EVENT: ${{ github.event_name }}
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           SHA: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -214,7 +218,9 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
+          if [ "$EVENT" = "push" ]; then LANE="merged"; fi
           case "$LANE" in
+            merged) state=success; desc="On main: the baseline Argos compares pull requests with" ;;
             devin) state=pending; desc="Devin merges this: it edits the review checks or deletes a test" ;;
             taste) state=success; desc="Taste call: Devin approves the screens in Argos" ;;
             visual) state=success; desc="Screens may change: reviewed in Argos against the rules" ;;
@@ -222,13 +228,29 @@ jobs:
           esac
           gh api -X POST "repos/$REPO/statuses/$SHA" -f state="$state" -f context=review-lane \
             -f description="$desc" -f target_url="$RUN_URL" > /dev/null
+      # Every push to main uploads, so Argos always has an approved baseline to compare with. A
+      # pull request uploads only when its lane can change a screen and it isn't a draft.
+      - name: Decide whether screens go to Argos
+        id: argos
+        env:
+          EVENT: ${{ github.event_name }}
+          UPLOAD: ${{ steps.lane.outputs.upload }}
+        run: |
+          send=false
+          if [ "$HAS_ARGOS_TOKEN" = "true" ]; then
+            if [ "$EVENT" = "push" ] || { [ "$UPLOAD" = "true" ] && [ "$IS_DRAFT" != "true" ]; }; then
+              send=true
+            fi
+          fi
+          echo "send=$send" >> "$GITHUB_OUTPUT"
+      # The token is given to this step only when it uploads.
       - name: Run the demo tests, and send the screens to Argos when the lane says so
         env:
-          ARGOS_TOKEN: ${{ secrets.ARGOS_TOKEN }}
-          ARGOS_UPLOAD: ${{ env.HAS_ARGOS_TOKEN == 'true' && steps.lane.outputs.upload == 'true' && env.IS_DRAFT != 'true' }}
+          ARGOS_TOKEN: ${{ steps.argos.outputs.send == 'true' && secrets.ARGOS_TOKEN || '' }}
+          ARGOS_UPLOAD: ${{ steps.argos.outputs.send }}
         run: pnpm test:e2e:demo
       - name: Tell Argos no screen changed
-        if: env.HAS_ARGOS_TOKEN == 'true' && (steps.lane.outputs.upload != 'true' || env.IS_DRAFT == 'true')
+        if: env.HAS_ARGOS_TOKEN == 'true' && steps.argos.outputs.send != 'true'
         env:
           ARGOS_TOKEN: ${{ secrets.ARGOS_TOKEN }}
         run: pnpm exec argos skip

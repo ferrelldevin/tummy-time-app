@@ -20,6 +20,13 @@ const CHECK_FILES = [
   /^scripts\/(check-|license-rules)/,
   /^apps\/web\/e2e-demo\//,
   /^apps\/web\/playwright(\.demo)?\.config\.ts$/,
+  // The tour's accessibility and sideways-scroll helpers, and the security rules the tests run under.
+  /^apps\/web\/e2e\/(axe|layout)\.ts$/,
+  /^apps\/web\/tooling\/page-headers\.ts$/,
+  // These hold the scripts CI runs (test:e2e:demo, lint, check:*), so emptying one would switch a
+  // check off without anyone seeing.
+  /^(apps\/web\/)?package\.json$/,
+  /^\.github\/CODEOWNERS$/,
 ];
 
 /** Test files. Changing one is functional; deleting one goes to Devin. */
@@ -48,6 +55,8 @@ const VISUAL_FILES = [
   /^apps\/web\/vite\.config\.ts$/,
   /^packages\/shared\/src\//,
   /^scripts\/(build-demo|demo-manifest)\.mjs$/,
+  // A dependency update can change how a screen draws.
+  /^pnpm-lock\.yaml$/,
 ];
 
 const any = (patterns, path) => patterns.some((p) => p.test(path));
