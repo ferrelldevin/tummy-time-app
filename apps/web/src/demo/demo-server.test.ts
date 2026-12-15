@@ -6,10 +6,11 @@ import {
   handle,
   loadState,
   refreshSampleWeek,
+  upgradeSampleFamily,
   resetDemoServer,
 } from "./demo-server";
 import type { DemoState } from "./demo-server";
-import { SAMPLE_CAREGIVERS, sampleWeek } from "./sample-data";
+import { SAMPLE_CAREGIVERS, sampleLog } from "./sample-data";
 
 const base = "https://demo.invalid";
 async function call(method: string, path: string, body?: unknown) {
@@ -139,7 +140,7 @@ describe("demo server", () => {
   it("moves the sample week forward on a later day, with new revs, and keeps added entries", () => {
     const day1 = new Date(2026, 0, 10, 12);
     const day4 = new Date(2026, 0, 13, 12);
-    const entries = sampleWeek(day1).map((e, i) => ({ ...e, rev: i + 1, deletedAt: null }));
+    const entries = sampleLog(day1).map((e, i) => ({ ...e, rev: i + 1, deletedAt: null }));
     const added = {
       id: "11111111-2222-4333-8444-555555555555",
       startedAt: day1.toISOString(),
@@ -160,7 +161,7 @@ describe("demo server", () => {
     expect(after.sampleDay).toBe("2026-01-13");
     expect(account?.entries.find((e) => e.id === added.id)).toEqual(added);
     const first = account?.entries.find((e) => e.id === entries[0]?.id);
-    expect(first?.startedAt).toBe(sampleWeek(day4)[0]?.startedAt);
+    expect(first?.startedAt).toBe(sampleLog(day4)[0]?.startedAt);
     expect(first?.rev).toBeGreaterThan(added.rev);
     expect(account?.rev).toBe(added.rev + entries.length);
     // Same day again: nothing moves.
@@ -170,7 +171,7 @@ describe("demo server", () => {
   it("leaves a sample entry the viewer changed where they put it", () => {
     const day1 = new Date(2026, 0, 10, 12);
     const day4 = new Date(2026, 0, 13, 12);
-    const [first, ...rest] = sampleWeek(day1).map((e, i) => ({
+    const [first, ...rest] = sampleLog(day1).map((e, i) => ({
       ...e,
       rev: i + 1,
       deletedAt: null,
@@ -193,7 +194,7 @@ describe("demo server", () => {
     expect(account?.entries.find((e) => e.id === edited.id)).toEqual(edited);
     // The untouched ones still move.
     expect(account?.entries.find((e) => e.id === entries[1]?.id)?.startedAt).toBe(
-      sampleWeek(day4)[1]?.startedAt,
+      sampleLog(day4)[1]?.startedAt,
     );
   });
 
@@ -201,7 +202,7 @@ describe("demo server", () => {
     const day1 = new Date(2026, 0, 10, 12);
     const day4 = new Date(2026, 0, 13, 12);
     // Laid out in another time zone: every stored time is five hours off what this phone computes.
-    const shifted = sampleWeek(day1).map((e, i) => ({
+    const shifted = sampleLog(day1).map((e, i) => ({
       ...e,
       startedAt: new Date(Date.parse(e.startedAt) + 5 * 3600_000).toISOString(),
       rev: i + 1,
@@ -217,14 +218,14 @@ describe("demo server", () => {
       };
       const account = refreshSampleWeek(before, day4).accounts[DEMO_FAMILY_CODE];
       expect(account?.entries.map((e) => e.startedAt)).toEqual(
-        sampleWeek(day4).map((e) => e.startedAt),
+        sampleLog(day4).map((e) => e.startedAt),
       );
     }
   });
 
   it("saves a moved sample week at once, so the same revs are never handed out twice", () => {
     const day1 = new Date(2026, 0, 10, 12);
-    const entries = sampleWeek(day1).map((e, i) => ({ ...e, rev: i + 1, deletedAt: null }));
+    const entries = sampleLog(day1).map((e, i) => ({ ...e, rev: i + 1, deletedAt: null }));
     const old: DemoState = {
       accounts: { [DEMO_FAMILY_CODE]: { pin: DEMO_PIN, rev: entries.length, entries } },
       session: DEMO_FAMILY_CODE,
@@ -506,6 +507,7 @@ describe("demo server: who is using the family (ADR 0015)", () => {
     expect((list.body.caregivers as { name: string }[]).map((c) => c.name)).toEqual([
       "Jordan",
       "Nana",
+      "Alex",
     ]);
     expect((await call("POST", `/api/caregivers/${JORDAN}/choose`)).status).toBe(200);
     expect((await call("GET", "/api/me")).body.caregiver).toMatchObject({
@@ -641,27 +643,90 @@ describe("demo server: who is using the family (ADR 0015)", () => {
   });
 
   it("fills in caregiver fields missing from demo data saved by an earlier build", () => {
-    // Written the way a build from before caregivers saved it: no caregiver list on the family,
-    // and no caregiverId on any entry. Built from the sample week rather than from loadState(),
-    // so the test does not depend on what today's build would save.
+    // Written the way a build from before caregivers saved it: no caregiver list on a family, and
+    // no caregiverId on any entry. A family the viewer made keeps its entries and gets an empty
+    // list; the sample family is brought up to the current sample (see the next test).
     const now = new Date();
-    const entries = sampleWeek(now).map((e, i) => ({
-      id: e.id,
-      startedAt: e.startedAt,
-      durationSeconds: e.durationSeconds,
-      rev: i + 1,
+    const old = (i: number) => ({
+      id: `0d3e5a10-0000-4000-8000-a${String(i).padStart(11, "0")}`,
+      startedAt: now.toISOString(),
+      durationSeconds: 60,
+      rev: i,
       deletedAt: null,
-    }));
+    });
     const saved = {
-      accounts: { [DEMO_FAMILY_CODE]: { pin: DEMO_PIN, rev: entries.length, entries } },
+      accounts: { VIEWERFAMILY: { pin: "135790", rev: 2, entries: [old(1), old(2)] } },
       session: null,
-      // Today's local day, as the old build saved it, so the sample week is not moved.
       sampleDay: `${String(now.getFullYear())}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`,
     };
     localStorage.setItem("tummy-demo-server", JSON.stringify(saved));
-    const loaded = loadState().accounts[DEMO_FAMILY_CODE];
+    const loaded = loadState().accounts.VIEWERFAMILY;
     expect(loaded?.caregivers).toEqual([]);
-    expect(loaded?.entries).toHaveLength(entries.length);
+    expect(loaded?.entries).toHaveLength(2);
     expect(loaded?.entries.every((e) => e.caregiverId === null)).toBe(true);
+  });
+
+  it("replaces the older one-week sample family, keeping what the viewer added", () => {
+    // The sample family as the one-week build saved it: two caregivers, the first entries of the
+    // sample ids, and one entry and one caregiver the viewer added.
+    const now = new Date(2026, 0, 20, 12);
+    const oldSample = sampleLog(now)
+      .slice(0, 13)
+      .map((e, i) => ({ ...e, durationSeconds: 120, rev: i + 1, deletedAt: null }));
+    const mine = {
+      id: "0d3e5a10-0000-4000-8000-b00000000001",
+      startedAt: now.toISOString(),
+      durationSeconds: 300,
+      caregiverId: null,
+      rev: 14,
+      deletedAt: null,
+    };
+    const helper = {
+      id: "0d3e5a10-0000-4000-8000-b00000000002",
+      name: "Riley",
+      relationship: "other-caregiver",
+      isOwner: false,
+      basicsDone: false,
+    };
+    const saved = {
+      accounts: {
+        [DEMO_FAMILY_CODE]: {
+          pin: DEMO_PIN,
+          rev: 14,
+          entries: [...oldSample, mine],
+          caregivers: [
+            ...SAMPLE_CAREGIVERS.slice(0, 2).map((c) => ({
+              ...c,
+              isOwner: false,
+              basicsDone: true,
+            })),
+            helper,
+          ],
+        },
+      },
+      session: DEMO_FAMILY_CODE,
+      sampleDay: "2026-01-20",
+    } as unknown as DemoState;
+    const up = upgradeSampleFamily(saved, now);
+    const family = up.accounts[DEMO_FAMILY_CODE];
+    expect(family?.caregivers?.map((c) => c.name)).toEqual(["Jordan", "Nana", "Riley", "Alex"]);
+    const fresh = sampleLog(now);
+    expect(family?.entries).toHaveLength(fresh.length + 1);
+    expect(family?.entries).toContainEqual(mine);
+    // Every sample entry is the current one, with a rev above the family's last.
+    const byId = new Map(family?.entries.map((e) => [e.id, e]));
+    for (const e of fresh) {
+      expect(byId.get(e.id)).toMatchObject({
+        startedAt: e.startedAt,
+        durationSeconds: e.durationSeconds,
+        deletedAt: null,
+      });
+      expect(byId.get(e.id)?.rev).toBeGreaterThan(14);
+    }
+    expect(family?.rev).toBe(14 + fresh.length);
+    expect(up.session).toBe(DEMO_FAMILY_CODE);
+    expect(up.sampleDay).toBe("2026-01-20");
+    // Already current: nothing changes.
+    expect(upgradeSampleFamily(up, now)).toBe(up);
   });
 });

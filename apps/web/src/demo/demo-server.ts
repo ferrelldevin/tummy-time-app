@@ -25,7 +25,7 @@ import type {
   FamilyRole,
   LogEntry,
 } from "@tummy/shared";
-import { SAMPLE_CAREGIVERS, sampleWeek } from "./sample-data";
+import { SAMPLE_CAREGIVERS, sampleLog } from "./sample-data";
 
 /**
  * DEMO BUILD ONLY (DEMO=1, see docs/demo.md). A pretend API that lives in the browser, so the demo runs from
@@ -73,7 +73,7 @@ export interface DemoState {
   session: string | null;
   /** True when this browser signed in as the family's owner, not with the code. */
   ownerSession?: boolean;
-  /** The local day ("YYYY-MM-DD") the sample week was last placed on, so it can move forward. */
+  /** The local day ("YYYY-MM-DD") the sample log was last placed on, so it can move forward. */
   sampleDay?: string;
   /** The caregiver this browser picked on the "Who is using this phone?" screen (code sessions). */
   caregiverId?: string | null;
@@ -83,7 +83,7 @@ function localDay(d: Date): string {
   return `${String(d.getFullYear())}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-/** Noon on a "YYYY-MM-DD" local day, the inverse of localDay for laying out the sample week. */
+/** Noon on a "YYYY-MM-DD" local day, the inverse of localDay for laying out the sample log. */
 function dayAt(day: string): Date | null {
   const [y, m, d] = day.split("-").map(Number);
   if (!y || !m || !d) return null;
@@ -93,7 +93,7 @@ function dayAt(day: string): Date | null {
 }
 
 /**
- * Keeps the sample week ending yesterday when someone comes back on a later day: each sample
+ * Keeps the sample log ending yesterday when someone comes back on a later day: each sample
  * entry that is still there is moved to its new time and given a new rev, so a phone that
  * already synced it pulls the change like any other edit. Entries a viewer added, and sample
  * entries a viewer changed, stay as they are.
@@ -104,10 +104,10 @@ export function refreshSampleWeek(s: DemoState, now: Date): DemoState {
   const account = s.accounts[DEMO_FAMILY_CODE];
   if (!account) return { ...s, sampleDay: today };
   let rev = account.rev;
-  const fresh = new Map(sampleWeek(now).map((e) => [e.id, e]));
-  // Where the sample week was laid out last time, so an entry the viewer edited is left alone.
+  const fresh = new Map(sampleLog(now).map((e) => [e.id, e]));
+  // Where the sample log was laid out last time, so an entry the viewer edited is left alone.
   const before = s.sampleDay ? dayAt(s.sampleDay) : null;
-  const laidOut = new Map((before ? sampleWeek(before) : []).map((e) => [e.id, e]));
+  const laidOut = new Map((before ? sampleLog(before) : []).map((e) => [e.id, e]));
   const matchesLayout = (e: LogEntry) => {
     const was = laidOut.get(e.id);
     return was?.startedAt === e.startedAt && was.durationSeconds === e.durationSeconds;
@@ -133,7 +133,48 @@ export function refreshSampleWeek(s: DemoState, now: Date): DemoState {
 }
 
 /**
- * Reads the saved demo, moving the sample week forward if the day changed. A moved week is saved
+ * A demo saved by an earlier build holds the older, shorter sample family (one week, two
+ * caregivers). Puts the current sample log and caregivers in its place, so a returning viewer sees
+ * the same family as a new one. What the viewer added is kept: their own log entries, and any
+ * caregiver or owner sign-in they made. Sample entries they edited are replaced. Every new entry
+ * gets a rev above the family's last one, so a phone that already synced pulls the change.
+ * Answers the same object when the saved family is already current. Exported for its unit test.
+ */
+export function upgradeSampleFamily(s: DemoState, now: Date): DemoState {
+  const account = s.accounts[DEMO_FAMILY_CODE];
+  if (!account) return s;
+  const have = new Set((account.caregivers ?? []).map((c) => c.id));
+  if (SAMPLE_CAREGIVERS.every((c) => have.has(c.id))) return s;
+  let rev = account.rev;
+  const sample = sampleLog(now);
+  const sampleIds = new Set(sample.map((e) => e.id));
+  const kept = account.entries.filter((e) => !sampleIds.has(e.id));
+  const fresh = sample.map((e) => {
+    rev += 1;
+    return { ...e, rev, deletedAt: null };
+  });
+  const added = SAMPLE_CAREGIVERS.filter((c) => !have.has(c.id)).map((c) => ({
+    ...c,
+    isOwner: false,
+    basicsDone: true,
+  }));
+  return {
+    ...s,
+    sampleDay: localDay(now),
+    accounts: {
+      ...s.accounts,
+      [DEMO_FAMILY_CODE]: {
+        ...account,
+        rev,
+        entries: [...kept, ...fresh],
+        caregivers: [...(account.caregivers ?? []), ...added],
+      },
+    },
+  };
+}
+
+/**
+ * Reads the saved demo, moving the sample log forward if the day changed. A moved log is saved
  * at once: otherwise the next visit would hand out the same rev numbers again with other times,
  * and a phone that already pulled them would never see the change. Exported for its unit test.
  */
@@ -142,7 +183,10 @@ export function loadState(now = new Date()): DemoState {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as DemoState;
-      const fresh = refreshSampleWeek(withCaregiverFields(withoutPasswords(parsed)), now);
+      const fresh = refreshSampleWeek(
+        upgradeSampleFamily(withCaregiverFields(withoutPasswords(parsed)), now),
+        now,
+      );
       if (fresh !== parsed) localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
       return fresh;
     }
@@ -191,7 +235,7 @@ function withCaregiverFields(saved: DemoState): DemoState {
 }
 
 function seed(now = new Date()): DemoState {
-  const entries = sampleWeek(now).map((e, i) => ({ ...e, rev: i + 1, deletedAt: null }));
+  const entries = sampleLog(now).map((e, i) => ({ ...e, rev: i + 1, deletedAt: null }));
   const caregivers = SAMPLE_CAREGIVERS.map((c) => ({ ...c, isOwner: false, basicsDone: true }));
   return {
     accounts: {

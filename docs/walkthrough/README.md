@@ -57,6 +57,7 @@ A study guide for the project, written for a CS student. One chapter per build b
 | Demo fix | [The installed demo picks up a new version when it is opened](43-update-on-open.md) | Written. Demo build only (picked answers now hold back the real app's update too); new demo-only stored item approved by Devin and in the data map; unit tests, lint, types, builds, size checks; three demo browser tests run in CI; not yet on a real phone |
 | Demo polish | [Quiet notices: no coloured side stripes](44-quiet-alerts.md) | Written. Look only; app unit tests with axe, a side-stripe guard proved to fail, contrast tests, lint, types, demo build; browser check and pictures run in CI |
 | Demo polish | [Sleeker buttons: less height, the same 44 px tap targets](47-slim-buttons.md) | Written. Looks and tests only; unit tests, lint, types, demo build; the browser check runs in CI |
+| Demo polish | [A fuller sample family: four weeks, three caregivers](48-sample-family.md) | Written. Demo build only; made-up data; unit tests, lint, types, demo build; the demo browser checks run in CI |
 
 ## Open the project on your own computer
 
