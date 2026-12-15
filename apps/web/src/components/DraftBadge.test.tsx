@@ -1,12 +1,15 @@
 import type { Lesson } from "@tummy/shared";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { axeViolations } from "../test/axe";
 import { en } from "../strings/en";
 import { DraftBadge, hasDraftLessons, isTestSite } from "./DraftBadge";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 function renderBadge(props: { testSite?: boolean; draft: boolean }) {
   return render(
@@ -164,13 +167,53 @@ describe("DraftBadge", () => {
     expect(document.activeElement).toBe(field);
   });
 
-  it("a tap outside that turns into a scroll (pointercancel) also puts focus back on the badge", () => {
+  // The header does not stick: a plain focus() on the badge would scroll the page back to the top
+  // when the person had scrolled down and then tapped.
+  it("puts focus back on the badge without scrolling the page", () => {
     renderBadge({ testSite: false, draft: true });
     fireEvent.click(badge());
+    const focus = vi.spyOn(badge(), "focus");
+    const plain = screen.getByText("Plain words on the page");
+    fireEvent.pointerDown(plain);
+    fireEvent.click(plain);
+    expect(focus).toHaveBeenCalledTimes(1);
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+  });
+
+  // A touch that becomes a scroll fires pointercancel and no click. It was not a tap on anything,
+  // so focus is not moved (moving it would also pull the page back up to the header).
+  it("a tap outside that turns into a scroll (pointercancel) moves no focus, then or later", () => {
+    renderBadge({ testSite: false, draft: true });
+    fireEvent.click(badge());
+    const focus = vi.spyOn(badge(), "focus");
     const plain = screen.getByText("Plain words on the page");
     fireEvent.pointerDown(plain);
     fireEvent.pointerCancel(plain);
-    expect(document.activeElement).toBe(badge());
+    expect(popover()).toBeNull();
+    expect(document.activeElement).not.toBe(badge());
+    fireEvent.click(plain);
+    expect(focus).not.toHaveBeenCalled();
+  });
+
+  // Safari does not focus a link or button that is tapped, so focus is on <body> after the tap.
+  // The tap still landed on a control, so the badge must not take focus from it.
+  it("after a tap outside on a link that does not take focus (Safari), the badge leaves it", () => {
+    renderBadge({ testSite: false, draft: true });
+    fireEvent.click(badge());
+    const link = screen.getByText("Something else on the page");
+    fireEvent.pointerDown(link);
+    fireEvent.click(link);
+    expect(popover()).toBeNull();
+    expect(document.activeElement).not.toBe(badge());
+  });
+
+  it("after a tap outside on a field's label, the badge leaves focus to the field", () => {
+    renderBadge({ testSite: false, draft: true });
+    fireEvent.click(badge());
+    const label = screen.getByText("Sample field");
+    fireEvent.pointerDown(label);
+    fireEvent.click(label);
+    expect(document.activeElement).not.toBe(badge());
   });
 
   it("a dragged-off tap with no click gives up at the next press, and moves no focus later", () => {

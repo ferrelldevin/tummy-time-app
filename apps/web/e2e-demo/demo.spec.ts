@@ -296,7 +296,9 @@ async function tapBesidePopover(page: Page, at: string) {
         found: el !== null,
         inBadge: Boolean(el?.closest(".draft-badge-wrap")),
         acts: Boolean(
-          el?.closest('a, button, input, select, textarea, [tabindex]:not([tabindex="-1"])'),
+          el?.closest(
+            'a[href], button, input, select, textarea, summary, label, [tabindex]:not([tabindex="-1"])',
+          ),
         ),
       };
     },

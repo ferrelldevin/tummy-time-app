@@ -353,4 +353,52 @@ Runs in: Git Bash, repo root
 cd apps/web && npx vitest run src/components/DraftTag.test.tsx src/components/DraftBadge.test.tsx src/pages/Lessons.test.tsx src/pages/GuidedLesson.test.tsx src/pages/account/account.test.tsx
 ```
 
+## 9. Second review round: focus without scrolling, and the tap's target
+
+A second independent review found two more things in the focus-after-a-tap code from section 8. Each fix has a unit test that failed before it.
+
+**Focus scrolled the page to the top.** The header does not stick: it scrolls away with the page. `button.focus()` scrolls whatever it focuses into view, so a person who had scrolled down, opened nothing new and tapped the page would be pulled back to the top. Also, a touch that turns into a scroll fires `pointercancel`, and section 8 put focus on the badge then too, so scrolling the page could jump it back up. Now focus moves with `{ preventScroll: true }`, and `pointercancel` moves no focus: it was a scroll, not a tap on anything, and it stops the wait.
+
+Old:
+```ts
+document.addEventListener("pointercancel", settle, true);
+// ...
+button.current?.focus();
+```
+New:
+```ts
+document.addEventListener("pointercancel", stop, true);
+// ...
+button.current?.focus({ preventScroll: true });
+```
+
+**Safari does not focus a tapped link or button.** Section 8 looked at where focus ended up (`document.activeElement`). In Safari a tap on a link or button leaves focus on `<body>`, so the code took that for "plain page" and put focus on the badge, away from the link the person meant. Now it looks at what the tap landed on, the click's target, and leaves focus alone when that is inside a control. `label` joined the list of controls: a tap on a field's label focuses the field.
+
+Old:
+```ts
+function settle() {
+  stop();
+  const active = document.activeElement;
+  if (!active?.matches(CONTROL)) button.current?.focus();
+}
+```
+New:
+```ts
+function settle(event: MouseEvent) {
+  stop();
+  const target = event.target instanceof Element ? event.target : null;
+  if (!target?.closest(CONTROL)) button.current?.focus({ preventScroll: true });
+}
+```
+
+| Test | Before | After |
+|---|---|---|
+| `components/DraftBadge.test.tsx` | A tap that turns into a scroll put focus on the badge | It moves no focus, then or after a later click; focus goes to the badge with `preventScroll: true`; a tap on a link that does not take focus (as in Safari) leaves the badge unfocused; so does a tap on a field's label |
+| `e2e-demo/demo.spec.ts` | The gutter-tap check's list of controls | The same list as `CONTROL` (adds `summary` and `label`) |
+
+Runs in: Git Bash, repo root
+```bash
+cd apps/web && npx vitest run src/components/DraftBadge.test.tsx
+```
+
 Written with AI assistance and reviewed by Devin Ferrell.

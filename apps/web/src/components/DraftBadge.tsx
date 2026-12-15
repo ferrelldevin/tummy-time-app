@@ -32,45 +32,54 @@ export function hasDraftLessons(lessons: readonly Lesson[]): boolean {
  * A disclosure button with a non-modal popover (the WAI-ARIA disclosure pattern, with the panel as
  * a labelled dialog): aria-expanded and aria-controls on the button; focus moves into the panel when
  * it opens and back to the button when Escape, the close button or the badge closes it; a tap
- * outside closes it, leaves focus on the link, button or field the tap landed on, and otherwise
- * (a tap on plain page) puts it back on the button. The panel is only in the page while
- * open, so its words are never found twice on a screen that shows the draft label itself.
+ * outside closes it, leaves focus to the link, button or field the tap landed on, and otherwise
+ * (a tap on plain page) puts it back on the button without scrolling; a scroll moves no focus. The
+ * panel is only in the page while open, so its words are never found twice on a screen that shows
+ * the draft label itself.
  *
  * This file loads with the lesson files (pages/ContentRoutes.tsx), not with the first screen; the
  * header draws it through DraftBadgeSlot.tsx. `testSite` exists so tests can try both states
  * without rebuilding.
  */
 /**
- * What a tap is meant to focus: a link, button, field, or anything in the Tab order. A tap on plain
- * page leaves focus on something else: <body>, or in Chrome the scrolling area the tap landed in
- * (.app-scroll, which Chrome makes focusable because it scrolls), or a heading that takes focus
- * only from code (tabindex -1).
+ * What a tap is meant to focus: a link, button, field (or the label of one), or anything in the Tab
+ * order. Anything else is plain page: text, a picture, or the scrolling area the tap landed in
+ * (.app-scroll, which Chrome makes focusable because it scrolls), or a heading that takes focus only
+ * from code (tabindex -1).
  */
 const CONTROL =
-  'a[href], button, input, select, textarea, summary, [contenteditable=""], [contenteditable="true"], [tabindex]:not([tabindex="-1"])';
+  'a[href], button, input, select, textarea, summary, label, [contenteditable=""], [contenteditable="true"], [tabindex]:not([tabindex="-1"])';
 
 /**
- * After a tap outside closed the popover that held focus: once the tap is over, if focus is not on
- * a control (CONTROL), put it on the badge. "Over" is the tap's click, or its cancel (a scroll on a
- * touch screen). A phone fires the focus change of a tap after the finger lifts, later than
- * pointerdown, so focus cannot be set at pointerdown: the tap would take it away again. If neither
- * comes (a mouse dragged off and let go), the next press or key starts something new, and this
- * gives up without moving focus.
+ * After a tap outside closed the popover that held focus: once the tap's click comes, if the tap
+ * landed on plain page (its target is not in a CONTROL), put focus on the badge.
+ *
+ * - It decides from the tap's target, not from where focus ended up: Safari does not focus a link or
+ *   button that is tapped, so focus there would look like "plain page" and the badge would take it
+ *   from the link the person meant.
+ * - `preventScroll`: the header does not stick, so a plain focus() would scroll .app-scroll back to
+ *   the top when the person had scrolled down before tapping.
+ * - A cancel (pointercancel: the finger moved, so the tap became a scroll) is not a tap on anything.
+ *   It moves no focus and stops waiting.
+ * - A phone fires the focus change of a tap after the finger lifts, later than pointerdown, so focus
+ *   cannot be set at pointerdown: the tap would take it away again. If no click comes (a mouse
+ *   dragged off and let go), the next press or key starts something new, and this gives up without
+ *   moving focus.
  */
 function refocusAfterTap(button: RefObject<HTMLButtonElement | null>) {
   const stop = () => {
     document.removeEventListener("click", settle, true);
-    document.removeEventListener("pointercancel", settle, true);
+    document.removeEventListener("pointercancel", stop, true);
     document.removeEventListener("pointerdown", stop, true);
     document.removeEventListener("keydown", stop, true);
   };
-  function settle() {
+  function settle(event: MouseEvent) {
     stop();
-    const active = document.activeElement;
-    if (!active?.matches(CONTROL)) button.current?.focus();
+    const target = event.target instanceof Element ? event.target : null;
+    if (!target?.closest(CONTROL)) button.current?.focus({ preventScroll: true });
   }
   document.addEventListener("click", settle, true);
-  document.addEventListener("pointercancel", settle, true);
+  document.addEventListener("pointercancel", stop, true);
   // Added while this pointerdown is past its capture phase, so only the next one calls it.
   document.addEventListener("pointerdown", stop, true);
   document.addEventListener("keydown", stop, true);
@@ -112,9 +121,9 @@ export function DraftBadge({
         close(true);
       }
     };
-    // A tap or click anywhere else closes it. A tap on a link, button or field keeps the focus it
-    // gives. A tap on plain page would leave focus on <body> or on the page's scrolling area, so
-    // when focus was in the popover it goes back to the badge.
+    // A tap or click anywhere else closes it. A tap on a link, button or field is left to do what it
+    // does. A tap on plain page would leave focus on <body> or on the page's scrolling area, so
+    // when focus was in the popover it goes back to the badge (refocusAfterTap).
     const onPointer = (event: PointerEvent) => {
       if (wrapRef.current?.contains(event.target as Node)) return;
       const focusWasInside = panelRef.current?.contains(document.activeElement) ?? false;
