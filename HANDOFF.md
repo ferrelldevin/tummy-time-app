@@ -1,10 +1,12 @@
 # Handoff: where the TeleTummy work stands
 
-Read this first when you pick the work up in Claude Code on your own computer. It is updated at each merge and each change to the public demo, so a PR's state here can lag a few minutes behind GitHub; GitHub wins. Pull `main` before you start (`git pull`), because this file changes often.
+Read this first when you pick the work up in Claude Code on your own computer.
+
+A few words used below: **the studio design** is the look Devin picked in a design page (colours, font, shapes, icons); **the Lift logo** is the app's logo; **lesson 4e** is the lesson for babies with oxygen or a feeding tube; **Argos** is the picture-compare service for the review board; **the call** is Devin's client meeting. Other terms are in `docs/knowledge/glossary.md`. It is updated at each merge and each change to the public demo, so a PR's state here can lag a few minutes behind GitHub; GitHub wins. Pull `main` before you start (`git pull`), because this file changes often.
 
 ## Where things stand
 
-- **Live now:** the public demo runs `main` at `dbb5bf8`: the studio design (Oat and sage, Nunito, pill tab bar with Timer in the middle, studio Home order, Lift logo, Draft badge, slimmer buttons). The automatic live check passed on it and `demo-verified` points to it. Merged since, not yet live: 99 (update on open), 109 (install card) and 113 (fuller sample family).
+- **Live now:** the public demo runs `main` at `dbb5bf8`: the studio design (Oat and sage, Nunito, pill tab bar with Timer in the middle, studio Home order, Lift logo, Draft badge, slimmer buttons). The automatic live check passed on it, and `demo-verified` points to the `gh-pages` commit built from it (`98b4170`). Merged since, not yet live: 99 (update on open), 109 (install card) and 113 (fuller sample family).
 - **Sample family (demo only, made up):** sign in with a family code; the code and PIN are on About (Draft badge, then About this app). Pick a caregiver when asked. Live now: one week, Jordan and Nana. On `main` (113, live at the next publish): four weeks with Jordan, Nana and Alex.
 - **Public demo:** https://ferrelldevin.github.io/tummy-time-app/ (the root of the `gh-pages` branch). About shows "Version:" and the `main` commit it was built from.
 - **Restore point:** `restore/demo-live-2026-12-15` (the demo before this rebuild) and `demo-verified` (the newest version that passed the live check).
@@ -33,8 +35,10 @@ Each was checked by CI and reviewed by a reviewer that did not write it; the rev
 | PR | Branch | What | State |
 |---|---|---|---|
 | 94 | `claude/visual-gate` | Picture-compare gate plus iPhone 13 and iPhone SE WebKit runs | After the call: regenerate baselines on final main (label `update-visual-baselines`), then merge |
-| 105 | | Call 911 change | On hold |
-| 100 | | Review board (Argos) | Owned by the review-board work; rebases once main is final |
+| 105 | `claude/call-911-button` | Call 911 change | On hold |
+| 100 | `claude/argos-visual-review` | Review board (Argos) | Owned by the review-board work; rebases once main is final |
+| 114 | `claude/project-thread-0w47y3` | Home: lesson card first, Start tummy time and Baby crying in one row (changes the Home order from 90) | Draft, opened after this file's last full review; read its description before building on Home |
+| 80 | `claude/project-thread-0gg8at` | Oat and sage palette, fewer capsule shapes | Draft; looks replaced by the studio design now on `main`. Ask Devin before closing |
 
 ## Waiting on Devin
 
@@ -53,7 +57,7 @@ Open questions are kept outside this repo (see `CLAUDE.md`): they live in the op
 
 ## How to run the checks
 
-Run in a terminal in the repo folder:
+The tests need PostgreSQL. First follow "Running it" in `README.md` (`.env` from `.env.example`, the database users from `docs/runbook.md` section 2), then run `pnpm db:migrate`. Then, in a terminal in the repo folder:
 
 ```
 pnpm install --frozen-lockfile
