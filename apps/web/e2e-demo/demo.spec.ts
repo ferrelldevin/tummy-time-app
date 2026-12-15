@@ -323,6 +323,54 @@ test("with reduced motion asked for, nothing animates", async ({ page }) => {
   expect(running).toBe(0);
 });
 
+test("on the first breath in, the circle's halo stays inside the well and clear of the dots", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: /^Baby crying\? Try this/ }).click();
+  await page.getByRole("button", { name: "Start breathing" }).click();
+  // Watch every frame of the first "Breathe in" (it grows for 4 seconds) and keep the closest the
+  // painted halo came to the dots below and to the top of the well. The halo is a box-shadow, so
+  // it is not in the circle's box: its widest spread is read from the computed style and grown by
+  // the same scale as the circle.
+  const seen = await page.evaluate(
+    () =>
+      new Promise<{ belowRoom: number; aboveRoom: number; grew: number }>((resolve, reject) => {
+        const stage = document.querySelector<HTMLElement>(".breathe__stage");
+        const circle = stage?.querySelector<HTMLElement>(".breathe__circle");
+        const dots = stage?.querySelector<HTMLElement>(".dots");
+        if (!stage || !circle || !dots) {
+          reject(new Error("no breathing guide"));
+          return;
+        }
+        const start = performance.now();
+        let belowRoom = Infinity;
+        let aboveRoom = Infinity;
+        let grew = 1;
+        const frame = () => {
+          const box = circle.getBoundingClientRect();
+          const scale = box.width / circle.offsetWidth;
+          const spreads = [
+            ...getComputedStyle(circle).boxShadow.matchAll(/0px 0px 0px ([0-9.]+)px/g),
+          ].map((m) => Number(m[1]));
+          const halo = Math.max(0, ...spreads) * scale;
+          belowRoom = Math.min(belowRoom, dots.getBoundingClientRect().top - (box.bottom + halo));
+          aboveRoom = Math.min(aboveRoom, box.top - halo - stage.getBoundingClientRect().top);
+          grew = Math.max(grew, scale);
+          if (performance.now() - start < 4500) requestAnimationFrame(frame);
+          else resolve({ belowRoom, aboveRoom, grew });
+        };
+        requestAnimationFrame(frame);
+      }),
+  );
+  expect(seen.grew, "the circle grew while it was watched").toBeGreaterThan(1.15);
+  expect(seen.belowRoom, "px between the grown halo and the dots").toBeGreaterThanOrEqual(0);
+  expect(
+    seen.aboveRoom,
+    "px between the grown halo and the top of the well",
+  ).toBeGreaterThanOrEqual(0);
+});
+
 test("the night theme follows the phone's dark mode and passes axe, contrast included", async ({
   page,
 }) => {

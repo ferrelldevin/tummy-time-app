@@ -98,6 +98,91 @@ Idea row (`BabyCrying.tsx`):
 
 The `.idea__num` badge moved from lilac to the accent's peach tint with terracotta numbers, the same small-mark rule the rest of the app uses.
 
+### Review fix: the halo covered the breath dots
+
+An independent review measured the guide on "Breathe in". The circle grows to 1.18 times its size, and its outer halo (a 2rem `box-shadow` spread) grows with it. Together they paint about 51 px below the circle's own box. The dots started only 36 px below it, so the halo covered them, and the hollow dots' edge fell under the 3:1 contrast that non-text marks need.
+
+Root cause: the room around the circle was a fixed spacing token, picked by eye, and had no link to the halo or the grow scale. Changing either one could break it again. The fix puts the size, the halo and the grow scale in custom properties, and works out the room from them with `calc()`.
+
+How far the circle paints past its box on "Breathe in":
+
+```text
+reach = halo x grow + size x (grow - 1) / 2
+      = 32 px x 1.18 + 152 px x 0.09  =  about 51.4 px
+```
+
+`styles.css`, the well:
+
+```css
+/* old */
+.breathe__stage {
+  padding: var(--space-7) var(--space-4) var(--space-5);
+}
+
+/* new */
+.breathe__stage {
+  --breathe-size: min(9.5rem, 58%);
+  --breathe-halo: 2rem;
+  --breathe-grow: 1.18;
+  --breathe-shrink: 0.86;
+  --breathe-reach: calc(
+    var(--breathe-halo) * var(--breathe-grow) + var(--breathe-size) * (var(--breathe-grow) - 1) / 2
+  );
+  padding: var(--space-5) var(--space-4);
+}
+```
+
+The circle:
+
+```css
+/* old */
+width: min(9.5rem, 58%);
+margin-block: var(--space-5);
+box-shadow:
+  0 0 0 1rem color-mix(in srgb, var(--color-primary) 16%, transparent),
+  0 0 0 2rem color-mix(in srgb, var(--color-primary) 8%, transparent),
+  var(--shadow-2);
+
+/* new */
+width: var(--breathe-size);
+margin-block: var(--breathe-reach);
+box-shadow:
+  0 0 0 calc(var(--breathe-halo) / 2) color-mix(in srgb, var(--color-primary) 16%, transparent),
+  0 0 0 var(--breathe-halo) color-mix(in srgb, var(--color-primary) 8%, transparent),
+  var(--shadow-2);
+```
+
+The grow and shrink (inside the motion media query), and the same halo values in the reduced-motion rules:
+
+```css
+/* old */
+.breathe__circle--in { transform: scale(1.18); }
+.breathe__circle--out { transform: scale(0.86); }
+
+/* new */
+.breathe__circle--in { transform: scale(var(--breathe-grow)); }
+.breathe__circle--out { transform: scale(var(--breathe-shrink)); }
+```
+
+Why the `58%` is safe inside the margin: a grid item's percentage margins and its percentage width both resolve against the width of its grid area. So `--breathe-size` means the same length in `width` and in `margin-block`, on a narrow phone as on a wide one.
+
+The finished circle had a class, `breathe__circle--done`, with no style. It now settles back to its own size and fills with sage, like a finished breath dot, with the check and "Done" in white:
+
+```css
+/* old: no rule */
+
+/* new */
+.breathe__circle--done {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+```
+
+Two new checks guard it:
+
+- `BabyCrying.test.tsx` reads `styles.css` as text. It works out the circle's size, its widest halo and the grow scale from what the CSS paints, then checks the room kept around the circle is at least the reach, for every circle rule, reduced-motion rules included. It also checks that the well clips (`overflow: clip`). Put the old `margin-block: var(--space-5)` back and it fails with "expected 18 to be greater than or equal to 51.44". White "Done" on sage also joined the contrast checks, day and night.
+- `e2e-demo/demo.spec.ts` watches every frame of the first "Breathe in" in a real browser. It checks that the grown halo never comes closer than 0 px to the dots or to the top of the well.
+
 ## 4. How to build it yourself
 
 1. Read `docs/design/README.md` and look at `/styleguide` (`pnpm dev`) to see the pieces that exist.
@@ -113,6 +198,7 @@ Runs in: a terminal (Git Bash, macOS or Linux), in the repo folder
 ```bash
 pnpm install --frozen-lockfile && pnpm build:shared
 cd apps/web && npx vitest run src/pages/BabyCrying.test.tsx && cd ../..
+# the real-browser halo check runs in CI with the demo tests (e2e-demo/demo.spec.ts)
 pnpm lint && pnpm --filter @tummy/web typecheck && pnpm build:demo
 pnpm dev
 ```

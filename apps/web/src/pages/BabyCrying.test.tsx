@@ -192,6 +192,150 @@ describe("the breathing guide with reduced motion (styles.css)", () => {
   });
 });
 
+/**
+ * Reads a CSS length as px (1rem = 16 px): var(--x) is swapped for its value, min(Nrem, M%) for
+ * its rem cap (the largest the circle gets; the room and the paint both grow with the same size,
+ * so the cap is a fair sample), and the rest is plain arithmetic.
+ */
+function cssPx(src: string, vars: Record<string, string>): number {
+  let text = src;
+  for (let i = 0; text.includes("var("); i += 1) {
+    if (i > 20) throw new Error(`Cannot resolve ${src}`);
+    text = text.replace(/var\((--[a-z0-9-]+)\)/g, (_, name: string) => {
+      const value = vars[name];
+      if (value === undefined) throw new Error(`No value for ${name}`);
+      return `(${value})`;
+    });
+  }
+  text = text
+    .replace(/min\(\s*([0-9.]+)rem\s*,\s*[0-9.]+%\s*\)/g, (_, rem: string) =>
+      String(Number(rem) * 16),
+    )
+    .replace(/([0-9.]+)rem/g, (_, rem: string) => String(Number(rem) * 16))
+    .replace(/calc/g, "");
+  const tokens = text.match(/[0-9]*\.?[0-9]+|[-+*/()]/g) ?? [];
+  if (tokens.join("") !== text.replace(/\s+/g, "")) throw new Error(`Cannot read ${src}`);
+  let at = 0;
+  const factor = (): number => {
+    const tok = tokens[at++];
+    if (tok === "(") {
+      const value = sum();
+      at += 1;
+      return value;
+    }
+    if (tok === "-") return -factor();
+    return Number(tok);
+  };
+  const product = (): number => {
+    let value = factor();
+    while (tokens[at] === "*" || tokens[at] === "/") {
+      const op = tokens[at++];
+      const right = factor();
+      value = op === "*" ? value * right : value / right;
+    }
+    return value;
+  };
+  const sum = (): number => {
+    let value = product();
+    while (tokens[at] === "+" || tokens[at] === "-") {
+      const op = tokens[at++];
+      const right = product();
+      value = op === "+" ? value + right : value - right;
+    }
+    return value;
+  };
+  const value = sum();
+  if (at !== tokens.length || Number.isNaN(value)) throw new Error(`Cannot read ${src}`);
+  return value;
+}
+
+/** Splits a list value (like box-shadow) on the commas that are not inside brackets. */
+function splitList(value: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < value.length; i += 1) {
+    if (value[i] === "(") depth += 1;
+    else if (value[i] === ")") depth -= 1;
+    else if (value[i] === "," && depth === 0) {
+      parts.push(value.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  parts.push(value.slice(start).trim());
+  return parts;
+}
+
+describe("the breathing circle's halo never covers the breath dots (styles.css)", () => {
+  // Found in review: on "Breathe in" the grown halo reached about 51 px below the circle, but the
+  // dots started 36 px below it, so the halo painted over them. This reads what the CSS paints
+  // (the circle's size, its widest halo, how far it grows) on its own and checks the room kept
+  // around the circle against it, so a new size, halo or grow value cannot bring the bug back.
+  const css = readFileSync(join(import.meta.dirname, "..", "styles.css"), "utf8");
+  const tokens = readFileSync(join(import.meta.dirname, "..", "design", "tokens.css"), "utf8");
+  const all = rules(css);
+  const NO_PREF = /prefers-reduced-motion:\s*no-preference/;
+  const top = (prelude: string) =>
+    all.find((r) => r.prelude === prelude && r.within.length === 0)?.body ?? "";
+  const decl = (body: string, prop: string) => {
+    const value = new RegExp(`(?:^|;)\\s*${prop}\\s*:\\s*([^;]+)`).exec(body)?.[1]?.trim();
+    if (!value) throw new Error(`No ${prop} in ${body}`);
+    return value;
+  };
+  const stageBody = top(".breathe__stage");
+  const circleBody = top(".breathe__circle");
+  const vars: Record<string, string> = Object.fromEntries(
+    [...`${tokens};${stageBody}`.matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/g)].map((m) => [
+      m[1] ?? "",
+      (m[2] ?? "").trim(),
+    ]),
+  );
+  const px = (src: string) => cssPx(src, vars);
+
+  /** The widest plain halo (a "0 0 0 <spread>" shadow) in a rule's box-shadow, in px. */
+  const widestHalo = (body: string) =>
+    Math.max(
+      ...splitList(decl(body, "box-shadow"))
+        .filter((part) => part.startsWith("0 0 0 "))
+        .map((part) => px(part.slice("0 0 0 ".length).replace(/\s+color-mix\(.*$/, ""))),
+    );
+
+  const size = px(decl(circleBody, "width"));
+  const room = px(decl(circleBody, "margin-block"));
+  const grow = px(
+    /scale\((.+)\)\s*$/.exec(
+      decl(
+        all.find(
+          (r) => r.prelude === ".breathe__circle--in" && r.within.some((w) => NO_PREF.test(w)),
+        )?.body ?? "",
+        "transform",
+      ),
+    )?.[1] ?? "",
+  );
+
+  it("reads the values it needs", () => {
+    expect(size).toBeGreaterThan(100);
+    expect(grow).toBeGreaterThan(1);
+    expect(widestHalo(circleBody)).toBeGreaterThan(0);
+  });
+
+  it("the well trims anything that would still reach past it", () => {
+    expect(decl(stageBody, "overflow")).toBe("clip");
+  });
+
+  it("keeps room above and below the circle for its grown halo, with a gap before the dots", () => {
+    // Every circle rule (the still cues with reduced motion too) is checked at the grown size.
+    const circleRules = all.filter((r) => /^\.breathe__circle(--[a-z]+)?$/.test(r.prelude));
+    const withHalo = circleRules.filter((r) => /box-shadow\s*:/.test(r.body));
+    expect(withHalo.length).toBeGreaterThanOrEqual(3);
+    for (const rule of withHalo) {
+      const reach = widestHalo(rule.body) * grow + (size * (grow - 1)) / 2;
+      expect(room, rule.prelude).toBeGreaterThanOrEqual(reach);
+    }
+    expect(px(decl(stageBody, "gap"))).toBeGreaterThan(0);
+  });
+});
+
 describe("the coach's colors pass contrast, day and night", () => {
   const tokens = readFileSync(join(import.meta.dirname, "..", "design", "tokens.css"), "utf8");
   const NIGHT = "@media (prefers-color-scheme: dark)";
@@ -205,6 +349,7 @@ describe("the coach's colors pass contrast, day and night", () => {
   // [text, background, where]
   const pairs: [string, string, string][] = [
     ["--color-primary", "--color-surface", "the word inside the breathing circle"],
+    ["--color-on-primary", "--color-primary", "'Done' inside the finished breathing circle"],
     ["--color-accent", "--color-sun-soft", "an idea's number"],
     ["--color-accent", "--color-surface", "the picked idea's number"],
     ["--color-text", "--color-surface", "an idea's words"],
