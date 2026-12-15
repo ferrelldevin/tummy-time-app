@@ -319,11 +319,15 @@ strong {
     text-decoration-thickness: 0.15em;
   }
 }
+/* A button is drawn at --control-height (40 px), slimmer than the 45 px tap target. The tap
+   layer (.btn::after, below) makes up the difference, so the target a finger has to hit stays
+   45 px tall. position: relative is what that layer is measured from. */
 .btn {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: var(--target-min);
+  min-height: var(--control-height);
   min-width: var(--target-min);
   /* Never wider than its card, even at 200% text size on a small phone. */
   max-width: 100%;
@@ -337,6 +341,18 @@ strong {
   text-align: center;
   text-decoration: none;
   cursor: pointer;
+}
+/* The tap layer: invisible, with no fill, and part of the button, so a press on it is a press on
+   the button. It reaches above and below a button drawn shorter than --target-min by half the
+   difference each way (100% is the button's height inside its border). On a button already at
+   least that tall, min() keeps it at 0: it adds nothing. */
+.btn::after {
+  content: "";
+  position: absolute;
+  top: min(0px, calc((100% - var(--target-min)) / 2));
+  bottom: min(0px, calc((100% - var(--target-min)) / 2));
+  left: 0;
+  right: 0;
 }
 .btn--primary {
   background: var(--color-primary);
@@ -363,7 +379,7 @@ strong {
   width: 100%;
 }
 .btn--large {
-  min-height: 3.75rem;
+  min-height: var(--control-height-large);
   font-size: var(--font-size-lead);
 }
 .btn:disabled,

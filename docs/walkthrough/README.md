@@ -50,6 +50,7 @@ A study guide for the project, written for a CS student. One chapter per build b
 | Standard checks | [Lighthouse budgets for speed and accessibility](40-lighthouse-budgets.md) | Written. CI only; both budgets passed locally and failed on a deliberately broken copy |
 | Demo safety | [A check of the live demo after every change](41-live-demo-check.md) | Written. Workflow and browser check only; proved to pass on today's demo and fail on a broken copy |
 | Demo safety | [A preview link for every pull request](42-pull-request-previews.md) | Written. Workflow and scripts only; script tests on a throwaway repository |
+| Demo polish | [Sleeker buttons: less height, the same 44 px tap targets](47-slim-buttons.md) | Written. Looks and tests only; unit tests, lint, types, demo build; the browser check runs in CI |
 
 ## Open the project on your own computer
 

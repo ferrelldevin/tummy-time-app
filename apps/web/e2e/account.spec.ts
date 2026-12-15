@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { axeViolations } from "./axe";
 import { sayWhoIAm, sayWhoIAmWithKeyboard } from "./caregiver-helpers";
-import { sidewaysOverflow } from "./layout";
+import { sidewaysOverflow, tapBox } from "./layout";
 
 /**
  * Sign-up, sign-in and sessions in a real browser, through the real family-code-pin provider,
@@ -260,10 +260,11 @@ test("new screens hold at 320 px, have 44 px targets and keep When to call one t
     const targets = page.locator("a:visible, button:visible");
     const count = await targets.count();
     for (let i = 0; i < count; i += 1) {
-      const box = await targets.nth(i).boundingBox();
+      // The area a finger can press, a button's tap layer included (layout.ts, pressBox).
+      const box = await tapBox(targets.nth(i));
       const name = await targets.nth(i).innerText();
-      expect(box?.width ?? 0, `${path}: ${name} width`).toBeGreaterThanOrEqual(44);
-      expect(box?.height ?? 0, `${path}: ${name} height`).toBeGreaterThanOrEqual(44);
+      expect(box.width, `${path}: ${name} width`).toBeGreaterThanOrEqual(44);
+      expect(box.height, `${path}: ${name} height`).toBeGreaterThanOrEqual(44);
     }
     await page
       .getByRole("navigation", { name: "Main" })

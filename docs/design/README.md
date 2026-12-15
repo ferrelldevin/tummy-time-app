@@ -78,6 +78,7 @@ Copy `ex/package/files/nunito-latin-wght-normal.woff2` and `ex/package/LICENSE` 
 | Radius | `--radius-0`, `-1`, `-2`, `-3`, `-pill` | 8 (small parts), 16 (controls), 21 (cards), 28 (hero art), pill (buttons) |
 | Elevation | `--shadow-1`, `-2`, `-3` | Soft depth: rests on the page; lifted (main action, next lesson, timer); floating (dialog, tab bar) |
 | Tap target | `--target-min` | 45 px, one more than the 44 px minimum |
+| Button height | `--control-height`, `--control-height-large` | 40 px drawn, with an invisible tap layer (`.btn::after`) that keeps the target at 45 px; 48 px for a large button (a screen's main action), a full target on its own. A rule that gives one button its own height (the timer's Start, the Home hero) wins over these |
 
 - Space inside a card is smaller than space between cards; a screen's parts are 18 px apart, a heading and its first line 12 px.
 - Shadows are soft: a faint contact shadow plus a wide, low blur. Darker at night.

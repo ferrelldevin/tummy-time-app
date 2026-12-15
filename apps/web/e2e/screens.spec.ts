@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { axeViolations } from "./axe";
-import { doubleTextSize, sidewaysOverflow } from "./layout";
+import { doubleTextSize, sidewaysOverflow, tapBox } from "./layout";
 
 const screens = [
   // Signed out, Start tummy time is a timer that saves nothing (client demo round). The
@@ -80,10 +80,11 @@ test("every link and button is at least 44 by 44 px", async ({ page }) => {
     const count = await targets.count();
     expect(count).toBeGreaterThan(4);
     for (let i = 0; i < count; i++) {
-      const box = await targets.nth(i).boundingBox();
+      // The area a finger can press, a button's tap layer included (layout.ts, pressBox).
+      const box = await tapBox(targets.nth(i));
       const name = await targets.nth(i).innerText();
-      expect(box?.width ?? 0, `${path}: ${name} width`).toBeGreaterThanOrEqual(44);
-      expect(box?.height ?? 0, `${path}: ${name} height`).toBeGreaterThanOrEqual(44);
+      expect(box.width, `${path}: ${name} width`).toBeGreaterThanOrEqual(44);
+      expect(box.height, `${path}: ${name} height`).toBeGreaterThanOrEqual(44);
     }
   }
 });

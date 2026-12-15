@@ -24,6 +24,31 @@ interface SmallTarget {
 function smallTargets(page: Page, screen: string): Promise<SmallTarget[]> {
   return page.evaluate((name) => {
     const out: { screen: string; text: string; width: number; height: number }[] = [];
+    // The area a finger can press: the control's box, grown by a button's invisible tap layer
+    // (.btn::after). The same measure as pressBox in ../e2e/layout.ts, written out here because a
+    // function sent to the page cannot call one imported in this file.
+    const pressBox = (
+      el: Element,
+    ): { width: number; height: number; bottom: number; right: number } => {
+      const r = el.getBoundingClientRect();
+      let { left, top, right, bottom } = r;
+      const own = getComputedStyle(el);
+      if (own.position !== "static") {
+        const px = (v: string): number => (v.endsWith("px") ? Number.parseFloat(v) : Number.NaN);
+        for (const pseudo of ["::before", "::after"]) {
+          const s = getComputedStyle(el, pseudo);
+          if (s.content === "none" || s.display === "none" || s.position !== "absolute") continue;
+          if (s.pointerEvents === "none" || s.visibility === "hidden") continue;
+          const [t, b, l, rr] = [px(s.top), px(s.bottom), px(s.left), px(s.right)];
+          if ([t, b, l, rr].some((v) => Number.isNaN(v))) continue;
+          top = Math.min(top, r.top + px(own.borderTopWidth) + t);
+          bottom = Math.max(bottom, r.bottom - px(own.borderBottomWidth) - b);
+          left = Math.min(left, r.left + px(own.borderLeftWidth) + l);
+          right = Math.max(right, r.right - px(own.borderRightWidth) - rr);
+        }
+      }
+      return { width: right - left, height: bottom - top, bottom, right };
+    };
     const controls = document.querySelectorAll<HTMLElement>(
       "a[href], button, select, textarea, input:not([type=hidden]), summary, [role=button], [role=tab]",
     );
@@ -35,7 +60,7 @@ function smallTargets(page: Page, screen: string): Promise<SmallTarget[]> {
         el instanceof HTMLInputElement && (el.type === "radio" || el.type === "checkbox")
           ? (el.closest("label") ?? el)
           : el;
-      const box = target.getBoundingClientRect();
+      const box = pressBox(target);
       if (box.width === 0 || box.height === 0) continue;
       // The skip link sits off screen until focused.
       if (box.bottom < 0 || box.right < 0) continue;

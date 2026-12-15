@@ -1,0 +1,193 @@
+# Sleeker buttons: less height, the same 44 px tap targets
+
+Buttons are now drawn slimmer. A default button is 40 px tall instead of 45, and a large button (a screen's main action, such as Sign in or Next) is 48 px instead of 60. The space between things on a screen stays as it was. What a finger has to hit does not shrink: every button still takes a press across at least 45 px of height, one more than the 44 px our rules ask for.
+
+**Where this stands.** Looks and tests only. No words, data, stored fields or server code changed. Checked with unit tests, lint, types and the demo build here; the new browser check runs in CI.
+
+## 1. What was built
+
+| Change | Where |
+|---|---|
+| Two size tokens: `--control-height` (2.5rem, 40 px) and `--control-height-large` (3rem, 48 px) | `apps/web/src/design/tokens.css` |
+| `.btn` and `.btn--large` take their height from those tokens | `apps/web/src/styles.css` (Buttons and links) |
+| An invisible tap layer, `.btn::after`, that reaches above and below a button drawn shorter than the 45 px target | `apps/web/src/styles.css` |
+| One measure of "the area a finger can press", `pressBox`, used by every 44 px check | `apps/web/e2e/layout.ts`; used in `e2e/screens.spec.ts`, `e2e/account.spec.ts`, `e2e/log.spec.ts`, `e2e/offline-helpers.ts`, `e2e-demo/tour.spec.ts` |
+| A browser check at 360, 390 and 430 px, light and dark | `apps/web/e2e-demo/slim-buttons.spec.ts` |
+| Unit tests that read the tokens and the layer's rule | `src/design/tokens.test.ts`, `src/styles.test.ts` |
+| The token table in the design reference | `docs/design/README.md` |
+
+Before and after, at 390 px wide and the default text size (from the CSS; the browser check prints the measured numbers in its CI log):
+
+| Button | Drawn before | Tap target before | Drawn after | Tap target after |
+|---|---|---|---|---|
+| Default (`.btn`), for example "Sign in to keep a log" on the timer screen, "Worried? See When to call" in the crying coach | 45 px | 45 px | **40 px** | 45 px |
+| Large (`.btn--large`), for example Sign in, a lesson's Next, the Welcome choices | 60 px | 60 px | **48 px** | 48 px |
+| Home "Start tummy time" (`.btn--hero`) | unchanged: its own rule, owned by the Home pull request | | | |
+| The timer's Start and Stop (`.timer-panel__button`) | unchanged: 96 px, its own rule | | | |
+| Header Sign in / Account pill, the bottom bar | unchanged: not buttons of this kind, and owned elsewhere | | | |
+
+## 2. Why this way
+
+### The root cause
+
+Devin's words: "our buttons are so chunky, height-wise... I like having space and not everything being crammed, but I do like a sleek look." Two numbers made them chunky. `.btn` used `--target-min` (45 px) as its drawn height, so every button was exactly as tall as the smallest tap target allowed. `.btn--large` was a typed-in `3.75rem` (60 px), used for most screens' main action. Neither was a size someone chose for the look; one was a rule's minimum and the other a number with no token behind it.
+
+### Drawn height and tap target are two different things
+
+WCAG 2.2 measures a target by the area that takes the press, not by the paint (2.5.8, and 2.5.5 at 44 px, which is our own rule). So a button can be drawn 40 px tall and still be a 45 px target, if the 2.5 px above and below it also press it. Material Design does the same: its buttons are drawn 40 dp tall with a 48 dp touch area.
+
+The layer is `.btn::after`: absolutely placed, with no fill, border or shadow, so it is invisible, and a press on a pseudo-element is a press on the element it belongs to. It needs `position: relative` on `.btn` so it is placed from the button.
+
+```css
+.btn::after {
+  content: "";
+  position: absolute;
+  top: min(0px, calc((100% - var(--target-min)) / 2));
+  bottom: min(0px, calc((100% - var(--target-min)) / 2));
+  left: 0;
+  right: 0;
+}
+```
+
+`100%` here is the button's height inside its border (an absolutely placed box is measured from its parent's padding box). On a 40 px button with a 2 px border that is 36 px, so `top` and `bottom` are (36 - 45) / 2 = -4.5 px from the inside of the border, which is 2.5 px outside the pill: 45 px in all. On a button that is already 45 px or taller (a large button, the timer, a label that wraps at large text), the sum is 0 or more and `min(0px, ...)` keeps it at 0: the layer adds nothing. So one rule works for every size, and at 200% text, where the tokens double, the layer reaches 90 px.
+
+### Why not draw a smaller pill inside a 45 px button
+
+That was the other way: keep the button 45 px and paint the pill on a `::before` 2.5 px in from the top and bottom. It would have kept every existing 44 px check as it was. It was not chosen because:
+
+- axe could no longer check the words' contrast. It reads a button's background from the button, and gives up ("incomplete") when a pseudo-element paints behind the text. Every button's contrast would have gone unchecked without anything failing.
+- Every rule that colors a button (the Home hero, the coach, a future urgent button) would have had to paint the pseudo-element instead of the button, or paint a 45 px box behind a 40 px pill.
+- The focus ring would sit around the larger invisible box, not the pill.
+
+The layer adds nothing a person or axe can see, and changes no colors.
+
+### The 44 px checks now measure the press area
+
+Five checks measured a button's own box (`boundingBox()` or `getBoundingClientRect()`). A 40 px button would fail them while still being a 45 px target. Each now calls `pressBox` (in `e2e/layout.ts`): the control's own box, grown by an absolutely placed `::before` or `::after` that takes presses. For a control with no layer that is exactly its own box, so nothing else is measured differently, and the 44 px limit is unchanged. The tour check runs inside the page, where an imported function cannot be called, so it has the same lines written out.
+
+A measure is only worth something if it is true, so the new browser check proves it: for every button it asks the browser, with `document.elementFromPoint`, what a press lands on at the top and bottom edges of the press area that `pressBox` reports, and just outside the drawn pill, at the left, middle and right of the button. Every one must land on the button.
+
+### What the browser check fails on
+
+`e2e-demo/slim-buttons.spec.ts` walks Home, the crying coach, a lesson, the timer, Welcome, Sign in and When to call at 360, 390 and 430 px, light and dark. For every button it fails if:
+
+- the press area is under 44 by 44 px, or a press at its edges misses the button;
+- another link, button or field sits inside a button's press area (a layer reaching over a neighbour would steal its taps);
+- the layer paints anything;
+- a button is drawn taller than its token, unless its own words need the room (it measures the height with no minimum to tell);
+- a label is cut off at the side, or the page scrolls sideways;
+- the timer's Start is under 88 px, or the layer adds anything to the buttons with their own height (the Home hero and the timer).
+
+It also fails if the walk did not meet both a default and a large button, so it cannot pass by measuring nothing. At 390 px light it prints each button's drawn and tap height for the review.
+
+### Left alone, on purpose
+
+- The Home "Start tummy time" pill and the "Baby crying?" pill: the Home pull request (PR 90) owns them and gives the hero its own height.
+- The timer's big Start and Stop: its own `6rem` rule wins over the token, and a test asks for at least 88 px.
+- The bottom bar (PR 93) and the header's Sign in / Account pill (PR 89).
+- Fields (`.field__input`, 52 px) and choice cards: not buttons; a later pass can look at them with Devin.
+- The shared theme `ferrelldevin/arsenal-theme` sets no button height this app uses. Its only size rule is `.rb-toggle` (its light/dark switch, at least 44 px), and this app does not load that theme.
+
+## 3. The steps, in order, old -> new
+
+**1. Two size tokens** (`apps/web/src/design/tokens.css`, in the Sizes block)
+
+Old:
+```css
+  --target-min: 2.8125rem;
+  --focus-width: 0.1875rem;
+```
+New:
+```css
+  --target-min: 2.8125rem;
+  /* Buttons: how tall a button is drawn. ... */
+  --control-height: 2.5rem;
+  --control-height-large: 3rem;
+  --focus-width: 0.1875rem;
+```
+
+**2. The button takes the token, and becomes the layer's frame** (`apps/web/src/styles.css`)
+
+Old:
+```css
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--target-min);
+  min-width: var(--target-min);
+```
+New:
+```css
+.btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--control-height);
+  min-width: var(--target-min);
+```
+The width keeps `--target-min`: a button is never narrower than a target, so the layer only has to reach up and down.
+
+**3. The tap layer** (`apps/web/src/styles.css`, new, right after `.btn`): the `.btn::after` rule shown in section 2.
+
+**4. Large buttons** (`apps/web/src/styles.css`)
+
+Old:
+```css
+.btn--large {
+  min-height: 3.75rem;
+  font-size: var(--font-size-lead);
+}
+```
+New:
+```css
+.btn--large {
+  min-height: var(--control-height-large);
+  font-size: var(--font-size-lead);
+}
+```
+The words stay at the lead size (18 px); only the padding around them shrinks.
+
+**5. One measure for the 44 px checks** (`apps/web/e2e/layout.ts`, new `pressBox` and `tapBox`; in each of the four e2e files)
+
+Old:
+```ts
+const box = await targets.nth(i).boundingBox();
+```
+New:
+```ts
+// The area a finger can press, a button's tap layer included (layout.ts, pressBox).
+const box = await tapBox(targets.nth(i));
+```
+In `e2e-demo/tour.spec.ts`, inside the page: `target.getBoundingClientRect()` -> `pressBox(target)`, with `pressBox` written out at the top of that function.
+
+**6. Tests.** `tokens.test.ts` reads the two tokens: the default is under the target but at least 36 px, and at most 8 px under it; the large one is a full target on its own and at most 52 px, so it cannot creep back to 60 unnoticed. `styles.test.ts` checks that `.btn` and `.btn--large` use the tokens, that the layer's rule is exactly as above and paints nothing, and that no other rule reuses `.btn::after`. Each was tried against a broken copy (the large token back at 3.75rem, the layer's `top` set to 0) and failed. The browser check is section 2's list.
+
+## 4. Build it yourself, and run it
+
+Runs in: a terminal (Git Bash, macOS or Linux), at the repo root
+
+```bash
+pnpm install --frozen-lockfile
+pnpm build:shared
+cd apps/web && npx vitest run src/design/tokens.test.ts src/styles.test.ts
+cd ../.. && pnpm lint && pnpm --filter @tummy/web typecheck && pnpm build:demo
+```
+
+The browser check needs Playwright's Chromium (CI has it):
+
+Runs in: a terminal, at the repo root
+
+```bash
+pnpm build:shared
+cd apps/web && npx playwright test -c playwright.demo.config.ts slim-buttons.spec.ts --project=android
+```
+
+To look yourself: `pnpm --filter @tummy/web dev`, open the app in the browser's phone view at 390 px wide and go to Sign in. The Sign in button is 48 px tall. In the browser's element picker, hover a default button (the "Sign in to keep a log" link on the timer screen, signed out): the pill is 40 px, and the `::after` under it shows the 45 px area that takes a press.
+
+## Credits
+
+No new library, asset or source. The 40 px drawn button with a larger touch area follows the pattern Material Design 3 documents for its buttons (m3.material.io, Buttons, specs and accessibility).
+
+Written with AI assistance. Waiting for review by Devin Ferrell.

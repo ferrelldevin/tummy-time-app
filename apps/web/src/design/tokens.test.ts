@@ -206,3 +206,31 @@ describe("design tokens: sizes", () => {
     expect(parseFloat(m?.[1] ?? "0") * 16).toBeGreaterThanOrEqual(44);
   });
 });
+
+// Slim buttons (walkthrough chapter 47): a button is drawn shorter than its tap target, and an
+// invisible layer in styles.css makes up the difference. These read the sizes the layer and the
+// browser checks (e2e-demo/slim-buttons.spec.ts) rely on.
+describe("button heights", () => {
+  const rem = (name: string): number => {
+    const m = new RegExp(`${name}:\\s*([0-9.]+)rem\\s*;`).exec(css);
+    if (!m?.[1]) throw new Error(`Missing size token: ${name}`);
+    return parseFloat(m[1]) * 16;
+  };
+
+  it("a default button is drawn slimmer than the tap target, but not tiny", () => {
+    const drawn = rem("--control-height");
+    expect(drawn).toBeLessThan(rem("--target-min"));
+    // The layer adds half the difference above and below; keep that a small margin, not a pill
+    // that looks pressable in one place and takes presses well outside it.
+    expect(rem("--target-min") - drawn).toBeLessThanOrEqual(8);
+    expect(drawn).toBeGreaterThanOrEqual(36);
+  });
+
+  it("a large button (a screen's main action) is a full tap target on its own, and still slim", () => {
+    const large = rem("--control-height-large");
+    expect(large).toBeGreaterThanOrEqual(rem("--target-min"));
+    expect(large).toBeGreaterThan(rem("--control-height"));
+    // It was 60 px; Devin asked for less height. Growing it back past 52 px fails here.
+    expect(large).toBeLessThanOrEqual(52);
+  });
+});

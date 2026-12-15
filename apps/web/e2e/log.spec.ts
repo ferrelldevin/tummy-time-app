@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { axeViolations } from "./axe";
 import { sayWhoIAm } from "./caregiver-helpers";
-import { doubleTextSize, sidewaysOverflow } from "./layout";
+import { doubleTextSize, sidewaysOverflow, tapBox } from "./layout";
 
 /**
  * The tummy time log and sync in a real browser, through the real family-code-pin provider,
@@ -19,11 +19,12 @@ async function targetsAtLeast44(page: Page, where: string): Promise<void> {
   const count = await targets.count();
   expect(count).toBeGreaterThan(3);
   for (let i = 0; i < count; i += 1) {
-    const box = await targets.nth(i).boundingBox();
+    // The area a finger can press, a button's tap layer included (layout.ts, pressBox).
+    const box = await tapBox(targets.nth(i));
     const name =
       (await targets.nth(i).getAttribute("aria-label")) ?? (await targets.nth(i).innerText());
-    expect(box?.width ?? 0, `${where}: ${name} width`).toBeGreaterThanOrEqual(44);
-    expect(box?.height ?? 0, `${where}: ${name} height`).toBeGreaterThanOrEqual(44);
+    expect(box.width, `${where}: ${name} width`).toBeGreaterThanOrEqual(44);
+    expect(box.height, `${where}: ${name} height`).toBeGreaterThanOrEqual(44);
   }
 }
 

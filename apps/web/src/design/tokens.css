@@ -124,6 +124,12 @@
   /* Sizes. 45 px at the default font size: 1 px over the 44 px minimum, so a target that lands
      on a fractional pixel position never measures 43.99 px. */
   --target-min: 2.8125rem;
+  /* Buttons: how tall a button is drawn. Slim, so a screen of them does not look chunky; the
+     space between things stays as it was. A default button is 40 px, below --target-min, so it
+     gets an invisible tap layer (.btn::after in styles.css) that keeps its tap target at 45 px.
+     A large button (the screen's main action) is 48 px, a full-size target on its own. */
+  --control-height: 2.5rem;
+  --control-height-large: 3rem;
   --focus-width: 0.1875rem;
   --border-width: 0.125rem;
   --measure: 40rem;

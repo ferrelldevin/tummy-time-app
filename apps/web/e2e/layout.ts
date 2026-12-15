@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 /**
  * How many pixels the page can scroll sideways. 0 means it cannot.
@@ -47,4 +47,52 @@ export async function doubleTextSize(page: Page): Promise<void> {
       `Text size did not double: ${String(sizes.before)} to ${String(sizes.after)} px`,
     );
   }
+}
+
+export interface PressBox {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * The area a finger can press on a control: its own box, grown by an invisible tap layer if it
+ * has one. A button is drawn slimmer than its tap target (walkthrough chapter 47): its ::after is
+ * an absolutely placed layer with no fill that reaches past the top and bottom of the pill, and a
+ * press on it is a press on the button. WCAG's target size is the area that takes the press, so
+ * that is what is measured. Without a layer this is just the control's own box.
+ *
+ * The function runs in the page and uses nothing from outside itself, so it can be passed to
+ * locator.evaluate. e2e-demo/slim-buttons.spec.ts checks, with elementFromPoint, that the edges
+ * found here really press the button.
+ */
+export function pressBox(el: Element): PressBox {
+  const r = el.getBoundingClientRect();
+  let { left, top, right, bottom } = r;
+  const own = getComputedStyle(el);
+  // A layer is placed from the inside of the control's border, and only a positioned control
+  // places it from its own box.
+  if (own.position !== "static") {
+    const px = (v: string): number => (v.endsWith("px") ? Number.parseFloat(v) : Number.NaN);
+    for (const pseudo of ["::before", "::after"]) {
+      const s = getComputedStyle(el, pseudo);
+      if (s.content === "none" || s.display === "none" || s.position !== "absolute") continue;
+      if (s.pointerEvents === "none" || s.visibility === "hidden") continue;
+      const [t, b, l, rr] = [px(s.top), px(s.bottom), px(s.left), px(s.right)];
+      if ([t, b, l, rr].some((v) => Number.isNaN(v))) continue;
+      top = Math.min(top, r.top + px(own.borderTopWidth) + t);
+      bottom = Math.max(bottom, r.bottom - px(own.borderBottomWidth) - b);
+      left = Math.min(left, r.left + px(own.borderLeftWidth) + l);
+      right = Math.max(right, r.right - px(own.borderRightWidth) - rr);
+    }
+  }
+  return { left, top, right, bottom, width: right - left, height: bottom - top };
+}
+
+/** pressBox for a Playwright locator: the box a finger can press, in page pixels. */
+export function tapBox(locator: Locator): Promise<PressBox> {
+  return locator.evaluate(pressBox);
 }
