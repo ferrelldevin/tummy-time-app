@@ -17,6 +17,8 @@ export const en = {
     label: "Main",
     home: "Home",
     lessons: "Lessons",
+    // The middle tab opens the tummy time timer, as in the design studio's bar.
+    timer: "Timer",
     log: "Log",
     whenToCall: "When to call",
   },
