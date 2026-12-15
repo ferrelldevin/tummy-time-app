@@ -8,7 +8,7 @@ import { planStore, type Profile } from "../../plan/store";
 import { en } from "../../strings/en";
 import { stubApi } from "../../test/api-stub";
 import { axeViolations } from "../../test/axe";
-import { HOME_ORDER, type HomeSection } from "./order";
+import { HOME_ORDER, LEAD_AFTER, type HomeSection } from "./order";
 import { YOUR_LESSONS_SHOWN } from "./YourLessons";
 
 /**
@@ -123,26 +123,31 @@ function childKind(el: Element): string {
 function checkHome(drawn: [string, HTMLElement][], hasPlan: boolean) {
   // The studio's keys, in the studio's order, each drawn once.
   expect(drawn.map(([key]) => key)).toEqual(picks.studio.order);
-  // Home's page holds the lead and the four studio wrappers, in that order, and no other section:
-  // an extra or duplicate section outside the wrappers fails here, not only one inside them.
+  // Home's page holds the four studio wrappers in order, with the lead right after the next lesson
+  // card (LEAD_AFTER), and no other section: an extra or duplicate section outside the wrappers
+  // fails here, not only one inside them.
   const page = screen.getByRole("main").querySelector(".page");
   if (!page) throw new Error("no page on Home");
   const kinds = [...page.children].map(childKind);
-  expect(kinds.filter((k) => !["h1", "chip", "footer"].includes(k))).toEqual([
-    "lead",
-    ...picks.studio.order.map((key) => `studio:${key}`),
-  ]);
+  expect(kinds.filter((k) => !["h1", "chip", "footer"].includes(k))).toEqual(
+    picks.studio.order.flatMap((key) =>
+      key === LEAD_AFTER ? [`studio:${key}`, "lead"] : [`studio:${key}`],
+    ),
+  );
   // And no section heading sits outside them either (for one tucked into the footer block).
   for (const h2 of page.querySelectorAll("h2")) {
     expect(h2.closest("[data-studio], [data-home-lead]"), h2.textContent).not.toBeNull();
   }
   // Each one is the section the studio means by that key.
   for (const [key, el] of drawn) isSection[key as HomeSection](el, hasPlan);
-  // Devin's lead (a recorded departure) comes before all of them and holds the two actions.
+  // Devin's lead (a recorded departure) comes right after the next lesson card, before the
+  // other three, and holds the two actions.
   const lead = screen.getByRole("main").querySelector<HTMLElement>("[data-home-lead]");
   if (!lead) throw new Error("no lead on Home");
-  for (const [, el] of drawn) {
-    expect(lead.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  for (const [key, el] of drawn) {
+    const after =
+      key === "hero" ? Node.DOCUMENT_POSITION_PRECEDING : Node.DOCUMENT_POSITION_FOLLOWING;
+    expect(lead.compareDocumentPosition(el) & after, key).toBeTruthy();
   }
   within(lead).getByRole("link", { name: en.home.startTummyTime });
   within(lead).getByRole("link", {
@@ -189,18 +194,21 @@ describe("Home follows the design studio's saved order and meaning", () => {
 
   it("Devin's two departures are recorded, so the lead and the header are not drift", () => {
     const what = picks.departures.map((d) => d.what);
-    expect(what.some((w) => w.startsWith("Start tummy time and Baby crying lead Home"))).toBe(true);
+    expect(
+      what.some((w) => w.startsWith("Start tummy time and Baby crying share one row under")),
+    ).toBe(true);
+    expect(LEAD_AFTER).toBe("hero");
     expect(what.some((w) => w.startsWith("The header shows the name once"))).toBe(true);
   });
 
-  it("before there is a plan: lead, then 'Make it yours', today, when to call, your lessons", async () => {
+  it("before there is a plan: 'Make it yours', the lead, today, when to call, your lessons", async () => {
     stubApi();
     renderHome();
     await screen.findByRole("heading", { level: 1 });
     checkHome(await drawnSections(false), false);
   });
 
-  it("with a plan: lead, then the next lesson card, today, when to call, your lessons", async () => {
+  it("with a plan: the next lesson card, the lead, today, when to call, your lessons", async () => {
     act(() => {
       planStore.saveProfile(profile);
     });
@@ -209,7 +217,7 @@ describe("Home follows the design studio's saved order and meaning", () => {
     await screen.findByRole("heading", { level: 1 });
     const drawn = await drawnSections(true);
     checkHome(drawn, true);
-    // The next lesson card is the first studio section, right under the lead.
+    // The next lesson card is the first studio section, at the top of Home.
     expect(drawn[0]?.[0]).toBe("hero");
     // Home stays free of accessibility problems with every section drawn.
     expect(await axeViolations(container)).toEqual([]);
@@ -217,44 +225,70 @@ describe("Home follows the design studio's saved order and meaning", () => {
 });
 
 /**
- * Devin: the logo, "TeleTummy", a greeting and "TeleTummy" again came before "Start tummy time".
- * The header keeps the logo and the name once. Home's h1 stays, for screen readers only, and
- * "Start tummy time" is the first thing seen and the first stop after the skip link.
+ * Devin: the logo, "TeleTummy", a greeting and "TeleTummy" again came before the first action.
+ * The header keeps the logo and the name once. Home's h1 stays, for screen readers only. Then
+ * (Devin's later call) the lesson card is the first thing seen, and its button the first stop after
+ * the skip link; "Start tummy time" is the next action after it.
  */
 describe("the top of Home is lean", () => {
-  /** The first link or button in the main area, in page (and Tab) order. */
-  function firstAction(): HTMLElement {
-    const first = screen.getByRole("main").querySelector<HTMLElement>("a[href], button");
-    if (!first) throw new Error("no link or button in main");
-    return first;
+  /** Every link or button in the main area, in page (and Tab) order. */
+  function actions(): HTMLElement[] {
+    return [...screen.getByRole("main").querySelectorAll<HTMLElement>("a[href], button")];
   }
 
-  it("one h1, for screen readers only, and Start tummy time right after it", async () => {
+  it("one h1, for screen readers only, then the lesson card, then Start tummy time", async () => {
     stubApi();
     const { container } = renderHome();
     // findByRole throws if there is more than one h1, so this also checks there is exactly one.
     const h1 = await screen.findByRole("heading", { level: 1 });
     expect(h1.textContent).toBe(en.home.title);
     expect(h1.classList.contains("visually-hidden")).toBe(true);
-    // No greeting line above it, and nothing drawn between it and the two big actions.
+    // No greeting line above it, and nothing drawn between it and the lesson card.
     expect(screen.getByRole("main").querySelector(".eyebrow")).toBeNull();
-    const start = within(h1.nextElementSibling as HTMLElement).getByRole("link", {
-      name: new RegExp(en.home.startTummyTime),
+    const card = h1.nextElementSibling as HTMLElement;
+    expect(card.dataset.studio).toBe("hero");
+    const setUp = within(card).getByRole("link", { name: en.home.setUpButton });
+    const start = within(card.nextElementSibling as HTMLElement).getByRole("link", {
+      name: en.home.startTummyTime,
     });
-    expect(firstAction()).toBe(start);
+    expect(actions().slice(0, 2)).toEqual([setUp, start]);
     // The header still shows the name once, beside the logo, as a visible link home.
     const header = container.querySelector(".app-header");
     expect(header?.querySelector(".brand")?.textContent).toBe(en.appName);
     expect(await axeViolations(container)).toEqual([]);
   });
 
-  it("with a plan, Start tummy time is still the first action", async () => {
+  it("with a plan, the quick actions are never drawn before the lesson card above them", async () => {
+    act(() => {
+      planStore.saveProfile(profile);
+    });
+    stubApi();
+    // Every change to the page is checked as it happens: if the lead is on the page, the lesson
+    // card is too. A lead drawn first would be pushed down when the card arrived.
+    const early: string[] = [];
+    const watch = new MutationObserver(() => {
+      const main = document.querySelector("main");
+      if (main?.querySelector("[data-home-lead]") && !main.querySelector(".next-card")) {
+        early.push("lead without the lesson card");
+      }
+    });
+    watch.observe(document.body, { childList: true, subtree: true });
+    renderHome();
+    await screen.findByRole("link", { name: en.home.startLesson });
+    watch.disconnect();
+    expect(early).toEqual([]);
+  });
+
+  it("with a plan, Start lesson is the first action and Start tummy time the next", async () => {
     act(() => {
       planStore.saveProfile(profile);
     });
     stubApi();
     renderHome();
     await screen.findByRole("heading", { level: 1, name: en.home.title });
-    expect(firstAction().textContent).toContain(en.home.startTummyTime);
+    await screen.findByRole("link", { name: en.home.startLesson });
+    const [first, second] = actions();
+    expect(first?.textContent).toContain(en.home.startLesson);
+    expect(second?.textContent).toContain(en.home.startTummyTime);
   });
 });

@@ -29,6 +29,7 @@ Each was checked by CI and reviewed by a reviewer that did not write it; the rev
 | 99 | Installed demo picks up a new version when opened (Devin OK'd its stored key) |
 | 109 | Install card at a sensible moment, per-platform steps page; first-load JS 144.1 KB of 150 KB. The conflict fix from merging main back in was checked by a session that did not write it. One Lighthouse phone run scored 0.88 against 0.90; a local side-by-side showed this build slightly faster than `main`, and the one re-run passed |
 | 113 | Sample family: four made-up weeks (sessions grow, three days off), Jordan, Nana and Alex; older saved demos upgrade once and keep what the viewer added |
+| 115 | Log week chart: clearer total and key lines; sample family days that differ (Devin's OK) |
 | 53 | Dependabot stops offering Node, `@types/node` and PostgreSQL major versions, and moves the CodeQL init and analyze actions together as one group |
 
 Closed without merging (Devin's call): 35, 37, 44, 83 and 86 (Node, `@types/node` and PostgreSQL majors; these will be a planned upgrade with its own ADR) and 52 (`main` already lets written lessons open past planned ones, ADR 0017). The CodeQL bumps 84 and 85 should be replaced by one grouped Dependabot PR on its next run.
@@ -37,11 +38,10 @@ Closed without merging (Devin's call): 35, 37, 44, 83 and 86 (Node, `@types/node
 
 | PR | Branch | What | State |
 |---|---|---|---|
-| 114 | `claude/project-thread-0w47y3` | Home: lesson card first, Start tummy time and Baby crying in one row (Devin's feedback) | Reviewed, findings fixed; waiting on CI and on Devin's look on a phone, then merge |
+| 114 | `claude/project-thread-0w47y3` | Home: lesson card first, Start tummy time and Baby crying in one row (Devin's feedback; changes the Home order from 90) | Reviewed, findings fixed, ready for review, `main` merged in (115 included); waiting on Devin's look on a phone (PR preview), then merge. The client follow-up shows this Home, so publish the demo after it lands |
 | 94 | `claude/visual-gate` | Picture-compare gate plus iPhone 13 and iPhone SE WebKit runs | After the call: regenerate baselines on final main (label `update-visual-baselines`), then merge |
 | 105 | `claude/call-911-button` | Call 911 change | On hold |
 | 100 | `claude/argos-visual-review` | Review board (Argos) | Owned by the review-board work; rebases once main is final |
-| 114 | `claude/project-thread-0w47y3` | Home: lesson card first, Start tummy time and Baby crying in one row (changes the Home order from 90) | Draft, opened after this file's last full review; read its description before building on Home |
 | 80 | `claude/project-thread-0gg8at` | Oat and sage palette, fewer capsule shapes | Draft; looks replaced by the studio design now on `main`. Ask Devin before closing |
 
 ## Team on GitHub
@@ -57,7 +57,7 @@ Open questions are kept outside this repo (see `CLAUDE.md`): they live in the op
 ## Next steps, in order
 
 1. Confirm CI, size check included, is green on `main` after 113's merge. New merges need checks green and an independent review (Devin's standing OK for this rebuild; anything else waits for his approval).
-2. After the client call, publish `main` to the public demo (steps below) while no PR preview is uploading, then open it on the live link: 360, 390 and 440 px and desktop, light and dark, lesson 4e and the sample family's log included. Confirm the live check passed and `demo-verified` moved.
+2. After PR 114 merges (the client follow-up shows its Home), publish `main` to the public demo (steps below) while no PR preview is uploading, then open it on the live link: 360, 390 and 440 px and desktop, light and dark, lesson 4e and the sample family's log included. Confirm the live check passed and `demo-verified` moved.
 3. Fix the live check racing PR preview uploads: a preview pushed to `gh-pages` during the check made files fail to load on the first try today. Wait for Pages to finish deploying before the check, or keep previews off `gh-pages`.
 4. Sample family owner sign-in: ask Devin whether to add a second made-up family that signs in with an email, or keep the one family (its "Add your own sign-in" flow is part of the demo).
 5. PR 94: add the `update-visual-baselines` label on final `main`, let it regenerate pictures, review them, merge.

@@ -1165,7 +1165,7 @@ strong {
 
 /* Home */
 /* Home's h1 is for screen readers only (Page titleHidden), so the first thing seen in the main
-   area, "Start tummy time", sits at the top with no gap left over from the hidden title. */
+   area, the next lesson card, sits at the top with no gap left over from the hidden title. */
 .page > .page-heading.visually-hidden:not(:focus-visible) + * {
   margin-top: 0;
 }
@@ -1183,97 +1183,64 @@ strong {
   clip-path: none;
   white-space: normal;
 }
-/* Home's lead (Devin's decision, above the studio's sections): one primary action and one quiet
-   one, centered, each sized to its words. A bar that fills the screen's width reads as a banner
-   and makes the words look off to one side; a button the size of its words, like the primary
-   buttons in Apple Health and Headspace, reads as the one thing to tap. Each keeps max-width:
-   100%, so at 200% text it wraps, never spills. */
+/* Home's two quick actions (Devin's decision): "Start tummy time" and "Baby crying?"
+   side by side in one row under the next lesson card, each half the width, icon over words. On
+   two rows, with a hint line, they took about 180 px of a phone screen; one row takes about 80.
+   The grid fits two tiles while each can be at least 9 rem wide. With large text (200%) a rem is
+   twice as wide, so two no longer fit and the tiles stack, one full-width tile per row: words
+   wrap inside a tile, never spill. */
 .home-lead {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: var(--space-3);
+}
+.home-tile {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: var(--space-5);
-  text-align: center;
-}
-/* "Start tummy time": the one primary action. A pill, taller than the 44 px minimum because it
-   is tapped one-handed, with a floor on its width so it never looks like a small chip. */
-.btn--lead {
-  min-height: 3.5rem;
-  min-width: min(100%, 15rem);
-  padding-inline: var(--space-6);
-  font-size: var(--font-size-h3);
-  box-shadow: var(--shadow-2);
-}
-/* A pill's icon and words as one run of text, not separate flex items. When the words wrap
-   (large text, a small phone), each line is centered in the pill, the icons ride along with the
-   word beside them, and lines are balanced so no word is left alone. With the icon as a flex item
-   beside a wrapped block, the lines centered in what was left of the pill, off its middle. */
-.pill-label {
-  display: block;
-  min-width: 0;
-  text-align: center;
-  text-wrap: balance;
-  overflow-wrap: anywhere;
-}
-.pill-label > .icon {
-  display: inline-block;
-  vertical-align: -0.1875em;
-}
-.pill-label > .icon:first-child {
-  margin-inline-end: var(--space-2);
-}
-.pill-label > .icon:last-child:not(:first-child) {
-  margin-inline-start: var(--space-2);
-}
-/* "Baby crying? Try this": clearly second. A small tinted pill with no shadow, and its hint as a
-   plain line under it. The whole link (pill and hint) is the target, so the hint is part of its
-   name for a screen reader, as before. */
-.crying-link {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-2);
-  max-width: 100%;
-  color: var(--color-text);
-  text-decoration: none;
-  border-radius: var(--radius-2);
-  overflow-wrap: anywhere;
-}
-.crying-link__chip {
-  display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-2);
-  max-width: 100%;
-  min-height: var(--target-min);
-  padding: var(--space-2) var(--space-5);
-  border-radius: var(--radius-pill);
-  background: var(--color-lilac-soft);
+  gap: var(--space-1);
+  min-width: 0;
+  min-height: 4.5rem;
+  padding: var(--space-3);
+  border-radius: var(--radius-2);
   font-weight: 800;
   line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+/* The filled one is a Link with appearance "primary" (.btn .btn--primary): this keeps its color
+   and hover, and gives it the tile's shape in place of the pill's. */
+.home-tile.btn {
+  border-radius: var(--radius-2);
+  padding: var(--space-3);
+  box-shadow: var(--shadow-2);
+}
+.home-tile__label {
+  text-wrap: balance;
+}
+/* "Baby crying?": the quieter one. A lilac tint and no shadow. */
+.home-tile--crying {
+  color: var(--color-text);
+  background: var(--color-lilac-soft);
 }
 /* Clay, not red: the urgent red belongs to "When to call" alone. Decorative; the words say it. */
-.crying-link__chip .pill-label > .icon:first-child {
+.home-tile--crying > .icon {
   color: var(--color-accent);
 }
-.crying-link__chip .pill-label > .icon:last-child {
-  color: var(--color-text-muted);
-}
-.crying-link__hint {
-  color: var(--color-text-muted);
-}
 @media (hover: hover) {
-  .crying-link:hover .crying-link__chip {
+  .home-tile--crying:hover {
     background: color-mix(in srgb, var(--color-lilac-soft) 92%, var(--color-text));
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .crying-link__chip {
+  .home-tile {
     transition:
       background-color var(--duration-1) ease,
       transform var(--duration-1) var(--ease-out);
   }
-  .crying-link:active .crying-link__chip {
+  .home-tile:active {
     transform: scale(0.98);
   }
 }

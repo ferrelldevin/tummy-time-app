@@ -97,7 +97,7 @@ Every animation and transition sits inside `@media (prefers-reduced-motion: no-p
 
 | Component | Notes |
 |---|---|
-| Button / Link | Primary (sage fill) and secondary (white with sage edge), pill shaped. `btn--lead` is the one primary Home action ("Start tummy time"): a centered pill sized to its words, never a full-width bar. Its icon and words sit in one `.pill-label`, so wrapped lines stay centered. A link that goes somewhere is a link, even when it looks like a button |
+| Button / Link | Primary (sage fill) and secondary (white with sage edge), pill shaped. Home's two quick actions are `home-tile`s: "Start tummy time" (filled) and "Baby crying? Try this" (lilac), side by side under the lesson card, icon over words; at large text they stack. A link that goes somewhere is a link, even when it looks like a button |
 | Card, soft-card | White card with soft shadow, or a tinted card without shadow |
 | Alert | Quiet inline notice: a soft tint (sage for notes and done, soft red for problems) on the resting shadow, a small Phosphor icon and a bold word ("Note", "Done", "Problem"). No coloured side stripe on either side, anywhere (`no-side-stripes.test.ts` fails on one); as wide as its words, up to the column |
 | TextField, PinField | Visible label, hint above, error in words below |

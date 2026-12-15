@@ -2,10 +2,12 @@ import { expect, test, type Page } from "@playwright/test";
 import { doubleTextSize, sidewaysOverflow, tapBox, type PressBox } from "../e2e/layout";
 
 /**
- * Home's "Start tummy time" and the timer's Start button are the size of their words and sit in
- * the middle of the screen, not stretched edge to edge with the words off to one side (chapter
- * 34, section 7). Checked at three phone widths: 360 (small Android), 390 (iPhone 13 to 16) and
- * 430 (the big phones). The sizes are set here, so this runs in one project only.
+ * The timer's Start button is the size of its words and sits in the middle of the screen, not
+ * stretched edge to edge with the words off to one side (chapter 34, section 7). Home's two quick
+ * actions, "Start tummy time" and "Baby crying?", share one row as two half-width tiles (Devin's
+ * later call, chapter 49), with their words in the middle of each. Checked at three phone widths:
+ * 360 (small Android), 390 (iPhone 13 to 16) and 430 (the big phones). The sizes are set here, so
+ * this runs in one project only.
  */
 
 const WIDTHS = [360, 390, 430] as const;
@@ -49,8 +51,7 @@ async function settle(page: Page): Promise<void> {
 
 /**
  * Where one control sits in its column, and where its words sit inside it. The column is the
- * control's parent unless another box is named (the Baby crying pill sits inside its link, which
- * is itself sized to its words, so its column is the hero's).
+ * control's parent unless another box is named.
  */
 async function measure(page: Page, selector: string, columnSelector?: string): Promise<Box> {
   await settle(page);
@@ -66,10 +67,22 @@ async function measure(page: Page, selector: string, columnSelector?: string): P
       const left = column.left + parseFloat(style.paddingLeft) + parseFloat(style.borderLeftWidth);
       const right =
         column.right - parseFloat(style.paddingRight) - parseFloat(style.borderRightWidth);
-      // Everything inside the control (icon and words) as one box: a range over its contents.
-      const range = document.createRange();
-      range.selectNodeContents(el);
-      const content = range.getBoundingClientRect();
+      // Everything drawn inside the control (icon and words) as one box. Words kept for screen
+      // readers only (.visually-hidden, the Baby crying tile's hint) are not drawn, so they are
+      // left out.
+      const parts = [...el.childNodes].filter(
+        (n) => !(n instanceof HTMLElement && n.classList.contains("visually-hidden")),
+      );
+      const rects = parts.map((n) => {
+        const range = document.createRange();
+        range.selectNode(n);
+        return range.getBoundingClientRect();
+      });
+      const drawnParts = rects.filter((r) => r.width > 0.5 && r.height > 0.5);
+      const content = {
+        left: Math.min(...drawnParts.map((r) => r.left)),
+        right: Math.max(...drawnParts.map((r) => r.right)),
+      };
       return {
         width: box.width,
         height: box.height,
@@ -115,28 +128,66 @@ function expectCentredButton(box: Box, name: string, drawnMin?: number) {
 }
 
 for (const width of WIDTHS) {
-  test(`Home's primary button and the timer's Start are centred and sized to their words at ${String(width)} px`, async ({
+  test(`Home's two tiles share one row, and the timer's Start is centred and sized to its words, at ${String(width)} px`, async ({
     page,
   }, info) => {
     test.skip(info.project.name !== "android", "the widths are set by the test itself");
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/");
-    // The lead pill (Today's play button shares its name, so the locator looks in the lead).
+    // The lead tile (Today's play button shares its name, so the locator looks in the lead).
     const start = page.locator(".home-lead").getByRole("link", { name: "Start tummy time" });
     await expect(start).toBeVisible();
+    await settle(page);
 
-    const hero = await measure(page, ".home-lead > .btn--lead");
-    expectCentredButton(hero, "Start tummy time", 56);
-
-    // "Baby crying? Try this" is the quieter one: also centred, and shorter than Start.
-    const chip = await measure(page, ".crying-link__chip", ".home-lead");
-    expectCentredButton(chip, "The Baby crying pill");
-    expect(chip.height, "the Baby crying pill is shorter than Start").toBeLessThan(hero.height);
-    const crying = await measure(page, ".home-lead > .crying-link");
+    // One row: the two tiles have the same top and height, Start on the left, and together they
+    // fill the row, each about half of it.
+    const row = await page.evaluate(() => {
+      const lead = document.querySelector<HTMLElement>(".home-lead");
+      const tiles = [...document.querySelectorAll<HTMLElement>(".home-lead > .home-tile")];
+      if (!lead || tiles.length !== 2) throw new Error("Home's lead does not hold two tiles");
+      const [a, b] = tiles.map((t) => t.getBoundingClientRect());
+      const l = lead.getBoundingClientRect();
+      return { a: a?.toJSON() as DOMRect, b: b?.toJSON() as DOMRect, lead: l.toJSON() as DOMRect };
+    });
+    expect(Math.abs(row.a.top - row.b.top), "the two tiles share one row").toBeLessThanOrEqual(1);
     expect(
-      Math.abs(crying.centre - crying.columnCentre),
-      "the Baby crying link sits in the middle of the column",
-    ).toBeLessThanOrEqual(CENTRE_SLACK);
+      Math.abs(row.a.height - row.b.height),
+      "the two tiles are the same height",
+    ).toBeLessThanOrEqual(1);
+    expect(row.a.right, "Start is on the left, Baby crying on the right").toBeLessThanOrEqual(
+      row.b.left,
+    );
+    expect(
+      Math.abs(row.a.left - row.lead.left),
+      "the row starts at the column's edge",
+    ).toBeLessThanOrEqual(1);
+    expect(
+      Math.abs(row.b.right - row.lead.right),
+      "the row ends at the column's edge",
+    ).toBeLessThanOrEqual(1);
+    expect(Math.abs(row.a.width - row.b.width), "each tile is half the row").toBeLessThanOrEqual(1);
+
+    // Each tile: its icon and words in its middle, and big enough to tap. Start is drawn at least
+    // 56 px tall, as the old Start pill was.
+    for (const [selector, name] of [
+      [".home-lead > .home-tile:first-child", "Start tummy time"],
+      [".home-lead > .home-tile--crying", "The Baby crying tile"],
+    ] as const) {
+      const tile = await measure(page, selector);
+      expect(
+        Math.abs(tile.contentCentre - tile.centre),
+        `${name}'s icon and words sit in the middle of it`,
+      ).toBeLessThanOrEqual(CENTRE_SLACK);
+      expect(
+        tile.press.height,
+        `${name}'s tap target is at least 44 px tall`,
+      ).toBeGreaterThanOrEqual(44);
+      expect(
+        tile.press.width,
+        `${name}'s tap target is at least 44 px wide`,
+      ).toBeGreaterThanOrEqual(44);
+      expect(tile.height, `${name} is drawn at least 56 px tall`).toBeGreaterThanOrEqual(56);
+    }
 
     // The timer screen: its Start, then (while it runs) Stop and the links under the card.
     await start.click();
@@ -194,6 +245,8 @@ async function lines(page: Page, selector: string, columnSelector: string): Prom
       const boxes: DOMRect[] = [];
       const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
       for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        // Words kept for screen readers only are not drawn, so they are not a line.
+        if (node.parentElement?.closest(".visually-hidden")) continue;
         if (node instanceof Text) {
           const range = document.createRange();
           range.selectNodeContents(node);
@@ -251,7 +304,7 @@ function expectCentredLines(m: Lines, name: string) {
 }
 
 for (const width of WIDTHS) {
-  test(`at 200% text, the lead pills' words stay centred line by line when they wrap, at ${String(width)} px`, async ({
+  test(`at 200% text, Home's two tiles stack and their words stay centred line by line, at ${String(width)} px`, async ({
     page,
   }, info) => {
     test.skip(info.project.name !== "android", "the widths are set by the test itself");
@@ -262,16 +315,26 @@ for (const width of WIDTHS) {
     ).toBeVisible();
     await doubleTextSize(page);
 
-    const start = await lines(page, ".home-lead > .btn--lead", ".home-lead");
+    const start = await lines(page, ".home-lead > .home-tile:first-child", ".home-lead");
     expectCentredLines(start, "Start tummy time");
-    const chip = await lines(page, ".crying-link__chip", ".home-lead");
-    expectCentredLines(chip, "The Baby crying pill");
+    const chip = await lines(page, ".home-lead > .home-tile--crying", ".home-lead");
+    expectCentredLines(chip, "The Baby crying tile");
+    // Two tiles do not fit side by side at this size, so they stack: one under the other.
+    const tops = await page
+      .locator(".home-lead > .home-tile")
+      .evaluateAll((tiles) => tiles.map((t) => t.getBoundingClientRect().toJSON() as DOMRect));
+    expect(
+      tops[1]?.top ?? 0,
+      "at 200% text the Baby crying tile sits under Start",
+    ).toBeGreaterThanOrEqual(tops[0]?.bottom ?? Infinity);
+    // The icon sits on its own line over the words. At the smallest width the words themselves
+    // must wrap too (icon plus at least two lines of words), so the check above measured wrapped
+    // words line by line, not just one line under an icon.
     if (width === 360) {
-      // At the smallest width the words must wrap, so this check measures wrapped lines.
       expect(
         Math.max(start.lineCentres.length, chip.lineCentres.length),
-        "at 360 px and 200% text a lead pill wraps onto more than one line",
-      ).toBeGreaterThan(1);
+        "at 360 px and 200% text a tile's words wrap onto more than one line",
+      ).toBeGreaterThan(2);
     }
     expect(await sidewaysOverflow(page), `${String(width)} px at 200% text`).toBeLessThanOrEqual(0);
   });

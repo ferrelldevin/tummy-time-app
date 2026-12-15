@@ -89,7 +89,7 @@ describe("every Home and lesson row class has a rule in styles.css", () => {
       expect.arrayContaining([
         "lesson-row__meta",
         "next-card__meta",
-        "btn--lead",
+        "home-tile__label",
         "lesson-row--next",
       ]),
     );
