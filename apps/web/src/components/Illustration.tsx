@@ -32,6 +32,7 @@ export type Scene =
   | "idea"
   | "lap"
   | "crib"
+  | "tubes"
   | "mat-asleep"
   | "chest-asleep"
   | "guide";
@@ -522,6 +523,27 @@ const scenes: Record<Scene, { bg: string; draw: (tone: number) => ReactNode }> =
             [226, 40],
           ]}
         />
+      </>
+    ),
+  },
+  tubes: {
+    // Lesson 4e (oxygen or a feeding tube). The fallback for its photo: the mat scene with a thin
+    // oxygen tube from the baby's cheek, back over the head and away along the mat, never around
+    // the neck or under the baby. A flat stand-in, not a technique, like every drawing here.
+    bg: "var(--color-teal-soft)",
+    draw: (tone) => (
+      <>
+        <rect x={24} y={150} width={272} height={22} rx={11} fill="var(--color-ill-mat)" />
+        <Baby x={126} y={136} tone={tone} lift={6} />
+        <path
+          d="M192 124q-10-14-24-8q-14 8-30 4q-60-10-110 34"
+          stroke="var(--color-ill-light)"
+          strokeWidth={2.5}
+          strokeLinecap="round"
+          fill="none"
+        />
+        <rect x={224} y={132} width={70} height={20} rx={10} fill="var(--color-ill-cloth-2)" />
+        <Face cx={262} cy={112} r={24} tone={tone} look="left" />
       </>
     ),
   },

@@ -111,7 +111,7 @@ Every animation and transition sits inside `@media (prefers-reduced-motion: no-p
 
 ## Illustrations
 
-`apps/web/src/components/Illustration.tsx`. Placeholders until the client's art or photos arrive. Since ADR 0020 eight everyday scenes show a sample photo (`scenePhotos.ts`); the drawings below are the fallback and the three scenes that must stay drawn (`mat-asleep`, `chest-asleep`, `guide`).
+`apps/web/src/components/Illustration.tsx`. Placeholders until the client's art or photos arrive. Since ADR 0020 nine everyday scenes show a sample photo (`scenePhotos.ts`); the drawings below are the fallback and the three scenes that must stay drawn (`mat-asleep`, `chest-asleep`, `guide`).
 
 - Flat fills, no outlines. Strokes only for small features (hair, eyes, mouth, "z" marks), round-capped, in `--color-ill-hair`.
 - Three skin tones, rotated by `tone`, so the families are not all the same.
