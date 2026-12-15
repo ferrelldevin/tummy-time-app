@@ -130,7 +130,15 @@ On CI: every pull request runs it in the job "Demo build on three phone sizes, w
 
 1. Push the change to its pull request, and wait until you will push nothing more before the pictures.
 2. Add the label `update-visual-baselines` to the pull request. Adding it is the only thing that starts the "Visual baselines" workflow; a push while it is on does nothing. The workflow makes every picture again from the pull request's head commit, checks the set is exactly the screen list (`visual-screens.json`: every screen on every project), and commits them to the branch as one commit, "Visual baselines: every picture made again by CI run ...". If the branch moved meanwhile, the push is refused and nothing is committed. Then it takes the label off by itself, whatever happened.
-3. Close and reopen the pull request (or push your next commit), so CI checks the new pictures. GitHub does not start CI for a commit its own token made.
+3. Pull the bot's commit and push your next commit, so CI checks the new pictures. GitHub does not start CI for a commit its own token made. An empty commit is fine:
+
+   Runs in: Git Bash, in your branch's folder
+   ```bash
+   git pull --ff-only
+   git commit --allow-empty -m "Check the new visual baselines"
+   git push
+   ```
+   Closing and reopening the pull request also starts CI, but it also takes the PR's demo preview down and puts it up again (chapter 42).
 4. Look at the changed pictures in the PR's "Files changed" (GitHub shows old and new side by side). Only a design-change PR Devin approves may change them; `.github/CODEOWNERS` asks for his review on any change to them.
 
 To try again (a run failed, or the branch moved), add the label again: it is already off.

@@ -11,8 +11,10 @@ name: Visual baselines
 # apps/web/e2e-demo/visual-screens.json on every project in it), and keeps them as the
 # "visual-baselines" artifact. The second job commits them to that branch as one commit, only if
 # the branch has not moved since. The last job takes the label off, whatever happened, so adding
-# it again starts a new run. Then close and reopen the pull request (or push the next commit) so
-# CI checks the new pictures: GitHub does not start CI for a commit its own token made.
+# it again starts a new run. Then pull and push your next commit (an empty one is fine) so CI
+# checks the new pictures: GitHub does not start CI for a commit its own token made. Closing and
+# reopening the pull request also starts CI, but it also takes the PR's demo preview down and
+# puts it up again (demo-preview.yml).
 # Run by hand (Actions tab, "Run workflow", on a branch), only the artifact is made.
 # Only a design-change PR Devin approves may change the pictures (definition of done).
 
@@ -172,7 +174,7 @@ jobs:
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
             commit -q -m "Visual baselines: every picture made again by CI run $RUN_ID"
           git push origin "HEAD:refs/heads/$HEAD_REF"
-          echo "Committed. The label comes off next; close and reopen the pull request so CI checks the new pictures."
+          echo "Committed. The label comes off next. Pull, then push your next commit (an empty one is fine) so CI checks the new pictures."
 
   # Takes the label off once the run is over, whatever happened, so the label never sits on a
   # pull request after its pictures were made, and adding it again starts a new run.
