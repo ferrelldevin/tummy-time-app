@@ -18,6 +18,7 @@ import { fill } from "../plan/format";
 import { howChoices, planStore, usePlan, type How } from "../plan/store";
 import { en } from "../strings/en";
 import { lessonEvents } from "../study/events";
+import { DraftTag } from "../components/DraftTag";
 
 type Screen<T extends LessonScreen["type"]> = Extract<LessonScreen, { type: T }>;
 
@@ -229,7 +230,7 @@ function Progress({ n, total, draft }: { n: number; total: number; draft: boolea
         {draft ? (
           <>
             {" "}
-            <span className="tag tag--draft">{en.lessons.draftTag}</span>
+            <DraftTag />
           </>
         ) : null}
       </p>

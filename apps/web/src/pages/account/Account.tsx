@@ -260,6 +260,11 @@ export function Account() {
       <p>
         <Link to="/privacy">{en.privacy.link}</Link>
       </p>
+      {/* Always here: the header's Draft badge, the other way to About, goes once every lesson is
+          signed off. */}
+      <p>
+        <Link to="/about">{en.about.link}</Link>
+      </p>
     </Page>
   );
 }

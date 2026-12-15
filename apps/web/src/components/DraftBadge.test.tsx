@@ -14,6 +14,10 @@ function renderBadge(props: { testSite?: boolean; draft: boolean }) {
       <p>
         <a href="#elsewhere">Something else on the page</a>
       </p>
+      <p>Plain words on the page</p>
+      <label>
+        Sample field <input type="text" />
+      </label>
       <Routes>
         <Route path="/" element={<DraftBadge {...props} />} />
         <Route path="/about" element={<h1>About page</h1>} />
@@ -114,6 +118,51 @@ describe("DraftBadge", () => {
     expect(popover()).not.toBeNull();
     fireEvent.pointerDown(screen.getByText("Something else on the page"));
     expect(popover()).toBeNull();
+  });
+
+  // A tap on plain page would leave focus on <body> (the popover that held it is gone), so a
+  // keyboard or switch user would start again from the top of the page.
+  it("after a tap outside on plain page, focus goes back to the badge", () => {
+    renderBadge({ testSite: false, draft: true });
+    fireEvent.click(badge());
+    expect(popover()?.contains(document.activeElement)).toBe(true);
+    const plain = screen.getByText("Plain words on the page");
+    fireEvent.pointerDown(plain);
+    expect(popover()).toBeNull();
+    fireEvent.click(plain);
+    expect(document.activeElement).toBe(badge());
+  });
+
+  it("after a tap outside on something that takes focus, focus stays there", () => {
+    renderBadge({ testSite: false, draft: true });
+    fireEvent.click(badge());
+    const field = screen.getByRole("textbox", { name: "Sample field" });
+    fireEvent.pointerDown(field);
+    act(() => {
+      field.focus();
+    });
+    fireEvent.click(field);
+    expect(popover()).toBeNull();
+    expect(document.activeElement).toBe(field);
+  });
+
+  it("a tap outside that turns into a scroll (pointercancel) also puts focus back on the badge", () => {
+    renderBadge({ testSite: false, draft: true });
+    fireEvent.click(badge());
+    const plain = screen.getByText("Plain words on the page");
+    fireEvent.pointerDown(plain);
+    fireEvent.pointerCancel(plain);
+    expect(document.activeElement).toBe(badge());
+  });
+
+  it("a dragged-off tap with no click gives up at the next press, and moves no focus later", () => {
+    renderBadge({ testSite: false, draft: true });
+    fireEvent.click(badge());
+    const plain = screen.getByText("Plain words on the page");
+    fireEvent.pointerDown(plain);
+    fireEvent.pointerDown(plain);
+    fireEvent.click(plain);
+    expect(document.activeElement).toBe(document.body);
   });
 
   it("closes when focus moves out of it (Tab past the last link)", () => {

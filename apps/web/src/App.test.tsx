@@ -181,7 +181,8 @@ describe("content screens", () => {
     expect(await screen.findByRole("heading", { level: 1, name: en.lessons.title })).toBeDefined();
     const row = screen.getByRole("link", { name: /^Why Tummy Time Matters/ });
     // The draft is marked where it is picked; the list itself has no draft box.
-    expect(row.querySelector(".tag--draft")?.textContent).toBe(en.lessons.draftTag);
+    // One word on screen; the tag's text, which screen readers read, is the whole draft label.
+    expect(row.querySelector(".tag--draft")?.textContent).toBe(en.draftLabel);
     expect(screen.queryByText(en.draftLabel, { exact: false })).toBeNull();
     fireEvent.click(row);
     const heading = await screen.findByRole("heading", {
@@ -192,8 +193,9 @@ describe("content screens", () => {
     // No draft box on the lesson screen either, only the small Draft tag (opened from a link,
     // the screen still says it is a draft; the header's Draft badge says it for the whole app).
     const main = screen.getByRole("main");
-    expect(main.querySelector(".tag--draft")?.textContent).toBe(en.lessons.draftTag);
+    expect(main.querySelector(".tag--draft")?.textContent).toBe(en.draftLabel);
     expect(main.querySelector(".tag--draft")?.className).toBe("tag tag--draft");
+    expect(screen.getByText(en.lessons.draftTag, { selector: ".tag--draft" })).toBeDefined();
     expect(screen.queryByText(en.draftLabel, { exact: false })).toBeNull();
   });
 

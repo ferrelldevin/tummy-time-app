@@ -243,6 +243,14 @@ test("the whole demo click path works, passes axe on every screen, with no error
   await page.getByRole("button", { name: "Stop and save" }).click();
   await expect(page.getByText(/Saved .* of tummy time/)).toBeVisible();
 
+  // Account keeps its own About row, which stays once the Draft badge goes (every lesson signed
+  // off): a plain link, at least 44 px tall.
+  await page.getByRole("banner").getByRole("link", { name: "Account" }).click();
+  const aboutRow = page.locator("main").getByRole("link", { name: "About this app" });
+  await expect(aboutRow).toBeVisible();
+  expect((await aboutRow.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+  await noViolations(page);
+
   // About: the demo panel can reset everything for the next viewer.
   // Home has no footer: About is reached from the Draft badge's popover.
   await nav(page).getByRole("link", { name: "Home" }).click();
@@ -302,9 +310,10 @@ async function tapBesidePopover(page: Page, at: string) {
 }
 
 // The Draft badge in the header (components/DraftBadge.tsx) and Home without its footer, at the
-// three phone widths Devin checks, one test per width so each has its own result and time budget.
-// Each width is set here, so the checks do not depend on which phone project runs them.
-for (const width of [360, 390, 430]) {
+// three phone widths Devin checks and at 320 px (small phones; there the badge shows its icon
+// only), one test per width so each has its own result and time budget. Each width is set here,
+// so the checks do not depend on which phone project runs them.
+for (const width of [320, 360, 390, 430]) {
   test(`the Draft badge opens and closes by tap and keyboard, and Home has no footer, at ${String(width)} px`, async ({
     page,
   }) => {
@@ -333,6 +342,17 @@ for (const width of [360, 390, 430]) {
     ).toBeLessThan(2);
     expect(Math.abs(middle(b) - middle(logo)), `badge and logo share a row ${at}`).toBeLessThan(4);
     expect(b.x + b.width, at).toBeLessThanOrEqual(signIn.x);
+    expect(logo.x + logo.width, `logo ends before the badge ${at}`).toBeLessThanOrEqual(b.x);
+    // Under 360 px the word is hidden on screen (the button's name still holds it), so the logo,
+    // the badge and Sign in fit on one row; from 360 px the word shows.
+    const word = await button.locator(".draft-badge__word").boundingBox();
+    if (!word) throw new Error(`badge word not in the page ${at}`);
+    if (width < 360) {
+      expect(word.width, `icon only ${at}`).toBeLessThanOrEqual(1);
+      expect(b.width, `a round icon button ${at}`).toBeLessThan(50);
+    } else {
+      expect(word.width, `the word shows ${at}`).toBeGreaterThan(20);
+    }
 
     // Tap: opens, focus moves in, both lines and both links, all on screen and 44 px tall.
     await button.click();
@@ -360,10 +380,12 @@ for (const width of [360, 390, 430]) {
     }
     await noViolations(page);
 
-    // A tap outside closes it.
+    // A tap outside, on plain page, closes it and puts focus back on the badge (focus was in the
+    // popover, and would otherwise be left on nothing).
     await tapBesidePopover(page, at);
     await expect(panel, at).toHaveCount(0);
     await expect(button, at).toHaveAttribute("aria-expanded", "false");
+    await expect(button, at).toBeFocused();
 
     // Keyboard: Enter opens, Escape closes and gives focus back; Space opens, the close button
     // closes and gives focus back.

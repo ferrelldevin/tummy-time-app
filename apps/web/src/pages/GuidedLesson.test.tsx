@@ -8,6 +8,7 @@ import { CARE_TEAM_GAP } from "../components/StepList";
 import { fill } from "../plan/format";
 import { en } from "../strings/en";
 import { axeViolations } from "../test/axe";
+import { expectDraftTagsSayNotReviewed } from "../test/draft-tags";
 import { ActivityCheckIn, pendingActivity, resetCheckInVisit } from "./ActivityCheckIn";
 import { GuidedLesson, ScreenPicture, checkNumber, startIndex, stepsBefore } from "./GuidedLesson";
 import { STUDY_DB_NAME } from "../study/outbox";
@@ -196,6 +197,8 @@ describe("guided lesson player", () => {
       expect(screen.getByRole("heading", { level: 1, name: lesson.title })).toBeDefined();
       const tag = screen.getByText(en.lessons.draftTag);
       expect(tag.className).toBe("tag tag--draft");
+      // One word on screen; screen readers hear the whole label from the tag itself.
+      expectDraftTagsSayNotReviewed(document.body);
       expect(screen.queryByText(en.draftLabel)).toBeNull();
     },
   );
@@ -373,6 +376,7 @@ describe("short screens: goal, plain text, steps and one quick check a screen (A
       if (firstChoice) fireEvent.click(firstChoice);
       expect(shortLesson.status).toBe("placeholder");
       expect(screen.getByText(en.lessons.draftTag)).toBeDefined();
+      expectDraftTagsSayNotReviewed(document.body);
       expect(screen.queryByText(en.draftLabel)).toBeNull();
       expect(await axeViolations(document.body)).toEqual([]);
     },

@@ -27,7 +27,8 @@ export const en = {
   testSiteBanner: "Test site. Sample data.",
   // Shown on When to call, the crying coach and the other placeholder screens until a clinician
   // signs off on the real content, and in the Draft badge's popover while any lesson is a draft.
-  // Lesson screens show their small Draft tag (lessons.draftTag) instead.
+  // Lesson screens show their small Draft tag instead, which says these same words to screen
+  // readers (lessons.draftTag + lessons.draftTagRest, components/DraftTag.tsx).
   draftLabel: "Draft. Not yet reviewed by a clinician.",
   // The small badge in the header, beside Sign in, while anything is still a draft or on a test
   // site (components/DraftBadge.tsx). It opens a popover with the lines above and two links.
@@ -237,6 +238,9 @@ export const en = {
     setUp: "Answer 4 quick questions to get a plan made for your baby.",
     setUpButton: "Get started",
     draftTag: "Draft",
+    // Read by screen readers right after draftTag, so a draft lesson's tag says the whole draft
+    // label: draftTag + draftTagRest is draftLabel (components/DraftTag.tsx). Not shown on screen.
+    draftTagRest: ". Not yet reviewed by a clinician.",
     doneTag: "Done",
     // Lesson order (ADR 0013). {lessons} is one or more lesson titles joined by "and".
     opensAfter: "Opens after {lessons}",

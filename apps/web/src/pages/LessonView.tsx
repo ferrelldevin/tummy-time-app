@@ -14,6 +14,7 @@ import { fill } from "../plan/format";
 import { planStore, usePlan } from "../plan/store";
 import { en } from "../strings/en";
 import { lessonEvents } from "../study/events";
+import { DraftTag } from "../components/DraftTag";
 
 /**
  * One lesson: a drawing, the goal, the video (or its empty slot until the client records it),
@@ -47,9 +48,7 @@ export function LessonView({ lesson, next }: { lesson: Lesson; next?: Lesson | u
           <span>
             <Icon name="clock" size={18} /> {fill(en.lessons.minutes, { n: lesson.minutes })}
           </span>
-          {lesson.status === "placeholder" ? (
-            <span className="tag tag--draft">{en.lessons.draftTag}</span>
-          ) : null}
+          {lesson.status === "placeholder" ? <DraftTag /> : null}
         </figcaption>
       </figure>
       <section className="soft-card soft-card--teal">

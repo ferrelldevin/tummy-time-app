@@ -266,4 +266,77 @@ SITE_BANNER=test pnpm --filter @tummy/web dev
 
 Look at the header: the logo, then a small "Draft" pill, then Sign in. Tap "Draft": a card opens under it with "Test site. Sample data.", "Draft. Not yet reviewed by a clinician.", About this app and Add TeleTummy to your home screen. Press Escape, or tap anywhere else: it closes. Scroll Home to the end: it ends with the "When to call" card, no footer. Open any lesson: no box, and "Draft" beside the step count. Open When to call: its draft label is still there. Make the window wide: the page stays one centered column.
 
+## 8. Review round: the full words in the tag, About on Account, focus after a tap outside
+
+An independent review of the badge found three things to fix and one test to widen. Each is fixed at its cause, and each fix has a test that failed before it.
+
+**The lesson tag said only "Draft".** `CLAUDE.md` says medical wording carries the placeholder label, and that label is "Draft. Not yet reviewed by a clinician." The visible word stays "Draft" (Devin chose the small look), but the tag now holds the rest of the sentence as text hidden on screen and read by screen readers in order. The cause was that each screen wrote its own one-word tag, so the fix is one component that every lesson screen uses.
+
+Old (`LessonView.tsx`, `GuidedLesson.tsx` and `LessonRow.tsx` each):
+```tsx
+<span className="tag tag--draft">{en.lessons.draftTag}</span>
+```
+New (`components/DraftTag.tsx`, used in all three):
+```tsx
+<span className="tag tag--draft">
+  {en.lessons.draftTag}
+  <span className="visually-hidden">{en.lessons.draftTagRest}</span>
+</span>
+```
+`en.lessons.draftTagRest` is ". Not yet reviewed by a clinician.", and a test checks that `draftTag + draftTagRest` is exactly `draftLabel`, so the two cannot drift apart. There is no `title` tooltip: touch and keyboard users cannot reach one, and screen readers would read the sentence twice. Home's next lesson card still writes its own tag: that file belongs to the Home order pull request, which rewrites it. A test lists it by name as the one file still to switch, so it is switched when that pull request is on main.
+
+**About could get lost.** About was reached from the Draft badge's popover. The badge goes once every lesson is signed off, and About went with it. Now Account (signed in) and Welcome (signed out, where the header's Sign in leads) each end with a plain "About this app" link row, like the Privacy row above it. A plain `.link` is at least `--target-min` (45 px) tall.
+
+Old (end of `Account.tsx`):
+```tsx
+<p>
+  <Link to="/privacy">{en.privacy.link}</Link>
+</p>
+```
+New:
+```tsx
+<p>
+  <Link to="/privacy">{en.privacy.link}</Link>
+</p>
+<p>
+  <Link to="/about">{en.about.link}</Link>
+</p>
+```
+
+**Focus after a tap outside.** When the popover closed because of a tap on plain page, focus was left on `<body>`: the popover that held it was gone. A keyboard or switch user would start again from the top. Now, if focus was in the popover, it goes back to the badge once the tap is over. A tap on a link or field keeps the focus that tap gives. A phone moves focus after the finger lifts, later than `pointerdown`, so the badge waits for the tap's `click` (or `pointercancel`, when the tap becomes a scroll) before it looks.
+
+Old (`DraftBadge.tsx`):
+```ts
+const onPointer = (event: PointerEvent) => {
+  if (!wrapRef.current?.contains(event.target as Node)) close(false);
+};
+```
+New:
+```ts
+const onPointer = (event: PointerEvent) => {
+  if (wrapRef.current?.contains(event.target as Node)) return;
+  const focusWasInside = panelRef.current?.contains(document.activeElement) ?? false;
+  close(false);
+  if (focusWasInside) refocusAfterTap(buttonRef);
+};
+```
+`refocusAfterTap` listens for that `click` or `pointercancel`, and puts focus on the badge only if it is on nothing. The next `pointerdown` or key cancels it, so a dragged-off tap never moves focus later.
+
+**320 px.** The browser test now runs at 320, 360, 390 and 430 px. At 320 the badge shows its icon only. The test checks that the word is hidden on screen there, the badge is a round 44 px button, and the logo, badge and Sign in fit on one row with no sideways scroll.
+
+| Test | Before | After |
+|---|---|---|
+| `components/DraftTag.test.tsx` (new) | (none) | One word on screen, the whole label as its text, no tooltip, axe; the two strings make the label; `DraftTag.tsx` is the only file that writes a lesson tag (plus the one named file still to switch) |
+| `Lessons.test.tsx`, `GuidedLesson.test.tsx`, `App.test.tsx` | The tag's text was "Draft" | Every lesson Draft tag's text contains "not yet reviewed by a clinician"; the lesson link's name holds it |
+| `pages/account/account.test.tsx` | (none) | Account and Welcome each have a plain About this app link row in the page, at least 45 px tall by its rule |
+| `components/DraftBadge.test.tsx` | A tap outside closes it | Also: after a tap on plain page, or one that turns into a scroll, focus is on the badge; after a tap on a field, focus stays on the field; a dragged-off tap moves no focus later |
+| `e2e-demo/demo.spec.ts` | 360, 390 and 430 px | Also 320 px (icon only, fits); after the tap beside the popover the badge has focus; the click path checks the About row on Account is 44 px tall |
+
+Run the new unit tests:
+
+Runs in: Git Bash, repo root
+```bash
+cd apps/web && npx vitest run src/components/DraftTag.test.tsx src/components/DraftBadge.test.tsx src/pages/Lessons.test.tsx src/pages/GuidedLesson.test.tsx src/pages/account/account.test.tsx
+```
+
 Written with AI assistance and reviewed by Devin Ferrell.
