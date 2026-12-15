@@ -38,15 +38,12 @@ describe("DraftTag", () => {
     expect(en.lessons.draftTag + en.lessons.draftTagRest).toBe(en.draftLabel);
   });
 
-  // The root of the reviewer's finding: each screen wrote its own one-word tag. Now every lesson
-  // Draft tag is this component. NextLessonCard.tsx (Home's next lesson card) is PR 90's file and
-  // is being rewritten there; it is switched to DraftTag when that PR is on main. Until then this
-  // test lists it by name and checks it still needs switching, so the exception cannot outlive it.
+  // The root of the reviewer's finding: each screen wrote its own one-word tag. Every lesson Draft
+  // tag is this component, with no exceptions, so a new screen cannot bring the one-word tag back.
   it("is the only place a lesson Draft tag is written", () => {
-    const pending = ["pages/home/NextLessonCard.tsx"];
     const writers = sourceFiles(src)
       .filter((path) => readFileSync(path, "utf8").includes("tag--draft"))
       .map((path) => relative(src, path).split("\\").join("/"));
-    expect(writers.sort()).toEqual(["components/DraftTag.tsx", ...pending].sort());
+    expect(writers).toEqual(["components/DraftTag.tsx"]);
   });
 });

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 import { stubApi } from "./test/api-stub";
 import { axeViolations } from "./test/axe";
+import { expectDraftTagsSayNotReviewed } from "./test/draft-tags";
 import { en } from "./strings/en";
 
 function renderAt(path: string) {
@@ -210,7 +211,15 @@ describe("content screens", () => {
     const button = await screen.findByRole("button", { name: en.draftBadge.label });
     expect(screen.getByRole("banner").contains(button)).toBe(true);
     const main = screen.getByRole("main");
-    expect(main.textContent).not.toContain(en.draftLabel);
+    // No draft notice in the page. Home's lesson rows (Your lessons, PR 90) carry each draft
+    // lesson's own Draft tag, whose text for screen readers is the whole label; outside those tags
+    // the label is nowhere in Home.
+    await waitFor(() => {
+      expectDraftTagsSayNotReviewed(main);
+    });
+    const withoutTags = main.cloneNode(true) as HTMLElement;
+    for (const tag of withoutTags.querySelectorAll(".tag--draft")) tag.remove();
+    expect(withoutTags.textContent).not.toContain(en.draftLabel);
     expect(screen.queryByText(en.testSiteBanner)).toBeNull();
     // The footer's links moved to the badge's popover.
     expect(within(main).queryByRole("link", { name: en.about.link })).toBeNull();

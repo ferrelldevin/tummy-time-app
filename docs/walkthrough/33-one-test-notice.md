@@ -401,4 +401,73 @@ Runs in: Git Bash, repo root
 cd apps/web && npx vitest run src/components/DraftBadge.test.tsx
 ```
 
+## 10. After Home's new order (PR 90): one Draft tag everywhere
+
+PR 90 rebuilt Home in the design studio's order. Its next lesson card (`pages/home/NextLessonCard.tsx`) still wrote its own one-word tag, and Home now lists lesson rows (Your lessons), whose Draft tags carry the whole label for screen readers. Merging main brought both onto this branch, so four things changed. Each new or changed check failed before its fix.
+
+**The next lesson card uses the shared Draft tag.** Sighted people still see "Draft"; screen readers now hear "Draft. Not yet reviewed by a clinician.", as on every other lesson tag.
+
+Old:
+```tsx
+<span className="tag tag--draft">{en.lessons.draftTag}</span>
+```
+New:
+```tsx
+<DraftTag />
+```
+
+**The source guard has no exceptions.** Section 8 let `NextLessonCard.tsx` through by name until PR 90 was on main. It is, so the list is gone: any file other than `DraftTag.tsx` that writes `tag--draft` fails the test.
+
+Old:
+```ts
+const pending = ["pages/home/NextLessonCard.tsx"];
+// ...
+expect(writers.sort()).toEqual(["components/DraftTag.tsx", ...pending].sort());
+```
+New:
+```ts
+expect(writers).toEqual(["components/DraftTag.tsx"]);
+```
+
+**"No notice on Home" checks for a notice, not for the words.** Home's text now holds the full label inside each lesson row's Draft tag (hidden on screen, read aloud). The old checks looked for the words anywhere in Home, so they would fail for the right thing. Now they look for a draft box (the label outside a Draft tag), and also check that Home's lesson tags say the whole label.
+
+Old (`e2e/home.spec.ts`):
+```ts
+await expect(page.locator("main")).not.toContainText("Draft. Not yet reviewed by a clinician.");
+```
+New:
+```ts
+await expect(draftBoxes(page)).toHaveCount(0);
+await expectDraftTag(page.locator(".your-lessons .tag--draft").first());
+```
+
+Old (`src/App.test.tsx`):
+```ts
+expect(main.textContent).not.toContain(en.draftLabel);
+```
+New:
+```ts
+await waitFor(() => {
+  expectDraftTagsSayNotReviewed(main);
+});
+const withoutTags = main.cloneNode(true) as HTMLElement;
+for (const tag of withoutTags.querySelectorAll(".tag--draft")) tag.remove();
+expect(withoutTags.textContent).not.toContain(en.draftLabel);
+```
+
+**Merge conflicts, both sides kept.** `ContentRoutes.tsx` keeps PR 90's `YourLessonsRoute` and this branch's `DraftBadgeRoute`; `design/tokens.test.ts` keeps both the Draft badge contrast checks and the quiet-panel checks; the walkthrough index keeps rows 33 and 34 in order.
+
+| Test | Before | After |
+|---|---|---|
+| `components/DraftTag.test.tsx` | One file allowed by name | No file but `DraftTag.tsx` writes the tag |
+| `pages/next-lesson.test.tsx` | (none for the tag) | Home's next lesson card and Your lessons: every Draft tag says the whole label |
+| `App.test.tsx` | Home's text never holds the label | No label outside a Draft tag; Home's tags say the whole label |
+| `e2e/home.spec.ts` | Same as App.test, in a browser | No draft box; Home's first lesson tag shows "Draft" and hides the rest |
+
+Runs in: Git Bash, repo root
+```bash
+cd apps/web && npx vitest run src/components/DraftTag.test.tsx src/pages/next-lesson.test.tsx src/App.test.tsx
+```
+The browser test (`e2e/home.spec.ts`) runs in CI.
+
 Written with AI assistance and reviewed by Devin Ferrell.
