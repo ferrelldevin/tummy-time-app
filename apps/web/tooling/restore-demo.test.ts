@@ -188,4 +188,97 @@ describe("restoring the demo", () => {
     expect(files).toEqual(["index.html", "pr-preview/pr-2/index.html"]);
     expect(git(fresh, "show", "origin/gh-pages:index.html")).toBe("good build");
   });
+  describe("when someone else pushes to gh-pages at the same time", () => {
+    /** A second checkout of gh-pages with one more commit ready: a preview, or a new demo. */
+    function prepareOther(change: "preview" | "demo"): string {
+      const other = join(root, "other");
+      git(root, "clone", "-q", "--branch", "gh-pages", `file://${remote}`, other);
+      if (change === "preview") {
+        mkdirSync(join(other, "pr-preview", "pr-9"), { recursive: true });
+        writeFileSync(join(other, "pr-preview", "pr-9", "index.html"), "preview 9");
+      } else {
+        writeFileSync(join(other, "index.html"), "newer demo");
+      }
+      git(other, "add", "-A");
+      git(other, "commit", "-q", "-m", change);
+      return other;
+    }
+
+    /** Push the other checkout's commit once, from a hook, after the script fetched and committed. */
+    function pushJustBeforeOurs(other: string) {
+      writeFileSync(
+        join(site, ".git", "hooks", "pre-push"),
+        [
+          "#!/bin/sh",
+          `if [ ! -e "${root}/raced" ]; then`,
+          `  touch "${root}/raced"`,
+          `  env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE git -C "${other}" push -q origin HEAD:refs/heads/gh-pages`,
+          "fi",
+          "",
+        ].join("\n"),
+        { mode: 0o755 },
+      );
+    }
+
+    function remoteFiles(): string[] {
+      git(site, "fetch", "-q", "origin", "gh-pages");
+      return git(site, "ls-tree", "-r", "--name-only", "origin/gh-pages").split("\n").sort();
+    }
+
+    it("starts again when a preview lands first, and keeps that preview", () => {
+      pushJustBeforeOurs(prepareOther("preview"));
+      const run = restore("demo-verified");
+      expect(run.status, run.stderr).toBe(0);
+      expect(existsSync(join(root, "raced"))).toBe(true);
+      expect(run.stdout).toContain("trying again");
+      expect(run.stdout).toContain("on try 2");
+      expect(remoteFiles()).toEqual(["app.js", "index.html", "pr-preview/pr-9/index.html"]);
+      expect(git(site, "show", "origin/gh-pages:index.html")).toBe("good build");
+    });
+
+    it("stops, putting nothing back, when a new demo is published first", () => {
+      pushJustBeforeOurs(prepareOther("demo"));
+      const run = restore("demo-verified");
+      expect(run.status).not.toBe(0);
+      expect(run.stderr).toContain("published again");
+      expect(remoteFiles()).toEqual(["extra.js", "index.html"]);
+      expect(git(site, "show", "origin/gh-pages:index.html")).toBe("newer demo");
+    });
+
+    it("with ONLY_IF_LIVE_IS, still puts back when only a preview changed since the check", () => {
+      const checked = git(site, "rev-parse", "HEAD");
+      git(prepareOther("preview"), "push", "-q", "origin", "HEAD:refs/heads/gh-pages");
+      const run = spawnSync("bash", [script, "demo-verified"], {
+        cwd: site,
+        env: { ...env, ONLY_IF_LIVE_IS: checked },
+        encoding: "utf8",
+      });
+      expect(run.status, run.stderr).toBe(0);
+      expect(remoteFiles()).toEqual(["app.js", "index.html", "pr-preview/pr-9/index.html"]);
+    });
+
+    it("with ONLY_IF_LIVE_IS, puts nothing back (exit 3) when a newer demo is on the link", () => {
+      const checked = git(site, "rev-parse", "HEAD");
+      git(prepareOther("demo"), "push", "-q", "origin", "HEAD:refs/heads/gh-pages");
+      const run = spawnSync("bash", [script, "demo-verified"], {
+        cwd: site,
+        env: { ...env, ONLY_IF_LIVE_IS: checked },
+        encoding: "utf8",
+      });
+      expect(run.status).toBe(3);
+      expect(run.stdout).toContain("Nothing put back");
+      expect(git(site, "show", "origin/gh-pages:index.html")).toBe("newer demo");
+    });
+
+    it("refuses an ONLY_IF_LIVE_IS that is not a full commit id", () => {
+      const run = spawnSync("bash", [script, "demo-verified"], {
+        cwd: site,
+        env: { ...env, ONLY_IF_LIVE_IS: "HEAD" },
+        encoding: "utf8",
+      });
+      expect(run.status).not.toBe(0);
+      expect(run.stderr).toContain("full commit id");
+      expect(readFileSync(join(site, "index.html"), "utf8")).toBe("broken build");
+    });
+  });
 });

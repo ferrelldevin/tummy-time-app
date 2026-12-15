@@ -30,6 +30,11 @@ jobs:
       && github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    # A newer push to the pull request stops an older build still running, so an older, slower
+    # build cannot publish after a newer one.
+    concurrency:
+      group: demo-preview-build-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -78,12 +83,39 @@ jobs:
         with:
           name: demo-preview
           path: preview
+      # Ask GitHub how the pull request stands now. If it closed while this build ran, take
+      # the preview away (this job may have replaced the waiting Remove job in the queue). If a
+      # newer commit was pushed, leave the preview to that commit's own run.
+      - name: Check the pull request is still open at this commit
+        id: still
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          now=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER" --jq '.state + " " + .head.sha')
+          if [ "${now%% *}" != open ]; then
+            echo "do=remove" >> "$GITHUB_OUTPUT"
+          elif [ "${now#* }" != "$SHA" ]; then
+            echo "do=skip" >> "$GITHUB_OUTPUT"
+            echo "A newer commit was pushed; its own run publishes the preview." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "do=publish" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Take the preview away (the pull request closed while this ran)
+        if: steps.still.outputs.do == 'remove'
+        working-directory: site
+        env:
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: bash ../tools/scripts/publish-preview.sh remove "$NUMBER"
       - name: Put the build at the preview folder
+        if: steps.still.outputs.do == 'publish'
         working-directory: site
         env:
           NUMBER: ${{ github.event.pull_request.number }}
         run: bash ../tools/scripts/publish-preview.sh publish "$NUMBER" ../preview
       - name: Post the link on the pull request (once, then kept up to date)
+        if: steps.still.outputs.do == 'publish'
         env:
           GH_TOKEN: ${{ github.token }}
           NUMBER: ${{ github.event.pull_request.number }}

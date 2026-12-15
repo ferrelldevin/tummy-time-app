@@ -101,7 +101,7 @@ Putting back a checked demo ("Restore the demo") changes only the demo at the ro
 Three things to know:
 
 - Previews share the address `ferrelldevin.github.io` with the public demo, so they share the browser's saved data (sample sign-in, plan, log). Open a preview in a private window, so a change in a pull request cannot leave the public demo in a strange state on that phone. The app installed on the home screen keeps its own data on an iPhone.
-- A preview push is made with the workflow's own token, and GitHub starts no new workflow run from such a push, so the live check most likely does not run after it; `demo-verified` stays on the last root version that was checked. That is safe: the root has not changed, and putting back a checked demo keeps the `pr-preview/` folder.
+- A preview push is made with the workflow's own token, and GitHub starts no new workflow run from such a push, so the live check most likely does not run after it; `demo-verified` stays on the last root version that was checked. That is safe: the root has not changed, and putting back a checked demo keeps the `pr-preview/` folder. A preview that lands while a check of a broken demo is running does not stop the put-back either, because the put-back compares the demo at the root, not the whole commit.
 - GitHub Pages builds the site about ten times an hour at most. Every preview push is one build, so many pushes in a row can delay a publish of the public demo by a few minutes.
 
 ## Where the pieces are

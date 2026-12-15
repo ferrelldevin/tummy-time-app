@@ -27,7 +27,9 @@ The link is `https://ferrelldevin.github.io/tummy-time-app/pr-preview/pr-<number
 
 **One comment, kept up to date.** The link is posted once, marked with a hidden tag, and that same comment is edited on each push, so the pull request does not fill up with links.
 
-**Takes turns per pull request.** Each pull request has its own queue, so a newer push replaces a waiting one. The previews are kept out of the `gh-pages-writes` queue, because GitHub keeps only one waiting job per queue and a preview could cancel a waiting restore. If two writers cross, git refuses the later push as out of date and the script starts again from the newest `gh-pages`.
+**Takes turns per pull request.** Each pull request has its own queue, so a newer push replaces a waiting one, and a newer push also stops an older build that is still running, so a slow old build cannot publish over a newer one. Just before it writes, the publish job asks GitHub whether the pull request is still open at the same commit: if it closed meanwhile, the job takes the preview away instead; if a newer commit came, it leaves the preview to that commit's run. The previews are kept out of the `gh-pages-writes` queue, because GitHub keeps only one waiting job per queue and a preview could cancel a waiting restore. If two writers cross, git refuses the later push as out of date, and both the preview script and the restore script start again from the newest `gh-pages` (up to three times). The restore script stops instead if the demo itself was published again in between, so it never puts an old version over a new publish.
+
+**A preview does not stop a put-back.** After a failed live check, the demo is put back only if it is still the one that failed. "The one that failed" means the demo at the root, not the whole `gh-pages` commit, because a preview push most likely starts no check of its own: if a preview landing during the check counted as "moved on", a broken demo could stay up.
 
 **Only numbers.** The pull request number becomes part of a folder path, so the script accepts only a plain number. `0`, `-1`, `../1`, `1/2`, letters, an empty value and a newline are refused before anything is changed.
 
@@ -41,7 +43,7 @@ The link is `https://ferrelldevin.github.io/tummy-time-app/pr-preview/pr-<number
 
 ## 4. How to build it yourself
 
-1. Write the publish script first and test it against a bare repository on disk: add, replace, remove, keep other folders, and a push that lands first.
+1. Write the publish script first and test it against a bare repository on disk: add, replace, remove, keep other folders, remove when there are no previews, and a push that lands between the fetch and the push (a `pre-push` hook makes that happen on purpose).
 2. Build in one job with a read-only token; publish in a second job that only copies files.
 3. Post the link in one comment that you find again by a hidden tag.
 
@@ -51,7 +53,7 @@ Nothing to run: it starts on every pull request push. To test the script on your
 
 Runs in: Git Bash, from the repo root
 ```bash
-pnpm --filter @tummy/web exec vitest run tooling/publish-preview.test.ts
+pnpm --filter @tummy/web exec vitest run tooling/publish-preview.test.ts tooling/restore-demo.test.ts
 ```
 
 Written with AI assistance and reviewed by Devin Ferrell.

@@ -101,16 +101,39 @@ describe("publishing a pull request preview", () => {
   });
 
   it("starts again from the newest gh-pages when another push lands first", () => {
-    // Someone publishes the live demo after this checkout was made.
+    // Someone publishes the live demo after this script fetched but before it pushed. A pre-push
+    // hook in the checkout makes that happen once, so the script's first push is refused.
     const other = join(root, "other");
     git(root, "clone", "-q", "--branch", "gh-pages", `file://${remote}`, other);
     writeFileSync(join(other, "index.html"), "newer live demo");
     git(other, "commit", "-q", "-am", "newer");
-    git(other, "push", "-q", "origin", "HEAD:refs/heads/gh-pages");
+    const hook = join(site, ".git", "hooks", "pre-push");
+    writeFileSync(
+      hook,
+      [
+        "#!/bin/sh",
+        `if [ ! -e "${root}/raced" ]; then`,
+        `  touch "${root}/raced"`,
+        `  env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE git -C "${other}" push -q origin HEAD:refs/heads/gh-pages`,
+        "fi",
+        "",
+      ].join("\n"),
+      { mode: 0o755 },
+    );
     const result = run("publish", "42", build);
     expect(result.status, result.stderr).toBe(0);
+    expect(existsSync(join(root, "raced"))).toBe(true);
+    expect(result.stdout).toContain("trying again");
+    expect(result.stdout).toContain("Done on try 2");
     expect(git(site, "show", "origin/gh-pages:index.html")).toBe("newer live demo");
     expect(remoteFiles()).toContain("pr-preview/pr-42/index.html");
+  });
+
+  it("removes nothing, without failing, when gh-pages has no previews at all", () => {
+    const result = run("remove", "5");
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stdout).toContain("Nothing to do");
+    expect(remoteFiles()).toEqual(["index.html"]);
   });
 
   it.each([["0"], ["-1"], ["../1"], ["1/2"], ["abc"], [""], ["1\n::warning::x"]])(

@@ -15,7 +15,7 @@ marker="<!-- demo-preview -->"
 body="${marker}
 **Demo preview:** ${url}
 
-Built from ${commit:0:7} merged with main. GitHub Pages can take a minute or two to show a new build. This is the demo build (sample data, nothing saved to a server); the public demo is not changed. The preview is removed when this pull request closes."
+Built from ${commit:0:7}, with the branch it will merge into merged in. GitHub Pages can take a minute or two to show a new build. This is the demo build (sample data, nothing saved to a server); the public demo is not changed. The preview is removed when this pull request closes."
 
 existing="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/issues/${number}/comments?per_page=100" \
   --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"${marker}\"))) | .id" | sed -n 1p)"

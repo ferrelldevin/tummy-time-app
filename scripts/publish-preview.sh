@@ -52,7 +52,11 @@ for attempt in 1 2 3; do
   else
     message="Remove the preview for pull request ${number}"
   fi
-  git add -A -- pr-preview
+  # Only when there is something under pr-preview/ (now or in the last commit): git refuses a
+  # path that matches nothing, which happens when a pull request with no preview closes.
+  if [ -e pr-preview ] || git cat-file -e HEAD:pr-preview 2>/dev/null; then
+    git add -A -- pr-preview
+  fi
   if git diff --cached --quiet; then
     echo "Nothing to do: the preview for pull request ${number} is already as asked."
     exit 0
