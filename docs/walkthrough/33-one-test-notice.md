@@ -182,10 +182,12 @@ draftLessonsNotice: "Lessons are drafts.  ->  (nothing; the popover uses draftLa
 
 ```
 .footer-links { … border-top … }          ->  (nothing)
-(nothing)                                 ->  .app-header__end { display: flex; gap; margin-left: auto }
+(nothing)                                 ->  .app-header__end { position: relative; display: flex;
+                                                gap; margin-left: auto }
                                               .draft-badge { 44 px pill, --color-sun-soft, no border }
-                                              .draft-popover { absolute under the badge, right-aligned,
-                                                at most 20rem and never wider than the screen,
+                                              .draft-popover { absolute under the header's right
+                                                group, right-aligned to it, at most 20rem and
+                                                never wider than the screen less its gutters,
                                                 --radius-2, soft shadow }
                                               @media (max-width: 22.4375rem) { icon only }
 ```
@@ -206,7 +208,7 @@ round 2:  (nothing: status marks are left out, like progress marks)
 2. When `open`, draw the panel right after the button, with `role="dialog"`, a name, `tabIndex={-1}` and an `id`; point the button's `aria-controls` at that id.
 3. In an effect that runs while `open`: focus the panel; listen on `document` for `keydown` (Escape closes and focuses the button), `pointerdown` (outside the wrapper closes) and `focusin` (outside the wrapper closes). Remove the listeners when it closes.
 4. Close it when the route changes (`useLocation().key`).
-5. Put the panel in a `position: relative` wrapper, and the panel at `position: absolute; top: 100%; right: 0`, with a `max-width` that never passes the screen.
+5. Make the header's right-hand group `position: relative`, and put the panel at `position: absolute; top: 100%; right: 0`, with a `max-width` of the screen less the header's gutters. Line it up on the header's edge, not on the badge: Sign in sits to the badge's right, so a panel lined up on the badge ran 47 px off the left of a 360 px screen (the browser test caught it on the first CI run).
 6. Keep the component in its own file that only the lazily loaded route imports, and draw it in the header through a tiny `lazy()` + `<Suspense fallback={null}>` slot, so the first screen does not grow.
 7. Test it both ways: in jsdom for every open and close path and for axe, and in a real browser for size, row, focus and keys at each phone width.
 

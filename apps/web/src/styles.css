@@ -151,8 +151,12 @@ strong {
     text-underline-offset: 0.2em;
   }
 }
-/* The right end of the header row: the Draft badge, then Sign in / Account. */
+/* The right end of the header row: the Draft badge, then Sign in / Account. The badge's popover
+   is placed against this box, not the badge: Sign in sits to the badge's right, so a popover lined
+   up on the badge ran off the left of a 360 px screen. Lined up on the header's right edge, it
+   fits on any width, since its max-width is the screen less the header's gutters. */
 .app-header__end {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -161,9 +165,6 @@ strong {
 /* The Draft badge (components/DraftBadge.tsx): a quiet tinted pill, no border and no shadow, so it
    reads as a status mark beside the Sign in pill and not as a second button competing with it.
    Full 44 px tap target. */
-.draft-badge-wrap {
-  position: relative;
-}
 .draft-badge {
   display: inline-flex;
   align-items: center;
@@ -206,8 +207,12 @@ strong {
     white-space: nowrap;
   }
 }
-/* The popover: a soft card under the badge, its right edge on the badge's right edge. It never
-   runs past the screen: at most the column's width less the gutters. */
+/* A flex box, so the badge sits in it with no line-box gap under it. */
+.draft-badge-wrap {
+  display: flex;
+}
+/* The popover: a soft card under the badge and Sign in, its right edge on the header's right edge
+   (see .app-header__end). It never runs past the screen: at most the screen less the gutters. */
 .draft-popover {
   position: absolute;
   top: calc(100% + var(--space-2));
