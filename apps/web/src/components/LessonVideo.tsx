@@ -2,11 +2,7 @@ import type { Scene } from "./Illustration";
 import { Icon } from "./Icon";
 import { Illustration } from "./Illustration";
 import { en } from "../strings/en";
-
-/** Lesson files keep media paths from the site root. The demo build serves from a folder. */
-export function media(path: string): string {
-  return `${import.meta.env.BASE_URL.replace(/\/$/, "")}${path}`;
-}
+import { media } from "../media";
 
 export interface LessonVideoProps {
   videoUrl?: string | undefined;
