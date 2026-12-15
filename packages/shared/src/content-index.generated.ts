@@ -348,7 +348,7 @@ export const studyContentIndex: StudyContentIndex = {
       },
     },
     "tubes-and-oxygen": {
-      version: 3,
+      version: 4,
       versions: {
         "1": {
           screens: 0,
@@ -363,6 +363,12 @@ export const studyContentIndex: StudyContentIndex = {
           groups: 0,
         },
         "3": {
+          screens: 8,
+          checks: [2],
+          pictures: 0,
+          groups: 0,
+        },
+        "4": {
           screens: 8,
           checks: [2],
           pictures: 0,
