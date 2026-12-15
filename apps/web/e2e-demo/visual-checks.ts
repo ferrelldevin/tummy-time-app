@@ -141,6 +141,8 @@ function layoutFindings(page: Page, opts: { whole: boolean; flags: boolean }): P
       const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
       for (let n = walker.nextNode(); n; n = walker.nextNode()) {
         if (n.textContent?.trim() === "") continue;
+        // Screen reader words (.visually-hidden) sit in a 1 px box and "wrap" there, unseen.
+        if (n.parentElement && !visible(n.parentElement)) continue;
         const range = document.createRange();
         range.selectNodeContents(n);
         for (const r of range.getClientRects()) {
@@ -260,6 +262,81 @@ function layoutFindings(page: Page, opts: { whole: boolean; flags: boolean }): P
           );
           if (hit && !ownsPoint(control, hit)) {
             coveredBy(control, hit, `"${short(control.textContent)}"`);
+          }
+        }
+      }
+
+      // A solid ring drawn with box-shadow spread (a halo) paints outside the element's box, where
+      // the browser's hit test cannot see it. Measure how far each ring reaches and look for
+      // words or controls under it. Blur is left out: a soft shadow fading under a neighbour is fine.
+      const ringReach = (el: Element): number => {
+        const shadow = getComputedStyle(el).boxShadow;
+        if (shadow === "none") return 0;
+        let reach = 0;
+        // Commas inside colour functions are not shadow separators, so drop the colours first.
+        for (const one of shadow.replace(/[a-z-]+\([^()]*(\([^()]*\)[^()]*)*\)/g, "").split(",")) {
+          if (one.includes("inset")) continue;
+          const [ox = 0, oy = 0, , spread = 0] = (one.match(/-?[\d.]+px/g) ?? []).map(parseFloat);
+          if (spread >= 4) reach = Math.max(reach, spread + Math.max(Math.abs(ox), Math.abs(oy)));
+        }
+        const html = el as HTMLElement;
+        const scale =
+          html.offsetWidth > 0 ? el.getBoundingClientRect().width / html.offsetWidth : 1;
+        return reach * scale;
+      };
+      const inked: { el: Element; box: DOMRect; what: string }[] = [];
+      const lineWalk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      for (let n = lineWalk.nextNode(); n; n = lineWalk.nextNode()) {
+        const owner = n.parentElement;
+        if (!owner || (n.textContent ?? "").trim() === "" || !visible(owner)) continue;
+        const range = document.createRange();
+        range.selectNodeContents(n);
+        for (const box of range.getClientRects()) {
+          if (box.width >= 4 && box.height >= 4) {
+            inked.push({ el: owner, box, what: `the words "${short(n.textContent ?? "")}"` });
+          }
+        }
+      }
+      for (const control of list) {
+        inked.push({
+          el: control,
+          box: control.getBoundingClientRect(),
+          what: `"${short(control.textContent)}"`,
+        });
+      }
+      for (const el of document.querySelectorAll("body *")) {
+        const reach = ringReach(el);
+        if (reach === 0 || !visible(el)) continue;
+        const b = el.getBoundingClientRect();
+        const radius = parseFloat(getComputedStyle(el).borderTopLeftRadius);
+        const round = getComputedStyle(el).borderTopLeftRadius.endsWith("%")
+          ? parseFloat(getComputedStyle(el).borderTopLeftRadius) >= 50
+          : radius >= Math.min(b.width, b.height) / 2 - 1;
+        const cx = b.left + b.width / 2;
+        const cy = b.top + b.height / 2;
+        for (const { el: other, box, what } of inked) {
+          if (el.contains(other) || other.contains(el)) continue;
+          let under: boolean;
+          if (round) {
+            // Nearest point of the box to the circle's centre, inside the ring by more than 1 px?
+            const nx = Math.max(box.left, Math.min(cx, box.right));
+            const ny = Math.max(box.top, Math.min(cy, box.bottom));
+            under = Math.hypot(nx - cx, ny - cy) < b.width / 2 + reach - 1;
+          } else {
+            under =
+              Math.min(box.right, b.right + reach) - Math.max(box.left, b.left - reach) > 1 &&
+              Math.min(box.bottom, b.bottom + reach) - Math.max(box.top, b.top - reach) > 1;
+          }
+          if (under) {
+            const key = `${tag(other)}|ring|${tag(el)}`;
+            if (covered.has(key)) continue;
+            covered.add(key);
+            found.push({
+              rule: "overlap",
+              hard: true,
+              message: `The ring drawn around ${short(el.textContent) ? `"${short(el.textContent)}"` : "a shape"} spreads over ${what}.`,
+              tags: [tag(other), tag(el)],
+            });
           }
         }
       }
