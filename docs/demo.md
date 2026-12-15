@@ -70,7 +70,7 @@ Two kinds of branch hold a checked copy of the `gh-pages` files:
 
 | Branch | What it holds | Who moves it |
 |---|---|---|
-| `demo-verified` | The newest `gh-pages` commit that was opened on the live link in a real browser (phone and desktop width, day and night) and worked | Whoever checked it, right after the check: `git push origin <gh-pages commit>:refs/heads/demo-verified` |
+| `demo-verified` | The newest `gh-pages` commit that was opened on the live link in a real browser (phone and desktop width, day and night) and worked | The **Live demo check** workflow, after a pass. By hand, after checking a version yourself: `git push origin <gh-pages commit>:refs/heads/demo-verified` from a full clone |
 | `restore/<name>` | A fixed restore point that never moves, such as `restore/demo-live-2026-12-15` (the demo the client saw before the 15 December call) | Nobody, once made |
 
 To go back further than the last check, type a `restore/` branch name in the box instead. The workflow refuses any other branch, and any branch without an `index.html` at its root. The rule is in `scripts/restore-demo.sh`, tested by `apps/web/tooling/restore-demo.test.ts`.
