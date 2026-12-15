@@ -126,14 +126,24 @@ jobs:
           ref: gh-pages
           path: site
           fetch-depth: 1
+      # GitHub moves the branch, and checks on its side that the move only goes forward
+      # (force=false), using the full history. A push from this shallow copy cannot prove that,
+      # so git refused it ("fetch first") on the first real run.
       - name: Mark this version as verified
         if: needs.check.outputs.result == 'success'
-        working-directory: site
         env:
           SHA: ${{ needs.check.outputs.sha }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          git fetch --no-tags --depth=1 origin "$SHA"
-          git push origin "${SHA}:refs/heads/demo-verified"
+          now=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/demo-verified" --jq .object.sha)
+          # Already verified, or a newer version was verified first: nothing to move.
+          how=$(gh api "repos/$GITHUB_REPOSITORY/compare/${SHA}...${now}" --jq .status)
+          if [ "$how" = "identical" ] || [ "$how" = "ahead" ]; then
+            echo "Live demo ${SHA::7} checked; ${now::7} is already verified." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/demo-verified" \
+            -f sha="$SHA" -F force=false --silent
           echo "Live demo ${SHA::7} checked and marked verified." >> "$GITHUB_STEP_SUMMARY"
       - name: Put the last verified version back
         id: restore
