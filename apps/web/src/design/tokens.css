@@ -149,7 +149,8 @@
     --color-surface-sunk: #0d120f;
     --color-info-bg: #1d2e25;
     --color-success-bg: #183020;
-    --color-danger-bg: #39251f;
+    /* A shade deeper than before (#39251f), so the urgent "!" mark on When to call is 3:1 on it. */
+    --color-danger-bg: #36221c;
     --color-teal-soft: #1f3128;
     --color-sun-soft: #3a2a20;
     --color-sage-soft: #23301f;

@@ -98,7 +98,7 @@ Every animation and transition sits inside `@media (prefers-reduced-motion: no-p
 |---|---|
 | Button / Link | Primary (sage fill) and secondary (white with sage edge), pill shaped. `btn--hero` is the one big Home action. A link that goes somewhere is a link, even when it looks like a button |
 | Card, soft-card | White card with soft shadow, or a tinted card without shadow |
-| Alert | Tinted panel with a thick left edge, an icon and a word ("Note", "Done", "Problem") |
+| Alert | Quiet inline notice: a soft tint (sage for notes and done, soft red for problems), a small Phosphor icon and a bold word ("Note", "Done", "Problem"). No coloured side stripe anywhere (a test in `styles.test.ts` fails on one); as wide as its words, up to the column |
 | TextField, PinField | Visible label, hint above, error in words below |
 | Dialog | Browser `<dialog>`, largest radius, `shadow-3` |
 | LessonRow | Drawing, number badge, title, minutes, state. `next` lifts the next lesson with a terracotta ring |

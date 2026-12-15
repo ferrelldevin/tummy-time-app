@@ -88,6 +88,10 @@ const textPairs: [string, string][] = [
   ["--color-on-primary", "--color-success"],
   ["--color-text-muted", "--color-danger-bg"],
   ["--color-link", "--color-danger-bg"],
+  // The quiet notices (Alert.tsx): the note's and the done message's icon on the one sage tint
+  // they share now (a done message no longer has its own green panel).
+  ["--color-primary", "--color-info-bg"],
+  ["--color-success", "--color-info-bg"],
 ];
 
 // Lines and focus rings are not text, so WCAG asks for 3:1 against what is next to them.
@@ -129,6 +133,12 @@ describe.each(["day", "night"] as const)("design tokens: contrast, %s theme", (w
       expect(ratio("--color-chart-bar", bg)).toBeGreaterThanOrEqual(3);
     });
   }
+
+  // The "!" mark on the When to call card is the urgent red on the card's danger tint, so the
+  // mark has to be seen there (a graphic: 3:1). The stripe it replaces carried no such check.
+  it("--color-urgent on --color-danger-bg is at least 3:1", () => {
+    expect(ratio("--color-urgent", "--color-danger-bg")).toBeGreaterThanOrEqual(3);
+  });
 
   // The logo's accent (the mat, Embrace's head) sits on the primary tile, so it needs 3:1 there.
   it("--color-brand-accent on --color-primary is at least 3:1", () => {

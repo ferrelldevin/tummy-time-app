@@ -1,0 +1,258 @@
+# Quiet notices: no coloured side stripes
+
+Devin looked at the app on a call and said the alert boxes looked "too AI sloppy": "the pills with the left side being colored." Every note, done message and problem in the app was a tinted box with a thick coloured bar down its left edge. The When to call card and each lesson's first line used the same bar. This chapter takes the stripe out everywhere, replaces it with a calmer notice that matches the design studio's picks (Oat and sage, Nunito, soft depth), and adds a test so the stripe cannot quietly come back.
+
+**Where this stands.** Look only. No data, routes, stored fields or words a caregiver reads changed. One night colour moved by a shade (see step 4).
+
+## 1. What was built
+
+| Change | Where |
+|---|---|
+| The alert: no stripe, no outline; a soft tint, a 20 px Phosphor icon and the bold word "Note", "Done" or "Problem"; as wide as its words | `apps/web/src/styles.css` (`.alert`), `components/Alert.tsx` |
+| Two tints instead of three: sage for notes and done messages, soft red for problems | same |
+| The update notice and the "lesson done" note join the same family (same radius, no outline, no capsule) | `styles.css` (`.update-notice`, `.done-note`) |
+| The When to call card: no red bar; the danger tint, a thin red edge all round, a red "!" mark and heavy words | `styles.css` (`.card:has(.emergency-line)`, `.emergency-line::before`) |
+| A lesson's key point: no teal rule; bold words on the sage tint, rounded all round | `styles.css` (`.lesson-body p:first-child`) |
+| The gap rows in the clinician review pack: a dashed box, not a bar | `src/content/review-pack.ts` |
+| A test that fails on any side stripe, with a one-entry allow-list | `apps/web/src/no-side-stripes.test.ts` |
+| Contrast checks for the new pairs; the night danger tint a shade deeper | `src/design/tokens.test.ts`, `src/design/tokens.css` |
+| The style guide shows the new notices, a long one that wraps, the key point and the loud card | `pages/Styleguide.tsx`, `strings/styleguide.en.ts` |
+| A browser check of the notices at 360, 390 and 430 px, day and night, with pictures | `apps/web/e2e-demo/quiet-alerts.spec.ts` |
+
+## 2. Why this way
+
+### What the reference apps do
+
+Devin asked us to look at how Apple Health and Headspace show a message inside a screen.
+
+- **Apple.** Apple's design guide (Human Interface Guidelines, "Offering help") describes the inline tip that iOS apps, Health among them, use for a short message in the flow of a screen: a rounded panel on a soft background, a symbol on the leading side, and "one or two sentences". It warns against bloat and says to show a tip only when it helps. Apple's CareKit guide, written for health apps, adds two rules we already follow: "Always avoid using color as the only way to convey information", and keep branding "refined, unobtrusive". In the Health app itself a card's kind is said by a small symbol and a word at its top, not by a coloured edge. (That last point is from using the app, not from a published page.)
+- **Headspace.** Headspace's design team describes its system as tokens for colour, spacing and an "even border radius", the same values on every component, with a real dark mode because people use the app at bedtime. Apple's own story on the app calls it "warm, friendly" with "simplicity at the surface". The message we took: one radius, few colours, nothing shouting.
+
+Neither uses a thick coloured bar down one side. That bar is the default look of many web component kits and AI-generated screens, which is why it reads as "AI sloppy": it decorates instead of saying something.
+
+### The choices
+
+- **The word carries the meaning.** "Note:", "Done:" or "Problem:" in bold starts every alert, as before. The icon and tint only support it, so nothing rests on colour alone (WCAG 1.4.1).
+- **Two tints, not three.** Notes and done messages share the calm sage tint and differ by icon and word. Problems get the soft red. The urgent red stays on When to call alone.
+- **Small icon, outline weight.** A 20 px Phosphor icon (info, check-circle, warning-circle), the icon set Devin picked in the studio. Outline, so it is a quiet mark beside the word.
+- **Sized to its words.** `width: fit-content; max-width: 100%`. A short note is as wide as its words; a long one wraps at the column. Devin: "we don't always need to take up the entire width."
+- **One radius for notices: 16 px.** The studio's 21 px is for cards. On a one-line notice about 48 px tall, 21 px makes it nearly a capsule, the "pill" Devin did not like. 16 px is the control radius from the same scale, so the notice reads as a soft panel.
+- **Flat, not lifted.** Soft depth (a shadow) is for cards. A notice sits in the page, so it has no shadow. The border stays, transparent, so Windows contrast themes still draw an edge.
+- **The one loud place stays loud.** The When to call card keeps the danger tint and a thin red edge all round, and gains a filled red "!" mark (Phosphor's warning-circle, filled) before the heavy 22 px words. The mark is drawn in CSS because the page's security policy (`img-src 'self'`) blocks a picture written into the stylesheet, and `WhenToCall.tsx` is another branch's file.
+
+## 3. Each change, old -> new
+
+### The alert box (`styles.css`)
+
+Old:
+
+```css
+.alert {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-left-width: 0.3125rem;
+  border-radius: var(--radius-1);
+  background: var(--color-info-bg);
+  color: var(--color-text);
+}
+.alert--success {
+  background: var(--color-success-bg);
+  border-color: var(--color-success);
+}
+.alert--error {
+  background: var(--color-danger-bg);
+  border-color: var(--color-danger);
+}
+.alert__icon {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-top: 0.125rem;
+}
+```
+
+New:
+
+```css
+.alert {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  width: fit-content;
+  max-width: 100%;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius-1);
+  background: var(--color-info-bg);
+  color: var(--color-text);
+}
+.alert--error {
+  background: var(--color-danger-bg);
+}
+.alert__icon {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: 0.125rem;
+  color: var(--color-primary);
+}
+.alert--success .alert__icon {
+  color: var(--color-success);
+}
+.alert--error .alert__icon,
+.alert--error .alert__label {
+  color: var(--color-danger);
+}
+```
+
+Why the `margin-top: 0.125rem`: the text line is 1.5rem tall (16 px at 1.5 line height); a 1.25rem icon with 0.125rem above it sits centred on the first line, and stays there when the text wraps.
+
+### The icons (`Alert.tsx`)
+
+Old: three filled Material-style paths on a 24 by 24 grid.
+
+New: Phosphor's regular `info`, `check-circle` and `warning-circle` on Phosphor's 256 by 256 grid, copied from `@phosphor-icons/core` 2.1.1 (the same package and licence already credited for `Icon.tsx`):
+
+```tsx
+<svg className="alert__icon" viewBox="0 0 256 256" aria-hidden="true" focusable="false">
+  <path d={icons[kind]} fill="currentColor" />
+</svg>
+```
+
+`Icon.tsx` belongs to another branch, so the three paths live in `Alert.tsx` with the licence line at its top.
+
+### The `live` comment (`Alert.tsx`)
+
+Old: the comment said `live={false}` was only for an alert inside an always-present live region. The privacy notice also used it for a note that is there from the start, and the comment for `kind` sat above `children`.
+
+New: `kind` has its own comment, and `live` lists both cases where `false` is right: inside an always-present live region, or part of the screen from the start.
+
+### The When to call card (`styles.css`)
+
+Old:
+
+```css
+.card:has(.emergency-line) {
+  background: var(--color-danger-bg);
+  border: 1px solid var(--color-danger);
+  border-left: 0.5rem solid var(--color-urgent);
+  box-shadow: none;
+}
+```
+
+New:
+
+```css
+.card:has(.emergency-line) {
+  background: var(--color-danger-bg);
+  border: 1px solid var(--color-danger);
+  box-shadow: none;
+}
+.emergency-line {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  /* size, weight and colour as before */
+}
+.emergency-line::before {
+  content: "!";
+  content: "!" / "";
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.65rem;
+  height: 1.65rem;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: var(--color-urgent);
+  color: var(--color-on-urgent);
+  font-size: var(--font-size-lead);
+  font-weight: 900;
+  line-height: 1;
+}
+```
+
+`content: "!" / ""` is CSS's way to give generated content empty alt text, so a screen reader reads the sentence, not "exclamation mark". A browser that does not know the slash form keeps the line above it. The mark is 1.65rem, one heading line (1.375rem at 1.2 line height), so it lines up with the first line of the sentence.
+
+### A lesson's key point (`styles.css`)
+
+Old:
+
+```css
+.lesson-body p:first-child {
+  padding: var(--space-4);
+  border-left: 0.375rem solid var(--color-primary);
+  background: var(--color-surface);
+  border-radius: 0 var(--radius-1) var(--radius-1) 0;
+  box-shadow: var(--shadow-1);
+  font-weight: 700;
+}
+```
+
+New:
+
+```css
+.lesson-body p:first-child {
+  padding: var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius-1);
+  background: var(--color-teal-soft);
+  font-weight: 700;
+}
+```
+
+### The night danger tint (`tokens.css`)
+
+Old: `--color-danger-bg: #39251f;` New: `--color-danger-bg: #36221c;`
+
+The new test "urgent red on the danger tint is at least 3:1" failed at night (2.98). The old stripe had the same problem and no test. One shade deeper gives 3.10, and every text pair on that tint gets slightly better.
+
+### The guard (`no-side-stripes.test.ts`)
+
+It reads every stylesheet under `src/` (through the same `rules()` reader as `styles.test.ts`) and every non-test `.ts`/`.tsx` file, and fails on:
+
+- a left or inline-start border with a width (`border-left`, `border-left-width`, `border-inline-start`, and a `border-width` or `border-inline-width` whose left side is wider than its right);
+- a `box-shadow` layer that is a hard bar on one side (sideways offset, no vertical offset, no blur), inset or not;
+- a `::before`/`::after` drawn as a thin, full-height painted bar;
+- `borderLeft` in an inline style, or `border-left:` in a CSS string (the review pack).
+
+One selector is allowed, with its reason written next to it: the journey trail between lesson rows, a dotted line in the gap between two boxes, not an edge on one. A second test fails if that selector disappears, so the allow-list cannot go stale. A third test feeds the checker eight known stripes and four look-alikes that are fine (a counter badge, a full border, an outer shadow), so a pass means the checker works.
+
+**Proved to fail.** With the old `border-left-width: 0.3125rem` put back on `.alert`, the test failed and named it. With `main`'s whole `styles.css`, it named all three stripes. With `main`'s review pack, it named the gap row.
+
+## 4. How to build it yourself
+
+1. Find every stripe: `grep -nE "border-left|border-inline-start|inset" apps/web/src/**/*.css`, and look at each `::before` and `::after`.
+2. For each one, decide what it was saying. A notice's stripe said "this is a notice": the tint and the word already say that, so delete it. The emergency stripe said "this is urgent": replace it with a mark that says so more clearly.
+3. Write the guard test before deleting the last stripe, and watch it fail on the stripes still there. Then delete them and watch it pass.
+4. Run the contrast tests; add a pair for each new colour on a new background.
+5. Open the style guide (`pnpm --filter @tummy/web dev`, then `/styleguide`) in day and night.
+
+## 5. How to run the checks
+
+```sh
+cd apps/web
+npx vitest run src/no-side-stripes.test.ts src/design/tokens.test.ts src/components/Alert.test.tsx
+# from the repo root
+pnpm lint && pnpm --filter @tummy/web typecheck && pnpm build:demo
+# browser check and pictures (CI runs it; locally needs a Chromium)
+pnpm test:e2e:demo -- quiet-alerts
+```
+
+The pictures land in `apps/web/tour-shots/quiet-alerts-<width>-<theme>-<screen>.png`; CI keeps them in the "screen-tour" artifact.
+
+## 6. Words to know
+
+| Word | Meaning |
+|---|---|
+| Side stripe | A thick coloured bar down one edge of a box, used as decoration |
+| `fit-content` | A width that is as wide as the content, but never wider than the space it is in |
+| Generated content | Text or shapes CSS adds with `::before` or `::after`, not in the HTML |
+| Allow-list | A short list of named exceptions a check lets through, each with its reason |
+
+Sources: Apple Human Interface Guidelines, "Offering help" (https://developer.apple.com/design/human-interface-guidelines/offering-help) and "CareKit" (https://developer.apple.com/design/human-interface-guidelines/carekit); Figma customer story, "Building a design system that breathes with Headspace" (https://www.figma.com/customers/building-a-design-system-that-breathes-with-headspace/); Apple Developer, "Behind the Design: Headspace" (https://developer.apple.com/news/?id=fkfnhq8u).
+
+Written with AI assistance; awaiting review by Devin Ferrell.

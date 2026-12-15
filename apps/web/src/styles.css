@@ -436,38 +436,44 @@ strong {
   margin-top: var(--space-2);
 }
 
-/* Alert: a tinted panel with a strong edge on the left. Meaning comes from the icon and the
-   word, never from color alone. */
+/* Alert (components/Alert.tsx): a quiet inline notice, the way Apple Health and Headspace set
+   theirs. A soft tint, one small Phosphor icon and a bold word ("Note", "Done", "Problem") say what
+   kind it is; no coloured side stripe and no outline. Two tints only: the calm sage for notes and
+   done messages, the soft red for problems. It is as wide as its words, up to the column, so a
+   short note does not stretch across the screen. Meaning never rests on color alone (WCAG 1.4.1).
+   The border is transparent, as on cards, so Windows contrast themes still draw an edge. */
 .alert {
   display: flex;
   gap: var(--space-3);
   align-items: flex-start;
+  width: fit-content;
+  max-width: 100%;
   padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--color-border);
-  border-left-width: 0.3125rem;
+  border: 1px solid transparent;
   border-radius: var(--radius-1);
   background: var(--color-info-bg);
   color: var(--color-text);
 }
-.alert--success {
-  background: var(--color-success-bg);
-  border-color: var(--color-success);
-}
 .alert--error {
   background: var(--color-danger-bg);
-  border-color: var(--color-danger);
 }
+/* 20 px, centred on the first line of text (1.5rem tall). */
 .alert__icon {
   flex: none;
-  width: 1.5rem;
-  height: 1.5rem;
+  width: 1.25rem;
+  height: 1.25rem;
   margin-top: 0.125rem;
+  color: var(--color-primary);
 }
 .alert--success .alert__icon {
   color: var(--color-success);
 }
-.alert--error .alert__icon {
+.alert--error .alert__icon,
+.alert--error .alert__label {
   color: var(--color-danger);
+}
+.alert__body {
+  min-width: 0;
 }
 .alert__body > :last-child {
   margin-bottom: 0;
@@ -477,11 +483,12 @@ strong {
 }
 
 /* Update notice (src/update/UpdateNotice.tsx), at the top of every screen */
+/* The same quiet family as .alert: the sage tint, no outline (transparent, for contrast themes). */
 .update-notice {
   margin-bottom: var(--space-4);
   padding: var(--space-4);
-  border: var(--border-width) solid var(--color-primary);
-  border-radius: var(--radius-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-1);
   background: var(--color-info-bg);
   color: var(--color-text);
 }
@@ -545,19 +552,43 @@ strong {
   color: var(--color-text-muted);
   margin: 0;
 }
-/* The emergency line: the one place a screen is loud. Urgent red edge, danger tint behind. */
+/* The emergency line: the one place a screen is loud. No side stripe: the danger tint with a thin
+   red edge all round, a filled urgent-red "!" mark and heavy heading-size words carry it. */
 .card:has(.emergency-line) {
   background: var(--color-danger-bg);
   border: 1px solid var(--color-danger);
-  border-left: 0.5rem solid var(--color-urgent);
   box-shadow: none;
 }
 .emergency-line {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
   font-size: var(--font-size-h2);
   font-weight: 800;
   line-height: var(--line-height-heading);
   color: var(--color-danger);
   margin: 0;
+}
+/* The mark, drawn in CSS (the page's security policy allows no image from a data: address).
+   Phosphor's "warning circle", filled: one line tall, white "!" on the urgent red. The empty text
+   after the slash keeps screen readers from reading the "!"; the plain line before it is for
+   browsers that do not know that form yet, which then show the same mark. */
+.emergency-line::before {
+  content: "!";
+  content: "!" / "";
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.65rem;
+  height: 1.65rem;
+  /* Transparent, so a Windows contrast theme, which drops the fill, still draws the ring. */
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: var(--color-urgent);
+  color: var(--color-on-urgent);
+  font-size: var(--font-size-lead);
+  font-weight: 900;
+  line-height: 1;
 }
 .lesson-video,
 .step-image {
@@ -1401,13 +1432,13 @@ strong {
 .lesson-body {
   font-size: var(--font-size-lead);
 }
-/* The lesson's first line is its key point: set as a pull quote with a teal rule. */
+/* The lesson's first line is its key point: bold, on the app's soft sage tint, rounded all round
+   like every other panel. No side rule and no shadow, so it reads as a quiet lead, not a card. */
 .lesson-body p:first-child {
   padding: var(--space-4);
-  border-left: 0.375rem solid var(--color-primary);
-  background: var(--color-surface);
-  border-radius: 0 var(--radius-1) var(--radius-1) 0;
-  box-shadow: var(--shadow-1);
+  border: 1px solid transparent;
+  border-radius: var(--radius-1);
+  background: var(--color-teal-soft);
   font-weight: 700;
 }
 .video-slot {
@@ -1576,9 +1607,12 @@ strong {
   display: flex;
   align-items: center;
   gap: var(--space-3);
+  width: fit-content;
+  max-width: 100%;
   margin: 0;
   padding: var(--space-3) var(--space-4) var(--space-3) var(--space-3);
-  border-radius: var(--radius-pill);
+  /* The notice radius, as on .alert: a rounded panel, not a capsule. */
+  border-radius: var(--radius-1);
   background: var(--color-success-bg);
   color: var(--color-success);
   font-weight: 800;
