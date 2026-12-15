@@ -556,6 +556,8 @@ export interface IllustrationProps {
   /** What the drawing shows, for screen readers. Empty when the words next to it say it all. */
   alt?: string;
   className?: string | undefined;
+  /** For a photo: how wide it shows (the img `sizes` attribute). Defaults to the page width. */
+  sizes?: string | undefined;
 }
 
 /**
@@ -563,7 +565,13 @@ export interface IllustrationProps {
  * If the photo cannot be loaded (offline, or the file is gone), the drawing takes its place in
  * the same frame, with the same alt text, so a screen never shows a broken image.
  */
-export function Illustration({ scene, tone = 0, alt = "", className }: IllustrationProps) {
+export function Illustration({
+  scene,
+  tone = 0,
+  alt = "",
+  className,
+  sizes = "(min-width: 40rem) 40rem, 100vw",
+}: IllustrationProps) {
   // Which scene's photo failed, not just whether one did, so a new scene gets its own try.
   const [failedScene, setFailedScene] = useState<Scene | null>(null);
   const photo = scenePhotos[scene];
@@ -576,9 +584,9 @@ export function Illustration({ scene, tone = 0, alt = "", className }: Illustrat
       className={["illustration", "illustration--photo", className].filter(Boolean).join(" ")}
       src={`${base}-960.webp`}
       srcSet={`${base}-480.webp 480w, ${base}-960.webp 960w`}
-      sizes="(min-width: 40rem) 40rem, 100vw"
+      sizes={sizes}
       width={960}
-      height={640}
+      height={644}
       alt={alt}
       loading="lazy"
       decoding="async"

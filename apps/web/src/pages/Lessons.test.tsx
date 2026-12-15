@@ -128,7 +128,11 @@ describe("Lesson screen", () => {
     );
     expect(container.querySelector("script")).toBeNull();
     // The only picture is the lesson's own scene photo (ADR 0020), never one from the text.
-    expect(container.querySelector("img:not(.illustration--photo)")).toBeNull();
+    const imgs = [...container.querySelectorAll("img")];
+    expect(imgs.map((img) => img.getAttribute("src"))).toEqual(
+      imgs.length === 0 ? [] : [expect.stringMatching(/^\/media\/scenes\/[a-z]+-960\.webp$/)],
+    );
+    expect(container.querySelector('img[src="x"]')).toBeNull();
     expect(container.querySelector("[onerror]")).toBeNull();
   });
 

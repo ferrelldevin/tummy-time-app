@@ -114,6 +114,16 @@ describe("guided lesson player", () => {
     expect(document.body.textContent).not.toMatch(/score|\d+ of 2 right/i);
   });
 
+  // Mat and crib have sample photos; asleep-on-tummy scenes never do. A mix of photos and drawings
+  // in one sort would give the answer away, so every sort picture is a drawing (ADR 0020).
+  it("shows every sort picture as a drawing, even for scenes that have a sample photo", () => {
+    const { container } = wrap(<GuidedLesson lesson={lesson} screens={screens} step="sort" />);
+    expect(screen.getByRole("img", { name: "Baby awake on a mat." }).tagName.toLowerCase()).toBe(
+      "svg",
+    );
+    expect(container.querySelector(".guided__screen img")).toBeNull();
+  });
+
   it("does not save picture-sort answers", () => {
     wrap(<GuidedLesson lesson={lesson} screens={screens} step="sort" />);
     fireEvent.click(screen.getByRole("radio", { name: "Play" }));
@@ -414,6 +424,14 @@ describe("photo-ready frames (ADR 0017)", () => {
     const { container } = wrap(<ScreenPicture scene="guide" tone={1} photo={photo} />);
     expect(container.querySelector("img")).toBeNull();
     expect(container.querySelector("svg.illustration")).not.toBeNull();
+  });
+
+  it("never shows a photo whose description is missing, on a scene with a sample photo either", () => {
+    const { container } = wrap(<ScreenPicture scene="mat" tone={1} photo={photo} />);
+    expect(container.querySelector('img[src$="sample.jpg"]')).toBeNull();
+    expect(container.querySelector(".photo-slot")).toBeNull();
+    expect(container.querySelector("figcaption")).toBeNull();
+    expect(container.querySelector("img.illustration--photo")).not.toBeNull();
   });
 
   it("every screen with a picture can carry a photo: intro, remember, try and finish", () => {
