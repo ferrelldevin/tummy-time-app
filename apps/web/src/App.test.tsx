@@ -129,14 +129,23 @@ describe("When to call is one tap away from every screen", () => {
     await screen.findByRole("heading", { level: 1 });
   });
 
-  it("the bottom bar lists Home, Lessons, Log and When to call", () => {
+  it("the bottom bar lists Home, Lessons, Timer, Log and When to call, the timer in the middle", () => {
     renderAt("/");
     const nav = screen.getByRole("navigation", { name: en.nav.label });
-    expect(Array.from(nav.querySelectorAll("a")).map((a) => a.textContent)).toEqual([
+    const links = Array.from(nav.querySelectorAll("a"));
+    expect(links.map((a) => a.textContent)).toEqual([
       en.nav.home,
       en.nav.lessons,
+      en.nav.timer,
       en.nav.log,
       en.nav.whenToCall,
+    ]);
+    expect(links.map((a) => a.getAttribute("href"))).toEqual([
+      "/",
+      "/lessons",
+      "/start-tummy-time",
+      "/log",
+      "/when-to-call",
     ]);
   });
 });

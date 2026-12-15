@@ -299,21 +299,26 @@ strong {
   margin-top: var(--space-4);
 }
 
-/* Bottom bar: a floating pill (the design studio's pick). It stays in the page's flow, so it never
-   covers content, and the page shows around it. */
+/* Bottom bar: a floating pill with five tabs (the design studio's bar). It stays in the page's
+   flow, so it never covers content, and the page shows around it. */
 .bottom-bar {
   flex: none;
+  /* The large-text rule at the end of this file asks how wide the bar is (container query). */
+  container: bottom-bar / inline-size;
   /* The gap around the pill is in px, not rem, so it does not double with large text: at 200%
-     text on a 320 px phone, rem padding left room for one tab per row, and four rows of tabs
-     left the screen above too little height. In px, two tabs fit per row, as in the old bar. */
+     text on a 320 px phone, rem padding left room for one tab per row. */
   padding-top: 4px;
   padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
   padding-left: calc(10px + env(safe-area-inset-left, 0px));
   padding-right: calc(10px + env(safe-area-inset-right, 0px));
 }
+/* One row. Each tab is as wide as its word, and the room left over is shared out evenly, so the
+   long "When to call" does not squeeze the short words and every tab keeps the same look. At 16 px
+   the five words and their padding need about 324 px, so they stay on one line from a 360 px wide
+   phone up. Narrower, "When to call" alone wraps to two lines; nothing overlaps or is cut off. */
 .bottom-bar ul {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: var(--space-1);
   list-style: none;
   max-width: calc(var(--measure) + 2 * var(--space-4));
@@ -326,11 +331,12 @@ strong {
     0 0 0 1px var(--color-hairline);
 }
 .bottom-bar li {
-  flex: 1 1 4rem;
-  min-width: 0;
+  display: flex;
+  flex: 1 1 auto;
 }
 .bar-item {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: 0.125rem;
   align-items: center;
@@ -338,22 +344,31 @@ strong {
   font-size: var(--font-size-small);
   line-height: 1.2;
   text-align: center;
-  overflow-wrap: anywhere;
+  /* break-word, not anywhere: a word never breaks inside itself to make a tab narrower. */
+  overflow-wrap: break-word;
   min-height: var(--target-min);
   min-width: var(--target-min);
-  padding: var(--space-1);
-  width: 100%;
+  padding: var(--space-2) var(--space-1);
   border-radius: var(--radius-2);
   color: var(--color-text-muted);
   text-decoration: none;
   font-weight: 700;
 }
-/* The screen you are on: a tinted pill, the filled icon and heavier words. Shape, fill and weight
-   change as well as color, so it does not rest on color alone (WCAG 1.4.1). */
+.bar-item__label {
+  /* When "When to call" must wrap, it wraps as "When / to call", not with one word left alone. */
+  text-wrap: balance;
+}
+/* Every icon sits in a box of the same height, so the words of all five tabs line up. */
+.bar-item__icon {
+  display: grid;
+  place-items: center;
+  height: 24px;
+}
+/* The screen you are on: a tinted pill and the filled icon, as well as the color, so it does not
+   rest on color alone (WCAG 1.4.1). The weight stays the same, so the tabs do not shift. */
 .bar-item[aria-current="page"] {
   background: var(--color-teal-soft);
   color: var(--color-primary);
-  font-weight: 800;
 }
 @media (hover: hover) {
   .bar-item:hover .bar-item__label {
@@ -361,18 +376,16 @@ strong {
     text-underline-offset: 0.2em;
   }
 }
-/* "When to call" is always one tap away, and the urgent red is used nowhere else. */
-.bar-item--call,
-.bar-item--call[aria-current="page"] {
+/* "When to call": the same muted word and pill as the others, with its phone in a small red chip.
+   The urgent red is used nowhere else. The chip is a shape, not text: red on the white bar is at
+   least 3:1 in both themes, and the white phone on red more. The thin ring in the bar's own color
+   keeps that edge on the tinted pill too (night red on the tinted pill alone is under 3:1). */
+.bar-item--call .bar-item__icon {
+  width: 32px;
+  border-radius: var(--radius-pill);
   background: var(--color-urgent);
   color: var(--color-on-urgent);
-}
-.bar-item--call[aria-current="page"] {
-  box-shadow: inset 0 0 0 var(--border-width) var(--color-on-urgent);
-}
-.bar-item--call[aria-current="page"] .bar-item__label {
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
+  box-shadow: 0 0 0 2px var(--color-surface);
 }
 
 /* Skip link: off screen until it gets focus */
@@ -2082,7 +2095,14 @@ strong {
   .week-chart__day--today .week-chart__bar {
     background: Highlight;
   }
-  /* The current screen's pill in the bottom bar is a fill alone: mark it with a border too. */
+  /* The current screen's pill in the bottom bar is a fill alone: mark it with a border too. Every
+     tab gets the same 2 px border, in the page's own color, so marking one does not make it
+     bigger and shift the others; the side padding gives back the 2 px, so the five words still
+     fit in one row from 360 px wide. */
+  .bar-item {
+    border: 2px solid Canvas;
+    padding-inline: calc(var(--space-1) - 2px);
+  }
   .bar-item[aria-current="page"] {
     border: 2px solid Highlight;
   }
@@ -2113,8 +2133,54 @@ strong {
     padding-block: var(--space-1);
     min-height: var(--target-min);
   }
-  .bar-item svg {
+  .bar-item__icon {
     display: none;
+  }
+  /* Except the red chip: it is what marks "When to call" as urgent, so it stays, beside the word. */
+  .bar-item--call .bar-item__icon {
+    display: grid;
+    flex: none;
+  }
+  /* With the other icons gone, a ring marks the screen you are on, as well as the pill (WCAG
+     1.4.1). A ring, not heavier words: it takes no room, so no tab moves when you change screens. */
+  .bar-item[aria-current="page"] {
+    box-shadow: inset 0 0 0 2px var(--color-primary);
+  }
+}
+
+/* Large page text (the page's own text size, which a media query cannot see: its rem is the
+   browser's). When the bar is narrower than about 18 of the page's rem, the five words no longer
+   fit in one row, so the tabs wrap into rows, words may wrap, and the icons go to save height,
+   all but the red chip of "When to call", which moves beside its word so it adds no height. The
+   minimum height is in px so a tab stays a 44 px target without doubling with the text. */
+@container bottom-bar (max-width: 18rem) {
+  .bottom-bar ul {
+    flex-wrap: wrap;
+  }
+  .bottom-bar li {
+    flex: 1 1 4rem;
+  }
+  .bar-item {
+    min-height: 45px;
+    min-width: 45px;
+    padding: var(--space-1);
+  }
+  .bar-item__icon {
+    display: none;
+  }
+  /* The chip is what marks "When to call" as urgent: it stays, beside the word, not above it. */
+  .bar-item--call {
+    flex-direction: row;
+    gap: var(--space-1);
+  }
+  .bar-item--call .bar-item__icon {
+    display: grid;
+    flex: none;
+  }
+  /* With the other icons gone, a ring marks the screen you are on, as well as the pill (WCAG
+     1.4.1). A ring, not heavier words: it takes no room, so no tab moves when you change screens. */
+  .bar-item[aria-current="page"] {
+    box-shadow: inset 0 0 0 2px var(--color-primary);
   }
 }
 
