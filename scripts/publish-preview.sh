@@ -66,7 +66,7 @@ for attempt in 1 2 3; do
     echo "Done on try ${attempt}."
     exit 0
   fi
-  echo "gh-pages moved while this ran; trying again."
+  echo "The push was refused, most likely because gh-pages moved while this ran; trying again."
 done
-echo "::error::gh-pages kept moving; the preview was not changed."
+echo "::error::The push was refused three times (gh-pages kept moving, or this token cannot push); the preview was not changed."
 exit 1

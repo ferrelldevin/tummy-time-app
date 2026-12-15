@@ -270,6 +270,29 @@ describe("restoring the demo", () => {
       expect(git(site, "show", "origin/gh-pages:index.html")).toBe("newer demo");
     });
 
+    it("with ONLY_IF_LIVE_IS, puts nothing back (exit 3) when a newer demo lands mid-run", () => {
+      const checked = git(site, "rev-parse", "HEAD");
+      pushJustBeforeOurs(prepareOther("demo"));
+      const run = spawnSync("bash", [script, "demo-verified"], {
+        cwd: site,
+        env: { ...env, ONLY_IF_LIVE_IS: checked },
+        encoding: "utf8",
+      });
+      expect(run.status).toBe(3);
+      expect(git(site, "show", "origin/gh-pages:index.html")).toBe("newer demo");
+    });
+
+    it("fails (not exit 3) when the ONLY_IF_LIVE_IS commit was never fetched", () => {
+      const run = spawnSync("bash", [script, "demo-verified"], {
+        cwd: site,
+        env: { ...env, ONLY_IF_LIVE_IS: "a".repeat(40) },
+        encoding: "utf8",
+      });
+      expect(run.status).toBe(1);
+      expect(run.stderr).toContain("is not fetched");
+      expect(readFileSync(join(site, "index.html"), "utf8")).toBe("broken build");
+    });
+
     it("refuses an ONLY_IF_LIVE_IS that is not a full commit id", () => {
       const run = spawnSync("bash", [script, "demo-verified"], {
         cwd: site,

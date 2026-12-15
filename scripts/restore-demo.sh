@@ -39,6 +39,11 @@ if [ -n "$only_if" ] && ! [[ "$only_if" =~ ^[0-9a-f]{40}$ ]]; then
   echo "::error::ONLY_IF_LIVE_IS must be a full commit id." >&2
   exit 1
 fi
+# Without the commit here, the comparison below would see "different" and put nothing back.
+if [ -n "$only_if" ] && ! git cat-file -e "${only_if}^{commit}" 2>/dev/null; then
+  echo "::error::ONLY_IF_LIVE_IS ${only_if::7} is not fetched; fetch it first." >&2
+  exit 1
+fi
 
 # Pull request previews push to gh-pages often (demo-preview.yml). If one lands between our fetch
 # and our push, git refuses ours as out of date: start again from the newest gh-pages, up to three
@@ -56,6 +61,10 @@ for attempt in 1 2 3; do
       exit 3
     fi
   elif [ "$demo_now" != "$first_demo" ]; then
+    if [ -n "$only_if" ]; then
+      echo "The demo on the link is no longer ${only_if::7}'s; a newer publish gets its own check. Nothing put back."
+      exit 3
+    fi
     echo "::error::The demo itself was published again while this ran. Nothing was put back; look at the new version, then run this again if it is still needed." >&2
     exit 1
   fi
@@ -81,7 +90,7 @@ for attempt in 1 2 3; do
     echo "Restored the demo from ${from} (${source_commit}) on try ${attempt}. It shows on the link within about ten minutes."
     exit 0
   fi
-  echo "gh-pages moved while this ran (most likely a pull request preview); trying again."
+  echo "The push was refused, most likely because gh-pages moved while this ran (a pull request preview); trying again."
 done
-echo "::error::gh-pages kept moving; the demo was not put back. Run this again." >&2
+echo "::error::The push was refused three times (gh-pages kept moving, or this token cannot push); the demo was not put back." >&2
 exit 1
