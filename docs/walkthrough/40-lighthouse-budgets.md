@@ -34,7 +34,7 @@ Until now, speed was measured by hand once. A change could make the demo slower,
 
 **Accessibility and best practices must be perfect.** The demo already scores 100 on both, and the app's rule is WCAG 2.2 AA on every screen. Anything less is a regression worth looking at.
 
-**Three loads, the middle one judged.** Speed varies between runs on a shared CI machine. Lighthouse CI loads the page three times and the speed limits use the median run, so one slow load does not fail a PR.
+**Three loads, the middle one judged.** Speed varies between runs on a shared CI machine. Lighthouse CI loads the page three times. The speed limits use the median run, and the scores, size limit and console check pass when any one run passes, so one slow load does not fail a PR.
 
 **The demo build, served as plain files.** It is what the client opens. `staticDistDir` makes Lighthouse CI serve `apps/web/dist-demo/` itself, so no server or database is needed.
 
@@ -53,7 +53,7 @@ Until now, speed was measured by hand once. A change could make the demo slower,
 
 ## 5. How to run it
 
-In CI it runs on every pull request and every push to `main`. The reports are in the run's artifacts (`lighthouse-phone`, `lighthouse-desktop`).
+In CI it runs on every pull request and every push to `main`. The reports are in the run's artifacts (`lighthouse-phone`, `lighthouse-desktop`), each one a copy of the `.lighthouseci` folder for that run.
 
 On your own computer:
 
@@ -63,5 +63,7 @@ pnpm build:demo
 npx @lhci/cli@0.17.0 autorun --config=.github/lighthouse/phone.json
 npx @lhci/cli@0.17.0 autorun --config=.github/lighthouse/desktop.json
 ```
+
+The reports land in `.lighthouseci/report-phone/` and `.lighthouseci/report-desktop/` (the folder is ignored by git).
 
 Written with AI assistance and reviewed by Devin Ferrell.

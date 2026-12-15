@@ -2,7 +2,8 @@ name: Lighthouse
 
 # Speed, accessibility and best-practice budgets for the client demo build, on a phone and at
 # desktop width. The budgets are in .github/lighthouse/phone.json and desktop.json; each page
-# is loaded three times and the middle run is judged, so one slow load does not fail a PR.
+# is loaded three times. The speed limits judge the middle run; the scores, size limit and
+# console check pass when any one run passes, so one slow load does not fail a PR.
 # The demo opens on Home (it keeps its screens in memory, so Home is the one address); the
 # demo browser tests in ci.yml cover every other screen with axe.
 on:
@@ -32,15 +33,21 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm build:demo
+      - id: build
+        run: pnpm build:demo
       - name: Phone (Lighthouse's mobile settings)
         uses: treosh/lighthouse-ci-action@f7e634c1119b73c70851271c2182a2be93d762a1 # v13.8.0
         with:
           configPath: .github/lighthouse/phone.json
           uploadArtifacts: true
           artifactName: lighthouse-phone
+      # The phone run leaves its reports in .lighthouseci; clear them so the desktop artifact
+      # holds only desktop results.
+      - name: Clear phone results
+        if: (success() || failure()) && steps.build.outcome == 'success'
+        run: rm -rf .lighthouseci
       - name: Desktop width
-        if: success() || failure()
+        if: (success() || failure()) && steps.build.outcome == 'success'
         uses: treosh/lighthouse-ci-action@f7e634c1119b73c70851271c2182a2be93d762a1 # v13.8.0
         with:
           configPath: .github/lighthouse/desktop.json
