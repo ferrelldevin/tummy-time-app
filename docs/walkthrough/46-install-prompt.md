@@ -141,6 +141,46 @@ The "three dots" hint is for newer iPhones, where Safari can tuck Share into its
 |---|---|---|---|
 | localStorage `tummy-install` | Only whether "Not now" was picked on the add-to-home-screen card. No date or time | Do not ask again on this phone | Clearing the browser, "Start over on this phone" |
 
+### Step 7: two fixes after the first CI run
+
+**The card touched the tab bar for its first frames.** The card slid up from 1rem (16 px) below where it rests. It rests 6 px above the bar, so for the first frames its bottom edge sat on the bar. The browser test measured once, mid-slide, and saw it 1 to 2 px over. The fix is in the entrance, not in the test's numbers: the card now fades in and grows from its own bottom edge, so that edge never moves.
+
+```css
+/* old */
+@keyframes install-card-in {
+  from { opacity: 0; transform: translate(-50%, 1rem); }
+  to   { opacity: 1; transform: translate(-50%, 0); }
+}
+/* new: transform-origin: 50% 100% on .install-card, so scale() keeps the bottom edge still */
+@keyframes install-card-in {
+  from { opacity: 0; transform: translateX(-50%) scale(0.96); }
+  to   { opacity: 1; transform: translateX(-50%) scale(1); }
+}
+```
+
+The demo test keeps its one measure and adds a stronger one: a small script, added before the page loads, checks every frame from the moment the card appears until its entrance is long over, and keeps the most the card ever went past the top of the bar. The test needs that to be 0 or less.
+
+```ts
+// old: one measure, after the card is visible
+expect(box.y + box.height).toBeLessThanOrEqual(bar.y);
+// new: the same, plus every frame of the entrance
+expect(box.y + box.height).toBeLessThanOrEqual(bar.y);
+expect(await cardOverBar(page)).toBeLessThanOrEqual(0);
+```
+
+**The steps page test expected the wrong first tab.** The page opens on the tab for the person's device, read from the browser's user agent (`platformOf` in `rules.ts`). The real-site browser tests run as a Pixel 5 phone (`playwright.config.ts`), which says "Android". A person holding that phone should see the Android steps first, so the page was right and the test was wrong.
+
+```ts
+// old
+await expect(page.getByRole("tab", { selected: true })).toHaveText("Computer");
+await expect(steps).toHaveCount(2);
+// new: Android first (3 steps), then the Computer tab still checked by a tap (2 steps)
+await expect(page.getByRole("tab", { selected: true })).toHaveText("Android");
+await expect(steps).toHaveCount(3);
+await page.getByRole("tab", { name: "Computer" }).click();
+await expect(steps).toHaveCount(2);
+```
+
 ## 4. Build it yourself
 
 1. Read MDN's "Making PWAs installable" and "Trigger installation from your PWA" pages, and the WAI-ARIA Authoring Practices "Tabs" pattern.

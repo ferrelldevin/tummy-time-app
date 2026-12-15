@@ -2218,19 +2218,23 @@ strong {
     var(--shadow-3),
     0 0 0 1px var(--color-hairline);
 }
+/* The card fades in and grows up from its own bottom edge. Its bottom edge stays where it rests
+   for the whole entrance, so not even the first frame sits on the tab bar (a slide up from 1rem
+   lower started 16 px down, on the bar, and a browser test caught it mid-slide). */
 @media (prefers-reduced-motion: no-preference) {
   .install-card {
+    transform-origin: 50% 100%;
     animation: install-card-in 0.25s ease-out both;
   }
 }
 @keyframes install-card-in {
   from {
     opacity: 0;
-    transform: translate(-50%, 1rem);
+    transform: translateX(-50%) scale(0.96);
   }
   to {
     opacity: 1;
-    transform: translate(-50%, 0);
+    transform: translateX(-50%) scale(1);
   }
 }
 .install-card__head {

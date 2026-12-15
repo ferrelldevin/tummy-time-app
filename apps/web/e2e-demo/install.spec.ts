@@ -56,6 +56,41 @@ async function usedTheApp(page: Page) {
   });
 }
 
+/**
+ * Watches every frame from the moment the card first appears until its entrance has long ended,
+ * and keeps the most the card's bottom edge ever went past the top of the tab bar (0 or less:
+ * never on the bar). One measure after the card is visible can miss the first frames.
+ */
+async function watchCardOverBar(page: Page) {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __cardOverBar: number | null };
+    w.__cardOverBar = null;
+    let firstSeen = 0;
+    const frame = (now: number) => {
+      const card = document.querySelector(".install-card");
+      const bar = document.querySelector("nav.bottom-bar");
+      if (card && bar) {
+        if (!firstSeen) firstSeen = now;
+        const over = card.getBoundingClientRect().bottom - bar.getBoundingClientRect().top;
+        w.__cardOverBar = Math.max(w.__cardOverBar ?? over, over);
+      }
+      if (!firstSeen || now - firstSeen < 1000) requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  });
+}
+
+/** The worst frame seen by watchCardOverBar, once the entrance is over. */
+async function cardOverBar(page: Page): Promise<number> {
+  await expect
+    .poll(() =>
+      page.evaluate(() => (window as unknown as { __cardOverBar: number | null }).__cardOverBar),
+    )
+    .not.toBeNull();
+  await page.waitForTimeout(1100);
+  return page.evaluate(() => (window as unknown as { __cardOverBar: number }).__cardOverBar);
+}
+
 /** Chrome's "you may offer to install" event, made up, with the answer the person gives. */
 async function offerInstall(page: Page, outcome: "accepted" | "dismissed") {
   await page.evaluate((choice) => {
@@ -132,6 +167,7 @@ for (const theme of THEMES) {
     await page.emulateMedia({ colorScheme: theme });
     await page.setViewportSize({ width: 390, height: 844 });
     await usedTheApp(page);
+    await watchCardOverBar(page);
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1, name: "TeleTummy" })).toBeVisible();
     await offerInstall(page, "dismissed");
@@ -147,6 +183,8 @@ for (const theme of THEMES) {
     expect(box.x).toBeGreaterThan(0);
     expect(box.x + box.width).toBeLessThan(390);
     expect(box.y + box.height).toBeLessThanOrEqual(bar.y);
+    // Not on the bar in any frame of its entrance either.
+    expect(await cardOverBar(page)).toBeLessThanOrEqual(0);
     expect(await sidewaysOverflow(page)).toBeLessThanOrEqual(0);
     expect(await axeViolations(page)).toEqual([]);
     await page.screenshot({ path: resolve(OUT, `install-card-${theme}-390.png`) });
@@ -190,6 +228,7 @@ test.describe("on an iPhone", () => {
       await page.emulateMedia({ colorScheme: theme });
       await page.setViewportSize({ width: 390, height: 844 });
       await usedTheApp(page);
+      await watchCardOverBar(page);
       await page.goto("/");
       const card = page.getByRole("group", { name: "Add TeleTummy to your home screen" });
       await expect(card).toBeVisible();
@@ -199,6 +238,7 @@ test.describe("on an iPhone", () => {
       const bar = await page.getByRole("navigation", { name: "Main" }).boundingBox();
       if (!box || !bar) throw new Error("card and tab bar expected");
       expect(box.y + box.height).toBeLessThanOrEqual(bar.y);
+      expect(await cardOverBar(page)).toBeLessThanOrEqual(0);
       expect(await sidewaysOverflow(page)).toBeLessThanOrEqual(0);
       expect(await axeViolations(page)).toEqual([]);
       await page.screenshot({ path: resolve(OUT, `install-card-iphone-${theme}-390.png`) });
