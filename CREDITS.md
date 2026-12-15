@@ -86,9 +86,8 @@ Container images
 - caddy 2.10.2 (official Docker image; the HTTPS proxy in the production stack, infra/Caddyfile). Apache-2.0.
 
 Fonts
-- Atkinson Hyperlegible Next by the Braille Institute of America (designed for readers with low vision), latin subset, weights 400, 700 and 800, as woff2 files from the @fontsource/atkinson-hyperlegible-next 5.3.0 package. Copied into `apps/web/src/design/fonts/` and served from our own server; the package is not a dependency. SIL Open Font License 1.1, full text in `apps/web/src/design/fonts/OFL.txt`.
-- Fraunces by Undercase Type (Phaedra Charles and Flavia Zimbardi) and The Fraunces Project Authors, used for headings only. Taken from the latin variable file in the @fontsource-variable/fraunces 5.3.2 package (downloaded with `npm pack`, not a dependency) and cut down with fontTools' instancer to weights 400 to 700, optical size 14 to 96, Soft fixed at 50 and Wonky off (`apps/web/src/design/fonts/fraunces-latin-soft50-wght400-700-opsz14-96.woff2`, about 60 KB). Served from our own server. SIL Open Font License 1.1, which allows modified versions; the font has no Reserved Font Name. Full text in `apps/web/src/design/fonts/OFL-Fraunces.txt`.
-- fontTools (used once, on a developer's computer, to cut the Fraunces file down; not added to the repo). MIT.
+- Nunito by Vernon Adams and The Nunito Project Authors, the app's one typeface (picked in the design studio, "Oat and sage" preset). The latin variable file (weights 200 to 1000, about 39 KB) from the @fontsource-variable/nunito 5.3.1 package, downloaded with `npm pack`, not a dependency. Copied into `apps/web/src/design/fonts/nunito-latin-wght-normal.woff2` and served from our own server. SIL Open Font License 1.1, full text in `apps/web/src/design/fonts/OFL-nunito.txt`.
+- Earlier fonts, removed when the studio look was applied: Atkinson Hyperlegible Next (Braille Institute of America) and Fraunces (Undercase Type and The Fraunces Project Authors), both SIL Open Font License 1.1. They are in the git history if a later pick brings them back.
 
 Images
 - Drawings of caregivers and babies (`apps/web/src/components/Illustration.tsx`): flat SVG scenes drawn in code for this repo, in three skin tones. PLACEHOLDER art, not medical diagrams: they do not show correct positions and must not be used to teach one. No third-party art, no AI image generator.
@@ -96,7 +95,7 @@ Images
 - Line icons (`apps/web/src/components/Icon.tsx`) and the brand mark (`BrandMark.tsx`, a baby on their tummy under a crescent moon): drawn for this repo as SVG shapes. No icon library.
 - Photo frame (`apps/web/src/components/PhotoSlot.tsx`): holds no photo yet; it shows the drawings above until the client supplies photos.
 - Video: none. Lessons show a marked "video goes here" slot (`videoPlanned` in the lesson file) until the client supplies or approves real video.
-- App icons (`apps/web/public/icons/`): a PLACEHOLDER, the brand mark drawn for this repo as a plain SVG in the design token colors, and rendered to PNG by `scripts/render-icons.mjs` with Playwright's Chromium. No third-party art, no fonts. Not the client's logo; replace it when the client supplies one.
+- App icons (`apps/web/public/icons/`): a PLACEHOLDER, the brand mark drawn for this repo as a plain SVG in the design token colors, and rendered to PNG by `scripts/render-icons.mjs` with Playwright's Chromium. The sage version's PNGs were drawn from the same shapes with Pillow (a Python imaging library, HPND license, used once in a cloud container with no browser; not added to the repo). No third-party art, no fonts. Not the client's logo; replace it when the client supplies one.
 
 Data
 - List of common long passwords refused at owner sign-up (`apps/api/src/auth/common-passwords.ts`, ADR 0014): the entries of 15 or more characters from SecLists, `Passwords/Common-Credentials/Pwdb_top-1000000.txt`, by Daniel Miessler, Jason Haddix and contributors (https://github.com/danielmiessler/SecLists). MIT, Copyright (c) 2018 Daniel Miessler. Filtered and lower-cased by `scripts/make-common-passwords.mjs`; the list holds no names, emails or other personal data of ours.

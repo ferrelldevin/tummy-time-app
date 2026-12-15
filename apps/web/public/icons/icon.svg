@@ -5,11 +5,11 @@
        The brand mark (src/components/BrandMark.tsx) at 12.8 times: a baby on their tummy,
        lifting their head, under a crescent moon. All of it sits inside the middle 60%, so it
        also works as a maskable icon. Rendered to PNG by scripts/render-icons.mjs. -->
-  <rect width="512" height="512" fill="#0c5660"/>
+  <rect width="512" height="512" fill="#3d6b54"/>
   <circle cx="172.8" cy="166.4" r="46.08" fill="#eeb08f"/>
-  <circle cx="193.28" cy="151.04" r="40.96" fill="#0c5660"/>
-  <rect x="108.8" y="345.6" width="294.4" height="30.72" rx="15.36" fill="#f7f2ea"/>
-  <path d="M133.12 345.6a97.28 66.56 0 0 1 194.56 0Z" fill="#fffcf7"/>
-  <ellipse cx="327.68" cy="335.36" rx="33.28" ry="15.36" fill="#fffcf7"/>
-  <circle cx="335.36" cy="268.8" r="49.92" fill="#fffcf7" stroke="#0c5660" stroke-width="15.36" paint-order="stroke"/>
+  <circle cx="193.28" cy="151.04" r="40.96" fill="#3d6b54"/>
+  <rect x="108.8" y="345.6" width="294.4" height="30.72" rx="15.36" fill="#f4f1ea"/>
+  <path d="M133.12 345.6a97.28 66.56 0 0 1 194.56 0Z" fill="#ffffff"/>
+  <ellipse cx="327.68" cy="335.36" rx="33.28" ry="15.36" fill="#ffffff"/>
+  <circle cx="335.36" cy="268.8" r="49.92" fill="#ffffff" stroke="#3d6b54" stroke-width="15.36" paint-order="stroke"/>
 </svg>

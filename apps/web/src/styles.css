@@ -2,8 +2,8 @@
  * Layout and component styles. Every value comes from design/tokens.css; the rules for using
  * them are in docs/design/README.md.
  *
- * The look in one line: warm paper, white cards that rest on it, one night-teal action color,
- * headings in Fraunces, everything else in Atkinson Hyperlegible Next.
+ * The look in one line ("Oat and sage" from the design studio): warm oat paper, white cards that
+ * rest on it with soft depth, one sage-green action color, everything set in Nunito.
  */
 *,
 *::before,
@@ -30,14 +30,12 @@ body {
   color: var(--color-text);
 }
 
-/* Headings: Fraunces, the warm display face. The browser picks its optical size from the text
-   size, so a big title gets finer detail and a small one stays sturdy. */
+/* Headings: Nunito in its heavy weight, a little tighter than body text. */
 h1,
 h2,
 h3 {
   font-family: var(--font-display);
   font-weight: var(--weight-display);
-  font-optical-sizing: auto;
   font-synthesis: none;
   letter-spacing: var(--tracking-display);
   line-height: var(--line-height-heading);
@@ -52,7 +50,6 @@ h2 {
 }
 h3 {
   font-size: var(--font-size-h3);
-  font-weight: 600;
   letter-spacing: 0;
 }
 p {
@@ -419,9 +416,11 @@ strong {
 }
 
 /* Card */
+/* Soft depth: cards rest on a shadow, not a line. The border stays, transparent, so it shows
+   in Windows high-contrast mode, where shadows are removed. */
 .card {
   background: var(--color-surface);
-  border: 1px solid var(--color-hairline);
+  border: 1px solid transparent;
   border-radius: var(--radius-2);
   padding: var(--space-5) var(--space-4);
   box-shadow: var(--shadow-1);
@@ -706,7 +705,7 @@ strong {
   margin: 0;
   padding: 0 var(--space-4);
   background: var(--color-surface);
-  border: 1px solid var(--color-hairline);
+  border: 1px solid transparent;
   border-radius: var(--radius-2);
   box-shadow: var(--shadow-1);
 }
@@ -835,7 +834,7 @@ strong {
   border-radius: var(--radius-2);
   padding: var(--space-6) var(--space-4);
   background: var(--color-surface);
-  border: 1px solid var(--color-hairline);
+  border: 1px solid transparent;
   box-shadow: var(--shadow-1);
 }
 .soft-card > :last-child {
