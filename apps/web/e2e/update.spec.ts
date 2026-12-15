@@ -74,6 +74,8 @@ test("a new version shows Update available; Update now, by keyboard, switches to
   // Typed text holds the safe moments back; the page was not reloaded by itself.
   await comeBackToTheFront(page);
   await page.waitForTimeout(500);
+  // The two builds must differ, or "still the first build" below would prove nothing.
+  expect(FIRST_BUILD).not.toBe("e2e-next");
   expect(await buildLabel(page)).toBe(FIRST_BUILD);
   await expect(page.getByLabel("Family code", { exact: true })).toHaveValue("ABCD");
 

@@ -2,7 +2,7 @@
 
 Every copy of the app now says which commit it was built from, on About, as one plain line: "Version: abc1234". Anyone looking at a phone can tell which build it runs, and match it to a commit on GitHub.
 
-**Where this stands.** No wording a caregiver acts on changed, and nothing medical. No stored fields, routes or network calls changed. The tap-to-call 911 button that was first part of this change moved to its own pull request, on hold for the client's or a clinician's OK (chapter 45, as chapter 19 recorded).
+**Where this stands.** No wording a caregiver acts on changed, and nothing medical. No stored fields, routes or network calls changed. The tap-to-call 911 button that was first part of this change moved to its own pull request, on hold for the client's or a clinician's OK (a held pull request, as chapter 19 recorded).
 
 ## 1. What was built
 
@@ -25,11 +25,11 @@ Every copy of the app now says which commit it was built from, on About, as one 
 
 **Where the label comes from, in order.**
 
-1. `TUMMY_BUILD_ID`, when it is set. `infra/deploy.sh` sets it to the commit for the Docker build, whose build folder has no `.git`; a commit is cut to 7 characters. Any other label is kept as it is: the browser tests build a second copy labelled `e2e-next` to play a new version, and the Docker image defaults to `local`. About shows `dev` for those.
+1. `TUMMY_BUILD_ID`, when it is set. `infra/deploy.sh` sets it to the commit's first 7 characters for the Docker build, whose build folder has no `.git`, so the deploy log prints the same string About shows. A longer commit, like the full one the pull request preview passes, is cut to 7 characters here. Any other label is kept as it is: the browser tests build a second copy labelled `e2e-next` to play a new version, and the Docker image defaults to `local`. About shows `dev` for those.
 2. The commit checked out, from `git rev-parse HEAD`: a build on your own computer, and the GitHub Pages demo, which is built by hand from `main` in a git checkout (`docs/demo.md`). So the public demo shows `main`'s real commit.
 3. `dev`: no git and no `TUMMY_BUILD_ID`.
 
-**What CI shows.** CI builds from a git checkout, so step 2 applies. On a `pull_request` run, GitHub checks out a test merge of the branch into `main`, so the label is that merge commit, the code CI really built, not the branch's own last commit. (`GITHUB_SHA` is the same merge commit on those runs, so reading it would not help; a build that needs the branch's own commit would have to pass `github.event.pull_request.head.sha` in as `TUMMY_BUILD_ID`.) `release.yml` builds no app; it only checks sign-offs on a tag.
+**What CI shows.** CI builds from a git checkout, so step 2 applies. On a `pull_request` run, GitHub checks out a test merge of the branch into `main`, so the label is that merge commit, the code CI really built, not the branch's own last commit. (`GITHUB_SHA` is the same merge commit on those runs, so reading it would not help; a build that needs the branch's own commit has to pass `github.event.pull_request.head.sha` in as `TUMMY_BUILD_ID`.) One build does: the pull request preview (`.github/workflows/demo-preview.yml`). Its code is still GitHub's test merge with `main`, but About shows the pull request's own last commit, the one the preview comment names and the one a reviewer looks for on GitHub. A merge commit would match nothing they can see. `release.yml` builds no app; it only checks sign-offs on a tag.
 
 **Only a commit reaches the page.** About shows the tag's value only if it is 7 to 40 hex characters; anything else shows `dev`. The tag itself is checked by `tooling/build-id.ts` (letters, digits, dot, dash, underscore), so a hostile `TUMMY_BUILD_ID` stops the build instead of reaching `index.html`.
 
@@ -80,6 +80,23 @@ about: { credits: "...", ... }   ->  about: { credits: "...", version: "Version:
 ```
 expect(await buildLabel(page)).toBe("local");   ->  expect(await buildLabel(page)).toBe(FIRST_BUILD);
                                                      (FIRST_BUILD = the same buildLabel() the build used)
+```
+
+`infra/deploy.sh`, the label for the Docker build:
+
+```
+TUMMY_BUILD_ID="$(git -C "$INFRA_DIR" rev-parse --short=12 HEAD)"   ->  build_commit="$(git -C "$INFRA_DIR" rev-parse HEAD)"
+                                                                         TUMMY_BUILD_ID="${build_commit:0:7}"
+```
+
+`--short=7` alone could print more than 7 characters when another object starts the same way, so the script cuts the full commit itself.
+
+`.github/workflows/demo-preview.yml`, the preview's build step:
+
+```
+- run: pnpm build:demo   ->  - run: pnpm build:demo
+                               env:
+                                 TUMMY_BUILD_ID: ${{ github.event.pull_request.head.sha }}
 ```
 
 ## 4. Build it yourself

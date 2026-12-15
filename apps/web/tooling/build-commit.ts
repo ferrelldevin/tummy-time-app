@@ -8,13 +8,15 @@ import { shortCommit } from "../src/buildCommit.ts";
  *
  * In order:
  * 1. TUMMY_BUILD_ID, when it is set. A commit is cut to 7 characters (infra/deploy.sh sets it to
- *    the commit for the Docker build, whose build folder has no .git). Any other label is kept as
- *    it is: the browser tests build a second copy labelled "e2e-next" to play a new version
- *    (e2e/update.spec.ts), and the Docker image defaults to "local". About shows "dev" for those.
+ *    the commit's first 7 for the Docker build, whose build folder has no .git; the pull request
+ *    preview, .github/workflows/demo-preview.yml, passes the branch's full last commit). Any
+ *    other label is kept as it is: the browser tests build a second copy labelled "e2e-next" to
+ *    play a new version (e2e/update.spec.ts), and the Docker image defaults to "local". About
+ *    shows "dev" for those.
  * 2. The commit checked out, from git: a build on your own computer, the GitHub Pages demo (built
  *    by hand from main in a git checkout, docs/demo.md), and CI. On a pull_request run CI checks
  *    out GitHub's test merge of the branch into main, so the label is that merge commit (the code
- *    CI really built), not the branch's own last commit.
+ *    CI really built), not the branch's own last commit. The preview passes it in as step 1.
  * 3. "dev": no git and no TUMMY_BUILD_ID (a copy of the files without .git).
  */
 export function buildLabel(

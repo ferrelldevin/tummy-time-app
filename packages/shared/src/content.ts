@@ -95,6 +95,7 @@ export const illustrationNames = [
   "idea",
   "lap",
   "crib",
+  "tubes",
   "mat-asleep",
   "chest-asleep",
   "guide",
