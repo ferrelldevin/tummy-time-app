@@ -46,6 +46,7 @@ A study guide for the project, written for a CS student. One chapter per build b
 | Demo polish | [The studio's look, part 2: tab bar, icons, dots, the done bar and Home](31-studio-layout.md) | Written. Layout only; app unit tests with axe, lint, types, build, size checks |
 | Demo polish | [Sample photos for the scenes, with the drawings as a safety net](32-sample-scene-photos.md) | Written. Pictures only; app unit tests with axe, lint, types, build, size checks |
 | Demo polish | [One small Draft badge in the header, not a notice on every screen](33-one-test-notice.md) | Written. Draft pull request; app unit tests with axe and contrast, lint, types, demo build, size; browser tests at 360, 390 and 430 px run in CI |
+| Demo polish | [Home in the studio's saved order, with a test that holds it there, and a leaner top](34-home-order.md) | Written. The studio's saved state checked in with what each key means; Home leads with Start tummy time and Baby crying (Devin's decision), then the next lesson card, today, when to call, your lessons; tests check order and meaning, and the tab bar against the file; lead pills centered and sized to their words, lines centered at 200% text (checked at 360, 390, 430 px); app unit tests with axe, lint, types, build; browser tests in CI |
 | Demo polish | [Each build's commit on About](35-version-on-about.md) | Written. Version line only; no new words a caregiver acts on; app and tooling unit tests with axe, lint, types, build, demo build, size checks; browser tests run in CI |
 | Demo polish | [The five-tab bottom bar, and a check that measures it](36-five-tab-nav.md) | Written. Unit tests, lint, types, demo build, size checks; the browser layout check runs in CI |
 | Demo polish | [The "Baby crying?" coach gets the studio's look](37-crying-coach-design.md) | Written. Look only; app unit tests with axe, lint, types, build, size checks |
@@ -53,6 +54,7 @@ A study guide for the project, written for a CS student. One chapter per build b
 | Standard checks | [Lighthouse budgets for speed and accessibility](40-lighthouse-budgets.md) | Written. CI only; both budgets passed locally and failed on a deliberately broken copy |
 | Demo safety | [A check of the live demo after every change](41-live-demo-check.md) | Written. Workflow and browser check only; proved to pass on today's demo and fail on a broken copy |
 | Demo safety | [A preview link for every pull request](42-pull-request-previews.md) | Written. Workflow and scripts only; script tests on a throwaway repository |
+| Demo polish | [Quiet notices: no coloured side stripes](44-quiet-alerts.md) | Written. Look only; app unit tests with axe, a side-stripe guard proved to fail, contrast tests, lint, types, demo build; browser check and pictures run in CI |
 
 ## Open the project on your own computer
 

@@ -8,8 +8,15 @@ export const NavigatedContext = createContext<RefObject<boolean>>({ current: fal
 export interface PageProps {
   /** The visible h1. Also the start of the browser tab title. */
   title: string;
-  /** A short line above the title, such as a greeting. */
+  /** A short line above the title, such as a step number. */
   eyebrow?: string;
+  /**
+   * Keep the h1 for screen readers only. For Home, where the header already shows the app's name
+   * and a second, visible "TeleTummy" only repeated it. The h1 still names the screen, sets the
+   * tab title and takes focus after a navigation, as on every other screen. With keyboard focus it
+   * is drawn, ring and all, so a keyboard user can see where focus is (styles.css, Home block).
+   */
+  titleHidden?: boolean;
   children?: ReactNode;
   /**
    * Move focus to the heading even on first load. For a screen that replaces another without a
@@ -22,7 +29,13 @@ export interface PageProps {
  * Every screen is a Page. When it appears after a navigation it sets the tab title and moves
  * focus to the h1, so a screen reader announces the new screen, and starts at the top.
  */
-export function Page({ title, eyebrow, children, focusHeading = false }: PageProps) {
+export function Page({
+  title,
+  eyebrow,
+  children,
+  focusHeading = false,
+  titleHidden = false,
+}: PageProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const navigated = useContext(NavigatedContext);
 
@@ -41,7 +54,11 @@ export function Page({ title, eyebrow, children, focusHeading = false }: PagePro
   return (
     <div className="stack page">
       {eyebrow ? <p className="eyebrow">{eyebrow}</p> : null}
-      <h1 ref={heading} tabIndex={-1} className="page-heading">
+      <h1
+        ref={heading}
+        tabIndex={-1}
+        className={titleHidden ? "page-heading visually-hidden" : "page-heading"}
+      >
         {title}
       </h1>
       {children}

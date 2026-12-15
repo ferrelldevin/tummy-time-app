@@ -306,7 +306,7 @@ h1{font-size:1.6rem;margin:0 0 .25rem}h2{font-size:1.2rem;margin:0 0 .25rem}
 .meta{color:#4b5560;font-size:.9rem;margin:0 0 .75rem}
 .row{display:grid;grid-template-columns:13rem 1fr;gap:.75rem;padding:.35rem 0;border-bottom:1px solid #d9dee3;break-inside:avoid}
 .label{color:#4b5560;font-size:.9rem}
-.gap{background:#fff4e5;border-left:4px solid #d4500a;padding-left:.5rem}
+.gap{background:#fff4e5;border:1px dashed #d4500a;border-radius:.375rem;padding-left:.5rem;padding-right:.5rem}
 .decision{margin-top:.75rem;padding:.5rem;border:1px solid #76818c;break-inside:avoid}
 .box{display:inline-block;margin-right:2rem}
 .sign{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem;margin-top:1.5rem}

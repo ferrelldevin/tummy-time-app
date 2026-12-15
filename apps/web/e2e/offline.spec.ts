@@ -30,7 +30,8 @@ test("after one visit with signal, the app, a lesson and When to call open with 
   await context.setOffline(true);
 
   await page.reload();
-  await expect(page.getByRole("heading", { level: 1, name: "TeleTummy" })).toBeVisible();
+  // Home's h1 is screen-reader only (the header shows the name): in the page, not drawn.
+  await expect(page.getByRole("heading", { level: 1, name: "TeleTummy" })).toBeAttached();
   await expect(page.getByText("You are offline.")).toBeVisible();
 
   await tapNav(page, "Lessons");

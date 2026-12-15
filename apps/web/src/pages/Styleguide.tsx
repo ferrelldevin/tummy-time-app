@@ -173,9 +173,26 @@ export default function Styleguide() {
 
       <section className="stack" aria-labelledby="sg-alerts">
         <h2 id="sg-alerts">{t.alerts}</h2>
+        <p className="fine-print">{t.alertsNote}</p>
         <Alert kind="info">{t.alertInfo}</Alert>
         <Alert kind="success">{t.alertSuccess}</Alert>
         <Alert kind="error">{t.alertError}</Alert>
+        <Alert kind="info">{t.alertLong}</Alert>
+      </section>
+
+      <section className="stack" aria-labelledby="sg-key-point">
+        <h2 id="sg-key-point">{t.keyPoint}</h2>
+        <div className="lesson-body">
+          <p>{t.keyPointExample}</p>
+        </div>
+      </section>
+
+      <section className="stack" aria-labelledby="sg-emergency">
+        <h2 id="sg-emergency">{t.emergency}</h2>
+        <p className="fine-print">{t.emergencyNote}</p>
+        <Card>
+          <p className="emergency-line">{t.emergencyExample}</p>
+        </Card>
       </section>
 
       <section className="stack" aria-labelledby="sg-illustrations">
