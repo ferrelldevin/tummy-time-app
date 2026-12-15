@@ -7,7 +7,7 @@ describe("the review lane for one file", () => {
   it("sends server, infra and docs changes to the automatic checks", () => {
     expect(laneForFile("modified", "apps/api/src/server.ts").lane).toBe("functional");
     expect(laneForFile("modified", "infra/deploy.sh").lane).toBe("functional");
-    expect(laneForFile("added", "docs/walkthrough/33-visual-review.md").lane).toBe("functional");
+    expect(laneForFile("added", "docs/walkthrough/44-visual-review.md").lane).toBe("functional");
   });
 
   it("treats a changed test as functional and a deleted test as Devin's", () => {

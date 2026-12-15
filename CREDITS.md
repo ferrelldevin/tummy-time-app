@@ -61,6 +61,7 @@ Build and test tools
 - Playwright Test (@playwright/test) (end-to-end tests). Apache-2.0.
 - @axe-core/playwright and axe-core (automatic accessibility scan, in browser tests and in component unit tests). MPL-2.0.
 - @argos-ci/playwright 8.0.4 and @argos-ci/cli 7.3.0 by Argos (send the screen tour to Argos for visual review in CI, docs/visual-review.md; setup follows Argos's Playwright quickstart). MIT. Argos itself is a hosted service (argos-ci.com), free Hobby plan.
+- Lighthouse CI (@lhci/cli, Google Chrome team) and Lighthouse, run in CI only through the GitHub Action treosh/lighthouse-ci-action (speed, accessibility and best-practice budgets for the demo build). Apache-2.0 (Lighthouse CI, Lighthouse); MIT (the action). Not a dependency of the app.
 - Build-only packages brought in by other tools, with licenses that are not MIT-style (checked by `pnpm check:licenses`, `scripts/check-licenses.mjs`). None of them ships to phones.
   - lightningcss by Devon Govett (Vite's CSS minifier). MPL-2.0, used unchanged.
   - caniuse-lite (browser support data from caniuse.com, by Alexis Deveria and contributors). CC-BY-4.0.

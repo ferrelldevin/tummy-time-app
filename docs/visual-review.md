@@ -1,6 +1,6 @@
 # Visual review with Argos
 
-Who looks at what before a change that alters a screen is merged. The rule: **checks a machine can decide never reach Devin; only taste calls do, in one batch.** Decision record: `docs/adr/0021-visual-review-with-argos.md`. Student chapter: `docs/walkthrough/33-visual-review.md`.
+Who looks at what before a change that alters a screen is merged. The rule: **checks a machine can decide never reach Devin; only taste calls do, in one batch.** Decision record: `docs/adr/0021-visual-review-with-argos.md`. Student chapter: `docs/walkthrough/44-visual-review.md`.
 
 ## The pieces
 
