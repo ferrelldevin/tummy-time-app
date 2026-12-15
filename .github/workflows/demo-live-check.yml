@@ -105,9 +105,12 @@ jobs:
     if: ${{ !cancelled() && needs.check.outputs.result != '' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
-    # Never two writers to gh-pages at once (the same group as "Restore the demo").
+    # One act at a time, in a group of its own. GitHub keeps only one waiting job per group, so
+    # sharing "Restore the demo"'s group could cancel a restore someone just asked for. Two
+    # writers can still meet on gh-pages, but every push is a plain push, so the later one is
+    # refused and nothing is overwritten.
     concurrency:
-      group: gh-pages-writes
+      group: demo-live-act
       cancel-in-progress: false
     permissions:
       contents: write
@@ -173,10 +176,6 @@ jobs:
           path: _serve/tummy-time-app
           fetch-depth: 1
           persist-credentials: false
-      - name: Serve it at the same path as GitHub Pages
-        run: |
-          (cd _serve && python3 -m http.server 4190 --bind 127.0.0.1 >/dev/null 2>&1 &)
-          bash scripts/wait-for-live.sh http://127.0.0.1:4190/tummy-time-app/ _serve/tummy-time-app/index.html 1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -184,6 +183,12 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @tummy/web exec playwright install --with-deps chromium webkit
+      # A small HTTP/1.1 server that behaves like GitHub Pages (scripts/serve-static.mjs says
+      # why it is not Python's or Vite's).
+      - name: Serve it at the same path as GitHub Pages
+        run: |
+          (node scripts/serve-static.mjs _serve 4190 >/dev/null 2>&1 &)
+          bash scripts/wait-for-live.sh http://127.0.0.1:4190/tummy-time-app/ _serve/tummy-time-app/index.html 1
       - name: Run the live check against it
         env:
           LIVE_URL: http://127.0.0.1:4190/tummy-time-app/

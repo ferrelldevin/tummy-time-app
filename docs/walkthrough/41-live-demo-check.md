@@ -33,7 +33,7 @@ A picture of every screen is kept in the run's artifacts for 30 days.
 
 **Wait for the new version first.** GitHub Pages takes a minute or so to publish and can serve an old page for up to ten minutes. The wait script compares the live `index.html` with the one on `gh-pages`, asking with a new query string each time so the cache does not answer, and gives up after 20 minutes. A version that never appears fails the run but puts nothing back, because the check never looked at it.
 
-**Two jobs: one checks, one writes.** The check job installs packages and runs the browsers with a read-only token. Only the second job can write, and it installs nothing, so no package install script ever sees a token that can change the demo. The second job also holds the `gh-pages-writes` turn for minutes, not the whole check.
+**Two jobs: one checks, one writes.** The check job installs packages and runs the browsers with a read-only token. Only the second job can write, and it installs nothing, so no package install script ever sees a token that can change the demo. The second job waits in a queue of its own (`demo-live-act`), not the restore workflow's, because GitHub keeps only one waiting job per queue and a live check must never cancel a restore someone asked for. Every push to `gh-pages` is a plain push, so if two writers ever meet, the later push is refused rather than overwriting the other.
 
 **The page opened is the one waited for.** The wait script and the browser both ask with the version's commit in the query string, so neither gets an old copy from the host's cache.
 
