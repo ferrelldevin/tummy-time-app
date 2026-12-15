@@ -84,11 +84,9 @@ describe("web app manifest", () => {
   it("the placeholder icon is drawn only in token colors", () => {
     const svg = readFileSync(join(webDir, "public/icons/icon.svg"), "utf8");
     const used = new Set([...svg.matchAll(/fill="(#[0-9a-fA-F]{6})"/g)].map((m) => m[1]));
-    // The mark's moon is the peach drawing color (--color-ill-mat), added in the design pass.
+    // The First lift mark: white art and a peach mat (--color-brand-accent) on the primary tile.
     const allowed = new Set(
-      ["--color-primary", "--color-on-primary", "--color-bg", "--color-ill-mat"].map((n) =>
-        token(n),
-      ),
+      ["--color-primary", "--color-on-primary", "--color-brand-accent"].map((n) => token(n)),
     );
     expect(used.size).toBeGreaterThan(0);
     for (const color of used) expect(allowed).toContain(color);

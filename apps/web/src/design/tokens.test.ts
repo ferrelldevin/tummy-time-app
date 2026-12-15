@@ -130,6 +130,19 @@ describe.each(["day", "night"] as const)("design tokens: contrast, %s theme", (w
     });
   }
 
+  // The logo's accent (the mat, Embrace's head) sits on the primary tile, so it needs 3:1 there.
+  it("--color-brand-accent on --color-primary is at least 3:1", () => {
+    expect(ratio("--color-brand-accent", "--color-primary")).toBeGreaterThanOrEqual(3);
+  });
+
+  // The urgent red means "When to call" and nothing else, so an error or a problem alert must
+  // never be painted in it (docs/design/README.md, Rules).
+  it("--color-danger is not the urgent red", () => {
+    const c = colors();
+    expect(c["--color-danger"]).toBeDefined();
+    expect(c["--color-danger"]).not.toBe(c["--color-urgent"]);
+  });
+
   it("the contrast function is right on known values", () => {
     expect(contrastRatio("#000000", "#ffffff")).toBeCloseTo(21, 1);
     expect(contrastRatio("#777777", "#ffffff")).toBeCloseTo(4.48, 1);

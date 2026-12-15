@@ -65,7 +65,7 @@ This chapter covers the visual design pass on top of everything before it. Chapt
 
 - **A token and its test.** Add `--color-example: #777777;` to `tokens.css`, add `["--color-example", "--color-surface"]` to `textPairs` in `tokens.test.ts`, and run `pnpm test`. Read why it fails (about 4.4, under 4.5). Darken it until it passes, then remove both lines.
 - **A trail with CSS only.** Make a list with `gap: 24px`, give each `li + li` a `::before` that is `position: absolute; bottom: 100%; height: 24px; border-left: 4px dotted`. Then add `li:has(.done) + li::before { border-left-style: solid; }`. You now have a progress trail with no JavaScript.
-- **Cut a variable font.** Follow "How the Fraunces file was made" in `docs/design/README.md`. Try `SOFT=0` and `SOFT=100` and compare the letters.
+- **Cut a variable font.** Follow "How the Fraunces file was made" in `docs/design/README.md` as it stood before chapter 30 (`git show 7f28782:docs/design/README.md`); Fraunces was later replaced by Nunito. Try `SOFT=0` and `SOFT=100` and compare the letters.
 - **Try to break it.** Change `--color-accent` in the day block to `#c26a3a` and run `pnpm test`: the clay fails on paper. Put it back.
 
 ## 5. How to run it

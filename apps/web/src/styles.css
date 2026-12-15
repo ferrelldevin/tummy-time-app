@@ -2,8 +2,8 @@
  * Layout and component styles. Every value comes from design/tokens.css; the rules for using
  * them are in docs/design/README.md.
  *
- * The look in one line: warm paper, white cards that rest on it, one night-teal action color,
- * headings in Fraunces, everything else in Atkinson Hyperlegible Next.
+ * The look in one line ("Oat and sage" from the design studio): warm oat paper, white cards that
+ * rest on it with soft depth, one sage-green action color, everything set in Nunito.
  */
 *,
 *::before,
@@ -30,14 +30,12 @@ body {
   color: var(--color-text);
 }
 
-/* Headings: Fraunces, the warm display face. The browser picks its optical size from the text
-   size, so a big title gets finer detail and a small one stays sturdy. */
+/* Headings: Nunito in its heavy weight, a little tighter than body text. */
 h1,
 h2,
 h3 {
   font-family: var(--font-display);
   font-weight: var(--weight-display);
-  font-optical-sizing: auto;
   font-synthesis: none;
   letter-spacing: var(--tracking-display);
   line-height: var(--line-height-heading);
@@ -52,7 +50,6 @@ h2 {
 }
 h3 {
   font-size: var(--font-size-h3);
-  font-weight: 600;
   letter-spacing: 0;
 }
 p {
@@ -202,7 +199,7 @@ strong {
   flex: none;
   background: var(--color-surface);
   border-top: 1px solid var(--color-hairline);
-  box-shadow: 0 -6px 20px rgb(74 52 30 / 6%);
+  box-shadow: var(--shadow-3);
   padding-bottom: env(safe-area-inset-bottom, 0);
   padding-left: env(safe-area-inset-left, 0);
   padding-right: env(safe-area-inset-right, 0);
@@ -419,9 +416,11 @@ strong {
 }
 
 /* Card */
+/* Soft depth: cards rest on a shadow, not a line. --color-card-edge is transparent; the border
+   stays so it shows in Windows high-contrast mode, where shadows are removed. */
 .card {
   background: var(--color-surface);
-  border: 1px solid var(--color-hairline);
+  border: 1px solid var(--color-card-edge);
   border-radius: var(--radius-2);
   padding: var(--space-5) var(--space-4);
   box-shadow: var(--shadow-1);
@@ -528,14 +527,16 @@ strong {
   max-width: min(32rem, calc(100vw - 2rem));
   width: 100%;
   padding: var(--space-5);
-  border: 1px solid var(--color-hairline);
+  border: 1px solid var(--color-card-edge);
   border-radius: var(--radius-3);
   background: var(--color-surface);
   color: var(--color-text);
   box-shadow: var(--shadow-3);
 }
 .dialog::backdrop {
-  background: rgb(14 29 33 / 55%);
+  /* The night sunk green (--color-surface-sunk, #0d120f) at 55%, so the dim behind a dialog matches
+     the sage palette. A backdrop cannot read the tokens in every browser, so it is written out. */
+  background: rgb(13 18 15 / 55%);
 }
 .dialog__actions {
   display: flex;
@@ -651,7 +652,7 @@ strong {
   gap: var(--space-3);
   padding: var(--space-6) var(--space-4) var(--space-4);
   background: var(--color-surface);
-  border: 1px solid var(--color-hairline);
+  border: 1px solid var(--color-card-edge);
   border-radius: var(--radius-3);
   box-shadow: var(--shadow-2);
   text-align: center;
@@ -706,7 +707,7 @@ strong {
   margin: 0;
   padding: 0 var(--space-4);
   background: var(--color-surface);
-  border: 1px solid var(--color-hairline);
+  border: 1px solid var(--color-card-edge);
   border-radius: var(--radius-2);
   box-shadow: var(--shadow-1);
 }
@@ -835,7 +836,7 @@ strong {
   border-radius: var(--radius-2);
   padding: var(--space-6) var(--space-4);
   background: var(--color-surface);
-  border: 1px solid var(--color-hairline);
+  border: 1px solid var(--color-card-edge);
   box-shadow: var(--shadow-1);
 }
 .soft-card > :last-child {
@@ -1420,7 +1421,7 @@ strong {
   position: relative;
   padding: var(--space-3) var(--space-4) var(--space-3) 3.75rem;
   background: var(--color-surface);
-  border: 1px solid var(--color-hairline);
+  border: 1px solid var(--color-card-edge);
   border-radius: var(--radius-1);
   box-shadow: var(--shadow-1);
 }
@@ -1454,7 +1455,7 @@ strong {
      On a phone 384 px or wider at normal size, 5% is more than --space-4 and nothing changes;
      narrower ones lose a pixel or so a side. The same goes for the answer and choice boxes. */
   padding: min(var(--space-4), 5%);
-  border: 1px solid var(--color-hairline);
+  border: 1px solid var(--color-card-edge);
   border-radius: var(--radius-2);
   background: var(--color-surface);
   box-shadow: var(--shadow-1);
@@ -1879,7 +1880,7 @@ strong {
   border-radius: var(--radius-2);
   padding: var(--space-3) var(--space-3) var(--space-4);
   background: var(--color-surface);
-  border: 1px solid var(--color-hairline);
+  border: 1px solid var(--color-card-edge);
   box-shadow: var(--shadow-1);
 }
 .remember__panel .illustration {

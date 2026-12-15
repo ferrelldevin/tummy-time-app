@@ -2,9 +2,10 @@
  * Design tokens: the one place for colors, type, spacing, radius, depth and motion.
  * The full reference, with usage rules, is docs/design/README.md.
  *
- * The feeling: a calm, warm nursery at night. Warm paper, a deep night-teal for actions, one
- * clay accent, and soft sage and lilac tints used sparingly. The urgent red belongs to
- * "When to call" alone, so it keeps its meaning.
+ * The look is the design studio's "Oat and sage" preset: warm oat paper, a calm sage green for
+ * actions, one terracotta accent for small marks, and soft sage and lilac tints used sparingly.
+ * Nunito, rounded 21 px cards, compact spacing and soft depth (shadow, no card border).
+ * The urgent red belongs to "When to call" alone, so it keeps its meaning.
  *
  * Two themes: day (below) and night (the dark block after it), which follows the phone's own
  * dark mode setting. Parents use this app at 3 AM; a bright white screen in a dark nursery is
@@ -15,43 +16,53 @@
  */
 :root {
   color-scheme: light;
-  /* Color: surfaces. Warm paper, not white: easier on the eyes, and it lets white cards lift. */
-  --color-bg: #f7f2ea;
-  --color-surface: #fffcf7;
+  /* Color: surfaces. Warm oat, not white: easier on the eyes, and it lets white cards lift. */
+  --color-bg: #f4f1ea;
+  --color-surface: #ffffff;
   /* A sunken well: tracks, bar chart rails, the inside of a progress bar. */
-  --color-surface-sunk: #efe7da;
-  --color-info-bg: #e2eeec;
+  --color-surface-sunk: #ebe6dc;
+  --color-info-bg: #e2ece4;
   --color-success-bg: #e3eedc;
-  --color-danger-bg: #fae6e1;
+  --color-danger-bg: #f9eded;
   /* Soft tints for cards and illustrations. Text on them is --color-text.
-     teal: the app's own tint. sun: the clay accent's tint (warm peach). sage and lilac: sparing. */
-  --color-teal-soft: #dceae6;
-  --color-sun-soft: #f8e4d4;
-  --color-sage-soft: #e4ebd9;
-  --color-lilac-soft: #ebe5f0;
+     teal: the app's own tint (now a soft sage-green; the name is kept so components need no change).
+     sun: the accent's tint (warm peach). sage and lilac: sparing. */
+  --color-teal-soft: #e1ebe3;
+  --color-sun-soft: #f9e6da;
+  --color-sage-soft: #e8edde;
+  --color-lilac-soft: #ede8f2;
 
   /* Color: text */
-  --color-text: #1a2a2e;
-  --color-text-muted: #4e5b5c;
-  --color-link: #0c5660;
-  --color-danger: #a3202b;
-  --color-success: #2b6538;
+  --color-text: #1f2a24;
+  --color-text-muted: #56625b;
+  --color-link: #3d6b54;
+  /* Form errors and problem alerts. A deeper red than the urgent red, so the two never match. */
+  --color-danger: #9b1c1c;
+  --color-success: #2f6b3a;
 
-  /* Color: actions. Night-teal is the one action color. */
-  --color-primary: #0c5660;
-  --color-primary-strong: #08414a;
-  --color-on-primary: #fffcf7;
-  /* Clay: the one warm accent. Small marks only (the next lesson, a kicker, a chart's today).
-     Never a button fill, so it is never mistaken for the urgent red. */
-  --color-accent: #9c4f1e;
-  --color-on-accent: #fffcf7;
-  /* Urgent: "When to call" only. Crimson, a different hue from clay, and used nowhere else. */
-  --color-urgent: #b0172f;
-  --color-on-urgent: #fffcf7;
+  /* Color: actions. Sage green is the one action color. */
+  --color-primary: #3d6b54;
+  --color-primary-strong: #2e5441;
+  --color-on-primary: #ffffff;
+  /* Terracotta: the one warm accent, a text-safe shade of the studio's peach. Small marks only
+     (the next lesson, a kicker, a chart's today). Never a button fill, so it is never mistaken
+     for the urgent red. */
+  --color-accent: #a04e25;
+  --color-on-accent: #ffffff;
+  /* The studio's peach itself, for decorative fills only (the current progress dot, added with
+     the layout picks). Never text: it fails text contrast by day. */
+  --color-accent-fill: #e9a27a;
+  /* Urgent: "When to call" only. Crimson, a different hue from terracotta, and used nowhere else. */
+  --color-urgent: #b42318;
+  --color-on-urgent: #ffffff;
+
+  /* The edge of a card-like surface. Soft depth: invisible, so the card rests on its shadow.
+     Kept as a real border so Windows high-contrast mode, which drops shadows, still draws it. */
+  --color-card-edge: transparent;
 
   /* Color: lines and focus (non-text, need 3:1) */
-  --color-border: #727c79;
-  --color-hairline: #e3d9ca;
+  --color-border: #7b847e;
+  --color-hairline: #ddd6c9;
   --color-focus: #1d4ed8;
 
   /* Color: illustrations (decorative only, never carry meaning). Three skin tones, always. */
@@ -61,55 +72,54 @@
   --color-ill-hair: #2b211c;
   --color-ill-blush: #e79a83;
   --color-ill-mat: #eeb08f;
-  --color-ill-cloth: #7eaba3;
+  /* The logo's mat and Embrace's head: a graphic on the primary tile, so 3:1 against it (3.28 by day). */
+  --color-brand-accent: #eeb08f;
+  --color-ill-cloth: #8fb39c;
   --color-ill-cloth-2: #b6a6d4;
   --color-ill-leaf: #9db58c;
-  --color-ill-light: #fffcf7;
+  --color-ill-light: #ffffff;
   /* Week chart bars: at least 3:1 on the card, the page and the sunken rail, so each bar is seen (WCAG 1.4.11). */
-  --color-chart-bar: #5b8c84;
+  --color-chart-bar: #57836d;
 
-  /* Type. Atkinson Hyperlegible Next was drawn by the Braille Institute for readers with low
-     vision; it sets every word a caregiver reads or taps. Fraunces, a soft old-style serif, sets
-     page and section headings only, for warmth. Both ship with the app (design/fonts), never
-     from another server. */
+  /* Type. Nunito, a rounded sans with open, friendly letters, sets every word, headings in its
+     heavier weights. One variable file ships with the app (design/fonts), never from another
+     server. Compact density: body 16 px, the large page heading 32 px. */
   --font-family:
-    "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
-    Arial, sans-serif;
-  --font-display:
-    "Fraunces", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+    "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: var(--font-family);
   --font-size-small: 1rem;
-  --font-size-body: 1.0625rem;
-  --font-size-lead: 1.1875rem;
-  --font-size-h3: 1.25rem;
-  --font-size-h2: 1.5625rem;
-  --font-size-h1: 2.125rem;
-  --font-size-display: 2.75rem;
-  --line-height-body: 1.55;
-  --line-height-heading: 1.18;
-  --tracking-display: -0.015em;
-  --weight-display: 560;
+  --font-size-body: 1rem;
+  --font-size-lead: 1.125rem;
+  --font-size-h3: 1.1875rem;
+  --font-size-h2: 1.375rem;
+  --font-size-h1: 2rem;
+  --font-size-display: 2.5rem;
+  --line-height-body: 1.5;
+  --line-height-heading: 1.2;
+  --tracking-display: -0.01em;
+  --weight-display: 800;
 
-  /* Spacing (rem), on a 4 px rhythm: 4, 8, 12, 16, 24, 32, 48 */
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-3: 0.75rem;
-  --space-4: 1rem;
-  --space-5: 1.5rem;
-  --space-6: 2rem;
-  --space-7: 3rem;
+  /* Spacing (rem), on the compact 6 px rhythm: 3, 6, 9, 12, 18, 24, 36 */
+  --space-1: 0.1875rem;
+  --space-2: 0.375rem;
+  --space-3: 0.5625rem;
+  --space-4: 0.75rem;
+  --space-5: 1.125rem;
+  --space-6: 1.5rem;
+  --space-7: 2.25rem;
 
-  /* Radius: one scale. 8 small parts, 12 controls, 20 cards, 28 hero art, pill buttons. */
+  /* Radius: one scale. 8 small parts, 16 controls, 21 cards, 28 hero art, pill buttons. */
   --radius-0: 0.5rem;
-  --radius-1: 0.75rem;
-  --radius-2: 1.25rem;
+  --radius-1: 1rem;
+  --radius-2: 1.3125rem;
   --radius-3: 1.75rem;
   --radius-pill: 999rem;
 
-  /* Elevation: one scale, warm-tinted, never grey. 1 rests on the page, 2 lifts (the main
-     action, a pressed card), 3 floats (a dialog). */
-  --shadow-1: 0 1px 1px rgb(74 52 30 / 5%), 0 2px 8px rgb(74 52 30 / 6%);
-  --shadow-2: 0 1px 2px rgb(74 52 30 / 6%), 0 8px 24px rgb(74 52 30 / 10%);
-  --shadow-3: 0 2px 6px rgb(74 52 30 / 8%), 0 24px 56px rgb(74 52 30 / 18%);
+  /* Elevation: soft depth. A faint contact shadow plus a wide, low blur; cards carry no border.
+     1 rests on the page, 2 lifts (the main action, a pressed card), 3 floats (a dialog, the bottom bar). */
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 5%), 0 10px 28px -14px rgb(0 0 0 / 22%);
+  --shadow-2: 0 1px 2px rgb(0 0 0 / 6%), 0 14px 32px -12px rgb(0 0 0 / 26%);
+  --shadow-3: 0 2px 6px rgb(0 0 0 / 8%), 0 10px 30px -10px rgb(0 0 0 / 35%);
 
   /* Sizes. 45 px at the default font size: 1 px over the 44 px minimum, so a target that lands
      on a fractional pixel position never measures 43.99 px. */
@@ -128,40 +138,40 @@
 
 /*
  * Night theme. Only colors and shadows change, never sizes. Same token names, so every component
- * follows. Surfaces are a deep blue-green, not black, and text is a warm off-white, like paper
- * under a lamp, which is easier on eyes that have adjusted to the dark. tokens.test.ts checks
+ * follows. Surfaces are a deep green-black, not pure black, and text is a soft off-white, which is easier on eyes that have adjusted to the dark. tokens.test.ts checks
  * every pair here as well.
  */
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --color-bg: #0e1d21;
-    --color-surface: #15292d;
-    --color-surface-sunk: #0a171a;
-    --color-info-bg: #14323a;
-    --color-success-bg: #163222;
-    --color-danger-bg: #3d1b1d;
-    --color-teal-soft: #173a3c;
-    --color-sun-soft: #3b2a20;
-    --color-sage-soft: #1f3527;
-    --color-lilac-soft: #2a2a42;
+    --color-bg: #121815;
+    --color-surface: #1b231f;
+    --color-surface-sunk: #0d120f;
+    --color-info-bg: #1d2e25;
+    --color-success-bg: #183020;
+    --color-danger-bg: #39251f;
+    --color-teal-soft: #1f3128;
+    --color-sun-soft: #3a2a20;
+    --color-sage-soft: #23301f;
+    --color-lilac-soft: #2a2638;
 
-    --color-text: #efe8dc;
-    --color-text-muted: #b7bdb4;
-    --color-link: #8dd2cd;
+    --color-text: #edf2ee;
+    --color-text-muted: #a7b4ac;
+    --color-link: #8cc4a5;
     --color-danger: #ffa198;
     --color-success: #9fd8a8;
 
-    --color-primary: #83cdc8;
-    --color-primary-strong: #a8e0dc;
-    --color-on-primary: #0a2427;
-    --color-accent: #e9a46b;
-    --color-on-accent: #2a1209;
-    --color-urgent: #c42f3c;
+    --color-primary: #8cc4a5;
+    --color-primary-strong: #a9d6bc;
+    --color-on-primary: #121212;
+    --color-accent: #f0b08c;
+    --color-on-accent: #121212;
+    --color-accent-fill: #f0b08c;
+    --color-urgent: #d92d20;
     --color-on-urgent: #ffffff;
 
-    --color-border: #84948f;
-    --color-hairline: #24393d;
+    --color-border: #7d8a82;
+    --color-hairline: #2e3a33;
     --color-focus: #9dbcff;
 
     /* The drawings dim a little at night, so they never glow brighter than the text. */
@@ -171,11 +181,13 @@
     --color-ill-hair: #1b1512;
     --color-ill-blush: #c07a68;
     --color-ill-mat: #c48d71;
-    --color-ill-cloth: #5f8f88;
+    /* The night tile is light sage, so the mat turns dark terracotta (3.89 on it). */
+    --color-brand-accent: #843f1e;
+    --color-ill-cloth: #6a9580;
     --color-ill-cloth-2: #8d7fb3;
     --color-ill-leaf: #78906a;
-    --color-ill-light: #c9c1b2;
-    --color-chart-bar: #5f8f88;
+    --color-ill-light: #c4ccc6;
+    --color-chart-bar: #6a9580;
 
     --shadow-1: 0 1px 1px rgb(0 0 0 / 30%), 0 2px 8px rgb(0 0 0 / 24%);
     --shadow-2: 0 1px 2px rgb(0 0 0 / 34%), 0 8px 24px rgb(0 0 0 / 36%);
@@ -183,34 +195,12 @@
   }
 }
 
+/* Nunito, latin only, one variable file covering weights 200 to 1000 (about 39 KB).
+   From @fontsource-variable/nunito 5.3.1, SIL Open Font License 1.1 (fonts/OFL-nunito.txt). */
 @font-face {
-  font-family: "Atkinson Hyperlegible Next";
+  font-family: "Nunito";
   font-style: normal;
-  font-weight: 400;
+  font-weight: 200 1000;
   font-display: swap;
-  src: url("./fonts/atkinson-hyperlegible-next-latin-400-normal.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Atkinson Hyperlegible Next";
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url("./fonts/atkinson-hyperlegible-next-latin-700-normal.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Atkinson Hyperlegible Next";
-  font-style: normal;
-  font-weight: 800;
-  font-display: swap;
-  src: url("./fonts/atkinson-hyperlegible-next-latin-800-normal.woff2") format("woff2");
-}
-/* Fraunces, cut down for this app (docs/design/README.md says how): latin only, weights
-   400 to 700, optical size 14 to 96 (the browser picks it from the text size), the Soft axis
-   fixed at 50 and Wonky off, for a gentle, steady letter. One variable file, about 60 KB. */
-@font-face {
-  font-family: "Fraunces";
-  font-style: normal;
-  font-weight: 400 700;
-  font-display: swap;
-  src: url("./fonts/fraunces-latin-soft50-wght400-700-opsz14-96.woff2") format("woff2");
+  src: url("./fonts/nunito-latin-wght-normal.woff2") format("woff2");
 }
