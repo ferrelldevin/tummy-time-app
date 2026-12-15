@@ -1,0 +1,109 @@
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+
+// scripts/restore-demo.sh puts a checked copy of the demo back on gh-pages
+// (.github/workflows/demo-restore.yml). These tests run it against a throwaway repository on disk:
+// a "remote" with gh-pages, demo-verified and a restore/ branch, and a gh-pages checkout of it.
+const script = join(import.meta.dirname, "..", "..", "..", "scripts", "restore-demo.sh");
+const env = {
+  ...process.env,
+  GIT_AUTHOR_NAME: "test",
+  GIT_AUTHOR_EMAIL: "test@example.invalid",
+  GIT_COMMITTER_NAME: "test",
+  GIT_COMMITTER_EMAIL: "test@example.invalid",
+  GIT_CONFIG_GLOBAL: "/dev/null",
+  GIT_CONFIG_NOSYSTEM: "1",
+};
+
+let root: string;
+let remote: string;
+let site: string;
+
+function git(cwd: string, ...args: string[]): string {
+  return execFileSync("git", args, { cwd, env, encoding: "utf8" }).trim();
+}
+
+/** Commit the given files (and nothing else) as the next commit of `branch` in the remote. */
+function publish(branch: string, files: Record<string, string>): string {
+  const work = mkdtempSync(join(root, "work-"));
+  git(work, "init", "-q", "-b", branch);
+  for (const [name, text] of Object.entries(files)) writeFileSync(join(work, name), text);
+  git(work, "add", "-A");
+  git(work, "commit", "-q", "-m", `${branch}: ${Object.keys(files).join(" ")}`);
+  git(work, "push", "-q", "--force", remote, `HEAD:refs/heads/${branch}`);
+  return git(work, "rev-parse", "HEAD");
+}
+
+function restore(from: string) {
+  return spawnSync("bash", [script, from], { cwd: site, env, encoding: "utf8" });
+}
+
+beforeEach(() => {
+  root = mkdtempSync(join(tmpdir(), "restore-demo-"));
+  remote = join(root, "remote.git");
+  git(root, "init", "-q", "--bare", remote);
+  const good = { "index.html": "good build", "app.js": "good" };
+  publish("demo-verified", good);
+  publish("restore/demo-live-2026-12-15", good);
+  publish("gh-pages", { "index.html": "broken build", "extra.js": "new file" });
+  site = join(root, "site");
+  git(root, "clone", "-q", "--depth", "1", "--branch", "gh-pages", `file://${remote}`, site);
+});
+
+afterEach(() => {
+  rmSync(root, { recursive: true, force: true });
+});
+
+describe("restoring the demo", () => {
+  it("puts the verified files back as a new commit, removing files the bad build added", () => {
+    const before = git(site, "rev-parse", "HEAD");
+    const run = restore("demo-verified");
+    expect(run.status, run.stderr).toBe(0);
+    git(site, "fetch", "-q", "origin", "gh-pages");
+    const files = git(site, "ls-tree", "--name-only", "origin/gh-pages").split("\n");
+    expect(files.sort()).toEqual(["app.js", "index.html"]);
+    expect(git(site, "show", "origin/gh-pages:index.html")).toBe("good build");
+    // A new commit on top, not a force push: the broken version is still in the history.
+    expect(git(site, "rev-parse", "origin/gh-pages^")).toBe(before);
+    expect(git(site, "log", "-1", "--format=%s", "origin/gh-pages")).toMatch(
+      /^Restore demo from demo-verified \([0-9a-f]+\), replacing [0-9a-f]+$/,
+    );
+  });
+
+  it("accepts a fixed restore point", () => {
+    const run = restore("restore/demo-live-2026-12-15");
+    expect(run.status, run.stderr).toBe(0);
+    expect(readFileSync(join(site, "index.html"), "utf8")).toBe("good build");
+    expect(existsSync(join(site, "extra.js"))).toBe(false);
+  });
+
+  it("does nothing when the live demo already matches", () => {
+    expect(restore("demo-verified").status).toBe(0);
+    const after = git(site, "rev-parse", "HEAD");
+    const again = restore("demo-verified");
+    expect(again.status).toBe(0);
+    expect(again.stdout).toContain("Nothing to do");
+    expect(git(site, "rev-parse", "HEAD")).toBe(after);
+  });
+
+  it.each(["main", "gh-pages", "restore/../main", "demo-verified; rm -rf /", ""])(
+    "refuses to put back %j",
+    (from) => {
+      const run = restore(from);
+      expect(run.status).not.toBe(0);
+      expect(run.stderr).toContain("Only demo-verified or a restore/<name> branch");
+      expect(readFileSync(join(site, "index.html"), "utf8")).toBe("broken build");
+    },
+  );
+
+  it("refuses a branch that is not a demo build", () => {
+    publish("restore/not-a-demo", { "README.md": "notes" });
+    const run = restore("restore/not-a-demo");
+    expect(run.status).not.toBe(0);
+    expect(run.stderr).toContain("has no index.html");
+    expect(readFileSync(join(site, "index.html"), "utf8")).toBe("broken build");
+  });
+});
