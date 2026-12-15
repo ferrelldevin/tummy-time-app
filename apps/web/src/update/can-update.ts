@@ -17,7 +17,10 @@ export interface UpdateSafety {
   unsent: number;
   /** The outbox could be sent now: the phone is online and the server answered last time. */
   canSend: boolean;
-  /** A form field on the screen holds text the person typed and has not saved. */
+  /**
+   * The screen holds something the person entered and has not saved: text they typed, or an
+   * answer they picked in a form that is still open (typed-text.ts).
+   */
   typedText: boolean;
 }
 

@@ -512,39 +512,148 @@ test("the built manifest points inside the demo's folder", async ({ request }) =
   expect(manifest.start_url).toBe("./");
 });
 
-test("a newer published demo loads when the app comes back to the front", async ({ page }) => {
-  // src/update/demo-version.ts. The demo has no service worker, so a home screen app that is
-  // brought back from memory would keep the old version. Here the host pretends, once, that a
-  // newer build was published; coming back to the front must reload the page.
-  const errors = watchErrors(page);
-  await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "TeleTummy" })).toBeVisible();
-  // The start check found the same build: no reload so far.
-  let pretendNewer = true;
+/** The demo's own version check: a fetch of the page itself (src/update/demo-version.ts). */
+function isPageCheck(url: string, resourceType: string): boolean {
+  return resourceType === "fetch" && /\/(index\.html)?$/.test(new URL(url).pathname);
+}
+
+/** Waits for the next version check's answer. */
+function pageCheck(page: Page) {
+  return page.waitForResponse((r) => isPageCheck(r.url(), r.request().resourceType()));
+}
+
+/**
+ * Makes the host answer the version check (not the page load) with a newer build: `times`
+ * answers, then the real page again. Stands in for a new publish, or with Infinity for a CDN
+ * whose copies disagree. Returns how many answers were changed.
+ */
+async function pretendNewerBuild(page: Page, rename: [RegExp, string], times: number) {
+  const changed = { count: 0 };
   await page.route("**/*", async (route) => {
     const request = route.request();
-    if (pretendNewer && request.resourceType() === "fetch" && request.method() === "GET") {
-      const response = await route.fetch();
-      const html = await response.text();
-      if (/assets\/index-[\w-]+\.js/.test(html)) {
-        pretendNewer = false;
-        await route.fulfill({
-          response,
-          body: html.replace(/assets\/index-[\w-]+\.js/, "assets/index-PUBLISHEDLATER.js"),
-        });
-        return;
-      }
-      await route.fulfill({ response, body: html });
+    if (changed.count >= times || !isPageCheck(request.url(), request.resourceType())) {
+      await route.continue();
       return;
     }
-    await route.continue();
+    const response = await route.fetch();
+    const html = await response.text();
+    changed.count += 1;
+    await route.fulfill({ response, body: html.replace(rename[0], rename[1]) });
   });
-  const reloaded = page.waitForEvent("load");
+  return changed;
+}
+
+/** Counts the version check's answers as they arrive. */
+function countChecks(page: Page) {
+  const checks = { count: 0 };
+  page.on("response", (r) => {
+    if (isPageCheck(r.url(), r.request().resourceType())) checks.count += 1;
+  });
+  return checks;
+}
+
+function countLoads(page: Page) {
+  const loads = { count: 0 };
+  page.on("load", () => {
+    loads.count += 1;
+  });
+  return loads;
+}
+
+async function backToFront(page: Page) {
   await page.evaluate(() => {
     document.dispatchEvent(new Event("visibilitychange"));
   });
+}
+
+test("a newer published demo loads once on return to the front, on the same screen", async ({
+  page,
+}) => {
+  // src/update/demo-version.ts. The demo has no service worker, so a home screen app that is
+  // brought back from memory would keep the old version. Here the host pretends, once, that a
+  // newer build was published; coming back to the front must reload the page exactly once, and
+  // the person must still be on the screen they were on.
+  const errors = watchErrors(page);
+  const startCheck = pageCheck(page);
+  await page.goto("/");
+  await startCheck; // the start check found the same build: no reload
+  const h1 = page.getByRole("heading", { level: 1 });
+  await expect(h1).toHaveText("TeleTummy");
+  await nav(page).getByRole("link", { name: "Lessons" }).click();
+  await expect(h1).toHaveText("Lessons");
+
+  const changed = await pretendNewerBuild(
+    page,
+    [/assets\/index-[\w-]+\.js/, "assets/index-PUBLISHEDLATER.js"],
+    1,
+  );
+  const loads = countLoads(page);
+  const reloaded = page.waitForEvent("load");
+  await backToFront(page);
   await reloaded;
-  expect(pretendNewer).toBe(false);
+  expect(changed.count).toBe(1);
+  await expect(h1).toHaveText("Lessons");
+  // The new page's own start check sees the real build: no second load.
+  await page.waitForTimeout(2000);
+  expect(loads.count).toBe(1);
+  expect(errors).toEqual([]);
+});
+
+test("a host whose copies disagree gets one reload, not a loop (a styles-only change)", async ({
+  page,
+}) => {
+  // GitHub Pages' CDN can answer the check with a new build and the page load with the old one.
+  // Every check here says "newer" (only the style sheet's name changed); the page load never is.
+  const errors = watchErrors(page);
+  const startCheck = pageCheck(page);
+  await page.goto("/");
+  await startCheck;
   await expect(page.getByRole("heading", { level: 1, name: "TeleTummy" })).toBeVisible();
+
+  await pretendNewerBuild(
+    page,
+    [/assets\/index-[\w-]+\.css/, "assets/index-STYLESONLY.css"],
+    Infinity,
+  );
+  const loads = countLoads(page);
+  const checks = countChecks(page);
+  const reloaded = page.waitForEvent("load");
+  await backToFront(page);
+  await reloaded;
+  // The reloaded page asked again at its start and was told "newer" again.
+  await expect.poll(() => checks.count).toBeGreaterThanOrEqual(2);
+  await page.waitForTimeout(2000);
+  expect(loads.count).toBe(1);
+  // Coming back to the front again does not start a loop either.
+  await backToFront(page);
+  await expect.poll(() => checks.count).toBeGreaterThanOrEqual(3);
+  await page.waitForTimeout(1000);
+  expect(loads.count).toBe(1);
+  expect(errors).toEqual([]);
+});
+
+test("a newer demo waits while Getting started answers are picked but not saved", async ({
+  page,
+}) => {
+  const errors = watchErrors(page);
+  const startCheck = pageCheck(page);
+  await page.goto("/");
+  await startCheck;
+  await page.getByRole("link", { name: "Get started" }).click();
+  await page.getByLabel("2 to 4 months").check();
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(page.getByLabel("Early (28 to 33 weeks)")).toBeVisible();
+
+  await pretendNewerBuild(page, [/assets\/index-[\w-]+\.js/, "assets/index-PUBLISHEDLATER.js"], 1);
+  const loads = countLoads(page);
+  const check = pageCheck(page);
+  await backToFront(page);
+  await check;
+  await page.waitForTimeout(1000);
+  expect(loads.count).toBe(0);
+  // Still on step 2, and step 1's answer is still there.
+  await expect(page.getByLabel("Early (28 to 33 weeks)")).toBeVisible();
+  await page.locator("form").getByRole("button", { name: "Back" }).click();
+  await expect(page.getByLabel("2 to 4 months")).toBeChecked();
   expect(errors).toEqual([]);
 });

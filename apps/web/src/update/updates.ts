@@ -2,19 +2,22 @@ import { useSyncExternalStore } from "react";
 import { syncActivity } from "../log/local-data";
 import { timer } from "../log/timer";
 import type { UpdateSafety } from "./can-update";
-import { hasTypedText, watchTypedText } from "./typed-text";
+import { hasTypedText, hasUnsavedPicks, watchTypedText } from "./typed-text";
 import { createUpdater, type Updater, type UpdateView } from "./updater";
 import {
   createDemoVersionCheck,
   type DemoVersionCheck,
-  entryScript,
-  fetchLatestEntry,
+  buildOf,
+  fetchLatestBuild,
 } from "./demo-version";
+import { loadNoted, rememberScreen, saveNoted, sessionStore, takeScreen } from "./demo-session";
 
 /** The one updater for this page, or null where there is no service worker (unit tests too). */
 let updater: Updater | null = null;
 /** Demo build only: the version check that stands in for the updater (demo-version.ts). */
 let demoCheck: DemoVersionCheck | null = null;
+/** Demo build only: the screen on show (MemoryRouter keeps it out of the address bar). */
+let demoScreen: string | null = null;
 
 const NONE: UpdateView = { ready: false, heldByTimer: false, updating: false };
 const noSubscribe = () => () => undefined;
@@ -27,7 +30,7 @@ export function safetyNow(): UpdateSafety {
     saving: sync?.busy ?? false,
     unsent: sync?.pending ?? 0,
     canSend: navigator.onLine && sync?.status !== "unreachable",
-    typedText: hasTypedText(),
+    typedText: hasTypedText() || hasUnsavedPicks(),
   };
 }
 
@@ -55,26 +58,54 @@ export function startUpdates(): void {
 /**
  * Called once from main.tsx in the demo build instead of startUpdates(): the demo has no service
  * worker, so this looks for a newer published demo when it starts and comes back to the front.
+ * Where the browser blocks sessionStorage it does not start at all, because without it nothing
+ * could stop a reload loop (demo-version.ts).
  */
 export function startDemoUpdates(): void {
   watchTypedText();
   if (demoCheck !== null) return;
+  const store = sessionStore();
+  if (store === null) return;
   const pageUrl = window.location.href.split("#")[0] ?? window.location.href;
-  const scripts = () => Array.from(document.scripts, (s) => s.getAttribute("src"));
   const created = createDemoVersionCheck({
-    current: () => entryScript(scripts()),
-    latest: () => fetchLatestEntry(pageUrl),
+    current: () => buildOf(document, document.baseURI),
+    latest: () => fetchLatestBuild(pageUrl),
     safety: safetyNow,
+    beforeReload: () => {
+      if (demoScreen !== null) rememberScreen(store, demoScreen, Date.now());
+    },
     reload: () => {
       window.location.reload();
     },
     isOnline: () => navigator.onLine,
+    now: () => Date.now(),
+    loadNoted: () => loadNoted(store, Date.now()),
+    saveNoted: (noted) => {
+      saveNoted(store, noted);
+    },
     doc: document,
+    win: window,
   });
   demoCheck = created;
   const begin = () => void created.start();
   if (document.readyState === "complete") begin();
   else window.addEventListener("load", begin, { once: true });
+}
+
+/** Demo build only: DemoScreenWatch reports each screen shown. */
+export function demoScreenShown(path: string): void {
+  demoScreen = path;
+}
+
+/**
+ * Demo build only, for MemoryRouter's initialEntries in main.tsx: the screen the person was on
+ * when the version check reloaded the page, once, right after that reload. Otherwise Home, as
+ * before.
+ */
+export function demoStartEntries(): string[] {
+  const store = sessionStore();
+  const path = store === null ? null : takeScreen(store, Date.now());
+  return [path ?? "/"];
 }
 
 /** For tests: put a stand-in updater in place (or none). */
@@ -93,7 +124,10 @@ export function updateNow(): void {
   updater?.updateNow();
 }
 
+/**
+ * A safe moment for the real app's updater. Not for the demo's check: it fires after the move,
+ * so a reload then would undo the tap that caused it (demo-version.ts).
+ */
 export function screenChanged(): void {
   updater?.screenChanged();
-  demoCheck?.screenChanged();
 }

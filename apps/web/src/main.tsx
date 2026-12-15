@@ -6,7 +6,8 @@ import { ErrorBoundary } from "./components/ErrorBoundary";
 import "./design/tokens.css";
 import "./styles.css";
 import { listenForInstall } from "./install/install-prompt";
-import { startDemoUpdates, startUpdates } from "./update/updates";
+import { DemoScreenWatch } from "./update/DemoScreenWatch";
+import { demoStartEntries, startDemoUpdates, startUpdates } from "./update/updates";
 
 async function start() {
   const root = document.getElementById("root");
@@ -21,14 +22,21 @@ async function start() {
     const { installDemoServer } = await import("./demo/demo-server");
     installDemoServer();
   }
-  const Router = __DEMO__ ? MemoryRouter : BrowserRouter;
+  // The demo reopens the screen the person was on after its own update reload, once
+  // (src/update/updates.ts); otherwise it opens Home as before.
+  const routed = __DEMO__ ? (
+    <MemoryRouter initialEntries={demoStartEntries()}>
+      <DemoScreenWatch />
+      <App />
+    </MemoryRouter>
+  ) : (
+    <BrowserRouter>
+      <App />
+    </BrowserRouter>
+  );
   createRoot(root).render(
     <StrictMode>
-      <ErrorBoundary>
-        <Router>
-          <App />
-        </Router>
-      </ErrorBoundary>
+      <ErrorBoundary>{routed}</ErrorBoundary>
     </StrictMode>,
   );
 

@@ -49,7 +49,7 @@ A study guide for the project, written for a CS student. One chapter per build b
 | Standard checks | [Lighthouse budgets for speed and accessibility](40-lighthouse-budgets.md) | Written. CI only; both budgets passed locally and failed on a deliberately broken copy |
 | Demo safety | [A check of the live demo after every change](41-live-demo-check.md) | Written. Workflow and browser check only; proved to pass on today's demo and fail on a broken copy |
 | Demo safety | [A preview link for every pull request](42-pull-request-previews.md) | Written. Workflow and scripts only; script tests on a throwaway repository |
-| Demo fix | [The installed demo picks up a new version when it is opened](43-update-on-open.md) | Written. Demo build only; unit tests, lint, types, builds, size checks; a demo browser test runs in CI; not yet on a real phone |
+| Demo fix | [The installed demo picks up a new version when it is opened](43-update-on-open.md) | Written. Demo build only (picked answers now hold back the real app's update too); new demo-only stored item waits for Devin's OK; unit tests, lint, types, builds, size checks; three demo browser tests run in CI; not yet on a real phone |
 
 ## Open the project on your own computer
 
