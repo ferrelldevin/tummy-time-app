@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import react from "@vitejs/plugin-react";
@@ -34,11 +35,17 @@ export default defineConfig(({ mode, isPreview }) => {
     }
   ).version;
 
+  // The commit this build was made from, shown on About as "Version: abc1234" (walkthrough chapter 35), so
+  // anyone can tell which build a phone runs. A commit, never a date (CLAUDE.md: no dates in
+  // anything meant for the client). See shortCommit() at the end of this file for where it comes from.
+  const buildCommit = shortCommit();
+
   return {
     define: {
       __SITE_BANNER__: JSON.stringify(siteBanner),
       __DEMO__: JSON.stringify(demo),
       __APP_VERSION__: JSON.stringify(appVersion),
+      __BUILD_COMMIT__: JSON.stringify(buildCommit),
     },
     base: demo ? "./" : "/",
     ...(demo ? { build: { outDir: "dist-demo" } } : {}),
@@ -115,3 +122,31 @@ export default defineConfig(({ mode, isPreview }) => {
     },
   };
 });
+
+/**
+ * The short commit (7 hex characters) this build was made from, or "dev".
+ * 1. GITHUB_SHA: set by GitHub Actions (the CI demo build and the release build).
+ * 2. TUMMY_BUILD_ID, when it is a commit: infra/deploy.sh sets it to the commit for the Docker
+ *    build, whose build folder has no .git, so step 3 cannot work there.
+ * 3. `git rev-parse --short=7 HEAD`: a build on a developer's machine.
+ * 4. "dev": none of these (no git, or a copy of the files without .git).
+ * Only hex is kept, so nothing but a commit can reach the page.
+ */
+function shortCommit(): string {
+  const asCommit = (value: string | undefined) => {
+    const v = (value ?? "").trim().toLowerCase();
+    return /^[0-9a-f]{7,40}$/.test(v) ? v.slice(0, 7) : null;
+  };
+  const fromEnv = asCommit(process.env.GITHUB_SHA) ?? asCommit(process.env.TUMMY_BUILD_ID);
+  if (fromEnv) return fromEnv;
+  try {
+    const out = execFileSync("git", ["rev-parse", "--short=7", "HEAD"], {
+      cwd: import.meta.dirname,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    });
+    return asCommit(out) ?? "dev";
+  } catch {
+    return "dev";
+  }
+}

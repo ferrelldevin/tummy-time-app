@@ -131,6 +131,9 @@ export const en = {
     title: "When to call",
     // Fixed text. The screen shows this constant, never the copy in the content file.
     emergencyLine: EMERGENCY_LINE,
+    // The tap-to-call button under it (a tel:911 link). The same words as the end of the line
+    // above, so nothing new is said: it only lets a phone dial in one tap.
+    call911: "Call 911",
     // GAP: the list heading is a stand-in. The real "when to call" wording, and the items under
     // it (content/safety-card.json), must come from the client's clinicians. Nothing medical is
     // written here on purpose.
@@ -1007,6 +1010,9 @@ export const en = {
     startOver: "Start over on this phone",
     startOverDone: "Your answers and progress on this phone are cleared.",
     credits: "Built at Old Dominion University.",
+    // The commit this copy of the app was built from ({commit}: 7 letters and digits, or "dev"),
+    // so anyone can tell which version a phone runs. Never a date (CLAUDE.md).
+    version: "Version: {commit}",
     demoTitle: "This is a demo",
     demoBody:
       "It runs on this device only, with made-up sample data. Nothing you type is sent anywhere.",
