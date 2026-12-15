@@ -192,7 +192,7 @@ for (const theme of THEMES) {
     await offerInstall(page, "dismissed");
     await noCardOnFirstScreen(page);
     await timeATummyTime(page);
-    const card = page.getByRole("group", { name: "Add TeleTummy to your home screen" });
+    const card = page.getByRole("complementary", { name: "Add TeleTummy to your home screen" });
     await expect(card).toBeVisible();
     await expect(page.getByRole("button", { name: "Install", exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Not now" })).toBeVisible();
@@ -233,7 +233,7 @@ for (const theme of THEMES) {
     await notNow.focus();
     await page.keyboard.press("Escape");
     await expect(
-      page.getByRole("group", { name: "Add TeleTummy to your home screen" }),
+      page.getByRole("complementary", { name: "Add TeleTummy to your home screen" }),
     ).toHaveCount(0);
     await expect(page.locator("#main")).toBeFocused();
   });
@@ -254,7 +254,7 @@ test.describe("on an iPhone", () => {
       await expect(page.getByRole("heading", { level: 1, name: "TeleTummy" })).toBeVisible();
       await noCardOnFirstScreen(page);
       await timeATummyTime(page);
-      const card = page.getByRole("group", { name: "Add TeleTummy to your home screen" });
+      const card = page.getByRole("complementary", { name: "Add TeleTummy to your home screen" });
       await expect(card).toBeVisible();
       await expect(card.getByRole("listitem")).toHaveCount(3);
       await expect(card.getByRole("button", { name: "Install", exact: true })).toHaveCount(0);

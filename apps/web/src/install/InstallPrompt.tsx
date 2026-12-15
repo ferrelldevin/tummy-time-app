@@ -48,7 +48,7 @@ export default function InstallPrompt() {
   // The hidden status line's words. Set once when the card appears (and on "No problem" only
   // when focus did not move there), so each change is said once.
   const [said, setSaid] = useState("");
-  const card = useRef<HTMLDivElement>(null);
+  const card = useRef<HTMLElement>(null);
   const focusLater = useRef(false);
   const wasShown = useRef(false);
   const onHome = pathname === "/";

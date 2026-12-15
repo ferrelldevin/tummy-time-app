@@ -129,7 +129,7 @@ The "three dots" hint is for newer iPhones, where Safari can tuck Share into its
 ### Step 5: tests
 
 - `rules.test.ts`: every rule, with real-shaped made-up user agents.
-- `InstallPrompt.test.tsx`: no card on the first screen, even with a lesson from an earlier visit; the card after a lesson finished this visit, and not again that visit; Install calls `prompt()` once; a "no" leads to the steps; Not now, Close and Escape; one status line, said once; never when standalone or after `appinstalled`; timing a tummy time counts, opening the timer does not; the computer wording; the iPhone form; the open-in-Safari form inside another app; none where the browser never offers, with the page still working. Axe on the card.
+- `InstallPrompt.test.tsx`: no card on the first screen, even with a lesson from an earlier visit; the card after a lesson finished this visit, and not again that visit; Install calls `prompt()` once; a "no" leads to the steps; Not now, Close and Escape; one status line, said once; the card is an `<aside>` landmark outside `<main>`; never when standalone or after `appinstalled`; timing a tummy time counts, opening the timer does not; the computer wording; the iPhone form; the open-in-Safari form inside another app; none where the browser never offers, with the page still working. Axe on the card.
 - `moment.test.ts`: what counts as "done during this visit", and that nothing is stored.
 - `AddToHomeScreen.test.tsx`: the old checks kept in the new shape (every step's words, in order, in its own list; axe; no Install button unless offered; linked from Home and Account; the Install button works once; gone after install). New: opens on the person's device, and the keyboard pattern.
 - The card loads its own file, so a "no card" check could pass just because the file had not arrived. The tests wait for that file first (`settle()`), and a test that removes the "has used the app" rule was run to prove a first-visit check then fails.
@@ -261,6 +261,15 @@ Each fix has a test that failed on the old code first.
 .install-status {
   margin: 0;
 }
+```
+
+**6. Content outside a landmark, found by CI.** Axe's "region" rule asks that all content sit inside a landmark (main, nav, aside and so on). The card sits outside `<main>` (it floats above the tab bar), and the old `role="status"` wrapper had kept axe quiet about that. With the wrapper gone, the card itself is now an `<aside>`, a "complementary" landmark named by its title: a tip beside the page, which a screen reader user can also find in the list of landmarks.
+
+```tsx
+// old
+<div ref={cardRef} className="install-card" role="group" aria-labelledby={titleId}>
+// new
+<aside ref={cardRef} className="install-card" aria-labelledby={titleId}>
 ```
 
 ## 4. Build it yourself

@@ -19,7 +19,7 @@ export interface InstallCardProps {
   device: Platform;
   busy: boolean;
   /** The card's box, for InstallPrompt to tell whether focus is inside it. */
-  cardRef: RefObject<HTMLDivElement | null>;
+  cardRef: RefObject<HTMLElement | null>;
   /** Set by InstallPrompt when the "No problem" card should take focus once it is drawn. */
   focusLater: RefObject<boolean>;
   onInstall: () => void;
@@ -72,7 +72,7 @@ export default function InstallCard({
     };
   }, [cardRef]);
 
-  // Escape anywhere inside the card closes it. A native listener: the card is a group, not a
+  // Escape anywhere inside the card closes it. A native listener: the card is a landmark, not a
   // control, so a React onKeyDown on it would make it look like a click target.
   const escape = useRef(onClose);
   useEffect(() => {
@@ -93,7 +93,10 @@ export default function InstallCard({
   }, [cardRef]);
 
   return (
-    <div ref={cardRef} className="install-card" role="group" aria-labelledby={titleId}>
+    // An <aside> (a "complementary" landmark), named by its title: a tip beside the page, which
+    // screen reader users can find in the landmarks list. It sits outside <main>, so it must be
+    // a landmark itself (axe "region": all content inside landmarks).
+    <aside ref={cardRef} className="install-card" aria-labelledby={titleId}>
       {shown === "later" ? (
         <>
           <h2 ref={laterHeading} id={titleId} tabIndex={-1} className="install-card__title">
@@ -185,6 +188,6 @@ export default function InstallCard({
           )}
         </>
       )}
-    </div>
+    </aside>
   );
 }

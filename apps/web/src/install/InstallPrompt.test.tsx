@@ -56,7 +56,8 @@ function finishALessonNow() {
   });
 }
 
-const card = () => screen.queryByRole("group", { name: t.title });
+/** The card: a "complementary" landmark (an <aside>) named by its title. */
+const card = () => screen.queryByRole("complementary", { name: t.title });
 /** What the status line says when the card appears on a phone. */
 const SAID = `${t.announce} ${t.title}`;
 /** The one hidden status line that speaks for the card. */
@@ -127,6 +128,9 @@ describe("Add TeleTummy to your home screen: the card on Home", () => {
     expect(within(shown).getByRole("button", { name: t.notNow })).toBeDefined();
     // Not a modal: it takes no focus when it appears.
     expect(shown.contains(document.activeElement)).toBe(false);
+    // Outside <main>, so it is a landmark of its own (axe "region": all content in landmarks).
+    expect(shown.tagName).toBe("ASIDE");
+    expect(shown.closest("main")).toBeNull();
     // Said once, by one hidden status line outside the card. The card itself is not a live
     // region, so a change inside it is not read out again.
     expect(shown.closest('[role="status"], [role="alert"], [aria-live]')).toBeNull();
@@ -318,7 +322,7 @@ describe("Add TeleTummy to your home screen: the card on Home", () => {
     const { container } = await homeAfterALesson();
     offerInstall();
     await settle();
-    const shown = screen.getByRole("group", { name: t.computerTitle });
+    const shown = screen.getByRole("complementary", { name: t.computerTitle });
     expect(within(shown).getByText(t.computerBody)).toBeDefined();
     expect(within(shown).getByRole("button", { name: t.install })).toBeDefined();
     expect(shown.textContent).not.toMatch(/home screen/i);
