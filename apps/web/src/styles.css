@@ -830,6 +830,9 @@ strong {
 .illustration--photo[data-scene="welcome"] {
   object-position: center 35%;
 }
+.illustration--photo[data-scene="tubes"] {
+  object-position: 55% 60%;
+}
 .hero-art {
   border-radius: var(--radius-3);
   aspect-ratio: 16 / 9;

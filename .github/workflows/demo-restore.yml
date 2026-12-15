@@ -21,7 +21,9 @@ on:
 permissions:
   contents: read
 
-# Never two writers to gh-pages at once; a restore waits for one that is already running.
+# One restore at a time; a restore waits for one that is already running. Previews and the live
+# check write to gh-pages outside this group, so scripts/restore-demo.sh starts again if a push
+# lands first, and stops if the demo itself was published again meanwhile.
 concurrency:
   group: gh-pages-writes
   cancel-in-progress: false

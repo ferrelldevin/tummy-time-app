@@ -16,6 +16,7 @@ const allScenes: Scene[] = [
   "idea",
   "lap",
   "crib",
+  "tubes",
   "mat-asleep",
   "chest-asleep",
   "guide",
@@ -79,7 +80,17 @@ describe("Illustration (sample photos, ADR 0020)", () => {
   const photoScenes = allScenes.filter((scene) => scenePhotos[scene] !== undefined);
 
   it("lists a photo for every everyday scene", () => {
-    expect(photoScenes).toEqual(["welcome", "mat", "chest", "calm", "path", "idea", "lap", "crib"]);
+    expect(photoScenes).toEqual([
+      "welcome",
+      "mat",
+      "chest",
+      "calm",
+      "path",
+      "idea",
+      "lap",
+      "crib",
+      "tubes",
+    ]);
   });
 
   // A lifelike picture of a baby asleep on its tummy would show the very thing the lessons warn
