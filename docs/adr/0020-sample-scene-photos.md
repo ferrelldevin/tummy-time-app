@@ -8,7 +8,7 @@ Status: Accepted for the demo, for the client to look at. The client decides at 
 - Some scenes must never be lifelike: `mat-asleep` and `chest-asleep` show a baby asleep on its tummy, the very thing the lessons warn against.
 
 ## Decision
-- **A scene can have a sample photo.** `apps/web/src/components/scenePhotos.ts` lists eight scenes (`welcome`, `mat`, `chest`, `lap`, `calm`, `crib`, `path`, `idea`). `Illustration` shows that scene's photo where one is listed, and its drawing otherwise. Almost every place that already shows a scene picks the photo up, with no change at the call site; the two exceptions are the picture sort and the style guide, which always show drawings (below).
+- **A scene can have a sample photo.** `apps/web/src/components/scenePhotos.ts` lists nine scenes (`welcome`, `mat`, `chest`, `lap`, `calm`, `crib`, `path`, `idea`, and `tubes` for lesson 4e). `Illustration` shows that scene's photo where one is listed, and its drawing otherwise. Almost every place that already shows a scene picks the photo up, with no change at the call site; the two exceptions are the picture sort and the style guide, which always show drawings (below).
 - **The drawings stay.** The old SVG renderer is now `Drawing`. It is shown for the three scenes with no photo (`mat-asleep`, `chest-asleep`, `guide`), in the style guide, and whenever a photo cannot be loaded (offline, or a missing file), with the same alt text. A client photo in a `PhotoSlot` that fails falls back to the drawing, never to the sample photo, so one family is never swapped for another.
 - **Small, local files.** Each photo is a WebP in two widths (480 and 960 pixels, about 15 to 60 KB each) in `apps/web/public/media/scenes/`, served from our own server, with `srcset`, `loading="lazy"` and `decoding="async"`. They are decorative (`alt=""`) unless the caller passes alt text, the same rule as the drawings.
 - **Picture sorts stay drawn.** A sort asks caregivers to tell play from sleep by the picture. The asleep-on-tummy pictures must stay drawings, so if the safe ones were photos the style would give the answer away. The sort screen always uses `Drawing`, so the sort pictures and threat model 16a are unchanged. Photos on teaching screens get their own row, 16b.
@@ -24,7 +24,7 @@ Status: Accepted for the demo, for the client to look at. The client decides at 
 ## Consequences
 - To go back to drawings everywhere: empty `scenePhotos` and delete the files. Nothing else changes.
 - The photos are AI-generated (Figma's image tool, in the project's Figma file). Figma's AI terms give the customer the rights to the output; generated images may have no copyright protection of their own. `CREDITS.md` and the design asset manifest record the tool, models and prompts.
-- A picture of a position is not a clinical check. The review pack (`content:review-pack`) lists alt text, not images, so the eight photos go to the clinician as their own list (the files in `apps/web/public/media/scenes/`) before a real release.
+- A picture of a position is not a clinical check. The review pack (`content:review-pack`) lists alt text, not images, so the nine photos go to the clinician as their own list (the files in `apps/web/public/media/scenes/`) before a real release.
 
 ## Reopen if
 - The client prefers real photos, or wants changes to who is shown.

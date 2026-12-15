@@ -126,14 +126,30 @@ jobs:
           ref: gh-pages
           path: site
           fetch-depth: 1
+        # Only a restore needs the files and the push token it keeps.
+        if: needs.check.outputs.result == 'failure'
+      # GitHub moves the branch, and checks on its side that the move only goes forward
+      # (force=false), using the full history. A push from a one-commit copy of gh-pages was
+      # refused ("fetch first") on the first real run: that copy did not hold the branch's
+      # current commit, so git could not show the move went forward.
       - name: Mark this version as verified
         if: needs.check.outputs.result == 'success'
-        working-directory: site
         env:
           SHA: ${{ needs.check.outputs.sha }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          git fetch --no-tags --depth=1 origin "$SHA"
-          git push origin "${SHA}:refs/heads/demo-verified"
+          if ! now=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/demo-verified" --jq .object.sha); then
+            echo "::error::Could not read the demo-verified branch. If it was deleted, make it again from the last good gh-pages commit (docs/demo.md)."
+            exit 1
+          fi
+          # Already verified, or a newer version was verified first: nothing to move.
+          how=$(gh api "repos/$GITHUB_REPOSITORY/compare/${SHA}...${now}" --jq .status)
+          if [ "$how" = "identical" ] || [ "$how" = "ahead" ]; then
+            echo "Live demo ${SHA::7} checked; ${now::7} is already verified." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/demo-verified" \
+            -f sha="$SHA" -F force=false --silent
           echo "Live demo ${SHA::7} checked and marked verified." >> "$GITHUB_STEP_SUMMARY"
       - name: Put the last verified version back
         id: restore
@@ -145,12 +161,19 @@ jobs:
         env:
           SHA: ${{ needs.check.outputs.sha }}
         run: |
-          # Only if the failed version is still the one on the link. A newer publish gets its own check.
-          if [ "$(git rev-parse HEAD)" != "$SHA" ]; then
-            echo "gh-pages has moved on since ${SHA::7}; its own check will run." >> "$GITHUB_STEP_SUMMARY"
+          # Only if the failed demo is still the one on the link. A newer demo gets its own check,
+          # so the script puts nothing back and exits with 3. A pull request preview pushed since
+          # does not count: previews most likely start no check of their own, so skipping here
+          # could leave a broken demo up (scripts/restore-demo.sh compares everything but
+          # pr-preview/).
+          git fetch --no-tags --depth=1 origin "$SHA"
+          rc=0
+          ONLY_IF_LIVE_IS="$SHA" bash ../tools/scripts/restore-demo.sh demo-verified || rc=$?
+          if [ "$rc" = 3 ]; then
+            echo "A newer demo replaced ${SHA::7} on the link; its own check will run." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          bash ../tools/scripts/restore-demo.sh demo-verified
+          [ "$rc" = 0 ] || exit "$rc"
           echo "put_back=yes" >> "$GITHUB_OUTPUT"
           echo "Live demo ${SHA::7} failed the check; the last verified version was put back." >> "$GITHUB_STEP_SUMMARY"
       - name: Wait until the live link shows the version put back

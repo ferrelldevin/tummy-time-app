@@ -55,7 +55,7 @@ To see a helper's view: create a family with an email, open "Share with a caregi
 `apps/web/dist-demo/` is a folder of plain files. Any static host serves it.
 
 - **Claude Artifact** (what was used for the first client link): publish `index.html` with every other file in the folder as a supporting file at the same path. `scripts/build-demo.mjs` already escapes one character that the Artifact host refuses (see the comment at the top of that file).
-- **GitHub Pages** (the public demo link): the `gh-pages` branch holds the built folder. To publish, build from `main`, replace the branch's files with `apps/web/dist-demo/`, and push it as a new commit, never a force push. Publish only when Devin asks, because the client sees this link.
+- **GitHub Pages** (the public demo link): the `gh-pages` branch holds the built folder. To publish, build from `main`, replace the branch's files with `apps/web/dist-demo/` but keep the `pr-preview/` folder (the pull request previews), and push it as a new commit, never a force push. Publish only when Devin asks, because the client sees this link.
 
 ### Putting back a checked demo
 
@@ -70,7 +70,7 @@ Two kinds of branch hold a checked copy of the `gh-pages` files:
 
 | Branch | What it holds | Who moves it |
 |---|---|---|
-| `demo-verified` | The newest `gh-pages` commit that was opened on the live link in a real browser (phone and desktop width, day and night) and worked | Whoever checked it, right after the check: `git push origin <gh-pages commit>:refs/heads/demo-verified` |
+| `demo-verified` | The newest `gh-pages` commit that was opened on the live link in a real browser (phone and desktop width, day and night) and worked | The **Live demo check** workflow, after a pass. By hand, after checking a version yourself: `git push origin <gh-pages commit>:refs/heads/demo-verified` from a full clone |
 | `restore/<name>` | A fixed restore point that never moves, such as `restore/demo-live-2026-12-15` (the demo the client saw before the 15 December call) | Nobody, once made |
 
 To go back further than the last check, type a `restore/` branch name in the box instead. The workflow refuses any other branch, and any branch without an `index.html` at its root. The rule is in `scripts/restore-demo.sh`, tested by `apps/web/tooling/restore-demo.test.ts`.
@@ -88,6 +88,22 @@ The **Live demo check** workflow runs by itself each time GitHub Pages publishes
 
 It can also be run by hand: Actions, "Live demo check", "Run workflow". To check without putting anything back, untick the box. The check itself is in `apps/web/e2e-live/live.spec.ts`; run it from your computer with `LIVE_URL=https://ferrelldevin.github.io/tummy-time-app/ pnpm --filter @tummy/web test:e2e:live`.
 
+## A preview link for every pull request
+
+Each pull request from this repository gets its own copy of the demo at
+
+`https://ferrelldevin.github.io/tummy-time-app/pr-preview/pr-<number>/`
+
+The **Demo preview** workflow builds the pull request's demo, copies it into that folder on `gh-pages` as a new commit, and posts the link once on the pull request (the same comment is updated on every push). The public demo at the root is never touched. When the pull request closes, the folder is removed. Pull requests from forks and from Dependabot get no preview, because publishing needs a token that can write.
+
+Putting back a checked demo ("Restore the demo") changes only the demo at the root and keeps the `pr-preview/` folder as it is.
+
+Three things to know:
+
+- Previews share the address `ferrelldevin.github.io` with the public demo, so they share the browser's saved data (sample sign-in, plan, log). Open a preview in a private window, so a change in a pull request cannot leave the public demo in a strange state on that phone. The app installed on the home screen keeps its own data on an iPhone.
+- A preview push is made with the workflow's own token, and GitHub starts no new workflow run from such a push, so the live check most likely does not run after it; `demo-verified` stays on the last root version that was checked. That is safe: the root has not changed, and putting back a checked demo keeps the `pr-preview/` folder. A preview that lands while a check of a broken demo is running does not stop the put-back either, because the put-back compares the demo at the root, not the whole commit.
+- GitHub Pages builds the site about ten times an hour at most. Every preview push is one build, so many pushes in a row can delay a publish of the public demo by a few minutes.
+
 ## Where the pieces are
 
 | What | File |
@@ -100,5 +116,6 @@ It can also be run by hand: Actions, "Live demo check", "Run workflow". To check
 | Putting back a checked demo | `.github/workflows/demo-restore.yml`, `scripts/restore-demo.sh` |
 | Browser tests | `apps/web/playwright.demo.config.ts`, `apps/web/e2e-demo/demo.spec.ts` |
 | Live check | `.github/workflows/demo-live-check.yml`, `apps/web/playwright.live.config.ts`, `apps/web/e2e-live/live.spec.ts`, `scripts/wait-for-live.sh` |
+| Pull request previews | `.github/workflows/demo-preview.yml`, `scripts/publish-preview.sh` (+ `apps/web/tooling/publish-preview.test.ts`), `scripts/preview-comment.sh` |
 
 The student-level chapter is `docs/walkthrough/09-client-demo.md`.
