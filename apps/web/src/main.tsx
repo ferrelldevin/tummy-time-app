@@ -6,7 +6,8 @@ import { ErrorBoundary } from "./components/ErrorBoundary";
 import "./design/tokens.css";
 import "./styles.css";
 import { listenForInstall } from "./install/install-prompt";
-import { startUpdates } from "./update/updates";
+import { DemoScreenWatch } from "./update/DemoScreenWatch";
+import { demoStartEntries, startDemoUpdates, startUpdates } from "./update/updates";
 
 async function start() {
   // The browser's own "install" offer ("beforeinstallprompt") can come very early, and is sent
@@ -25,19 +26,29 @@ async function start() {
     const { installDemoServer } = await import("./demo/demo-server");
     installDemoServer();
   }
-  const Router = __DEMO__ ? MemoryRouter : BrowserRouter;
+  // The demo reopens the screen the person was on after its own update reload, once
+  // (src/update/updates.ts); otherwise it opens Home as before.
+  const routed = __DEMO__ ? (
+    <MemoryRouter initialEntries={demoStartEntries()}>
+      <DemoScreenWatch />
+      <App />
+    </MemoryRouter>
+  ) : (
+    <BrowserRouter>
+      <App />
+    </BrowserRouter>
+  );
   createRoot(root).render(
     <StrictMode>
-      <ErrorBoundary>
-        <Router>
-          <App />
-        </Router>
-      </ErrorBoundary>
+      <ErrorBoundary>{routed}</ErrorBoundary>
     </StrictMode>,
   );
 
-  // Offline (Block 7): the service worker and update checks. The demo has no worker.
-  if (!__DEMO__) startUpdates();
+  // Offline (Block 7): the service worker and update checks. The demo has no worker, so it only
+  // looks for a newer published demo when it starts or comes back to the front. The install
+  // offer is listened for at the top of start().
+  if (__DEMO__) startDemoUpdates();
+  else startUpdates();
   // Research visit events (Block 10). The demo records nothing, so it does not start them.
   if (!__DEMO__) {
     void import("./study/visits").then(({ startStudyVisits }) => {

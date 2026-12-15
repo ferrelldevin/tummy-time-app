@@ -65,6 +65,7 @@ const calm: UpdateSafety = {
   unsent: 0,
   canSend: true,
   typedText: false,
+  inStepFlow: false,
 };
 
 let made: Updater[] = [];
@@ -333,6 +334,7 @@ describe("applied by itself at a safe moment", () => {
     ["a running timer", { timerRunning: true }],
     ["a save under way", { saving: true }],
     ["typed text", { typedText: true }],
+    ["the crying coach or a lesson open", { inStepFlow: true }],
     ["changes that could be sent now", { unsent: 1, canSend: true }],
   ])("waits at every safe moment while there is %s", async (_name, patch) => {
     const s = setup({ waitingAtStart: true, safety: patch });

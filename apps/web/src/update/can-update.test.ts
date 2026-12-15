@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canUpdateNow, whatHoldsUpdate, type UpdateSafety } from "./can-update";
+import { canUpdateNow, isStepFlow, whatHoldsUpdate, type UpdateSafety } from "./can-update";
 
 /** Nothing going on: the one state where every rule allows an update. */
 const calm: UpdateSafety = {
@@ -8,6 +8,7 @@ const calm: UpdateSafety = {
   unsent: 0,
   canSend: true,
   typedText: false,
+  inStepFlow: false,
 };
 
 describe("canUpdateNow: when a waiting update may reload the page without asking", () => {
@@ -27,6 +28,11 @@ describe("canUpdateNow: when a waiting update may reload the page without asking
 
   it("never over text someone typed", () => {
     expect(canUpdateNow({ ...calm, typedText: true })).toBe(false);
+  });
+
+  it("never in the middle of the crying coach or a lesson: it would start again at step 1", () => {
+    expect(canUpdateNow({ ...calm, inStepFlow: true })).toBe(false);
+    expect(canUpdateNow({ ...calm, inStepFlow: true, canSend: false })).toBe(false);
   });
 
   it("waits while unsent changes could be sent right now", () => {
@@ -59,5 +65,26 @@ describe("whatHoldsUpdate: when the person pressed Update now", () => {
 
   it("typed text and unsent changes do not hold it: the person asked", () => {
     expect(whatHoldsUpdate({ ...calm, typedText: true, unsent: 2, canSend: true })).toBeNull();
+  });
+});
+
+describe("isStepFlow: screens that keep their steps only in memory", () => {
+  it("the crying coach and any one lesson", () => {
+    expect(isStepFlow("/baby-crying")).toBe(true);
+    expect(isStepFlow("/baby-crying/")).toBe(true);
+    expect(isStepFlow("/lessons/safe-tummy-time")).toBe(true);
+    expect(isStepFlow("/lessons/3?step=try")).toBe(true);
+    expect(isStepFlow("/lessons/3#top")).toBe(true);
+  });
+
+  it("not the list of lessons, Home, the timer or the log", () => {
+    for (const screen of ["/", "/lessons", "/lessons/", "/start-tummy-time", "/log", "/about"]) {
+      expect(isStepFlow(screen)).toBe(false);
+    }
+    expect(isStepFlow("/lessons/3/extra")).toBe(false);
+  });
+
+  it('does not hold back "Update now": the person asked', () => {
+    expect(whatHoldsUpdate({ ...calm, inStepFlow: true })).toBeNull();
   });
 });

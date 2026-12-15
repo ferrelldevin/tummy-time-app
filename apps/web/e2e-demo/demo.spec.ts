@@ -893,3 +893,264 @@ test("the built manifest points inside the demo's folder", async ({ request }) =
   expect(rootAddresses(manifest)).toEqual([]);
   expect(manifest.start_url).toBe("./");
 });
+
+/** The demo's own version check: a fetch of the page itself (src/update/demo-version.ts). */
+function isPageCheck(url: string, resourceType: string): boolean {
+  return resourceType === "fetch" && /\/(index\.html)?$/.test(new URL(url).pathname);
+}
+
+/** Waits for the next version check's answer. */
+function pageCheck(page: Page) {
+  return page.waitForResponse((r) => isPageCheck(r.url(), r.request().resourceType()));
+}
+
+/**
+ * Makes the host answer the version check (not the page load) with a newer build: `times`
+ * answers, then the real page again. Stands in for a new publish, or with Infinity for a CDN
+ * whose copies disagree. Returns how many answers were changed.
+ */
+async function pretendNewerBuild(
+  page: Page,
+  rename: [RegExp, string],
+  times: number,
+  /** How long each changed answer takes, in order (a slow connection); none by default. */
+  delays: number[] = [],
+) {
+  const changed = { count: 0 };
+  await page.route("**/*", async (route) => {
+    const request = route.request();
+    if (changed.count >= times || !isPageCheck(request.url(), request.resourceType())) {
+      await route.continue();
+      return;
+    }
+    const delay = delays[changed.count] ?? 0;
+    changed.count += 1;
+    const response = await route.fetch();
+    const html = await response.text();
+    if (delay > 0) {
+      await new Promise((resolve) => {
+        setTimeout(resolve, delay);
+      });
+    }
+    try {
+      await route.fulfill({ response, body: html.replace(rename[0], rename[1]) });
+    } catch {
+      // The page gave up waiting (its time limit) and dropped the request: nothing to answer.
+    }
+  });
+  return changed;
+}
+
+/** Counts the version check's answers as they arrive. */
+function countChecks(page: Page) {
+  const checks = { count: 0 };
+  page.on("response", (r) => {
+    if (isPageCheck(r.url(), r.request().resourceType())) checks.count += 1;
+  });
+  return checks;
+}
+
+function countLoads(page: Page) {
+  const loads = { count: 0 };
+  page.on("load", () => {
+    loads.count += 1;
+  });
+  return loads;
+}
+
+async function backToFront(page: Page) {
+  await page.evaluate(() => {
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+}
+
+test("a newer published demo loads once on return to the front, on the same screen", async ({
+  page,
+}) => {
+  // src/update/demo-version.ts. The demo has no service worker, so a home screen app that is
+  // brought back from memory would keep the old version. Here the host pretends, once, that a
+  // newer build was published; coming back to the front must reload the page exactly once, and
+  // the person must still be on the screen they were on.
+  const errors = watchErrors(page);
+  const startCheck = pageCheck(page);
+  await page.goto("/");
+  await startCheck; // the start check found the same build: no reload
+  const h1 = page.getByRole("heading", { level: 1 });
+  await expect(h1).toHaveText("TeleTummy");
+  await nav(page).getByRole("link", { name: "Lessons" }).click();
+  await expect(h1).toHaveText("Lessons");
+
+  const changed = await pretendNewerBuild(
+    page,
+    [/assets\/index-[\w-]+\.js/, "assets/index-PUBLISHEDLATER.js"],
+    1,
+  );
+  const loads = countLoads(page);
+  const reloaded = page.waitForEvent("load");
+  await backToFront(page);
+  await reloaded;
+  expect(changed.count).toBe(1);
+  await expect(h1).toHaveText("Lessons");
+  // The new page's own start check sees the real build: no second load.
+  await page.waitForTimeout(2000);
+  expect(loads.count).toBe(1);
+  expect(errors).toEqual([]);
+});
+
+test("a host whose copies disagree gets one reload, not a loop (a styles-only change)", async ({
+  page,
+}) => {
+  // GitHub Pages' CDN can answer the check with a new build and the page load with the old one.
+  // Every check here says "newer" (only the style sheet's name changed); the page load never is.
+  const errors = watchErrors(page);
+  const startCheck = pageCheck(page);
+  await page.goto("/");
+  await startCheck;
+  await expect(page.getByRole("heading", { level: 1, name: "TeleTummy" })).toBeVisible();
+
+  await pretendNewerBuild(
+    page,
+    [/assets\/index-[\w-]+\.css/, "assets/index-STYLESONLY.css"],
+    Infinity,
+  );
+  const loads = countLoads(page);
+  const checks = countChecks(page);
+  const reloaded = page.waitForEvent("load");
+  await backToFront(page);
+  await reloaded;
+  // The reloaded page asked again at its start and was told "newer" again.
+  await expect.poll(() => checks.count).toBeGreaterThanOrEqual(2);
+  await page.waitForTimeout(2000);
+  expect(loads.count).toBe(1);
+  // Coming back to the front again does not start a loop either.
+  await backToFront(page);
+  await expect.poll(() => checks.count).toBeGreaterThanOrEqual(3);
+  await page.waitForTimeout(1000);
+  expect(loads.count).toBe(1);
+  expect(errors).toEqual([]);
+});
+
+test("a newer demo waits while Getting started answers are picked but not saved", async ({
+  page,
+}) => {
+  const errors = watchErrors(page);
+  const startCheck = pageCheck(page);
+  await page.goto("/");
+  await startCheck;
+  await page.getByRole("link", { name: "Get started" }).click();
+  await page.getByLabel("2 to 4 months").check();
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(page.getByLabel("Early (28 to 33 weeks)")).toBeVisible();
+
+  await pretendNewerBuild(page, [/assets\/index-[\w-]+\.js/, "assets/index-PUBLISHEDLATER.js"], 1);
+  const loads = countLoads(page);
+  const check = pageCheck(page);
+  await backToFront(page);
+  await check;
+  await page.waitForTimeout(1000);
+  expect(loads.count).toBe(0);
+  // Still on step 2, and step 1's answer is still there.
+  await expect(page.getByLabel("Early (28 to 33 weeks)")).toBeVisible();
+  await page.locator("form").getByRole("button", { name: "Back" }).click();
+  await expect(page.getByLabel("2 to 4 months")).toBeChecked();
+  expect(errors).toEqual([]);
+});
+
+test("a newer demo waits in the middle of the crying coach, and loads once the person has left", async ({
+  page,
+}) => {
+  // The coach keeps its step only in memory: a reload would start it again at the breathing.
+  const errors = watchErrors(page);
+  const startCheck = pageCheck(page);
+  await page.goto("/");
+  await startCheck;
+  await page.getByRole("link", { name: /^Baby crying\? Try this/ }).click();
+  await page.getByRole("button", { name: "Start breathing" }).click();
+  await page.getByRole("button", { name: "Try one thing" }).click();
+  const idea = page.getByRole("button", { name: /chest/ });
+  await expect(idea).toBeVisible();
+
+  // Two answers say "newer": one while in the coach, one after leaving it.
+  await pretendNewerBuild(page, [/assets\/index-[\w-]+\.js/, "assets/index-PUBLISHEDLATER.js"], 2);
+  const loads = countLoads(page);
+  const check = pageCheck(page);
+  await backToFront(page);
+  await check;
+  await page.waitForTimeout(1000);
+  expect(loads.count).toBe(0);
+  await expect(idea).toBeVisible();
+
+  await nav(page).getByRole("link", { name: "Home" }).click();
+  const h1 = page.getByRole("heading", { level: 1 });
+  await expect(h1).toHaveText("TeleTummy");
+  const reloaded = page.waitForEvent("load");
+  await backToFront(page);
+  await reloaded;
+  await expect(h1).toHaveText("TeleTummy");
+  await page.waitForTimeout(1000);
+  expect(loads.count).toBe(1);
+  expect(errors).toEqual([]);
+});
+
+test("a slow answer does not reload once the person has started using the app", async ({
+  page,
+}) => {
+  // The answer takes 2 s. The person opens Lessons meanwhile: no reload under their tap. The next
+  // return to the front (a quick answer) does reload, onto Lessons.
+  const errors = watchErrors(page);
+  const startCheck = pageCheck(page);
+  await page.goto("/");
+  await startCheck;
+  const h1 = page.getByRole("heading", { level: 1 });
+  await expect(h1).toHaveText("TeleTummy");
+
+  await pretendNewerBuild(
+    page,
+    [/assets\/index-[\w-]+\.js/, "assets/index-PUBLISHEDLATER.js"],
+    2,
+    [2000, 0],
+  );
+  const loads = countLoads(page);
+  const slow = pageCheck(page);
+  await backToFront(page);
+  await nav(page).getByRole("link", { name: "Lessons" }).click();
+  await expect(h1).toHaveText("Lessons");
+  await slow;
+  await page.waitForTimeout(1000);
+  expect(loads.count).toBe(0);
+  await expect(h1).toHaveText("Lessons");
+
+  const reloaded = page.waitForEvent("load");
+  await backToFront(page);
+  await reloaded;
+  await expect(h1).toHaveText("Lessons");
+  await page.waitForTimeout(1000);
+  expect(loads.count).toBe(1);
+  expect(errors).toEqual([]);
+});
+
+test("a check that takes longer than its time limit gives up instead of reloading later", async ({
+  page,
+}) => {
+  // src/update/demo-version.ts waits 5 s at most. This answer would take 8 s.
+  const scriptErrors: string[] = [];
+  page.on("pageerror", (e) => scriptErrors.push(e.message));
+  const startCheck = pageCheck(page);
+  await page.goto("/");
+  await startCheck;
+  await expect(page.getByRole("heading", { level: 1, name: "TeleTummy" })).toBeVisible();
+
+  await pretendNewerBuild(
+    page,
+    [/assets\/index-[\w-]+\.js/, "assets/index-PUBLISHEDLATER.js"],
+    1,
+    [8000],
+  );
+  const loads = countLoads(page);
+  await backToFront(page);
+  await page.waitForTimeout(9500);
+  expect(loads.count).toBe(0);
+  await expect(page.getByRole("heading", { level: 1, name: "TeleTummy" })).toBeVisible();
+  // The dropped request is not an unhandled error in the page.
+  expect(scriptErrors).toEqual([]);
+});
