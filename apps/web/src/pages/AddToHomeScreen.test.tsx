@@ -161,9 +161,17 @@ describe("Add to your home screen", () => {
     expect(selected().textContent).toBe(t.tabs.android);
   });
 
-  it("is linked from Home and from the account screen", async () => {
+  it("is linked from the header's Draft badge, from About and from the account screen", async () => {
     stubApi({ signedIn: true });
     renderAt("/");
+    // Home has no footer any more: the link is in the Draft badge's popover in the header.
+    fireEvent.click(await screen.findByRole("button", { name: en.draftBadge.label }));
+    expect(screen.getByRole("link", { name: en.home.addToHomeScreen }).getAttribute("href")).toBe(
+      "/add-to-home-screen",
+    );
+    cleanup();
+    stubApi({ signedIn: true });
+    renderAt("/about");
     expect(
       (await screen.findByRole("link", { name: en.home.addToHomeScreen })).getAttribute("href"),
     ).toBe("/add-to-home-screen");
@@ -193,6 +201,7 @@ describe("Add to your home screen", () => {
     expect(screen.queryByRole("button", { name: t.installButton })).toBeNull();
     expect(screen.queryByRole("button", { name: t.prompt.install })).toBeNull();
 
+    fireEvent.click(await screen.findByRole("button", { name: en.draftBadge.label }));
     fireEvent.click(screen.getByRole("link", { name: en.home.addToHomeScreen }));
     const button = await screen.findByRole("button", { name: t.installButton });
     expect(screen.getByText(t.canInstall)).toBeDefined();

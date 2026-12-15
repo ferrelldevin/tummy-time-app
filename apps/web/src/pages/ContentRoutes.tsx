@@ -1,4 +1,5 @@
 import { useParams, useSearchParams } from "react-router";
+import { DraftBadge, hasDraftLessons } from "../components/DraftBadge";
 import { lessonIndex } from "../content/lessons";
 import { isOpen, nextLesson } from "../plan/path";
 import { planFor } from "../plan/pathways";
@@ -79,4 +80,12 @@ export function NextLessonRoute() {
 
 export function YourLessonsRoute() {
   return <YourLessons lessons={lessonIndex.lessons} />;
+}
+
+/**
+ * The header's Draft badge (components/DraftBadge.tsx). Lives here because it needs to know
+ * whether any lesson is still a draft.
+ */
+export function DraftBadgeRoute() {
+  return <DraftBadge draft={hasDraftLessons(lessonIndex.lessons)} />;
 }

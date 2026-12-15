@@ -151,17 +151,9 @@ export function Home() {
         </div>
       ))}
 
-      <ul className="footer-links" role="list">
-        <li>
-          <Link to="/add-to-home-screen">{en.home.addToHomeScreen}</Link>
-        </li>
-        <li>
-          <Link to="/about">{en.about.link}</Link>
-        </li>
-      </ul>
-      {__DEMO__ ? (
-        <p className="fine-print">{en.server.demo}</p>
-      ) : (
+      {/* No footer: About and Add to home screen are in the header's Draft badge (and About links
+          to Add to home screen). The demo has no server, so it has no server line either. */}
+      {__DEMO__ ? null : (
         // Says nothing while all is well, so nothing is read out each time Home opens. The line
         // appears in a polite live region that is always here, so it is heard when it appears.
         // Offline, the app shell's offline notice already says it, so this stays empty.
