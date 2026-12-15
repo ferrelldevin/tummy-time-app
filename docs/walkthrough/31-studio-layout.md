@@ -34,7 +34,7 @@ Part 1 (chapter 30) moved the design studio's colors, type, corners and depth in
 
 **Safety first, then the studio's order.** The studio's Home order is next lesson, today, when to call, journey. The "Start tummy time" and "Baby is crying" actions stay at the very top above that order, because they are what a tired parent opens the app for. "When to call" also stays in the tab bar; the new Home card, with its phone icon on the urgent red, is a second way to it, never the only one. The journey (the lesson map) stays on the Lessons tab, so Home does not repeat it.
 
-**The gap around the pill is in px, so large text keeps two tabs to a row.** The phone-size demo check at 200% text on a 320 px wide phone failed on the first try. With the gap and padding in rem, they doubled with the text, so only one tab fit per row; four rows of tabs left the lesson list too little height and the bar covered the row the test tapped. The old bar fit two tabs per row. A review worked out the cause: the first fix only changed the short-screen rule, and a media query's `rem` is the browser's own text size, not the page's, so text the page doubles never triggers it. The gap is now in px (it does not need to grow with the text), the tabs' minimum height is the 45 px tap target again, and two tabs fit per row at 200%.
+**The gap around the pill is in px, so large text keeps two tabs to a row.** The phone-size demo check at 200% text on a 320 px wide phone failed on the first try. With the gap and padding in rem, they doubled with the text, so only one tab fit per row; four rows of tabs left the lesson list too little height and the bar covered the row the test tapped. The old bar fit two tabs per row. A review worked out the cause: the first fix only changed the short-screen rule, and a media query's `rem` is the browser's own text size, not the page's, so text the page doubles never triggers it. The gap is now in px (it does not need to grow with the text), the tabs' minimum height is the tap target again (2.8125rem: 45 px, or 90 px at 200%), and two tabs fit per row at 200%.
 
 **Short screens go back to a flat strip.** On a short screen (a phone on its side, or a browser set to large text), the bar drops the pill and is the slim strip along the edge it was before, so the content keeps the height. In Windows high-contrast mode the strip keeps only its top line.
 
@@ -135,7 +135,7 @@ a comment naming MIT and the version       ->  Phosphor's copyright and the MIT 
 
 1. Pick the icons you use. For each, copy the `d` attribute from Phosphor's `regular` and `fill` SVG files into a map keyed by your own names. Draw `<svg viewBox="0 0 256 256" fill="currentColor">` with that path.
 2. Give the icon a `filled` prop. In the tab bar, React Router's `NavLink` takes a function as its children; it gets `isActive`, which you pass on.
-3. Move the bar's background, corners and shadow from the outer `<nav>` to the inner `<ul>`, and give the `<nav>` padding, so the list floats.
+3. Move the bar's background, corners and shadow from the outer `<nav>` to the inner `<ul>`, and give the `<nav>` padding in px, so the list floats and the gap does not grow with the text.
 4. Write `Dots` as a list of `<span>`s: done, current and the rest, each with its own class. Hide it from screen readers and keep the text label beside it. Return the old bar when `total > 12`.
 5. Write `DoneToast` as a small fixed bar with a `setTimeout` that hides it, cleared when the component unmounts. Put its slide in a reduced-motion media query. Have `BottomBar` measure its own height with a `ResizeObserver` and set `--bar-height` on the root element, and set the done bar's `bottom` from it.
 6. Add a test for each: the dot counts, the bar going away, the filled icon on the current tab, the Home link to `/when-to-call`, and an axe run on Home.
@@ -145,7 +145,7 @@ a comment naming MIT and the version       ->  Phosphor's copyright and the MIT 
 ```
 pnpm install --frozen-lockfile
 pnpm build:shared
-cd apps/web && npx vitest run src/components/Dots.test.tsx src/components/DoneToast.test.tsx src/components/studio-layout.test.tsx
+cd apps/web && npx vitest run src/components/Dots.test.tsx src/components/DoneToast.test.tsx src/components/studio-layout.test.tsx src/components/BottomBar.test.tsx src/styles.test.ts
 pnpm --filter @tummy/web dev
 ```
 

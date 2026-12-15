@@ -1953,10 +1953,10 @@ strong {
   }
 }
 
-/* A short screen (a phone on its side, or 200% text): the bar drops the floating pill and goes
-   back to one slim strip along the edge, so the screen above it keeps most of the height
-   (WCAG 1.4.10). The pill's gap and padding cost too much height here: at 200% text on a small
-   phone they left the lesson list no room to tap. */
+/* A short screen (a phone on its side, or a browser whose own text size is large): the bar drops
+   the floating pill and goes back to one slim strip along the edge, so the screen above it keeps
+   most of the height (WCAG 1.4.10). Text the page itself doubles does not trigger this rule, since
+   a media query's rem is the browser's text size; the pill's px gap handles that case. */
 @media (max-height: 30rem) {
   .bottom-bar {
     padding-top: 0;
