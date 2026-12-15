@@ -1,4 +1,4 @@
-import{r as e}from"./rolldown-runtime-XKyaHtl9.js";import{m as t,n}from"./Page-DF70o0MA.js";import{i as r,n as i,o as a,t as o}from"./Link-C1Lm5R_y.js";import{G as s,K as c}from"./dist-Cvwp96vu.js";import{t as l}from"./pathways-D5LVGgQw.js";import{a as u,c as d,i as f,r as p,s as m,t as h}from"./store-_PJnnmpB.js";import{i as g,n as _,o as v,r as y,t as b}from"./Button-DNTUVs23.js";import{R as x,a as S,i as ee,n as te,o as ne,r as C,t as re}from"./index-BsYAQPmb.js";import{a as w}from"./corrected-age-DQ2EZqpm.js";import{t as T}from"./recorder-C8F3cGIv.js";var ie=/^Baby awake, always watched(, on a firm, flat surface)?\.$/;function ae(e){return ie.test(e.trim())}var oe=`---
+import{r as e}from"./rolldown-runtime-XKyaHtl9.js";import{m as t,n}from"./Page-DF70o0MA.js";import{i as r,n as i,o as a,t as o}from"./Link-C1Lm5R_y.js";import{G as s,K as c}from"./dist-Cvwp96vu.js";import{t as l}from"./pathways-D5LVGgQw.js";import{a as u,c as d,i as f,r as p,s as m,t as h}from"./store-_PJnnmpB.js";import{i as g,n as _,o as v,r as y,t as b}from"./Button-DNTUVs23.js";import{R as x,a as S,i as ee,n as te,o as ne,r as C,t as re}from"./index-DGsZ0LXf.js";import{a as w}from"./corrected-age-DQ2EZqpm.js";import{t as T}from"./recorder-C8F3cGIv.js";var ie=/^Baby awake, always watched(, on a firm, flat surface)?\.$/;function ae(e){return ie.test(e.trim())}var oe=`---
 id: born-early-positioning
 version: 1
 title: Positions for Babies Born Early
@@ -269,13 +269,13 @@ This app does not check for these. Your baby's care team can.
 Talk to your baby's care team about what you notice.
 `,ge=`---
 id: keep-it-going
-version: 3
+version: 4
 title: Make It Playtime
 goal: Find simple ways to keep tummy time fun.
 status: placeholder
 order: 70
 minutes: 2
-illustration: lap
+illustration: idea
 videoPlanned: Simple play ideas during tummy time, such as a mirror, a toy and singing.
 pathways:
   - going-well
@@ -350,7 +350,7 @@ opensAfter:
 ---
 `,ye=`---
 id: positions-to-try
-version: 3
+version: 4
 title: Different Ways to Do Tummy Time
 goal: Try tummy time on the floor and on your chest, and ask about your lap.
 status: placeholder
@@ -409,7 +409,7 @@ screens:
     note: Whatever the spot, your baby is awake and you are watching.
   - type: try
     heading: Try a new spot
-    picture: lap
+    picture: mat
     text: Pick a position you have not tried yet, the floor or your chest. Try it when your baby is awake and alert, and stay right there.
     careTeam: Which positions fit your baby, and how to hold your baby safely in each one.
   - type: finish
@@ -487,13 +487,13 @@ opensAfter:
 ---
 `,Se=`---
 id: spit-up
-version: 2
+version: 3
 title: If Your Baby Spits Up a Lot
 goal: Plan tummy time around feedings.
 status: placeholder
 order: 65
 minutes: 2
-illustration: lap
+illustration: mat
 pathways:
   - spit-up
 steps:
