@@ -9,9 +9,13 @@
  * - call: the "When to call the care team" card
  * - journey: "Your lessons", a short list of lesson rows with "See all"
  *
- * Above these, by Devin's decision (the studio file's "departures"), Home leads with "Start tummy
- * time" and the small "Baby crying?" pill. That lead is not one of the studio's sections.
+ * By Devin's decision (the studio file's "departures"), the row with "Start tummy time" and
+ * "Baby crying?" sits right under the next lesson card (LEAD_AFTER). That row is not one of the
+ * studio's sections.
  */
 export const HOME_ORDER = ["hero", "today", "call", "journey"] as const;
 
 export type HomeSection = (typeof HOME_ORDER)[number];
+
+/** The studio section that Home's two quick actions come right after. */
+export const LEAD_AFTER: HomeSection = "hero";

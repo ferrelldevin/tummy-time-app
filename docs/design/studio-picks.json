@@ -45,8 +45,8 @@
   "tabsStatus": "Matches the app. The five-tab bar (PR 93) is merged: Home, Lessons, Timer in the middle, Log, When to call. apps/web/src/design/studio-picks.test.tsx fails the build if the bar drifts from 'tabs'.",
   "departures": [
     {
-      "what": "Start tummy time and Baby crying lead Home, by Devin's decision. Above the studio's four sections, Home starts with a centered 'Start tummy time' pill sized to its words, then a small centered 'Baby crying? Try this' pill with its hint. The studio's four sections follow, in the studio's order.",
-      "why": "Devin asked for Home to lead with Start tummy time, with the Baby crying entry kept but small and centered.",
+      "what": "Start tummy time and Baby crying share one row under the next lesson card, by Devin's decision. Home opens with the next lesson card (or 'Make it yours' before there is a plan), then one row with two half-width tiles, icon over words: a filled 'Start tummy time' and a lilac 'Baby crying? Try this'. The Baby crying hint is kept for screen readers only. The studio's other three sections follow, in the studio's order. This replaces the earlier lead, where the two pills sat centered on two rows above the lesson card.",
+      "why": "Devin asked for Home to lead with Start tummy time, with the Baby crying entry kept but small (first decision). Later he said the two pills took two rows and the page was not efficient, and that Start lesson should be at the top.",
       "decidedBy": "Devin"
     },
     {

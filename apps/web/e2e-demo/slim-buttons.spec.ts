@@ -58,10 +58,10 @@ interface Measured {
 }
 
 /**
- * Buttons with their own height rule, owned elsewhere: Home's lead "Start tummy time" (.btn--lead,
- * 56 px) and the timer's Start and Stop (96 px).
+ * Buttons with their own height rule, owned elsewhere: Home's "Start tummy time" tile
+ * (.home-tile, 72 px, icon over words) and the timer's Start and Stop (96 px).
  */
-const OWN = ["btn--lead", "timer-panel__button"];
+const OWN = ["home-tile", "timer-panel__button"];
 
 /**
  * Where to look: a screen, or the open dialog. A modal dialog makes the page behind it inert and

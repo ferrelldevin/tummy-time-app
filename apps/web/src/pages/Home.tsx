@@ -1,4 +1,4 @@
-import { lazy, Suspense, type ReactNode } from "react";
+import { Fragment, lazy, Suspense, type ReactNode } from "react";
 import { Link as RouterLink } from "react-router";
 import { Icon } from "../components/Icon";
 import { Illustration } from "../components/Illustration";
@@ -10,7 +10,7 @@ import { useServerStatus } from "../health-status";
 import { useSession } from "../session";
 import { en } from "../strings/en";
 import { useOnline } from "../useOnline";
-import { HOME_ORDER, type HomeSection } from "./home/order";
+import { HOME_ORDER, LEAD_AFTER, type HomeSection } from "./home/order";
 
 // Each loads its own files, so Home stays small: the lesson files and the log code.
 const NextLesson = lazy(() =>
@@ -22,23 +22,16 @@ const YourLessons = lazy(() =>
 const TodayCard = lazy(() => import("./log/LogRoutes").then((m) => ({ default: m.TodayCard })));
 
 /**
- * A word joiner (U+2060): no line break here, so an icon stays on the line of the word beside it
- * when a pill's words wrap. Hidden from screen readers, so link names stay plain words.
- */
-function NoBreak() {
-  return <span aria-hidden="true">{"\u2060"}</span>;
-}
-
-/**
- * Home. By Devin's decision it leads with "Start tummy time" and, under it, the small
- * "Baby crying?" pill (studio-picks.json, "departures"). Then the design studio's four sections in
- * its saved order (HOME_ORDER): the next lesson card, today's tummy time, when to call, and
- * "Your lessons". Each section's wrapper carries its studio key in data-studio, so the order test
- * can check both where a section sits and that it is the section the studio means by that key.
+ * Home. By Devin's decision (studio-picks.json "departures") it opens with the next lesson
+ * card (or "Make it yours" before there is a plan), then one row with the two quick actions,
+ * "Start tummy time" and "Baby crying?", side by side. The other three studio sections follow in
+ * the studio's saved order (HOME_ORDER). Each section's wrapper carries its studio key in
+ * data-studio, so the order test can check both where a section sits and that it is the section
+ * the studio means by that key.
  *
  * The header already shows the logo and "TeleTummy", so Home shows no second title and no
- * greeting: "Start tummy time" is the first thing in the main area. The h1 stays, for screen
- * readers only, so Home still has one h1 that names the screen and takes focus like every other.
+ * greeting. The h1 stays, for screen readers only, so Home still has one h1 that names the screen
+ * and takes focus like every other.
  */
 export function Home() {
   const { profile } = usePlan();
@@ -113,6 +106,24 @@ export function Home() {
     ),
   };
 
+  // The two quick actions, one row, each half the width (Devin: on two rows they took too
+  // much of the screen). Start is the filled one; Baby crying is the tinted, quieter one. The
+  // Baby crying hint is no longer drawn, but stays in the link's name for screen readers, so its
+  // name is unchanged. With large text the row cannot fit two, so the tiles stack (styles.css).
+  const lead = (
+    <div className="home-lead" data-home-lead="">
+      <Link to="/start-tummy-time" appearance="primary" className="home-tile">
+        <Icon name="clock" />
+        <span className="home-tile__label">{en.home.startTummyTime}</span>
+      </Link>
+      <RouterLink to="/baby-crying" className="home-tile home-tile--crying">
+        <Icon name="heart" />
+        <span className="home-tile__label">{en.home.babyCrying}</span>
+        <span className="visually-hidden"> {en.home.babyCryingHint}</span>
+      </RouterLink>
+    </div>
+  );
+
   return (
     <Page title={en.home.title} titleHidden>
       {age ? (
@@ -121,34 +132,11 @@ export function Home() {
           {en.home.correctedChip}: {age}
         </p>
       ) : null}
-      {/* Devin's lead (studio-picks.json, "departures"): one primary action and one quiet one,
-          centered and sized to their words. The words sit in one inline label, so when they wrap
-          (large text) every line is centered in the pill, the icons with them. */}
-      <div className="home-lead" data-home-lead="">
-        <Link to="/start-tummy-time" appearance="primary" large className="btn--lead">
-          <span className="pill-label">
-            <Icon name="clock" />
-            <NoBreak />
-            {en.home.startTummyTime}
-          </span>
-        </Link>
-        <RouterLink to="/baby-crying" className="crying-link">
-          <span className="crying-link__chip">
-            <span className="pill-label">
-              <Icon name="heart" size={20} />
-              <NoBreak />
-              {en.home.babyCrying}
-              <NoBreak />
-              <Icon name="arrowRight" size={18} />
-            </span>
-          </span>
-          <span className="crying-link__hint">{en.home.babyCryingHint}</span>
-        </RouterLink>
-      </div>
       {HOME_ORDER.map((key) => (
-        <div key={key} data-studio={key}>
-          {sections[key]}
-        </div>
+        <Fragment key={key}>
+          <div data-studio={key}>{sections[key]}</div>
+          {key === LEAD_AFTER ? lead : null}
+        </Fragment>
       ))}
 
       {/* No footer: About and Add to home screen are in the header's Draft badge (and About links
