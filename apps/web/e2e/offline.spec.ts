@@ -247,9 +247,21 @@ test("Add to your home screen: from Home, axe, 320 px with no sideways scroll, 4
     page.getByRole("heading", { level: 1, name: "Add to your home screen" }),
   ).toBeVisible();
   await expect(page).toHaveTitle("Add to your home screen | TeleTummy");
-  await expect(page.getByRole("heading", { level: 2, name: "On an iPhone" })).toBeVisible();
-  await expect(page.getByRole("heading", { level: 2, name: "On an Android phone" })).toBeVisible();
-  await expect(page.locator("ol.steps li")).toHaveCount(8);
+  // One tab per device, opening on this one, each with numbered steps. The "phone" project is a
+  // Pixel 5 (playwright.config.ts): Chrome on Android, so the page opens on the Android tab.
+  await expect(page.getByRole("tablist", { name: "Your device" })).toBeVisible();
+  await expect(page.getByRole("tab")).toHaveText(["iPhone", "Android", "Computer"]);
+  await expect(page.getByRole("tab", { selected: true })).toHaveText("Android");
+  const steps = page.getByRole("tabpanel").locator("ol.install-steps > li");
+  await expect(steps).toHaveCount(3);
+  await page.getByRole("tab", { name: "Computer" }).click();
+  await expect(steps).toHaveCount(2);
+  await page.getByRole("tab", { name: "iPhone" }).click();
+  await expect(steps).toHaveCount(3);
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("tab", { selected: true })).toHaveText("Android");
+  await expect(page.getByRole("tab", { selected: true })).toBeFocused();
+  await expect(steps).toHaveCount(3);
   expect(await axeViolations(page)).toEqual([]);
   expect(await sidewaysOverflow(page)).toBeLessThanOrEqual(0);
   await targetsAtLeast44(page, ".app-shell", "/add-to-home-screen");

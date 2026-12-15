@@ -1,13 +1,15 @@
-import { useSyncExternalStore } from "react";
-
 /**
  * Chrome (on Android, and on computers) offers to install a web app with an event,
  * "beforeinstallprompt", that the page may keep and use later. Safari never sends it, which is
  * why the Add to your home screen page has written steps for iPhone.
  *
- * We keep the event, and stop Chrome's own small install bar, so the only place that offers to
- * install is the Add to your home screen page, and only after the person opened it: no nagging
- * on any other screen. Nothing is stored.
+ * We keep the event, and stop Chrome's own small install bar, so the app decides when to offer:
+ * the Add to your home screen page, and the one small card on Home (InstallPrompt.tsx), which
+ * waits until the person has done something during this visit. Nothing is stored.
+ *
+ * This file is in the app's first load (main.tsx listens at start, because the event can come
+ * before any screen asks), so it only listens and keeps the offer. What the screens use (the
+ * hooks and the Install button's call) is in install-offer.ts, which loads with them.
  */
 
 /** Chrome's event. Not in TypeScript's built-in types because it is not a web standard. */
@@ -17,6 +19,8 @@ export interface BeforeInstallPromptEvent extends Event {
 }
 
 let offer: BeforeInstallPromptEvent | null = null;
+/** The browser said the app was installed ("appinstalled") while this page was open. */
+let installed = false;
 const listeners = new Set<() => void>();
 
 function set(next: BeforeInstallPromptEvent | null) {
@@ -30,6 +34,7 @@ function onOffer(event: Event) {
 }
 
 function onInstalled() {
+  installed = true;
   set(null);
 }
 
@@ -43,28 +48,26 @@ export function listenForInstall(win: Window = window): void {
 export function resetInstall(win: Window = window): void {
   win.removeEventListener("beforeinstallprompt", onOffer);
   win.removeEventListener("appinstalled", onInstalled);
+  installed = false;
   set(null);
 }
 
-/** True while the browser has offered to install the app. */
-export function useCanInstall(): boolean {
-  return useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
-    () => offer !== null,
-    () => false,
-  );
-}
-
-/** Shows the browser's own install question. The offer can be used once. */
-export async function install(): Promise<void> {
-  const current = offer;
-  if (current === null) return;
-  set(null);
-  await current.prompt();
-  await current.userChoice;
-}
+/** The kept offer, for install-offer.ts. */
+export const installOffer = {
+  subscribe: (listener: () => void): (() => void) => {
+    listeners.add(listener);
+    return () => {
+      listeners.delete(listener);
+    };
+  },
+  /** True while the browser has offered to install the app. */
+  offered: (): boolean => offer !== null,
+  /** True once the browser has said the app was installed while this page was open. */
+  installed: (): boolean => installed,
+  /** Hands over the offer and forgets it: the browser lets a page use it once. */
+  take: (): BeforeInstallPromptEvent | null => {
+    const current = offer;
+    if (current !== null) set(null);
+    return current;
+  },
+};

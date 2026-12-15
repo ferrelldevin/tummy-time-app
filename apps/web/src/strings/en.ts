@@ -856,29 +856,86 @@ export const en = {
   },
   install: {
     title: "Add to your home screen",
-    intro: "You can put TeleTummy on your home screen, like an app. Then it opens with one tap.",
+    intro: "Put TeleTummy on your home screen. Then it opens with one tap, like an app.",
     offline:
       "Open the app once with a signal. After that, lessons and When to call open with no signal too.",
-    // A person must check these steps on a real iPhone and a real Android phone whenever the
-    // phones change their menus. They name the buttons, not where they are, on purpose.
-    iphoneTitle: "On an iPhone",
+    // Opened from the home screen already (or as an app on a computer).
+    alreadyAdded: "You opened TeleTummy from your home screen. You are all set.",
+    // A person must check these steps on a real iPhone, a real Android phone and a computer
+    // whenever the browsers change their menus. They name the buttons, not where they are, on
+    // purpose. Each step is a short "do this", then an optional short "how to spot it".
+    tabsLabel: "Your device",
+    tabs: { iphone: "iPhone", android: "Android", computer: "Computer" },
+    iphoneLead: "Use Safari on your iPhone or iPad.",
+    // Inside another app (a text, mail or social app) the Share menu has no Add to Home Screen.
+    iphoneInApp:
+      "Came from a text or another app? First open this page in Safari, from that app's menu.",
     iphoneSteps: [
-      "Open TeleTummy in Safari.",
-      "Tap the Share button. It looks like a square with an arrow pointing up.",
-      "Tap Add to Home Screen. You may need to scroll down to find it.",
-      "Tap Add.",
+      {
+        icon: "share",
+        do: "Tap the Share button.",
+        hint: "It is a square with an arrow pointing up. No Share button? Tap the three dots first.",
+      },
+      {
+        icon: "addSquare",
+        do: "Tap Add to Home Screen.",
+        hint: "You may need to scroll down to find it.",
+      },
+      { key: "Add", do: "Tap Add.", hint: "" },
     ],
-    androidTitle: "On an Android phone",
+    iphoneDone: "Look for TeleTummy on your home screen. Tap it to open the app.",
+    androidLead: "Use Chrome on your phone.",
     androidSteps: [
-      "Open TeleTummy in Chrome.",
-      "Tap the menu button. It looks like three dots.",
-      "Tap Add to Home screen or Install app.",
-      "Tap Install or Add to finish.",
+      { icon: "menu", do: "Tap the menu button.", hint: "It looks like three dots." },
+      { icon: "phone", do: "Tap Add to Home screen or Install app.", hint: "" },
+      { key: "Install", do: "Tap Install.", hint: "If you see Add instead, tap Add." },
     ],
-    done: "Look for TeleTummy on your home screen. Tap it to open the app.",
+    androidDone: "Look for TeleTummy on your home screen. Tap it to open the app.",
+    computerLead: "Use Chrome or Edge.",
+    computerSteps: [
+      {
+        icon: "install",
+        do: "Click the Install button in the address bar.",
+        hint: "It looks like a screen with an arrow. Not there? Open the browser menu and look for Install.",
+      },
+      { key: "Install", do: "Click Install.", hint: "" },
+    ],
+    computerDone: "TeleTummy opens in its own window. You can find it with your other apps.",
+    computerMac: "On a Mac with Safari: choose File, then Add to Dock.",
     // Only where the browser offers to install (Chrome on Android, for example).
     canInstall: "This phone can add the app for you.",
     installButton: "Install the app",
+    // The card on Home (install/InstallPrompt.tsx), after the person finishes a lesson or times
+    // a tummy time during this visit.
+    prompt: {
+      title: "Add TeleTummy to your home screen",
+      body: "Then it opens with one tap, like any app.",
+      // On a computer (Chrome or Edge), where there is no home screen.
+      computerTitle: "Add the app to your computer",
+      computerBody: "Then it opens in its own window, like any app.",
+      // Said once by a screen reader when the card appears, before the card's title. The card
+      // itself is not read out.
+      announce: "Tip at the bottom of the screen:",
+      install: "Install",
+      notNow: "Not now",
+      iphoneBody: "Add it from Safari in a few taps:",
+      iphoneSteps: [
+        "Tap Share. It may be under the three dots.",
+        "Tap Add to Home Screen.",
+        "Tap Add.",
+      ],
+      // Another app's built-in browser on an iPhone: it cannot add to the home screen.
+      inAppBody: "To add it to your home screen, open this page in Safari first:",
+      inAppSteps: [
+        "Tap this app's menu. It may be three dots.",
+        "Tap Open in Safari, or Open in browser.",
+      ],
+      allSteps: "See all the steps",
+      laterTitle: "No problem",
+      laterBody: "You can add TeleTummy any time. The steps show you how.",
+      howTo: "How to add it",
+      close: "Close",
+    },
   },
   notFound: {
     title: "Page not found",
