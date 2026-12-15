@@ -185,8 +185,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @tummy/web exec playwright install --with-deps chromium webkit
       # A small HTTP/1.1 server that behaves like GitHub Pages (scripts/serve-static.mjs says
-      # why it is not Python's or Vite's). Not port 4190: browsers treat it as a mail port
-      # (ManageSieve, on the "bad ports" list), and WebKit never finishes loading a page there.
+      # why it is not Python's or Vite's). Not port 4190: it is a mail port
+      # (ManageSieve, on the "bad ports" list); WebKit refuses it and never finishes loading.
       - name: Serve it at the same path as GitHub Pages
         run: |
           (node scripts/serve-static.mjs _serve 4180 >_serve.log 2>&1 &)

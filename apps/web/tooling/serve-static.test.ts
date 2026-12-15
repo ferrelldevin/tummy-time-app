@@ -20,21 +20,25 @@ beforeAll(async () => {
   writeFileSync(join(root, "secret.txt"), "outside");
   mkdirSync(join(root, "site", ".git"));
   writeFileSync(join(root, "site", ".git", "config"), "[core]");
+  mkdirSync(join(root, "site", ".github"));
+  writeFileSync(join(root, "site", ".github", "x.txt"), "x");
   server = await startServer(join(root, "site"), 0);
   base = `http://127.0.0.1:${String((server.address() as AddressInfo).port)}`;
 });
 
-function rawStatus(path: string): Promise<number | undefined> {
+function rawGet(path: string): Promise<{ status?: number; location?: string }> {
   const { port } = server.address() as AddressInfo;
   return new Promise((done, fail) => {
     request({ host: "127.0.0.1", port, path }, (res) => {
       res.resume();
-      done(res.statusCode);
+      done({ status: res.statusCode, location: res.headers.location });
     })
       .on("error", fail)
       .end();
   });
 }
+const rawStatus = async (path: string) => (await rawGet(path)).status;
+const rawLocation = async (path: string) => (await rawGet(path)).location ?? "";
 
 afterAll(
   () =>
@@ -72,7 +76,8 @@ describe("the self-test's stand-in for GitHub Pages", () => {
   });
 
   it("never serves a file outside the folder", async () => {
-    // Sent as written: fetch would tidy "/../" away before it left, and never test the guard.
+    // Sent as written, not through fetch. Plain "/../" is tidied by the URL parser before the
+    // guard sees it; the encoded "..%2f" forms are what reach the guard.
     for (const path of [
       "/../secret.txt",
       "/%2e%2e/secret.txt",
@@ -90,5 +95,14 @@ describe("the self-test's stand-in for GitHub Pages", () => {
   it("keeps a redirect on this server, with its query", async () => {
     const res = await fetch(`${base}/assets?v=1`, { redirect: "manual" });
     expect(res.headers.get("location")).toBe("/assets/?v=1");
+    // Paths that tidy down to "//assets" must not redirect to a host called "assets".
+    for (const path of ["/x/..//assets", "/.//assets?q"]) {
+      expect(await rawLocation(path), path).toMatch(/^\/[^/]/);
+    }
+  });
+
+  it("hides only a folder called .git, not names that start with it", async () => {
+    expect(await rawStatus("/.github/x.txt")).toBe(200);
+    expect(await rawStatus("/.git/config")).toBe(404);
   });
 });

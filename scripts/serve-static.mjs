@@ -2,10 +2,10 @@
 // (.github/workflows/demo-live-check.yml): files as they are, index.html for a folder, a plain
 // 404 for anything missing, and no extra headers.
 // Why not `python3 -m http.server`: it answers in HTTP/1.0 and closes every connection, unlike
-// Pages. (The iPhone looks once timed out against it; the cause turned out to be the port, 4190,
-// which browsers refuse as a mail port, so pick the port with care.) Why not `vite preview`: it adds the nginx security
-// headers (vite.config.ts) that GitHub Pages does not send, so the copy would not match the
-// live site.
+// Pages. (The iPhone looks once timed out against it; the cause was the port, 4190, which
+// WebKit refuses as a mail port, so pick the port with care.) Why not `vite preview`: it adds
+// the nginx security headers (vite.config.ts) that GitHub Pages does not send, so the copy
+// would not match the live site.
 // Usage: node scripts/serve-static.mjs <folder> <port>
 import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
@@ -58,10 +58,7 @@ export function startServer(folder, port, host = "127.0.0.1") {
     // Nothing outside the folder, and nothing under .git (Pages serves neither).
     if (
       (file !== root && !file.startsWith(root + sep)) ||
-      file
-        .slice(root.length)
-        .split(sep)
-        .some((part) => part.startsWith(".git"))
+      file.slice(root.length).split(sep).includes(".git")
     ) {
       notFound();
       return;
@@ -70,8 +67,9 @@ export function startServer(folder, port, host = "127.0.0.1") {
       let info = await stat(file);
       if (info.isDirectory()) {
         if (!path.endsWith("/")) {
-          // Built from the address as sent (still encoded), so it can never turn into "//host".
-          res.writeHead(301, { location: `${url.pathname}/${url.search}` });
+          // Built from the address as sent (still encoded), with one leading slash, so it can
+          // never become "//host" and send the browser to another site.
+          res.writeHead(301, { location: `/${url.pathname.replace(/^\/+/, "")}/${url.search}` });
           res.end();
           return;
         }
