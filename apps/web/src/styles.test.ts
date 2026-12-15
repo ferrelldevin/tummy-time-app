@@ -77,6 +77,18 @@ describe("safe areas: index.html and styles.css agree", () => {
   });
 });
 
+describe("the bottom bar on a short screen", () => {
+  // The short-screen strip sets its own padding; it must keep the insets the base rule has.
+  it.each(["bottom", "left", "right"])("keeps the %s inset", (side) => {
+    const rule = all.find(
+      (r) => r.prelude === ".bottom-bar" && r.within.some((w) => w.includes("max-height: 30rem")),
+    );
+    const value =
+      new RegExp(`(?:^|;)\\s*padding-${side}:([^;]+)`).exec(rule?.body ?? "")?.[1] ?? "";
+    expect(value).toContain(`env(safe-area-inset-${side}`);
+  });
+});
+
 describe("Windows contrast themes (forced colors)", () => {
   it("has a forced-colors block", () => {
     expect(all.some((r) => r.within.includes(FORCED))).toBe(true);

@@ -34,7 +34,9 @@ Part 1 (chapter 30) moved the design studio's colors, type, corners and depth in
 
 **Safety first, then the studio's order.** The studio's Home order is next lesson, today, when to call, journey. The "Start tummy time" and "Baby is crying" actions stay at the very top above that order, because they are what a tired parent opens the app for. "When to call" also stays in the tab bar; the new Home card, with its phone icon on the urgent red, is a second way to it, never the only one. The journey (the lesson map) stays on the Lessons tab, so Home does not repeat it.
 
-**Short screens go back to a flat strip.** The phone-size demo check at 200% text on a 320 by 640 screen failed on the first try: the pill's gap and padding, doubled with the text, left the lesson list too little room, and the bar covered the row the test tapped. On short screens (a phone on its side, or large text), the bar now drops the pill and is the slim strip along the edge it was before, so the content keeps the height. The pill shows wherever there is room.
+**The gap around the pill is in px, so large text keeps two tabs to a row.** The phone-size demo check at 200% text on a 320 px wide phone failed on the first try. With the gap and padding in rem, they doubled with the text, so only one tab fit per row; four rows of tabs left the lesson list too little height and the bar covered the row the test tapped. The old bar fit two tabs per row. A review worked out the cause: the first fix only changed the short-screen rule, and a media query's `rem` is the browser's own text size, not the page's, so text the page doubles never triggers it. The gap is now in px (it does not need to grow with the text), the tabs' minimum height is the 45 px tap target again, and two tabs fit per row at 200%.
+
+**Short screens go back to a flat strip.** On a short screen (a phone on its side, or a browser set to large text), the bar drops the pill and is the slim strip along the edge it was before, so the content keeps the height. In Windows high-contrast mode the strip keeps only its top line.
 
 **High-contrast mode.** Windows high-contrast mode removes background colors and shadows. The pill, the dots and the done bar each get a `forced-colors` rule with a system-color border, so they still show.
 
@@ -58,7 +60,7 @@ hand-drawn 24 px line paths, stroke        ->  Phosphor paths on a 256 grid, fil
 `apps/web/src/styles.css`, the bar:
 
 ```
-.bottom-bar { background: surface;         ->  .bottom-bar { padding around a floating list }
+.bottom-bar { background: surface;         ->  .bottom-bar { 4 to 10 px (plus insets) around a floating list }
   border-top: hairline; shadow-3 }             .bottom-bar ul { background: surface; radius-3;
                                                  shadow-3 plus a hairline ring }
 ```
@@ -67,7 +69,7 @@ hand-drawn 24 px line paths, stroke        ->  Phosphor paths on a 256 grid, fil
 
 ```
 the pill, a little slimmer                 ->  the flat strip: no gap around it, no pill padding,
-                                               a top line, 45 px rows
+                                               a top line, rows one tap target tall
 ```
 
 `apps/web/src/pages/GuidedLesson.tsx`, step progress:
