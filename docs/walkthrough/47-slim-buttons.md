@@ -16,7 +16,7 @@ Buttons are now drawn slimmer. A default button is 40 px tall instead of 45, and
 | Unit tests that read the tokens and the layer's rule | `src/design/tokens.test.ts`, `src/styles.test.ts` |
 | The token table in the design reference | `docs/design/README.md` |
 
-Before and after, at 390 px wide and the default text size (from the CSS; the browser check prints the measured numbers in its CI log):
+Before and after, at 390 px wide and the default text size (before: from the CSS; after: measured by the browser check in CI, which prints them):
 
 | Button | Drawn before | Tap target before | Drawn after | Tap target after |
 |---|---|---|---|---|
@@ -65,7 +65,9 @@ The layer adds nothing a person or axe can see, and changes no colors.
 
 Five checks measured a button's own box (`boundingBox()` or `getBoundingClientRect()`). A 40 px button would fail them while still being a 45 px target. Each now calls `pressBox` (in `e2e/layout.ts`): the control's own box, grown by an absolutely placed `::before` or `::after` that takes presses. For a control with no layer that is exactly its own box, so nothing else is measured differently, and the 44 px limit is unchanged. The tour check runs inside the page, where an imported function cannot be called, so it has the same lines written out.
 
-A measure is only worth something if it is true, so the new browser check proves it: for every button it asks the browser, with `document.elementFromPoint`, what a press lands on at the top and bottom edges of the press area that `pressBox` reports, and just outside the drawn pill, at the left, middle and right of the button. Every one must land on the button.
+A measure is only worth something if it is true, so the new browser check proves it: for every button it asks the browser, with `document.elementFromPoint`, what a press lands on at the top and bottom edges of the press area that `pressBox` reports, and just outside the drawn pill, in the middle and at each end, where the pill's round end meets its straight edge (a press in a rounded-off corner misses on any button, and should). Every one must land on the button.
+
+Two things the first CI runs taught the check, both about measuring, not about the buttons. It removes a button's minimum height for a moment to measure its words alone; on a short page that pulled the scroll back, so the probes that followed used a box 8 px off. The probes now run first, on the resting layout, and the scroll is put back. And it waits for the screen's slide-in to end, so no box is measured halfway through it.
 
 ### What the browser check fails on
 
@@ -79,6 +81,21 @@ A measure is only worth something if it is true, so the new browser check proves
 - the timer's Start is under 88 px, or the layer adds anything to the buttons with their own height (the Home hero and the timer).
 
 It also fails if the walk did not meet both a default and a large button, so it cannot pass by measuring nothing. At 390 px light it prints each button's drawn and tap height for the review.
+
+What it printed in CI (390 px, light; drawn and tap height in px):
+
+| Screen | Button | Kind | Drawn | Tap |
+|---|---|---|---|---|
+| Home | Start tummy time | own (hero) | 76 | 76 |
+| Home | Get started | default | 40 | 45 |
+| Baby crying | Start breathing | large | 48 | 48 |
+| Baby crying | Worried? See When to call | default | 40 | 45 |
+| A lesson | Let's go | large | 48 | 48 |
+| Timer | Start | own (timer) | 96 | 96 |
+| Timer | Sign in to keep a log | default | 40 | 45 |
+| Welcome | Create a family / Sign in / Sign in with a family code | large | 48 | 48 |
+| Sign in | Show password | default | 40 | 45 |
+| Sign in | Sign in / Sign in with a family code | large | 48 | 48 |
 
 ### Left alone, on purpose
 
