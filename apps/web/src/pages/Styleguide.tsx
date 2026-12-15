@@ -42,6 +42,7 @@ const colorGroups = [
       "--color-ill-skin-2",
       "--color-ill-skin-3",
       "--color-ill-mat",
+      "--color-brand-accent",
       "--color-ill-cloth",
       "--color-ill-cloth-2",
       "--color-ill-leaf",

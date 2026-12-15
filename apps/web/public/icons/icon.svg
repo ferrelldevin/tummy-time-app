@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <!-- PLACEHOLDER ICON, made for this repo from the design tokens (color-primary,
-       color-on-primary and color-ill-mat in src/design/tokens.css). Not the client's logo:
+       color-on-primary and color-brand-accent in src/design/tokens.css). Not the client's logo:
        none exists yet.
        The brand mark (src/components/BrandMark.tsx), "First lift" from the design studio's
        shortlist, at 12.8 times: a baby on their tummy with their head up, on a mat. All of it

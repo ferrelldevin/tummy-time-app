@@ -86,6 +86,9 @@ function Tile({ children, at = "4 2.4" }: { children: ReactNode; at?: string }) 
 export function BrandMark() {
   return <Tile><FirstLift p="var(--color-on-primary)" a="var(--color-brand-accent)" /></Tile>;
 }
+export function BrandMarkEmbrace() {
+  return <Tile at="2.4 3"><Embrace p="var(--color-on-primary)" a="var(--color-brand-accent)" /></Tile>;
+}
 ```
 
 Old -> new, `tokens.css`: no brand token -> `--color-brand-accent`, peach `#eeb08f` by day and dark terracotta `#843f1e` at night. The night tile is light sage, where the old peach measured 1.43:1 and nearly vanished; the new value is 3.89:1, and `tokens.test.ts` checks the pair in both themes.
