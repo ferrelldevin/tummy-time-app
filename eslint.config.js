@@ -11,6 +11,7 @@ export default tseslint.config(
       "**/dist/**",
       "**/dist-e2e-next/**",
       "**/dist-demo/**",
+      "**/dist-demo-preview/**",
       "**/coverage/**",
       "**/playwright-report/**",
       "**/test-results/**",

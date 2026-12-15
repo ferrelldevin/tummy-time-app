@@ -1,8 +1,9 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { axeViolations } from "../e2e/axe";
 import { sidewaysOverflow } from "../e2e/layout";
+import { smallTargets, type SmallTarget } from "./visual-checks";
 
 /**
  * A screenshot of every screen, day and night, at each phone size in playwright.demo.config.ts,
@@ -12,52 +13,6 @@ import { sidewaysOverflow } from "../e2e/layout";
  */
 
 const OUT = resolve(import.meta.dirname, "..", "tour-shots");
-
-interface SmallTarget {
-  screen: string;
-  text: string;
-  width: number;
-  height: number;
-}
-
-/** Controls a finger has to hit that are under 44 px either way. Links inside running text are left out. */
-function smallTargets(page: Page, screen: string): Promise<SmallTarget[]> {
-  return page.evaluate((name) => {
-    const out: { screen: string; text: string; width: number; height: number }[] = [];
-    const controls = document.querySelectorAll<HTMLElement>(
-      "a[href], button, select, textarea, input:not([type=hidden]), summary, [role=button], [role=tab]",
-    );
-    for (const el of controls) {
-      const style = getComputedStyle(el);
-      if (style.visibility === "hidden" || style.display === "none") continue;
-      // A radio or checkbox drawn as a card: the card (its label) is what a finger hits.
-      const target =
-        el instanceof HTMLInputElement && (el.type === "radio" || el.type === "checkbox")
-          ? (el.closest("label") ?? el)
-          : el;
-      const box = target.getBoundingClientRect();
-      if (box.width === 0 || box.height === 0) continue;
-      // The skip link sits off screen until focused.
-      if (box.bottom < 0 || box.right < 0) continue;
-      // A link inside a sentence: its parent block has other text around it.
-      if (el.tagName === "A") {
-        const block = el.closest("p, li, dd, td");
-        const blockText = block ? block.textContent.trim() : "";
-        const ownText = el.textContent.trim();
-        if (block && blockText.length > ownText.length + 1) continue;
-      }
-      if (box.width < 44 || box.height < 44) {
-        out.push({
-          screen: name,
-          text: (el.getAttribute("aria-label") ?? el.textContent).trim().slice(0, 60),
-          width: Math.round(box.width),
-          height: Math.round(box.height),
-        });
-      }
-    }
-    return out;
-  }, screen);
-}
 
 test.describe.configure({ mode: "serial" });
 

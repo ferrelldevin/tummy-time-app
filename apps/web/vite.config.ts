@@ -20,6 +20,14 @@ export default defineConfig(({ mode, isPreview }) => {
   // screen addresses after a #, no service worker, relative file paths, so any static host can
   // serve dist-demo/. It always shows the test-site banner.
   const demo = process.env.DEMO === "1";
+  // Where the demo is served from. "./" (any folder) unless scripts/build-demo.mjs --preview sets
+  // DEMO_BASE to the preview folder on GitHub Pages (docs/runbook.md, "Preview before promote").
+  // A preview is written to dist-demo-preview/, so it never replaces the real demo's dist-demo/.
+  const demoBase = process.env.DEMO_BASE ?? "./";
+  if (demo && demoBase !== "./" && !/^\/[a-z0-9-]+(\/[a-z0-9-]+)*\/$/.test(demoBase)) {
+    throw new Error('DEMO_BASE must be "./" or a folder like "/tummy-time-app/preview/".');
+  }
+  const demoOutDir = demoBase === "./" ? "dist-demo" : "dist-demo-preview";
   const siteBanner = demo
     ? "test"
     : (process.env.SITE_BANNER ?? env.SITE_BANNER ?? "").trim().toLowerCase();
@@ -40,8 +48,8 @@ export default defineConfig(({ mode, isPreview }) => {
       __DEMO__: JSON.stringify(demo),
       __APP_VERSION__: JSON.stringify(appVersion),
     },
-    base: demo ? "./" : "/",
-    ...(demo ? { build: { outDir: "dist-demo" } } : {}),
+    base: demo ? demoBase : "/",
+    ...(demo ? { build: { outDir: demoOutDir } } : {}),
     plugins: [
       react(),
       // Writes the build's label into index.html (<meta name="tummy-build">), so a person or a
