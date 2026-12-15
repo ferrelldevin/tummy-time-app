@@ -211,11 +211,10 @@ test("the whole demo click path works, passes axe on every screen, with no error
   await page.getByRole("textbox", { name: "Family code", exact: true }).fill("DEMQ 2345 TEST");
   await page.getByLabel("PIN", { exact: true }).fill("246810");
   await page.getByRole("button", { name: "Sign in" }).click();
-  // Signing in takes the phone to the Log by itself. Wait for the form to go, so the tab tap
-  // cannot land while the sign-in is still on its way. Tapping Log during the sign-in is a real
-  // open problem (docs/testing/open-issues.md); this test checks the usual path.
-  await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeHidden();
-  await nav(page).getByRole("link", { name: "Log" }).click();
+  // Signing in takes the phone to the Log by itself (SignIn.tsx), so wait for that instead of
+  // tapping the Log tab: a tap while the sign-in is still finishing is an open app problem
+  // (docs/testing/open-issues.md), and the Sign in button cannot tell us it is over, because it
+  // only changes its name to "Signing in..." while it works.
   // A family code phone says who is using it first; Jordan is one of the sample caregivers.
   await sayWhoIAm(page, "Jordan");
   await expect(page.getByRole("heading", { level: 2, name: "This week" })).toBeVisible();
@@ -304,11 +303,10 @@ test("nothing sticks out at 200% text size on a lesson, the timer and the signed
   await page.getByRole("textbox", { name: "Family code", exact: true }).fill("DEMQ 2345 TEST");
   await page.getByLabel("PIN", { exact: true }).fill("246810");
   await page.getByRole("button", { name: "Sign in" }).click();
-  // Signing in takes the phone to the Log by itself. Wait for the form to go, so the tab tap
-  // cannot land while the sign-in is still on its way. Tapping Log during the sign-in is a real
-  // open problem (docs/testing/open-issues.md); this test checks the usual path.
-  await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeHidden();
-  await nav(page).getByRole("link", { name: "Log" }).click();
+  // Signing in takes the phone to the Log by itself (SignIn.tsx), so wait for that instead of
+  // tapping the Log tab: a tap while the sign-in is still finishing is an open app problem
+  // (docs/testing/open-issues.md), and the Sign in button cannot tell us it is over, because it
+  // only changes its name to "Signing in..." while it works.
   await expect(h1).toHaveText("Who is using this phone?");
   await expect(page.getByRole("button", { name: "Continue" })).toBeVisible();
   await fits("Who is using this phone?");

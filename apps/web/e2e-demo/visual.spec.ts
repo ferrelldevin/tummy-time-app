@@ -425,11 +425,10 @@ test("sign-in, log, timer running, About and When to call", async ({ page }, inf
   await page.getByRole("textbox", { name: "Family code", exact: true }).fill("DEMQ 2345 TEST");
   await page.getByLabel("PIN", { exact: true }).fill("246810");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  // Signing in takes the phone to the Log by itself. Wait for the form to go, so a tap on the
-  // tab bar cannot land while the sign-in is still on its way (an open problem seen in WebKit,
-  // docs/testing/open-issues.md).
-  await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeHidden();
-  await nav(page).getByRole("link", { name: "Log" }).click();
+  // Signing in takes the phone to the Log by itself (SignIn.tsx), so wait for that instead of
+  // tapping the Log tab: a tap while the sign-in is still finishing is an open app problem
+  // (docs/testing/open-issues.md), and the Sign in button cannot tell us it is over, because it
+  // only changes its name to "Signing in..." while it works.
   await sayWhoIAm(page, "Jordan");
   await expect(h2(page, "This week")).toBeVisible();
   await cam.shoot("log", "Log, signed in");

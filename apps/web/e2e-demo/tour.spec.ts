@@ -95,7 +95,9 @@ for (const theme of ["light", "dark"] as const) {
     await page.getByRole("textbox", { name: "Family code", exact: true }).fill("DEMQ 2345 TEST");
     await page.getByLabel("PIN", { exact: true }).fill("246810");
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
-    await visit("/log", "who-is-using", "Who is using this phone?");
+    // Signing in takes the phone to the Log by itself; a Log tap while it is still finishing is
+    // an open app problem (docs/testing/open-issues.md), so the tour waits instead of tapping.
+    await shoot("who-is-using", "Who is using this phone?");
     await page.getByRole("radio", { name: "I'm new here" }).check();
     await shoot("who-is-using-new", "Who is using this phone?");
     await page.getByLabel("Your first name or a nickname", { exact: true }).fill("Robin");
