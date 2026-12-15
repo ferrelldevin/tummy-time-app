@@ -16,7 +16,9 @@ test("home page works on a phone and has no accessibility violations", async ({ 
 
 test("Home, then When to call, then back (tap)", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "When to call" }).click();
+  // Home now has two ways to When to call: the tab bar (on every screen) and a card. Tap the tab
+  // bar's, the one that is always there; then check the card leads to the same screen.
+  await page.getByRole("navigation").getByRole("link", { name: "When to call" }).click();
   const heading = page.getByRole("heading", { level: 1, name: "When to call" });
   await expect(heading).toBeVisible();
   await expect(heading).toBeFocused();
@@ -26,6 +28,12 @@ test("Home, then When to call, then back (tap)", async ({ page }) => {
   await page.goBack();
   await expect(page.getByRole("heading", { level: 1, name: "TeleTummy" })).toBeFocused();
   await expect(page).toHaveTitle("TeleTummy");
+
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: /^When to call/ })
+    .click();
+  await expect(heading).toBeFocused();
 });
 
 test("keyboard only: Home, then When to call, then back", async ({ page }) => {
