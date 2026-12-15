@@ -185,6 +185,17 @@ describe("guided lesson player", () => {
     expect(screen.queryByText(en.lessons.markedDone)).toBeNull();
     expect(planStore.get().done).toEqual([]);
   });
+
+  it("shows the short Lesson done bar after Finish, and not when a done lesson is opened again", () => {
+    wrap(<GuidedLesson lesson={lesson} screens={screens} step="finish" />);
+    expect(screen.queryByText(en.lessons.doneToast)).toBeNull();
+    click(en.guided.finish);
+    expect(screen.getByText(en.lessons.doneToast)).toBeDefined();
+    cleanup();
+    wrap(<GuidedLesson lesson={lesson} screens={screens} step="finish" />);
+    expect(planStore.get().done).toEqual(["sample"]);
+    expect(screen.queryByText(en.lessons.doneToast)).toBeNull();
+  });
 });
 
 /**

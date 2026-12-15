@@ -106,7 +106,7 @@ Every animation and transition sits inside `@media (prefers-reduced-motion: no-p
 | PhotoSlot | A frame for the client's photos; shows the drawing until a photo exists or if it fails to load |
 | BottomBar | A floating pill with four stops; the current one gets a tinted pill, the filled icon and heavier words; "When to call" always in the urgent red |
 | Dots | One dot per lesson or step: done filled, current a longer peach pill, the rest hollow. Past 12, a bar. Hidden from screen readers; the words say it |
-| DoneToast | "Lesson done" slides up for a moment after a lesson is marked done; hidden from screen readers, since focus goes to the done note. No slide with reduced motion |
+| DoneToast | "Lesson done" slides up for a moment after a lesson is marked done, just above the tab bar (BottomBar shares its height as `--bar-height`); hidden from screen readers, since focus goes to the done note. No slide with reduced motion |
 | StateViews | Loading, empty, error with "Try again", offline. Use them; do not make new ones |
 
 ## Illustrations

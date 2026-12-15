@@ -223,7 +223,7 @@ function Progress({ n, total }: { n: number; total: number }) {
   return (
     <div className="guided-progress">
       <p className="guided-progress__text">{fill(en.guided.progress, { n, total })}</p>
-      <Dots done={n - 1} total={total} current={n - 1} />
+      <Dots done={n - 1} total={total} />
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../App";
+import { Icon } from "./Icon";
 import { en } from "../strings/en";
 import { stubApi } from "../test/api-stub";
 import { axeViolations } from "../test/axe";
@@ -29,18 +30,12 @@ describe("the design studio's layout picks", () => {
     const current = within(bar).getByRole("link", { name: en.nav.lessons });
     const other = within(bar).getByRole("link", { name: en.nav.home });
     expect(current.getAttribute("aria-current")).toBe("page");
-    const pathOf = (a: HTMLElement) => a.querySelector("path")?.getAttribute("d");
-    // Lessons shows its filled drawing; Home, not current, shows its regular one.
-    renderAt("/");
-    await screen.findAllByRole("heading", { level: 1 });
-    // The first render is still mounted, so the newest tab bar is the last one.
-    const bars = screen.getAllByRole("navigation", { name: en.nav.label });
-    const barHere = bars.at(-1);
-    if (!barHere) throw new Error("No tab bar on Home");
-    const homeHere = within(barHere).getByRole("link", { name: en.nav.home });
-    const lessonsHere = within(barHere).getByRole("link", { name: en.nav.lessons });
-    expect(pathOf(current)).not.toBe(pathOf(lessonsHere));
-    expect(pathOf(other)).not.toBe(pathOf(homeHere));
+    // Compare with each icon drawn on its own, so a swap of filled and regular would fail.
+    const pathOf = (el: Element) => el.querySelector("path")?.getAttribute("d");
+    const drawn = (node: React.ReactElement) => pathOf(render(node).container);
+    expect(pathOf(current)).toBe(drawn(<Icon name="book" filled />));
+    expect(pathOf(other)).toBe(drawn(<Icon name="home" />));
+    expect(drawn(<Icon name="book" filled />)).not.toBe(drawn(<Icon name="book" />));
   });
 
   it("'When to call' stays one tap away in the tab bar, and Home also shows it as a card", async () => {

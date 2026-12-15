@@ -1532,6 +1532,8 @@ strong {
   background: var(--color-success-bg);
 }
 .done-note {
+  /* Focus moves here when a lesson is marked done; keep it clear of the "Lesson done" bar. */
+  scroll-margin-bottom: 5rem;
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -1998,7 +2000,9 @@ strong {
   position: fixed;
   z-index: 20;
   left: 50%;
-  bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
+  /* Just above the tab bar, whatever its height (BottomBar measures it); the fallback is its usual
+     height before the first measure. */
+  bottom: calc(var(--bar-height, calc(6.5rem + env(safe-area-inset-bottom, 0px))) + var(--space-2));
   transform: translateX(-50%);
   display: flex;
   align-items: center;

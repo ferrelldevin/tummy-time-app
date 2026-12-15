@@ -4,10 +4,10 @@
  * hollow. The words next to the dots always say the same thing ("2 of 6 lessons done"), so the
  * dots are hidden from screen readers. Past 12 they would crowd a small phone, so a bar is used.
  */
-export function Dots({ done, total, current }: { done: number; total: number; current?: number }) {
-  const on = current ?? done;
+export function Dots({ done, total }: { done: number; total: number }) {
   if (total > 12) {
-    const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+    // The bar shows the share done (for a guided lesson, the steps before the one you are on).
+    const pct = Math.round((done / total) * 100);
     return (
       <div className="progress" aria-hidden="true">
         {/* Set through the DOM (CSSOM), which the page's Content Security Policy allows. */}
@@ -21,7 +21,7 @@ export function Dots({ done, total, current }: { done: number; total: number; cu
         <span
           key={i}
           className={
-            i === on
+            i === done
               ? "dots__dot dots__dot--on"
               : i < done
                 ? "dots__dot dots__dot--done"
