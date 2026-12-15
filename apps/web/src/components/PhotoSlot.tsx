@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import type { Scene } from "./Illustration";
-import { Illustration } from "./Illustration";
+import { Drawing, Illustration } from "./Illustration";
 
 export interface PhotoSlotProps {
   /** The drawing shown until there is a photo, and if the photo cannot be loaded. */
@@ -21,8 +21,9 @@ export interface PhotoSlotProps {
 }
 
 /**
- * A frame for a photo the client will send later. Until then, and whenever the photo fails to
- * load, it shows the matching drawing in the same frame, so the layout never jumps and a
+ * A frame for a photo the client will send later. Until then it shows the scene's picture (its
+ * sample photo or its drawing, see Illustration). Whenever the client's photo fails to load, it
+ * shows the matching drawing in the same frame, so the layout never jumps and a
  * screen never shows a broken image. A drawing standing in for a photo carries the photo's alt
  * text, so a screen reader still hears what the picture means. The frame (shape, corner, inner
  * hairline) is the same either way, so photos and drawings sit together as one set.
@@ -47,9 +48,13 @@ export function PhotoSlot({ scene, tone = 0, photo, className, caption }: PhotoS
               setFailedSrc(photo.src);
             }}
           />
+        ) : photo === undefined ? (
+          <Illustration scene={scene} tone={tone} />
         ) : (
-          // A photo that cannot be loaded keeps its meaning: the drawing takes its alt text.
-          <Illustration scene={scene} tone={tone} alt={photo?.alt ?? ""} />
+          // A photo that cannot be loaded keeps its meaning: the drawing takes its alt text. It
+          // is the drawing, never the scene's sample photo, so a failed client photo is not
+          // swapped for a different picture of different people.
+          <Drawing scene={scene} tone={tone} alt={photo.alt} />
         )}
       </div>
       {showPhoto ? caption : null}

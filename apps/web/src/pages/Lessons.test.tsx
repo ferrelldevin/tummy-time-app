@@ -127,7 +127,9 @@ describe("Lesson screen", () => {
       <LessonView lesson={{ ...base, body: "<script>x</script><img src=x onerror=alert(1)>" }} />,
     );
     expect(container.querySelector("script")).toBeNull();
-    expect(container.querySelector("img")).toBeNull();
+    // The only picture is the lesson's own scene photo (ADR 0020), never one from the text.
+    expect(container.querySelector("img:not(.illustration--photo)")).toBeNull();
+    expect(container.querySelector("[onerror]")).toBeNull();
   });
 
   it("has no axe violations", async () => {

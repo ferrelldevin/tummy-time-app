@@ -1,6 +1,11 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { media } from "../media";
+import { scenePhotos } from "./scenePhotos";
 
 /**
+ * Scene pictures. Most scenes show a sample photo for now (scenePhotos.ts, ADR 0020); the
+ * drawings below are the rest, and stand in whenever a photo cannot be loaded.
+ *
  * Drawings made for this app (flat shapes, no photos). PLACEHOLDERS: they show the idea of a
  * scene, not a technique. A clinician checks every drawing that shows a baby's position before
  * the real app uses it, and the client may replace them with their own art.
@@ -550,10 +555,43 @@ export interface IllustrationProps {
   tone?: number;
   /** What the drawing shows, for screen readers. Empty when the words next to it say it all. */
   alt?: string;
-  className?: string;
+  className?: string | undefined;
 }
 
+/**
+ * The picture for a scene: its sample photo where scenePhotos lists one, otherwise its drawing.
+ * If the photo cannot be loaded (offline, or the file is gone), the drawing takes its place in
+ * the same frame, with the same alt text, so a screen never shows a broken image.
+ */
 export function Illustration({ scene, tone = 0, alt = "", className }: IllustrationProps) {
+  // Which scene's photo failed, not just whether one did, so a new scene gets its own try.
+  const [failedScene, setFailedScene] = useState<Scene | null>(null);
+  const photo = scenePhotos[scene];
+  if (!photo || failedScene === scene) {
+    return <Drawing scene={scene} tone={tone} alt={alt} className={className} />;
+  }
+  const base = media(photo.base);
+  return (
+    <img
+      className={["illustration", "illustration--photo", className].filter(Boolean).join(" ")}
+      src={`${base}-960.webp`}
+      srcSet={`${base}-480.webp 480w, ${base}-960.webp 960w`}
+      sizes="(min-width: 40rem) 40rem, 100vw"
+      width={960}
+      height={640}
+      alt={alt}
+      loading="lazy"
+      decoding="async"
+      data-scene={scene}
+      onError={() => {
+        setFailedScene(scene);
+      }}
+    />
+  );
+}
+
+/** The drawing for a scene, always: for the style guide, and where a photo failed to load. */
+export function Drawing({ scene, tone = 0, alt = "", className }: IllustrationProps) {
   const s = scenes[scene];
   const labelled = alt.length > 0;
   return (

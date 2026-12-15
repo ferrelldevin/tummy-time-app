@@ -385,10 +385,18 @@ describe("photo-ready frames (ADR 0017)", () => {
   const photo = { src: "/media/sample.jpg", alt: "sample-photo", credit: "Sample Studio" };
 
   it("with no photo, a screen shows its drawing, as before", () => {
-    const { container } = wrap(<ScreenPicture scene="mat" tone={1} />);
+    // "guide" has no sample photo (ADR 0020), so its drawing shows.
+    const { container } = wrap(<ScreenPicture scene="guide" tone={1} />);
     expect(container.querySelector("img")).toBeNull();
     expect(container.querySelector("svg.illustration")).not.toBeNull();
     expect(container.querySelector(".photo-slot")).toBeNull();
+  });
+
+  it("with no photo, a scene that has a sample photo shows it, decorative, with no credit", () => {
+    const { container } = wrap(<ScreenPicture scene="mat" tone={1} />);
+    expect(container.querySelector("img.illustration--photo")?.getAttribute("alt")).toBe("");
+    expect(container.querySelector(".photo-slot")).toBeNull();
+    expect(container.querySelector("figcaption")).toBeNull();
   });
 
   it("with a photo, it shows the photo with its description from the word list, and the credit", async () => {
@@ -403,7 +411,7 @@ describe("photo-ready frames (ADR 0017)", () => {
   });
 
   it("never shows a photo whose description is missing from the word list: the drawing stays", () => {
-    const { container } = wrap(<ScreenPicture scene="mat" tone={1} photo={photo} />);
+    const { container } = wrap(<ScreenPicture scene="guide" tone={1} photo={photo} />);
     expect(container.querySelector("img")).toBeNull();
     expect(container.querySelector("svg.illustration")).not.toBeNull();
   });
@@ -456,7 +464,7 @@ describe("photo-ready frames (ADR 0017)", () => {
 
   it("a remember panel or try screen with neither a photo nor a drawing shows no picture", () => {
     const { container } = wrap(<GuidedLesson lesson={lesson} screens={screens} step="try" />);
-    expect(container.querySelector(".guided__screen svg.illustration")).toBeNull();
+    expect(container.querySelector(".guided__screen .illustration")).toBeNull();
     expect(container.querySelector(".photo-slot")).toBeNull();
   });
 

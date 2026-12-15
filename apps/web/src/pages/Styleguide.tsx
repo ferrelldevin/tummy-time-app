@@ -4,7 +4,7 @@ import { BrandMark, BrandMarkEmbrace } from "../components/BrandMark";
 import { Button } from "../components/Button";
 import { Card } from "../components/Card";
 import { Dialog } from "../components/Dialog";
-import { Illustration } from "../components/Illustration";
+import { Drawing } from "../components/Illustration";
 import type { Scene } from "../components/Illustration";
 import { Link } from "../components/Link";
 import { Page } from "../components/Page";
@@ -183,7 +183,7 @@ export default function Styleguide() {
         <ul className="sg-scenes" role="list">
           {scenes.map((scene, i) => (
             <li key={scene}>
-              <Illustration scene={scene} tone={i} className="sg-scene" />
+              <Drawing scene={scene} tone={i} className="sg-scene" />
               <code>{scene}</code>
             </li>
           ))}
