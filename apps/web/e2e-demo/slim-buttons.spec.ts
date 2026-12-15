@@ -11,9 +11,10 @@ import { sidewaysOverflow, tapBox, type PressBox } from "../e2e/layout";
  * Three walks, each at 360 x 780, 390 x 844 and 430 x 932, light and dark, each in a fresh page:
  * signed out; signed in as the sample family (every screen the tour opens, and the log after a
  * delete, when Undo shows); and a guided lesson step by step, then the "Let's check in" dialog in
- * both of its states. The sizes and themes are set here, so the tests run once, in the android
- * project. A last test checks the measure itself: a layer that is cut off or covered must not
- * count.
+ * both of its states. The sizes and themes are set here, not by the project, so the tests run in
+ * only three projects: android (Chromium) and the two iPhones (WebKit, Safari's engine), once the
+ * config has them (RUNS_IN below). A last test checks the measure itself: a layer that is cut off
+ * or covered must not count.
  */
 
 const SIZES = [
@@ -21,6 +22,18 @@ const SIZES = [
   [390, 844],
   [430, 932],
 ] as const;
+
+/**
+ * The projects these tests run in. android is Chromium. iphone-13 and iphone-se are WebKit, the
+ * engine Safari uses on an iPhone; the visual-gate config (PR 94) adds them, and until it does no
+ * project has those names, so this list changes nothing. The walks set their own widths (SIZES),
+ * so a project's own width (the iPhone SE's 320 px, the iPhone 13's 390 px) does not limit them.
+ * What the two iPhones still differ in is pixel ratio (2 and 3; android's Pixel 5 is 2.75), which
+ * changes how the tap layer's 2.5 px edges round to screen pixels. The small-phone and large-phone
+ * projects are Chromium at one other size each, which SIZES already covers.
+ */
+const RUNS_IN = new Set(["android", "iphone-13", "iphone-se"]);
+const RUNS_IN_REASON = "runs in android (Chromium) and the two iPhones (WebKit) only";
 
 interface Measured {
   text: string;
@@ -349,7 +362,7 @@ for (const theme of THEMES) {
 
     test.describe(size, () => {
       test.beforeEach(async ({ page }, testInfo) => {
-        test.skip(testInfo.project.name !== "android", "runs once, in the android project");
+        test.skip(!RUNS_IN.has(testInfo.project.name), RUNS_IN_REASON);
         await page.emulateMedia({ colorScheme: theme });
         await page.setViewportSize({ width, height });
         await page.goto("/");
@@ -504,7 +517,7 @@ for (const theme of THEMES) {
 test("the tap-area measure only counts a layer that really takes the press", async ({
   page,
 }, testInfo) => {
-  test.skip(testInfo.project.name !== "android", "runs once, in the android project");
+  test.skip(!RUNS_IN.has(testInfo.project.name), RUNS_IN_REASON);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await titled(page, "TeleTummy");

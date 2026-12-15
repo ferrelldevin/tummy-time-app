@@ -237,7 +237,22 @@ New:
 ```
 12 px is the card's own rhythm and more than the 5 px the two layers need. It is scoped to a card's own children, so screens that space their buttons with a flex `gap` (Home, the crying coach) are not changed. A unit test reads the rule and was tried against a broken copy (failed). The browser check also gained a neighbour test: every control's press area is measured in one scroll position, and no button's area may share any space with another control's area, layer included. Only controls in the same scrolling box are compared: the page scrolls inside `.app-scroll`, so a button scrolled off the top can sit, in screen pixels, where the hidden skip link waits above the header, though the two never meet on the screen (the first CI run of this check said exactly that).
 
-**8. Not run on an iPhone browser (WebKit) yet.** The only WebKit project in this repo is in `playwright.live.config.ts`, and it checks the published demo, not a pull request's build, so the new buttons cannot be checked there before they are merged. Playwright configs belong to another pull request (PR 94), so this one does not add one; the plan is for that pull request's iPhone project to run `slim-buttons.spec.ts` as well.
+**8. Ready to run on an iPhone browser (WebKit)** (`apps/web/e2e-demo/slim-buttons.spec.ts`)
+
+Safari on an iPhone draws pages with WebKit, and so do most other iPhone browsers, Chrome included. WebKit can round the tap layer's 2.5 px edges differently from Chromium, so the press area can come out a fraction of a pixel different there. The demo config on `main` has no WebKit project yet; the visual-gate pull request (PR 94) adds two, `iphone-13` and `iphone-se`. Playwright configs belong to that pull request, so this one does not add a project. It only lets the check run in those projects when they arrive. Until then no project has those names, so nothing changes on `main`.
+
+Old (both places that skip):
+```ts
+test.skip(testInfo.project.name !== "android", "runs once, in the android project");
+```
+New:
+```ts
+const RUNS_IN = new Set(["android", "iphone-13", "iphone-se"]);
+const RUNS_IN_REASON = "runs in android (Chromium) and the two iPhones (WebKit) only";
+// ...
+test.skip(!RUNS_IN.has(testInfo.project.name), RUNS_IN_REASON);
+```
+Why both iPhones: the walks set their own widths (360, 390 and 430 px), so a project's own width (320 px on Playwright's iPhone SE, 390 px on its iPhone 13) does not limit them. What still differs between the two is pixel ratio (3 on the iPhone 13, 2 on the SE; the android project's Pixel 5 is 2.75), and that changes how a 2.5 px edge rounds to screen pixels. The `small-phone` and `large-phone` projects stay skipped: they are Chromium at one other size each, which the walks' own sizes already cover. Not yet seen running in WebKit: that happens in CI once PR 94 is merged.
 
 ## 4. Build it yourself, and run it
 
@@ -258,6 +273,8 @@ Runs in: a terminal, at the repo root
 pnpm build:shared
 cd apps/web && npx playwright test -c playwright.demo.config.ts slim-buttons.spec.ts --project=android
 ```
+
+Once the iPhone projects are in the config (PR 94), add `--project=iphone-13 --project=iphone-se` to run it in WebKit too (needs Playwright's WebKit: `npx playwright install webkit`).
 
 To look yourself: `pnpm --filter @tummy/web dev`, open the app in the browser's phone view at 390 px wide and go to Sign in. The Sign in button is 48 px tall. In the browser's element picker, hover a default button (the "Sign in to keep a log" link on the timer screen, signed out): the pill is 40 px, and the `::after` under it shows the 45 px area that takes a press.
 
