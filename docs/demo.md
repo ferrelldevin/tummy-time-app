@@ -30,6 +30,7 @@ pnpm test:e2e:demo     # set PW_CHROMIUM_PATH if Chromium is installed somewhere
 | Data | The database | The browser's `localStorage` (key `tummy-demo-server`), sample week from `apps/web/src/demo/sample-data.ts` |
 | Routing | `BrowserRouter` (real addresses) | `MemoryRouter` (the address bar never changes, so any static host and an iframe both work) |
 | Offline | Service worker | None. A demo should never be stuck on an old copy |
+| New versions | The service worker's update check (`src/update/updater.ts`) | `src/update/demo-version.ts`: on start and on coming back to the front, it fetches the page again and reloads if the main script's name changed, never under a running timer or over typed text. A reload opens Home, because demo screens live in memory |
 | Banner | Only on the test site | Always: "Test site. Sample data." |
 | File paths | `/` | `./` (works from any folder) |
 
@@ -69,6 +70,7 @@ Before sharing a link with anyone outside the team, read it once as the client w
 | Sample week | `apps/web/src/demo/sample-data.ts` |
 | Demo panel on About | `apps/web/src/pages/DemoPanel.tsx` |
 | Switch | `apps/web/vite.config.ts`, `apps/web/src/main.tsx` |
+| Looks for a newer published demo | `apps/web/src/update/demo-version.ts` (+ `demo-version.test.ts`) |
 | Build script | `scripts/build-demo.mjs` |
 | Browser tests | `apps/web/playwright.demo.config.ts`, `apps/web/e2e-demo/demo.spec.ts` |
 

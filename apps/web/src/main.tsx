@@ -6,7 +6,7 @@ import { ErrorBoundary } from "./components/ErrorBoundary";
 import "./design/tokens.css";
 import "./styles.css";
 import { listenForInstall } from "./install/install-prompt";
-import { startUpdates } from "./update/updates";
+import { startDemoUpdates, startUpdates } from "./update/updates";
 
 async function start() {
   const root = document.getElementById("root");
@@ -33,8 +33,10 @@ async function start() {
   );
 
   // Offline and install (Block 7): the service worker, update checks, and the browser's own
-  // "install" offer, which only the Add to your home screen page uses. The demo has no worker.
-  if (!__DEMO__) startUpdates();
+  // "install" offer, which only the Add to your home screen page uses. The demo has no worker,
+  // so it only looks for a newer published demo when it starts or comes back to the front.
+  if (__DEMO__) startDemoUpdates();
+  else startUpdates();
   listenForInstall();
   // Research visit events (Block 10). The demo records nothing, so it does not start them.
   if (!__DEMO__) {

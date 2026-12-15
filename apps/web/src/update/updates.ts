@@ -4,9 +4,17 @@ import { timer } from "../log/timer";
 import type { UpdateSafety } from "./can-update";
 import { hasTypedText, watchTypedText } from "./typed-text";
 import { createUpdater, type Updater, type UpdateView } from "./updater";
+import {
+  createDemoVersionCheck,
+  type DemoVersionCheck,
+  entryScript,
+  fetchLatestEntry,
+} from "./demo-version";
 
 /** The one updater for this page, or null where there is no service worker (unit tests too). */
 let updater: Updater | null = null;
+/** Demo build only: the version check that stands in for the updater (demo-version.ts). */
+let demoCheck: DemoVersionCheck | null = null;
 
 const NONE: UpdateView = { ready: false, heldByTimer: false, updating: false };
 const noSubscribe = () => () => undefined;
@@ -44,6 +52,31 @@ export function startUpdates(): void {
   else window.addEventListener("load", begin, { once: true });
 }
 
+/**
+ * Called once from main.tsx in the demo build instead of startUpdates(): the demo has no service
+ * worker, so this looks for a newer published demo when it starts and comes back to the front.
+ */
+export function startDemoUpdates(): void {
+  watchTypedText();
+  if (demoCheck !== null) return;
+  const pageUrl = window.location.href.split("#")[0] ?? window.location.href;
+  const scripts = () => Array.from(document.scripts, (s) => s.getAttribute("src"));
+  const created = createDemoVersionCheck({
+    current: () => entryScript(scripts()),
+    latest: () => fetchLatestEntry(pageUrl),
+    safety: safetyNow,
+    reload: () => {
+      window.location.reload();
+    },
+    isOnline: () => navigator.onLine,
+    doc: document,
+  });
+  demoCheck = created;
+  const begin = () => void created.start();
+  if (document.readyState === "complete") begin();
+  else window.addEventListener("load", begin, { once: true });
+}
+
 /** For tests: put a stand-in updater in place (or none). */
 export function setUpdater(next: Updater | null): void {
   updater = next;
@@ -62,4 +95,5 @@ export function updateNow(): void {
 
 export function screenChanged(): void {
   updater?.screenChanged();
+  demoCheck?.screenChanged();
 }

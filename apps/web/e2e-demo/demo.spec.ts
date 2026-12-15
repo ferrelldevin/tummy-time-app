@@ -511,3 +511,40 @@ test("the built manifest points inside the demo's folder", async ({ request }) =
   expect(rootAddresses(manifest)).toEqual([]);
   expect(manifest.start_url).toBe("./");
 });
+
+test("a newer published demo loads when the app comes back to the front", async ({ page }) => {
+  // src/update/demo-version.ts. The demo has no service worker, so a home screen app that is
+  // brought back from memory would keep the old version. Here the host pretends, once, that a
+  // newer build was published; coming back to the front must reload the page.
+  const errors = watchErrors(page);
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1, name: "TeleTummy" })).toBeVisible();
+  // The start check found the same build: no reload so far.
+  let pretendNewer = true;
+  await page.route("**/*", async (route) => {
+    const request = route.request();
+    if (pretendNewer && request.resourceType() === "fetch" && request.method() === "GET") {
+      const response = await route.fetch();
+      const html = await response.text();
+      if (/assets\/index-[\w-]+\.js/.test(html)) {
+        pretendNewer = false;
+        await route.fulfill({
+          response,
+          body: html.replace(/assets\/index-[\w-]+\.js/, "assets/index-PUBLISHEDLATER.js"),
+        });
+        return;
+      }
+      await route.fulfill({ response, body: html });
+      return;
+    }
+    await route.continue();
+  });
+  const reloaded = page.waitForEvent("load");
+  await page.evaluate(() => {
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await reloaded;
+  expect(pretendNewer).toBe(false);
+  await expect(page.getByRole("heading", { level: 1, name: "TeleTummy" })).toBeVisible();
+  expect(errors).toEqual([]);
+});
