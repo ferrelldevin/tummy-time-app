@@ -51,4 +51,13 @@ describe("which tools-only licenses a package may use", () => {
       expect(PERMISSIVE.has(license), license).toBe(false);
     }
   });
+
+  it("allows LGPL only for sharp's libvips builds, which the Argos CLI uses in CI", () => {
+    expect(isAllowedTool("LGPL-3.0-or-later", "@img/sharp-libvips-linux-x64")).toBe(true);
+    expect(isAllowedTool("LGPL-3.0-or-later", "@img/sharp-libvips-linuxmusl-x64")).toBe(true);
+    expect(isAllowedTool("LGPL-3.0-or-later", "@img/sharp-libvips-darwin-arm64")).toBe(true);
+    expect(isAllowedTool("LGPL-3.0-or-later", "@img/sharp-libvips-linux-x64-evil")).toBe(false);
+    expect(isAllowedTool("LGPL-3.0-or-later", "some-other-package")).toBe(false);
+    expect(isAllowedTool("GPL-3.0", "@img/sharp-libvips-linux-x64")).toBe(false);
+  });
 });

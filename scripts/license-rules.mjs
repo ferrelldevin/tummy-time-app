@@ -30,6 +30,11 @@ export const TOOLS_ONLY = new Map([
   ["CC-BY-4.0", ["caniuse-lite"]],
   // argparse: a dependency of js-yaml in the lint and test tools.
   ["Python-2.0", ["argparse"]],
+  // sharp's native image library (libvips), pulled in by the Argos CLI (@argos-ci/cli), which
+  // reads screenshot sizes in CI before uploading them for visual review. LGPL-3.0, used unchanged
+  // as a separate library by a CI tool, never shipped to phones. Its platform builds are matched
+  // by SHARP_LIBVIPS_PLATFORM below. Credit in CREDITS.md.
+  ["LGPL-3.0-or-later", []],
 ]);
 
 // lightningcss ships its compiled code as one package per platform, named
@@ -38,9 +43,14 @@ export const TOOLS_ONLY = new Map([
 const LIGHTNINGCSS_PLATFORM =
   /^lightningcss-(linux|darwin|win32|freebsd|android)-[a-z0-9]+(-[a-z0-9]+)?$/;
 
+// sharp ships libvips as one package per platform, named @img/sharp-libvips-<os>[-<cpu>], for
+// example @img/sharp-libvips-linux-x64 and @img/sharp-libvips-linuxmusl-x64.
+const SHARP_LIBVIPS_PLATFORM = /^@img\/sharp-libvips-(linux|linuxmusl|darwin|win32)-[a-z0-9]+$/;
+
 /** True if a build or test tool may use this license. */
 export function isAllowedTool(license, name) {
   const allowed = TOOLS_ONLY.get(license) ?? [];
   if (allowed.includes(name)) return true;
+  if (license === "LGPL-3.0-or-later") return SHARP_LIBVIPS_PLATFORM.test(name);
   return license === "MPL-2.0" && LIGHTNINGCSS_PLATFORM.test(name);
 }

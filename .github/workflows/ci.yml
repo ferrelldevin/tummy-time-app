@@ -2,6 +2,9 @@ name: CI
 
 on:
   pull_request:
+    # ready_for_review: a draft that is marked ready runs again, so its screens go to Argos then
+    # (docs/visual-review.md). The first three are GitHub's defaults.
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
 
@@ -143,10 +146,22 @@ jobs:
   # The client demo build (docs/demo.md) on three phone sizes: the whole click path, 200% text,
   # night theme, reduced motion, and a screenshot of every screen day and night with axe, a
   # sideways-scroll check and a 44 px tap-target check on each. No server and no database.
+  # It is also the visual review (docs/visual-review.md): scripts/review-lane.mjs reads the files
+  # the change touches and picks its review lane, and only a change that can alter a screen sends
+  # the Pixel 5 screens and one picture of each photo and icon to Argos. Everything else, and
+  # every draft, tells Argos "skipped" so its check still passes. ARGOS_TOKEN is a repository
+  # secret; until it exists nothing goes to Argos.
   demo-e2e:
     name: Demo build on three phone sizes, with a screenshot of every screen
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: read
+      statuses: write
+    env:
+      HAS_ARGOS_TOKEN: ${{ secrets.ARGOS_TOKEN != '' }}
+      IS_DRAFT: ${{ github.event.pull_request.draft == true }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -158,7 +173,87 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @tummy/web exec playwright install --with-deps chromium
-      - run: pnpm test:e2e:demo
+      # GitHub's own list of the files this change touches. A renamed file also counts as its old
+      # path removed, so moving a test away reads as deleting it. If the list may be cut short
+      # (GitHub's compare stops at 300 files) or there is no earlier commit, screens upload anyway.
+      - name: List the files this change touches
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          PR: ${{ github.event.pull_request.number }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/changed-files.tsv"
+          jq_files='.[] | if .status == "renamed" then "removed\t\(.previous_filename)", "renamed\t\(.filename)" else "\(.status)\t\(.filename)" end'
+          if [ "$EVENT" = "pull_request" ]; then
+            gh api --paginate "repos/$REPO/pulls/$PR/files?per_page=100" --jq "$jq_files" > "$out"
+          elif [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
+            printf 'modified\tapps/web/src/no-earlier-commit\n' > "$out"
+          else
+            gh api "repos/$REPO/compare/$BEFORE...$AFTER" --jq ".files | $jq_files" > "$out"
+            if [ "$(wc -l < "$out")" -ge 300 ]; then
+              printf 'modified\tapps/web/src/list-may-be-cut-short\n' >> "$out"
+            fi
+          fi
+          echo "CHANGED_FILES=$out" >> "$GITHUB_ENV"
+      - name: Decide the review lane
+        id: lane
+        run: node scripts/review-lane.mjs "$CHANGED_FILES"
+      # A "review-lane" status on the commit, so anyone (and the batched ping to Devin) can see
+      # which lane a change took. A change to the checks themselves stays pending: Devin merges
+      # those himself, so no builder can loosen its own checks.
+      # Skipped for pull requests from forks, whose GitHub token can't write a status. A change
+      # that has reached main is settled, so a push only ever records success.
+      - name: Record the lane on the commit
+        if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          EVENT: ${{ github.event_name }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          LANE: ${{ steps.lane.outputs.lane }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = "push" ]; then LANE="merged"; fi
+          case "$LANE" in
+            merged) state=success; desc="On main: the baseline Argos compares pull requests with" ;;
+            devin) state=pending; desc="Devin merges this: it edits the review checks or deletes a test" ;;
+            taste) state=success; desc="Taste call: Devin approves the screens in Argos" ;;
+            visual) state=success; desc="Screens may change: reviewed in Argos against the rules" ;;
+            *) state=success; desc="No screen can change: the automatic checks decide" ;;
+          esac
+          gh api -X POST "repos/$REPO/statuses/$SHA" -f state="$state" -f context=review-lane \
+            -f description="$desc" -f target_url="$RUN_URL" > /dev/null
+      # Every push to main uploads, so Argos always has an approved baseline to compare with. A
+      # pull request uploads only when its lane can change a screen and it isn't a draft.
+      - name: Decide whether screens go to Argos
+        id: argos
+        env:
+          EVENT: ${{ github.event_name }}
+          UPLOAD: ${{ steps.lane.outputs.upload }}
+        run: |
+          send=false
+          if [ "$HAS_ARGOS_TOKEN" = "true" ]; then
+            if [ "$EVENT" = "push" ] || { [ "$UPLOAD" = "true" ] && [ "$IS_DRAFT" != "true" ]; }; then
+              send=true
+            fi
+          fi
+          echo "send=$send" >> "$GITHUB_OUTPUT"
+      # The token is given to this step only when it uploads.
+      - name: Run the demo tests, and send the screens to Argos when the lane says so
+        env:
+          ARGOS_TOKEN: ${{ steps.argos.outputs.send == 'true' && secrets.ARGOS_TOKEN || '' }}
+          ARGOS_UPLOAD: ${{ steps.argos.outputs.send }}
+        run: pnpm test:e2e:demo
+      - name: Tell Argos no screen changed
+        if: env.HAS_ARGOS_TOKEN == 'true' && steps.argos.outputs.send != 'true'
+        env:
+          ARGOS_TOKEN: ${{ secrets.ARGOS_TOKEN }}
+        run: pnpm exec argos skip
       # Kept on every run, pass or fail, so a person can look through every screen.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
