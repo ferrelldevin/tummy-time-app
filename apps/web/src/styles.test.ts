@@ -77,6 +77,30 @@ describe("safe areas: index.html and styles.css agree", () => {
   });
 });
 
+describe("the bottom bar on a short screen", () => {
+  // The short-screen strip sets its own padding; it must keep the insets the base rule has.
+  it.each(["bottom", "left", "right"])("keeps the %s inset", (side) => {
+    const rule = all.find(
+      (r) => r.prelude === ".bottom-bar" && r.within.some((w) => w.includes("max-height: 30rem")),
+    );
+    const value =
+      new RegExp(`(?:^|;)\\s*padding-${side}:([^;]+)`).exec(rule?.body ?? "")?.[1] ?? "";
+    expect(value).toContain(`env(safe-area-inset-${side}`);
+  });
+});
+
+describe("the bottom bar's gap at large text", () => {
+  // In rem, the gap doubled with 200% text and left room for one tab per row on a small phone.
+  it.each([".bottom-bar", ".bottom-bar ul"])("%s pads in px, not rem", (selector) => {
+    const rule = all.find((r) => r.prelude === selector && r.within.length === 0);
+    const padding = (rule?.body ?? "")
+      .split(";")
+      .filter((d) => /^\s*padding(-[a-z]+)?\s*:/.test(d));
+    expect(padding.length).toBeGreaterThan(0);
+    for (const declaration of padding) expect(declaration).not.toMatch(/rem\b/);
+  });
+});
+
 describe("Windows contrast themes (forced colors)", () => {
   it("has a forced-colors block", () => {
     expect(all.some((r) => r.within.includes(FORCED))).toBe(true);

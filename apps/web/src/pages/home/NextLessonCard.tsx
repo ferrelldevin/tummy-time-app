@@ -45,18 +45,20 @@ export function NextLessonCard({ lessons }: { lessons: readonly Lesson[] }) {
       {next ? (
         <RouterLink to={`/lessons/${next.id}`} className="next-card__lesson">
           <Illustration scene={next.illustration ?? "idea"} tone={next.order} />
-          <span className="next-card__text">
-            <span className="next-card__title">{next.title}</span>
-            <span className="next-card__goal">{next.goal}</span>
-            <span className="next-card__meta">
-              {fill(en.plan.minutes, { n: next.minutes })}
-              {next.status === "placeholder" ? (
-                <span className="tag tag--draft">{en.lessons.draftTag}</span>
-              ) : null}
+          <span className="next-card__body">
+            <span className="next-card__text">
+              <span className="next-card__title">{next.title}</span>
+              <span className="next-card__goal">{next.goal}</span>
+              <span className="next-card__meta">
+                {fill(en.plan.minutes, { n: next.minutes })}
+                {next.status === "placeholder" ? (
+                  <span className="tag tag--draft">{en.lessons.draftTag}</span>
+                ) : null}
+              </span>
             </span>
-          </span>
-          <span className="next-card__go" aria-hidden="true">
-            <Icon name="arrowRight" />
+            <span className="next-card__go" aria-hidden="true">
+              <Icon name="arrowRight" />
+            </span>
           </span>
         </RouterLink>
       ) : steps.done < steps.total ? (

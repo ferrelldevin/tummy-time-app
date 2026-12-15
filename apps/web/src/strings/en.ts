@@ -249,6 +249,8 @@ export const en = {
     checkTryAnother: "Try another answer",
     markDone: "Mark as done",
     markedDone: "Done. Nice work.",
+    // The short bar that slides up for a moment when a lesson is marked done (DoneToast).
+    doneToast: "Lesson done",
     next: "Next lesson",
     illustrationDraft: "Drawing is a placeholder.",
     backToList: "All lessons",

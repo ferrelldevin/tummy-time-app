@@ -94,7 +94,9 @@ test("the page holds at 200% text size with no sideways scroll", async ({ page }
   await doubleTextSize(page);
   const overflow = await sidewaysOverflow(page);
   expect(overflow).toBeLessThanOrEqual(0);
-  await expect(page.getByRole("link", { name: "When to call" })).toBeVisible();
+  await expect(
+    page.getByRole("navigation").getByRole("link", { name: "When to call" }),
+  ).toBeVisible();
 });
 
 test("the style guide is not part of the production build", async ({ page }) => {

@@ -3,6 +3,8 @@ import type { Lesson, LessonPhoto, LessonScreen } from "@tummy/shared";
 import { isSafetyBasics } from "@tummy/shared";
 import { Alert } from "../components/Alert";
 import { Button } from "../components/Button";
+import { DoneToast } from "../components/DoneToast";
+import { Dots } from "../components/Dots";
 import { Icon } from "../components/Icon";
 import { Illustration, type Scene } from "../components/Illustration";
 import { LessonVideo, media } from "../components/LessonVideo";
@@ -216,14 +218,12 @@ export function GuidedLesson({
   );
 }
 
-/** "Step 2 of 6" in words, with a bar for sighted people that a screen reader skips. */
+/** "Step 2 of 6" in words, with dots for sighted people that a screen reader skips. */
 function Progress({ n, total }: { n: number; total: number }) {
   return (
     <div className="guided-progress">
       <p className="guided-progress__text">{fill(en.guided.progress, { n, total })}</p>
-      <div className="guided-progress__bar" aria-hidden="true">
-        <span style={{ width: `${String((n / total) * 100)}%` }} />
-      </div>
+      <Dots done={n - 1} total={total} />
     </div>
   );
 }
@@ -651,6 +651,7 @@ function FinishScreen({
               {en.lessons.markedDone}
             </p>
           ) : null}
+          {justDone ? <DoneToast /> : null}
         </div>
         {isDone ? null : (
           <Button
