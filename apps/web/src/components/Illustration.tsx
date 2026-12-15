@@ -528,15 +528,15 @@ const scenes: Record<Scene, { bg: string; draw: (tone: number) => ReactNode }> =
   },
   tubes: {
     // Lesson 4e (oxygen or a feeding tube). The fallback for its photo: the mat scene with a thin
-    // oxygen tube from the baby's cheek, back over the head and away along the mat, never around
-    // the neck or under the baby. A flat stand-in, not a technique, like every drawing here.
+    // oxygen tube from the front of the face, back along the cheek, over the head and away to the
+    // left, never across the mouth, around the neck or under the baby. A flat stand-in, not a technique, like every drawing here.
     bg: "var(--color-teal-soft)",
     draw: (tone) => (
       <>
         <rect x={24} y={150} width={272} height={22} rx={11} fill="var(--color-ill-mat)" />
         <Baby x={126} y={136} tone={tone} lift={6} />
         <path
-          d="M192 124q-10-14-24-8q-14 8-30 4q-60-10-110 34"
+          d="M198 122h-20q-16 0-18-10q-4-16-24-14q-60 4-106 52"
           stroke="var(--color-ill-light)"
           strokeWidth={2.5}
           strokeLinecap="round"
