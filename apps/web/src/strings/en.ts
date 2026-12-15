@@ -1050,6 +1050,9 @@ export const en = {
     startOver: "Start over on this phone",
     startOverDone: "Your answers and progress on this phone are cleared.",
     credits: "Built at Old Dominion University.",
+    // The commit this copy of the app was built from ({commit}: 7 letters and digits, or "dev"),
+    // so anyone can tell which version a phone runs. Never a date (CLAUDE.md).
+    version: "Version: {commit}",
     demoTitle: "This is a demo",
     demoBody:
       "It runs on this device only, with made-up sample data. Nothing you type is sent anywhere.",
