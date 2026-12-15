@@ -45,7 +45,9 @@ A study guide for the project, written for a CS student. One chapter per build b
 | Demo polish | [The studio's look, part 1: palette, type, shape and depth](30-studio-tokens.md) | Written. Look only; app unit tests with axe, lint, types, build, size checks |
 | Demo polish | [The studio's look, part 2: tab bar, icons, dots, the done bar and Home](31-studio-layout.md) | Written. Layout only; app unit tests with axe, lint, types, build, size checks |
 | Demo polish | [Sample photos for the scenes, with the drawings as a safety net](32-sample-scene-photos.md) | Written. Pictures only; app unit tests with axe, lint, types, build, size checks |
-| Demo fix | [The installed demo picks up a new version when it is opened](39-update-on-open.md) | Written. Demo build only; unit tests, lint, types, builds, size checks; a demo browser test runs in CI; not yet on a real phone |
+| Demo safety | [One step back to a checked demo](39-restore-the-demo.md) | Written. Workflow and script only; script tests on a throwaway repository |
+| Standard checks | [Lighthouse budgets for speed and accessibility](40-lighthouse-budgets.md) | Written. CI only; both budgets passed locally and failed on a deliberately broken copy |
+| Demo fix | [The installed demo picks up a new version when it is opened](43-update-on-open.md) | Written. Demo build only; unit tests, lint, types, builds, size checks; a demo browser test runs in CI; not yet on a real phone |
 
 ## Open the project on your own computer
 

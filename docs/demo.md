@@ -58,6 +58,24 @@ To see a helper's view: create a family with an email, open "Share with a caregi
 - **Claude Artifact** (what was used for the first client link): publish `index.html` with every other file in the folder as a supporting file at the same path. `scripts/build-demo.mjs` already escapes one character that the Artifact host refuses (see the comment at the top of that file).
 - **GitHub Pages** (the public demo link): the `gh-pages` branch holds the built folder. To publish, build from `main`, replace the branch's files with `apps/web/dist-demo/`, and push it as a new commit, never a force push. Publish only when Devin asks, because the client sees this link.
 
+### Putting back a checked demo
+
+If a new build on the public link is broken, put back the last one that was checked. It takes one step and works from a phone.
+
+1. Open the repository on GitHub (website or GitHub app), then **Actions**, then **Restore the demo**.
+2. Press **Run workflow**. Leave the box as `demo-verified` and press **Run workflow** again.
+
+Within about ten minutes the link shows the checked version again. Nothing is deleted: the broken build stays in the `gh-pages` history.
+
+Two kinds of branch hold a checked copy of the `gh-pages` files:
+
+| Branch | What it holds | Who moves it |
+|---|---|---|
+| `demo-verified` | The newest `gh-pages` commit that was opened on the live link in a real browser (phone and desktop width, day and night) and worked | Whoever checked it, right after the check: `git push origin <gh-pages commit>:refs/heads/demo-verified` |
+| `restore/<name>` | A fixed restore point that never moves, such as `restore/demo-live-2026-12-15` (the demo the client saw before the 15 December call) | Nobody, once made |
+
+To go back further than the last check, type a `restore/` branch name in the box instead. The workflow refuses any other branch, and any branch without an `index.html` at its root. The rule is in `scripts/restore-demo.sh`, tested by `apps/web/tooling/restore-demo.test.ts`.
+
 The demo lives in a folder on both hosts (`/tummy-time-app/` on GitHub Pages), so `scripts/build-demo.mjs` also rewrites the copied `manifest.webmanifest`: every address that starts at the root (`/`, `/icons/…`) is made relative (`./`, `./icons/…`), or "Add to Home Screen" would open the host's root and find no icons. `id` is dropped, because the standard reads it from the host's root even when it is relative; the browser then uses `start_url`. The rule is in `scripts/demo-manifest.mjs`, tested by `apps/web/tooling/demo-manifest.test.ts`. After the rewrite, a separate check walks every value in the file, and the build stops if any address still starts at the root. The demo browser tests read the built file again. The real build keeps its root addresses, because it is served from the root.
 
 Before sharing a link with anyone outside the team, read it once as the client would: the banner is there, the draft labels are there, and there are no dates.
@@ -72,6 +90,7 @@ Before sharing a link with anyone outside the team, read it once as the client w
 | Switch | `apps/web/vite.config.ts`, `apps/web/src/main.tsx` |
 | Looks for a newer published demo | `apps/web/src/update/demo-version.ts` (+ `demo-version.test.ts`) |
 | Build script | `scripts/build-demo.mjs` |
+| Putting back a checked demo | `.github/workflows/demo-restore.yml`, `scripts/restore-demo.sh` |
 | Browser tests | `apps/web/playwright.demo.config.ts`, `apps/web/e2e-demo/demo.spec.ts` |
 
 The student-level chapter is `docs/walkthrough/09-client-demo.md`.
