@@ -312,10 +312,13 @@ sort marks found by name; compare keys with homeOrder   ->  read [data-studio] w
 
 ```
 (none)  ->  at 200% text, at 360, 390 and 430 px: each line of Start tummy time and of the Baby crying pill
-            (boxes from Range.getClientRects, grouped by line) is centered in its pill within 2 px; each pill is
+            (a box per line piece of each text node from Range.getClientRects, and a box per icon, grouped
+            by line) is centered in its pill within 2 px; each pill is
             centered in the column and inside it; at 360 px at least one pill wraps, so the check measures
             wrapped lines; no sideways scroll
 ```
+
+**A measuring gotcha.** The first try measured each line with one `Range` over the whole pill. CI failed it by 18 px at 360 px and 15 px at 430 px. That was the measure, not the layout: a Range's `getClientRects()` reports an element's own box only when its parent is not also in the range, so the label's block box came back and the icons inside it did not. A line that starts with an icon was measured from its first letter, off by half the icon and its gap: (24 + 12) / 2 = 18 px for Start at 200% text, (18 + 12) / 2 = 15 px for the arrow on Baby crying. The check now walks the pill: each text node's line pieces, plus each icon's own box.
 
 ### Run it
 

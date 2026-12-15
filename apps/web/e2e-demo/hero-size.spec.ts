@@ -136,9 +136,12 @@ interface Lines {
 }
 
 /**
- * Each line of a pill's words, measured as the browser drew it: a Range over the pill's contents
- * gives one box per piece of text or icon on each line (getClientRects). Boxes whose middles sit
- * within the same line are one line; its centre is halfway between its first left and last right.
+ * Each line of a pill's words, measured as the browser drew it: one box per line piece of each
+ * text node (a Range over the text node, getClientRects) and one box per icon (its own
+ * getBoundingClientRect). A Range over the whole pill would not do: it reports the label's own
+ * block box and leaves out the icons inside it, so a line's icon would not count. Boxes whose
+ * middles sit within the same line are one line; its centre is halfway between its first left and
+ * last right.
  */
 function lines(page: Page, selector: string, columnSelector: string): Promise<Lines> {
   return page.evaluate(
@@ -151,9 +154,18 @@ function lines(page: Page, selector: string, columnSelector: string): Promise<Li
       const style = getComputedStyle(col);
       const columnLeft = column.left + parseFloat(style.paddingLeft);
       const columnRight = column.right - parseFloat(style.paddingRight);
-      const range = document.createRange();
-      range.selectNodeContents(el);
-      const rects = [...range.getClientRects()]
+      const boxes: DOMRect[] = [];
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (node instanceof Text) {
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          boxes.push(...range.getClientRects());
+        } else if (node instanceof SVGSVGElement) {
+          boxes.push(node.getBoundingClientRect());
+        }
+      }
+      const rects = boxes
         .filter((r) => r.width > 0.5 && r.height > 0.5)
         .sort((a, b) => a.top - b.top);
       const rows: { top: number; bottom: number; left: number; right: number }[] = [];
