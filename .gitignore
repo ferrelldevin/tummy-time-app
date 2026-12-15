@@ -19,3 +19,6 @@ dist-demo/
 infra/.deployed-version
 infra/.deployed-version.tmp
 apps/web/tour-shots/
+
+# Lighthouse CI results (.github/workflows/lighthouse.yml)
+.lighthouseci/
