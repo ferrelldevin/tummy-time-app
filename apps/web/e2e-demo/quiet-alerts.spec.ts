@@ -22,7 +22,7 @@ interface Edge {
   pseudoBar: boolean;
 }
 
-/** The element's left and right border widths, any hard one-sided shadow, any ::before bar. */
+/** The element's left and right border widths, any hard one-sided shadow, any ::before or ::after bar. */
 function edges(el: Locator): Promise<Edge> {
   return el.evaluate((node) => {
     const s = getComputedStyle(node);
@@ -34,17 +34,21 @@ function edges(el: Locator): Promise<Edge> {
           .match(/-?[0-9.]+px/g)
           ?.map((n) => parseFloat(n)) ?? [0, 0, 0];
         const [x = 0, y = 0, blur = 0] = nums;
-        if (x !== 0 && y === 0 && blur === 0) shadowBar = layer.trim();
+        // Hard, as in no-side-stripes.test.ts: a blur of 2 px or less, or less than the offset.
+        if (x !== 0 && y === 0 && (blur <= 2 || blur < Math.abs(x))) shadowBar = layer.trim();
       }
     }
-    const before = getComputedStyle(node, "::before");
     const box = node.getBoundingClientRect();
-    const pseudoBar =
-      before.content !== "none" &&
-      before.position === "absolute" &&
-      parseFloat(before.width) <= 12 &&
-      parseFloat(before.height) >= box.height * 0.8 &&
-      before.backgroundColor !== "rgba(0, 0, 0, 0)";
+    const pseudoBar = (["::before", "::after"] as const).some((which) => {
+      const p = getComputedStyle(node, which);
+      return (
+        p.content !== "none" &&
+        p.position === "absolute" &&
+        parseFloat(p.width) <= 12 &&
+        parseFloat(p.height) >= box.height * 0.8 &&
+        p.backgroundColor !== "rgba(0, 0, 0, 0)"
+      );
+    });
     return {
       left: parseFloat(s.borderLeftWidth),
       right: parseFloat(s.borderRightWidth),
@@ -58,7 +62,7 @@ async function noStripe(el: Locator, what: string) {
   const e = await edges(el);
   expect(e.left, `${what}: left border as wide as the right`).toBe(e.right);
   expect(e.shadowBar, `${what}: no one-sided shadow bar`).toBeNull();
-  expect(e.pseudoBar, `${what}: no ::before bar`).toBe(false);
+  expect(e.pseudoBar, `${what}: no ::before or ::after bar`).toBe(false);
 }
 
 /** A design token as the browser paints it (rgb), read through a throwaway element. */

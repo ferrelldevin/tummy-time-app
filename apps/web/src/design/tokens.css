@@ -21,9 +21,12 @@
   --color-surface: #ffffff;
   /* A sunken well: tracks, bar chart rails, the inside of a progress bar. */
   --color-surface-sunk: #ebe6dc;
-  --color-info-bg: #e2ece4;
-  --color-success-bg: #e3eedc;
-  --color-danger-bg: #f9eded;
+  /* Notice tints. A step deeper than the first pass (#e2ece4, #e3eedc, #f9eded were 1.07, 1.06
+     and 1.01 to 1 against the oat page), so a notice reads as its own soft panel on oat: now
+     1.13, 1.12 and 1.13. Text on them stays far above 4.5 (tokens.test.ts). */
+  --color-info-bg: #dae7dd;
+  --color-success-bg: #dbe9d3;
+  --color-danger-bg: #f4dfda;
   /* Soft tints for cards and illustrations. Text on them is --color-text.
      teal: the app's own tint (now a soft sage-green; the name is kept so components need no change).
      sun: the accent's tint (warm peach). sage and lilac: sparing. */

@@ -215,14 +215,80 @@ The new test "urgent red on the danger tint is at least 3:1" failed at night (2.
 
 It reads every stylesheet under `src/` (through the same `rules()` reader as `styles.test.ts`) and every non-test `.ts`/`.tsx` file, and fails on:
 
-- a left or inline-start border with a width (`border-left`, `border-left-width`, `border-inline-start`, and a `border-width` or `border-inline-width` whose left side is wider than its right);
-- a `box-shadow` layer that is a hard bar on one side (sideways offset, no vertical offset, no blur), inset or not;
-- a `::before`/`::after` drawn as a thin, full-height painted bar;
-- `borderLeft` in an inline style, or `border-left:` in a CSS string (the review pack).
+- a side border, left or right, physical or logical, with a width: `border-left`, `border-right`, `border-inline-start`, `border-inline-end` and their `-width` forms;
+- a `border-width` or `border-inline-width` whose two sides differ, or a full `border` with one side then set to zero (what is left is a stripe on the other side);
+- a `box-shadow` layer that is a hard bar on one side: a sideways offset, no vertical offset, and a blur of 2 px or less, or smaller than the offset. Custom properties named `--*shadow*` are read the same way, so a stripe cannot hide in a token;
+- a `::before`/`::after` drawn as a thin, full-height painted bar: narrow (12 px or less, 5% or less, or a `var()`/`calc()` width), made tall by `height`/`block-size: 100%`, `top` plus `bottom`, `inset-block`, or an `inset` whose top and bottom are set (`inset: 0 auto 0 0`);
+- a side border in an inline style (`borderLeft`, `borderRight`, ...) or a CSS string (the review pack).
 
-One selector is allowed, with its reason written next to it: the journey trail between lesson rows, a dotted line in the gap between two boxes, not an edge on one. A second test fails if that selector disappears, so the allow-list cannot go stale. A third test feeds the checker eight known stripes and four look-alikes that are fine (a counter badge, a full border, an outer shadow), so a pass means the checker works.
+**Unknown means not zero.** A width or offset written with `var()` or `calc()` counts as not zero unless it is plainly zero (`calc(0px)`). The test cannot know what a variable holds, and a guard has to assume the worst. In a shadow with no plain colour, a `var()` at either end could be the colour or a length, so the test tries each reading and fails if any of them is a bar.
 
-**Proved to fail.** With the old `border-left-width: 0.3125rem` put back on `.alert`, the test failed and named it. With `main`'s whole `styles.css`, it named all three stripes. With `main`'s review pack, it named the gap row.
+One selector is allowed, with its reason written next to it: the journey trail between lesson rows, a dotted line in the gap between two boxes, not an edge on one. A second test fails if that selector disappears, so the allow-list cannot go stale. A third test feeds the checker 26 known stripes and 13 look-alikes that are fine (a counter badge, a full border, an outer shadow, a soft sideways glow, a full-size overlay, the studio's shadow tokens), so a pass means the checker works.
+
+**What the first version missed (review round).** An independent review found four gaps. The first version only counted widths written as plain numbers, only read shadow offsets written as plain numbers, only called a pseudo-element tall for `top` plus `bottom` or `inset: 0`, and never looked at the right side.
+
+Old (width check):
+
+```ts
+const isNonZero = (word: string) =>
+  ["thin", "medium", "thick"].includes(word) || (isLength(word) && parseFloat(word) !== 0);
+```
+
+New:
+
+```ts
+/** True unless the word is plainly a zero length. An unknown word (inherit, a var) counts. */
+const notZero = (word: string | undefined) => word !== undefined && !size(word)?.zero;
+```
+
+Old (shadow check: a blur of 1 px, or a `var()` offset, slipped through):
+
+```ts
+const lengths = words(layer).filter(isLength);
+const [x = "0", y = "0", blur = "0"] = lengths;
+if (isNonZero(x) && !isNonZero(y) && !isNonZero(blur)) return `${prop}: ${layer}`;
+```
+
+New (`shadowBar`, in short):
+
+```ts
+const [x, y, blur = { zero: true, px: 0 }] = lengths.map((w) => size(w) ?? { zero: false, px: null });
+if (!x || !y || x.zero || !y.zero) return false;
+const soft = blur.px !== null && blur.px > 2 && x.px !== null && blur.px >= x.px;
+return !soft;
+```
+
+Old (sides): only `border-left` and `border-inline-start`. New: `border-right` and `border-inline-end` too, and `border-width` fails when either side differs.
+
+Each gap is now a line in the self-check (`.i` to `.z`). Run against the first version, the self-check named 16 of the 26 it now catches as missed. Run against the new version, it catches all 26.
+
+**Proved to fail.** With the old `border-left-width: 0.3125rem` put back on `.alert`, the test failed and named it. With `main`'s whole `styles.css`, it named all three stripes. With `main`'s review pack, it named the gap row. In the review round, with `border-inline-end-width: var(--border-width)` and `box-shadow: inset var(--space-1) 0 1px red` on `.alert--error`, and an `inset: 0 auto 0 0` bar of `var(--space-1)` on `.update-notice::before`, it named all three; with them removed it passes.
+
+The browser check (`e2e-demo/quiet-alerts.spec.ts`) uses the same "hard" rule for shadows and now looks at `::after` as well as `::before`.
+
+### Notices as soft panels (`tokens.css`, `styles.css`)
+
+The review found that by day the notice tints were almost the oat page itself: 1.07 to 1 for notes, 1.06 for the done message, 1.01 for problems. The word and the icon carry the meaning, so WCAG was met, but a problem notice looked like loose text. Two small changes, both from the studio's picks (soft depth, no border stripe):
+
+Old:
+
+```css
+--color-info-bg: #e2ece4;
+--color-success-bg: #e3eedc;
+--color-danger-bg: #f9eded;
+```
+
+New:
+
+```css
+--color-info-bg: #dae7dd;    /* 1.13 to 1 on oat */
+--color-success-bg: #dbe9d3; /* 1.12 */
+--color-danger-bg: #f4dfda;  /* 1.13 */
+```
+
+And `.alert`, `.update-notice` and `.done-note` get the cards' resting shadow, `box-shadow: var(--shadow-1);`, so each sits on the page as a soft panel. The shadow has no sideways offset, so the guard is happy with it.
+
+Text on the new tints by day: body text 11.63 (note), 11.74 (done), 11.60 (problem); the sage icon and links 4.80 on the note tint; the done green 5.06 on its tint; the problem red 6.37 and the urgent "!" mark 5.14 on the problem tint; muted text 4.98 on the problem tint. Night is unchanged (its tints were already 1.20 to 1.27 to 1 on the night page). `tokens.test.ts` checks every one of these pairs at 4.5:1 (3:1 for the mark).
 
 ## 4. How to build it yourself
 
