@@ -670,8 +670,8 @@ strong {
 /* Much bigger than the 44 px minimum: it is tapped with one hand, often while holding a baby.
    A centered pill sized to its words, with a floor on its width, not a bar across the card. */
 .timer-panel__button {
-  min-height: 4.5rem;
-  min-width: min(100%, 14rem);
+  min-height: 6rem;
+  min-width: min(100%, 16rem);
   padding-inline: var(--space-7);
   font-size: var(--font-size-h2);
 }

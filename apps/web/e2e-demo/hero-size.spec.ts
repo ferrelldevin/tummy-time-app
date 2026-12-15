@@ -26,30 +26,38 @@ interface Box {
   contentCentre: number;
 }
 
-/** Where one control sits in the box around it, and where its words sit inside it. */
-function measure(page: Page, selector: string): Promise<Box> {
-  return page.evaluate((sel) => {
-    const el = document.querySelector<HTMLElement>(sel);
-    if (!el?.parentElement) throw new Error(`No ${sel} on the screen`);
-    const box = el.getBoundingClientRect();
-    const column = el.parentElement.getBoundingClientRect();
-    const style = getComputedStyle(el.parentElement);
-    const left = column.left + parseFloat(style.paddingLeft) + parseFloat(style.borderLeftWidth);
-    const right =
-      column.right - parseFloat(style.paddingRight) - parseFloat(style.borderRightWidth);
-    // Everything inside the control (icon and words) as one box: a range over its contents.
-    const range = document.createRange();
-    range.selectNodeContents(el);
-    const content = range.getBoundingClientRect();
-    return {
-      width: box.width,
-      height: box.height,
-      columnWidth: right - left,
-      columnCentre: (left + right) / 2,
-      centre: (box.left + box.right) / 2,
-      contentCentre: (content.left + content.right) / 2,
-    };
-  }, selector);
+/**
+ * Where one control sits in its column, and where its words sit inside it. The column is the
+ * control's parent unless another box is named (the Baby crying pill sits inside its link, which
+ * is itself sized to its words, so its column is the hero's).
+ */
+function measure(page: Page, selector: string, columnSelector?: string): Promise<Box> {
+  return page.evaluate(
+    ([sel, colSel]) => {
+      const el = document.querySelector<HTMLElement>(sel);
+      const col = colSel ? document.querySelector<HTMLElement>(colSel) : el?.parentElement;
+      if (!el || !col) throw new Error(`No ${sel} on the screen`);
+      const box = el.getBoundingClientRect();
+      const column = col.getBoundingClientRect();
+      const style = getComputedStyle(col);
+      const left = column.left + parseFloat(style.paddingLeft) + parseFloat(style.borderLeftWidth);
+      const right =
+        column.right - parseFloat(style.paddingRight) - parseFloat(style.borderRightWidth);
+      // Everything inside the control (icon and words) as one box: a range over its contents.
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const content = range.getBoundingClientRect();
+      return {
+        width: box.width,
+        height: box.height,
+        columnWidth: right - left,
+        columnCentre: (left + right) / 2,
+        centre: (box.left + box.right) / 2,
+        contentCentre: (content.left + content.right) / 2,
+      };
+    },
+    [selector, columnSelector] as const,
+  );
 }
 
 /** Not full-bleed, centred in its column, its words centred in it, and big enough to tap. */
@@ -84,7 +92,7 @@ for (const width of WIDTHS) {
     expectCentredButton(hero, "Start tummy time", 56);
 
     // "Baby crying? Try this" is the quieter one: also centred, and shorter than Start.
-    const chip = await measure(page, ".crying-link__chip");
+    const chip = await measure(page, ".crying-link__chip", ".hero-actions");
     expectCentredButton(chip, "The Baby crying pill");
     expect(chip.height, "the Baby crying pill is shorter than Start").toBeLessThan(hero.height);
     const crying = await measure(page, ".hero-actions > .crying-link");
@@ -96,11 +104,11 @@ for (const width of WIDTHS) {
     // The timer screen: its Start, then (while it runs) Stop and the links under the card.
     await start.click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Start tummy time");
-    expectCentredButton(await measure(page, ".timer-panel__button"), "The timer's Start", 64);
+    expectCentredButton(await measure(page, ".timer-panel__button"), "The timer's Start", 88);
 
     await page.getByRole("button", { name: "Start" }).click();
     await expect(page.getByRole("button", { name: "Stop", exact: true })).toBeVisible();
-    expectCentredButton(await measure(page, ".timer-panel__button"), "The timer's Stop", 64);
+    expectCentredButton(await measure(page, ".timer-panel__button"), "The timer's Stop", 88);
     const links = page.locator(".timer-actions > a");
     const count = await links.count();
     expect(count, "the timer shows its links while it runs").toBeGreaterThan(0);

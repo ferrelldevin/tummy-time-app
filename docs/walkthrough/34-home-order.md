@@ -173,7 +173,7 @@ Open Home at a phone size: the header shows the logo and "TeleTummy" once, and "
 
 - "Start tummy time" is a filled sage pill, centered, sized to its icon and words, at least 15rem wide (or the column, if that is smaller) and 3.5rem tall, with the soft shadow. The icon and words are centered together inside it.
 - "Baby crying? Try this" is a small lilac pill with no shadow, shorter than Start, centered under it, and its hint "Quick, calm ideas, one step at a time." is a plain muted line under the pill. Pill and hint are one link, as before, so a screen reader still reads both, and the whole of it is the tap target.
-- The timer's Start/Stop is a centered pill, at least 14rem wide and 4.5rem tall (still far over 44 px, since it is tapped one-handed while holding a baby). The card around it centers its contents.
+- The timer's Start/Stop is a centered pill, at least 16rem wide and still 6rem tall: it is tapped one-handed while holding a baby, and `e2e/log.spec.ts` holds it to at least 88 px tall. Only its width changed. The card around it centers its contents.
 - The timer's other links (help with crying, add a time, see your log, sign in to save, try again) sit in a centered column, each the size of its words.
 - The words did not change. Every string is still in `en.ts`.
 
@@ -210,7 +210,7 @@ Each control keeps `max-width: 100%`, so at 200% text on a 320 px phone the word
 ```
 <Button block className="timer-panel__button">        ->  <Button className="timer-panel__button">
 .timer-panel { align-items: stretch; }                 ->  .timer-panel { align-items: center; }
-.timer-panel__button { min-height: 6rem; }             ->  .timer-panel__button { min-height: 4.5rem; min-width: min(100%, 14rem); }
+.timer-panel__button { min-height: 6rem; }             ->  .timer-panel__button { min-height: 6rem; min-width: min(100%, 16rem); }
 <CoachLink/> <Link block>See your log</Link>           ->  <div className="timer-actions"> <CoachLink/> <Link>See your log</Link> </div>
 <Button variant="secondary" block>Try again</Button>   ->  <div className="timer-actions"><Button variant="secondary">Try again</Button></div>
 ```
@@ -227,10 +227,10 @@ What you see at the top of Home:
 
 `apps/web/e2e-demo/hero-size.spec.ts` opens the demo at 360, 390 and 430 px wide. For Home's Start, the Baby crying pill, the timer's Start and Stop, and every link under the timer card it measures:
 
-- the control's width, which must be more than 24 px narrower than the column it sits in (so a full-width bar fails);
+- the control's width, which must be more than 24 px narrower than the column it sits in (so a full-width bar fails). For the Baby crying pill the column is the hero's, not its own link, which is itself only as wide as its words;
 - the control's centre against the column's centre, within 2 px;
 - the centre of everything inside the control (icon and words, measured as one box with a DOM `Range`) against the control's centre, within 2 px (so words pushed to one side fail);
-- its height: at least 44 px, Start on Home at least 56 px, the timer button at least 64 px, and the Baby crying pill shorter than Start.
+- its height: at least 44 px, Start on Home at least 56 px, the timer button at least 88 px, and the Baby crying pill shorter than Start.
 
 Can it fail? The browser tests run in CI only, so it was not run against the old layout. By its measurements it would: the old Start filled the column (width check), and its icon and words sat at the left (content-centre check).
 
