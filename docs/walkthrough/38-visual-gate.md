@@ -9,7 +9,7 @@ Until now, "done" meant the tests were green and someone had read the code. Test
 | Change | Where |
 |---|---|
 | A walk through every main screen and state, by tapping, with checks and a picture on each | `apps/web/e2e-demo/visual.spec.ts` |
-| The checks: sideways scroll, clipped text, overlapping controls, the tab bar, tap targets, axe, and the review flags | `apps/web/e2e-demo/visual-checks.ts` |
+| The checks: sideways scroll, clipped text, overlapping or covered text and controls, the tab bar, tap targets, axe, and the review flags | `apps/web/e2e-demo/visual-checks.ts` |
 | The review sheet: one HTML page with every screen at 390 px, flagged screens outlined in red with a reason | `apps/web/e2e-demo/visual-sheet.ts`, `visual-teardown.ts` |
 | Eight new test projects: 360, 390 and 430 px wide in Chromium, light and dark; iPhone 13 and iPhone SE in WebKit | `apps/web/playwright.demo.config.ts` |
 | The approved pictures, one folder per project | `apps/web/e2e-demo/visual-baselines/` |
@@ -33,7 +33,9 @@ Until now, "done" meant the tests were green and someone had read the code. Test
 
 **Hard checks fail; flags ask for a look.** Things that are simply wrong (cut-off text, overlapping buttons, a broken tab bar, a small target, axe) fail the gate. Things that need judgment (the main button below the fold, a wall of text, a button label on two lines) go on the review sheet with a red outline for a person to decide.
 
-**Known problems stay visible.** The gate found that "When to call" wraps in the tab bar at every width, which another branch is fixing. It is listed in `KNOWN_ISSUES`, still shows on the sheet, and the gate fails once it stops happening until the line is deleted, so the list cannot rot.
+**Covered things count as overlap.** Two boxes can be apart and still have one painted over the other: a circle that grows, a picture, a soft halo. The gate asks the browser what is on top (`document.elementFromPoint`) at points across every line of text and inside every control. A halo drawn with `box-shadow` spread is invisible to that test, so the gate also measures how far each ring reaches and looks for words or controls under it. Words a screen reader hears but nobody sees (`.visually-hidden`, a 1 px box) are left out of every text check.
+
+**Known problems stay visible.** The gate found two problems on `main` that other branches are fixing: "When to call" wraps in the tab bar at every width, and on Baby crying the breathing circle's outer halo is painted over the words above it and the button below. It is listed in `KNOWN_ISSUES`, still shows on the sheet, and the gate fails once it stops happening until the line is deleted, so the list cannot rot.
 
 ## 3. Old -> new
 
@@ -92,7 +94,7 @@ outDir: "dist-demo"                            outDir: "dist-demo", or "dist-dem
 
 1. Write one test that walks screens by tapping, the way a person does. After each screen appears (wait for its heading), call a `shoot(name)` helper.
 2. In `shoot`, first take the picture. Make the window taller by `scrollHeight - clientHeight` of the scrolling box (repeat until nothing is hidden), call `expect.soft(page).toHaveScreenshot(name)`, then put the window back. `expect.soft` lets the walk go on after a difference.
-3. Then check the screen. In one `page.evaluate`, measure: elements with their own text whose `scrollWidth` is larger than `clientWidth` (cut off); pairs of controls whose boxes overlap and that do not contain each other; the tab bar's items (same top, same width, even gaps, inside the bar and the window). Collect problems in a list and fail once at the end of the walk.
+3. Then check the screen. In one `page.evaluate`, measure: elements with their own text whose `scrollWidth` is larger than `clientWidth` (cut off); pairs of controls whose boxes overlap and that do not contain each other; text or controls with something else on top (`elementFromPoint`); rings drawn by `box-shadow` spread that reach over text; the tab bar's items (same top, same width, even gaps, inside the bar and the window). Collect problems in a list and fail once at the end of the walk.
 4. Add flags for the sheet: the first `.btn--primary` below the bottom of the scroll box; runs of side-by-side paragraphs and lists taller than half the box; buttons whose text has more than one line top (`Range.getClientRects()` on the text).
 5. Tag each element a finding is about with a `data-vg` attribute, read the tagged boxes with the window tall, and write the picture and findings to a folder. In `globalTeardown`, put them into one HTML page with the pictures inlined as base64 and a red box per finding, placed in percent of the picture.
 6. Use `page.clock.install({ time })` before the first page load. To freeze a moving screen, `pauseAt` a moment just ahead, tap, `runFor` a set time, take the picture, then `resume()`. Never run axe while the clock is stopped: axe waits on timers.
