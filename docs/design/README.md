@@ -96,7 +96,7 @@ Every animation and transition sits inside `@media (prefers-reduced-motion: no-p
 
 | Component | Notes |
 |---|---|
-| Button / Link | Primary (sage fill) and secondary (white with sage edge), pill shaped. `btn--hero` is the one big Home action. A link that goes somewhere is a link, even when it looks like a button |
+| Button / Link | Primary (sage fill) and secondary (white with sage edge), pill shaped. `btn--hero` is the one primary Home action: a centered pill sized to its words, never a full-width bar. A link that goes somewhere is a link, even when it looks like a button |
 | Card, soft-card | White card with soft shadow, or a tinted card without shadow |
 | Alert | Tinted panel with a thick left edge, an icon and a word ("Note", "Done", "Problem") |
 | TextField, PinField | Visible label, hint above, error in words below |

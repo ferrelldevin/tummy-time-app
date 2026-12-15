@@ -2,7 +2,7 @@
 
 Devin asked for the app to use the design studio's current settings. The studio's saved Home order is: the two big actions ("Start tummy time" and "Baby crying?"), then today's tummy time, then the "When to call" card, then the next lesson. Home was showing the next lesson second. This chapter moves it, and checks the studio's picks into the repo so a test can keep Home and the studio in step.
 
-**Where this stands.** Sections 1 to 5: order only; every section keeps its words, links and tests. Section 6: the top of Home shows the app's name once (in the header) and leads with "Start tummy time"; unused greeting strings removed, no words added. No data, routes or stored fields changed.
+**Where this stands.** Sections 1 to 5: order only; every section keeps its words, links and tests. Section 6: the top of Home shows the app's name once (in the header) and leads with "Start tummy time"; unused greeting strings removed, no words added. Section 7: "Start tummy time" and "Baby crying? Try this" are centered and sized to their words, not bars across the screen, and so are the timer's Start button and links; a browser test checks it at 360, 390 and 430 px. No data, routes, words or stored fields changed.
 
 ## 1. What was built
 
@@ -160,6 +160,88 @@ pnpm --filter @tummy/web dev
 ```
 
 Open Home at a phone size: the header shows the logo and "TeleTummy" once, and "Start tummy time" is the first thing under it, after the corrected-age line, when there is one. With a screen reader, the heading list still has one level 1 heading, "TeleTummy". Press Tab once to reach the skip link, Enter, then Tab: focus lands on "Start tummy time". Then, with the keyboard only, go to "When to call" in the tab bar and press Enter, then come back with "Home" and press Enter: "TeleTummy" shows at the top of Home with the focus ring, and one more Tab hides it and moves to "Start tummy time".
+
+## 7. Buttons the size of their words, in the middle
+
+**What Devin saw.** On his phone, "Start tummy time" was a huge bar from edge to edge, with its words pushed to the left, and "Baby crying? Try this" was a second bar just as big. The timer screen had the same thing: a Start button 6rem tall across the whole card, and a stack of full-width links under it. His words: "we don't always need to take up the entire width".
+
+**Root cause.** Two rules made every one of these a bar. The `block` prop on `Link` and `Button` adds `.btn--block`, which is `width: 100%`. And `.btn--hero` set `justify-content: flex-start` and `text-align: left`, so the icon and words sat at the left of that bar. The Baby crying link was a `.calm-card`, which is a full-width card by design (the "When to call" card still uses it, and should). Shrinking the bars with a max width would only hide the cause, so the fix takes `block` off these controls and lets each one size to its content inside a centered column.
+
+**How the professionals size a main action.** Apple's Human Interface Guidelines ask for a hit area of at least 44 by 44 points, one or two prominent (filled) buttons per view at most, and a filled style, not size, to mark the main action. Its watchOS section is the one place it asks for full-width buttons, because a watch screen is tiny. Devin pointed to Apple Health and Headspace as the bar: both are calm apps that lead with one clear main action rather than a stack of full-width bars. I did not open either app for this chapter, so their screens were not measured; the sizes below come from the guidelines and the studio picks. The studio picks (radius 21, compact, soft depth) point the same way.
+
+**What changed.**
+
+- "Start tummy time" is a filled sage pill, centered, sized to its icon and words, at least 15rem wide (or the column, if that is smaller) and 3.5rem tall, with the soft shadow. The icon and words are centered together inside it.
+- "Baby crying? Try this" is a small lilac pill with no shadow, shorter than Start, centered under it, and its hint "Quick, calm ideas, one step at a time." is a plain muted line under the pill. Pill and hint are one link, as before, so a screen reader still reads both, and the whole of it is the tap target.
+- The timer's Start/Stop is a centered pill, at least 14rem wide and 4.5rem tall (still far over 44 px, since it is tapped one-handed while holding a baby). The card around it centers its contents.
+- The timer's other links (help with crying, add a time, see your log, sign in to save, try again) sit in a centered column, each the size of its words.
+- The words did not change. Every string is still in `en.ts`.
+
+Each control keeps `max-width: 100%`, so at 200% text on a 320 px phone the words wrap inside it instead of pushing the page sideways (the existing 200% tests still cover this).
+
+### Old -> new
+
+`apps/web/src/pages/Home.tsx`, the hero:
+
+```
+<Link ... appearance="primary" block large className="btn--hero">   ->  <Link ... appearance="primary" large className="btn--hero">
+<RouterLink to="/baby-crying" className="calm-card">                ->  <RouterLink to="/baby-crying" className="crying-link">
+  <span className="calm-card__icon"><Icon heart/></span>                 <span className="crying-link__chip">
+  <span className="calm-card__text">                                       <Icon heart/> Baby crying? Try this <Icon arrowRight/>
+    <span className="calm-card__title">Baby crying? Try this</span>      </span>
+    <span className="calm-card__hint">Quick, calm ideas...</span>        <span className="crying-link__hint">Quick, calm ideas...</span>
+  </span>
+  <Icon arrowRight/>
+```
+
+`apps/web/src/styles.css`, Home block:
+
+```
+.hero-actions { display: grid; grid-template-columns: minmax(0, 1fr); }
+  ->  .hero-actions { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.btn--hero { min-height: 4.75rem; justify-content: flex-start; text-align: left; border-radius: var(--radius-2); }
+  ->  .btn--hero { min-height: 3.5rem; min-width: min(100%, 15rem); padding-inline: var(--space-6); }  (pill from .btn, centered)
+.btn--hero > .icon { round badge }   ->  (removed; a plain icon is enough in a compact pill)
+(nothing)                            ->  .crying-link, .crying-link__chip, .crying-link__hint
+```
+
+`apps/web/src/pages/log/StartTummyTime.tsx` and the timer block of `styles.css`:
+
+```
+<Button block className="timer-panel__button">        ->  <Button className="timer-panel__button">
+.timer-panel { align-items: stretch; }                 ->  .timer-panel { align-items: center; }
+.timer-panel__button { min-height: 6rem; }             ->  .timer-panel__button { min-height: 4.5rem; min-width: min(100%, 14rem); }
+<CoachLink/> <Link block>See your log</Link>           ->  <div className="timer-actions"> <CoachLink/> <Link>See your log</Link> </div>
+<Button variant="secondary" block>Try again</Button>   ->  <div className="timer-actions"><Button variant="secondary">Try again</Button></div>
+```
+
+What you see at the top of Home:
+
+```
+[ (clock)  Start tummy time              ]   ->        ( (clock) Start tummy time )
+[ (heart) Baby crying? Try this        > ]               ( (heart) Baby crying? Try this > )
+[         Quick, calm ideas, ...         ]               Quick, calm ideas, one step at a time.
+```
+
+### The test that holds it
+
+`apps/web/e2e-demo/hero-size.spec.ts` opens the demo at 360, 390 and 430 px wide. For Home's Start, the Baby crying pill, the timer's Start and Stop, and every link under the timer card it measures:
+
+- the control's width, which must be more than 24 px narrower than the column it sits in (so a full-width bar fails);
+- the control's centre against the column's centre, within 2 px;
+- the centre of everything inside the control (icon and words, measured as one box with a DOM `Range`) against the control's centre, within 2 px (so words pushed to one side fail);
+- its height: at least 44 px, Start on Home at least 56 px, the timer button at least 64 px, and the Baby crying pill shorter than Start.
+
+Can it fail? The browser tests run in CI only, so it was not run against the old layout. By its measurements it would: the old Start filled the column (width check), and its icon and words sat at the left (content-centre check).
+
+### Run it
+
+```
+pnpm build:demo
+cd apps/web && npx playwright test -c playwright.demo.config.ts e2e-demo/hero-size.spec.ts --project=android
+```
+
+Or open Home with `pnpm --filter @tummy/web dev` at a phone size: Start sits in the middle, the Baby crying pill and its hint under it; tap Start for the timer and check the button and links are centered too, in light and dark.
 
 ## Credits
 

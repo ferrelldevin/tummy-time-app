@@ -644,7 +644,7 @@ strong {
 .timer-panel {
   display: flex;
   flex-direction: column;
-  align-items: stretch;
+  align-items: center;
   gap: var(--space-3);
   padding: var(--space-6) var(--space-4) var(--space-4);
   background: var(--color-surface);
@@ -667,10 +667,27 @@ strong {
   overflow-wrap: anywhere;
   color: var(--color-text);
 }
-/* Much bigger than the 44 px minimum: it is tapped with one hand, often while holding a baby. */
+/* Much bigger than the 44 px minimum: it is tapped with one hand, often while holding a baby.
+   A centered pill sized to its words, with a floor on its width, not a bar across the card. */
 .timer-panel__button {
-  min-height: 6rem;
+  min-height: 4.5rem;
+  min-width: min(100%, 14rem);
+  padding-inline: var(--space-7);
   font-size: var(--font-size-h2);
+}
+.timer-panel__time,
+.timer-panel__message {
+  max-width: 100%;
+}
+/* The timer screen's other links: centered, each the size of its words, one under another. */
+.timer-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+.timer-actions:empty {
+  display: none;
 }
 .timer-panel__message {
   margin: 0;
@@ -994,27 +1011,78 @@ strong {
   clip-path: none;
   white-space: normal;
 }
+/* Home's top: one primary action and one quiet one, centered, each sized to its words. A bar
+   that fills the screen's width reads as a banner and makes the words look off to one side; a
+   button the size of its words, like the primary buttons in Apple Health and Headspace, reads
+   as the one thing to tap. Each keeps max-width: 100%, so at 200% text it wraps, never spills. */
 .hero-actions {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-5);
+  text-align: center;
 }
-/* "Start tummy time": the one big action. The icon sits in a soft round badge. */
+/* "Start tummy time": the one primary action. A pill, taller than the 44 px minimum because it
+   is tapped one-handed, with a floor on its width so it never looks like a small chip. */
 .btn--hero {
-  min-height: 4.75rem;
-  justify-content: flex-start;
-  padding-inline: var(--space-3) var(--space-5);
+  min-height: 3.5rem;
+  min-width: min(100%, 15rem);
+  padding-inline: var(--space-6);
   gap: var(--space-3);
   font-size: var(--font-size-h3);
-  text-align: left;
-  border-radius: var(--radius-2);
   box-shadow: var(--shadow-2);
 }
-.btn--hero > .icon {
-  box-sizing: content-box;
-  padding: 0.6875rem;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--color-on-primary) 16%, transparent);
+/* "Baby crying? Try this": clearly second. A small tinted pill with no shadow, and its hint as a
+   plain line under it. The whole link (pill and hint) is the target, so the hint is part of its
+   name for a screen reader, as before. */
+.crying-link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 100%;
+  color: var(--color-text);
+  text-decoration: none;
+  border-radius: var(--radius-2);
+  overflow-wrap: anywhere;
+}
+.crying-link__chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  max-width: 100%;
+  min-height: var(--target-min);
+  padding: var(--space-2) var(--space-5);
+  border-radius: var(--radius-pill);
+  background: var(--color-lilac-soft);
+  font-weight: 800;
+  line-height: 1.25;
+}
+/* Clay, not red: the urgent red belongs to "When to call" alone. Decorative; the words say it. */
+.crying-link__chip > .icon:first-child {
+  color: var(--color-accent);
+}
+.crying-link__chip > .icon:last-child {
+  color: var(--color-text-muted);
+}
+.crying-link__hint {
+  color: var(--color-text-muted);
+}
+@media (hover: hover) {
+  .crying-link:hover .crying-link__chip {
+    background: color-mix(in srgb, var(--color-lilac-soft) 92%, var(--color-text));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .crying-link__chip {
+    transition:
+      background-color var(--duration-1) ease,
+      transform var(--duration-1) var(--ease-out);
+  }
+  .crying-link:active .crying-link__chip {
+    transform: scale(0.98);
+  }
 }
 .calm-card,
 .next-card__lesson,

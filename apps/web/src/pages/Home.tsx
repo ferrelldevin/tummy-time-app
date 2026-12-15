@@ -20,7 +20,8 @@ const TodayCard = lazy(() => import("./log/LogRoutes").then((m) => ({ default: m
 
 /**
  * Home, in the design studio's saved order (HOME_ORDER, from docs/design/studio-picks.json): the
- * two things a tired caregiver most often needs (start tummy time, help with crying), then
+ * two things a tired caregiver most often needs (start tummy time, and a quieter link for help
+ * with crying), then
  * today's tummy time, then when to call, then the next lesson.
  *
  * The header already shows the logo and "TeleTummy", so Home shows no second title and no
@@ -37,20 +38,20 @@ export function Home() {
   // Each section is built once here; HOME_ORDER (the studio's saved order) says where it goes.
   const sections: Record<HomeSection, ReactNode> = {
     hero: (
+      // One primary action and one quiet one, centered and sized to their words (chapter 34,
+      // section 7): a full-width bar reads as a banner, not as a button.
       <div className="hero-actions">
-        <Link to="/start-tummy-time" appearance="primary" block large className="btn--hero">
+        <Link to="/start-tummy-time" appearance="primary" large className="btn--hero">
           <Icon name="clock" />
           {en.home.startTummyTime}
         </Link>
-        <RouterLink to="/baby-crying" className="calm-card">
-          <span className="calm-card__icon" aria-hidden="true">
-            <Icon name="heart" />
+        <RouterLink to="/baby-crying" className="crying-link">
+          <span className="crying-link__chip">
+            <Icon name="heart" size={20} />
+            {en.home.babyCrying}
+            <Icon name="arrowRight" size={18} />
           </span>
-          <span className="calm-card__text">
-            <span className="calm-card__title">{en.home.babyCrying}</span>
-            <span className="calm-card__hint">{en.home.babyCryingHint}</span>
-          </span>
-          <Icon name="arrowRight" />
+          <span className="crying-link__hint">{en.home.babyCryingHint}</span>
         </RouterLink>
       </div>
     ),
