@@ -5,6 +5,7 @@ import { loadEnv } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 import { defineConfig } from "vitest/config";
 import { nextBuildPreview } from "./e2e/next-build-preview.ts";
+import { buildLabel, gitHead } from "./tooling/build-commit.ts";
 import { buildIdPlugin } from "./tooling/build-id.ts";
 import { pageSecurityHeaders } from "./tooling/page-headers.ts";
 
@@ -35,6 +36,12 @@ export default defineConfig(({ mode, isPreview }) => {
     }
   ).version;
 
+  // Which build this is: TUMMY_BUILD_ID if set, else the git commit, else "dev"
+  // (tooling/build-commit.ts says why, in that order). Written once into index.html, where About
+  // reads it back as "Version: abc1234" (walkthrough chapter 35). A commit, never a date
+  // (CLAUDE.md: no dates in anything meant for the client).
+  const label = buildLabel(process.env, gitHead(import.meta.dirname));
+
   return {
     define: {
       __SITE_BANNER__: JSON.stringify(siteBanner),
@@ -45,9 +52,9 @@ export default defineConfig(({ mode, isPreview }) => {
     ...(demo ? { build: { outDir: "dist-demo" } } : {}),
     plugins: [
       react(),
-      // Writes the build's label into index.html (<meta name="tummy-build">), so a person or a
-      // test can tell which version a phone is running. "local" unless TUMMY_BUILD_ID is set.
-      buildIdPlugin(process.env.TUMMY_BUILD_ID ?? "local"),
+      // Writes the build's label into index.html (<meta name="tummy-build">), so a person, a
+      // test or About can tell which version a phone is running.
+      buildIdPlugin(label),
       // The service worker (Block 7). Rules, set by the senior reviewer for threat model #17:
       // - Precache every built file, lazily loaded lesson and log files included, so after one
       //   visit with signal every screen opens with none. Lessons and the safety card are
