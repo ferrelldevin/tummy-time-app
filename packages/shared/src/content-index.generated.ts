@@ -256,7 +256,7 @@ export const studyContentIndex: StudyContentIndex = {
       },
     },
     "positions-to-try": {
-      version: 3,
+      version: 4,
       versions: {
         "1": {
           screens: 8,
@@ -271,6 +271,12 @@ export const studyContentIndex: StudyContentIndex = {
           groups: 2,
         },
         "3": {
+          screens: 8,
+          checks: [],
+          pictures: 3,
+          groups: 2,
+        },
+        "4": {
           screens: 8,
           checks: [],
           pictures: 3,
