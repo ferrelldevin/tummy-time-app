@@ -36,6 +36,7 @@ export const PHONE_ROWS: readonly (readonly [where: string, covers: readonly Pho
   ["Cookie `__Host-tummy_oidc`", null], // only during a Google or Microsoft sign-in, then gone
   ["IndexedDB", ["copy"]],
   ["Cache storage", null], // the app's own files, no family data
+  ["sessionStorage `tummy-demo-update`", null], // demo build only: build file names and a screen
   ["localStorage `tummy-plan`", ["answers", "progress"]],
   // The optional display names for the caregiver and the baby. Not built yet. When it is built,
   // `never.names` ("Your baby's name") stops being true on this phone and must change.
