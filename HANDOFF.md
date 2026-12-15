@@ -1,8 +1,8 @@
 # Handoff: where the TeleTummy work stands
 
-Read this first when you pick the work up in Claude Code on your own computer.
+Read this first when you pick the work up in Claude Code on your own computer. It is updated at each merge and each change to the public demo, so a PR's state here can lag a few minutes behind GitHub; GitHub wins. Pull `main` before you start (`git pull`), because this file changes often.
 
-A few words used below: **the studio design** is the look Devin picked in a design page (colours, font, shapes, icons); **the Lift logo** is the app's logo; **lesson 4e** is the lesson for babies with oxygen or a feeding tube; **Argos** is the picture-compare service for the review board; **the call** is Devin's client meeting. Other terms are in `docs/knowledge/glossary.md`. It is updated at each merge and each change to the public demo, so a PR's state here can lag a few minutes behind GitHub; GitHub wins. Pull `main` before you start (`git pull`), because this file changes often.
+A few words used below: **the studio design** is the look Devin picked in a design page (colours, font, shapes, icons); **the Lift logo** is the app's logo; **lesson 4e** is the lesson for babies with oxygen or a feeding tube; **Argos** is the picture-compare service for the review board; **the call** is Devin's client meeting. Other terms are in `docs/knowledge/glossary.md`.
 
 ## Where things stand
 
