@@ -80,6 +80,8 @@ const textPairs: [string, string][] = [
   ["--color-accent", "--color-teal-soft"],
   ["--color-primary", "--color-lilac-soft"],
   ["--color-on-urgent", "--color-urgent"],
+  // The "Call 911" button under a mouse pointer.
+  ["--color-on-urgent", "--color-urgent-strong"],
   ["--color-primary", "--color-bg"],
   ["--color-primary", "--color-surface"],
   ["--color-link", "--color-info-bg"],
@@ -129,6 +131,13 @@ describe.each(["day", "night"] as const)("design tokens: contrast, %s theme", (w
       expect(ratio("--color-chart-bar", bg)).toBeGreaterThanOrEqual(3);
     });
   }
+
+  // The "Call 911" button's focus ring is set off the red button (outline-offset in styles.css,
+  // .btn--call), because the ring and the red are too close to tell apart. So the ring sits on
+  // the "When to call" card's tint, and has to show there.
+  it("--color-focus on --color-danger-bg is at least 3:1", () => {
+    expect(ratio("--color-focus", "--color-danger-bg")).toBeGreaterThanOrEqual(3);
+  });
 
   // The logo's accent (the mat, Embrace's head) sits on the primary tile, so it needs 3:1 there.
   it("--color-brand-accent on --color-primary is at least 3:1", () => {

@@ -55,6 +55,8 @@
   /* Urgent: "When to call" only. Crimson, a different hue from terracotta, and used nowhere else. */
   --color-urgent: #b42318;
   --color-on-urgent: #ffffff;
+  /* The urgent red under a mouse pointer (the "Call 911" button's hover), like primary-strong. */
+  --color-urgent-strong: #8f1d14;
 
   /* The edge of a card-like surface. Soft depth: invisible, so the card rests on its shadow.
      Kept as a real border so Windows high-contrast mode, which drops shadows, still draws it. */
@@ -169,6 +171,7 @@
     --color-accent-fill: #f0b08c;
     --color-urgent: #d92d20;
     --color-on-urgent: #ffffff;
+    --color-urgent-strong: #b42318;
 
     --color-border: #7d8a82;
     --color-hairline: #2e3a33;

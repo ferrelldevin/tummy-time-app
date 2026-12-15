@@ -559,6 +559,27 @@ strong {
   color: var(--color-danger);
   margin: 0;
 }
+/* Tap to call 911, under the emergency line. Urgent red with white words, like the "When to
+   call" tab: this is the screen the red belongs to. The focus ring sits off the button, on the
+   card's light tint, so it shows against both. */
+.btn--call {
+  margin-top: var(--space-4);
+  background: var(--color-urgent);
+  border-color: var(--color-urgent);
+  color: var(--color-on-urgent);
+  text-decoration: none;
+  box-shadow: var(--shadow-1);
+}
+.btn--call:focus-visible {
+  outline-offset: 0.25rem;
+}
+/* A deeper red under a mouse pointer, as .btn--primary deepens to primary-strong. */
+@media (hover: hover) {
+  .btn--call:hover {
+    background: var(--color-urgent-strong);
+    border-color: var(--color-urgent-strong);
+  }
+}
 .lesson-video,
 .step-image {
   display: block;

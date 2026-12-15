@@ -131,6 +131,10 @@ export const en = {
     title: "When to call",
     // Fixed text. The screen shows this constant, never the copy in the content file.
     emergencyLine: EMERGENCY_LINE,
+    // The tap-to-call button under it (a tel:911 link). The same words as the end of the line
+    // above, so nothing new is said: it only lets a phone dial in one tap. HOLD: waits for the
+    // client's or a clinician's OK (walkthrough chapters 19 and 45).
+    call911: "Call 911",
     // GAP: the list heading is a stand-in. The real "when to call" wording, and the items under
     // it (content/safety-card.json), must come from the client's clinicians. Nothing medical is
     // written here on purpose.
