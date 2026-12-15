@@ -1,0 +1,55 @@
+name: Lighthouse
+
+# Speed, accessibility and best-practice budgets for the client demo build, on a phone and at
+# desktop width. The budgets are in .github/lighthouse/phone.json and desktop.json; each page
+# is loaded five times. Each speed limit judges that measure's own median; the scores and size
+# limit pass when any one run passes, and the console check fails if any run logs an error.
+# The demo opens on Home (it keeps its screens in memory, so Home is the one address); the
+# demo browser tests in ci.yml cover every other screen with axe.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lighthouse-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lighthouse:
+    name: Lighthouse budgets (demo, phone and desktop)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - id: build
+        run: pnpm build:demo
+      - name: Phone (Lighthouse's mobile settings)
+        uses: treosh/lighthouse-ci-action@f7e634c1119b73c70851271c2182a2be93d762a1 # v13.8.0
+        with:
+          configPath: .github/lighthouse/phone.json
+          uploadArtifacts: true
+          artifactName: lighthouse-phone
+      # The phone run leaves its reports in .lighthouseci; clear them so the desktop artifact
+      # holds only desktop results.
+      - name: Clear phone results
+        if: (success() || failure()) && steps.build.outcome == 'success'
+        run: rm -rf .lighthouseci
+      - name: Desktop width
+        if: (success() || failure()) && steps.build.outcome == 'success'
+        uses: treosh/lighthouse-ci-action@f7e634c1119b73c70851271c2182a2be93d762a1 # v13.8.0
+        with:
+          configPath: .github/lighthouse/desktop.json
+          uploadArtifacts: true
+          artifactName: lighthouse-desktop

@@ -79,6 +79,15 @@ The demo lives in a folder on both hosts (`/tummy-time-app/` on GitHub Pages), s
 
 Before sharing a link with anyone outside the team, read it once as the client would: the banner is there, the draft labels are there, and there are no dates.
 
+## After every change to the live link
+
+The **Live demo check** workflow runs by itself each time GitHub Pages publishes the `gh-pages` branch. It waits until the public link shows the new version, then opens it on a phone, an iPhone (WebKit, the engine under Safari) and a desktop screen, each in the day and the night theme. On every screen in the bottom bar it checks that the screen opens, fits with no sideways scrolling, matches the theme, loads every file, raises no errors and passes axe.
+
+- **Pass:** that `gh-pages` commit becomes `demo-verified`, the version "Restore the demo" puts back.
+- **Fail:** the last verified version is put back on the link at once, as a new commit. The failed version stays in the history; the run's artifacts hold a picture of every screen and the report.
+
+It can also be run by hand: Actions, "Live demo check", "Run workflow". To check without putting anything back, untick the box. The check itself is in `apps/web/e2e-live/live.spec.ts`; run it from your computer with `LIVE_URL=https://ferrelldevin.github.io/tummy-time-app/ pnpm --filter @tummy/web test:e2e:live`.
+
 ## A preview link for every pull request
 
 Each pull request from this repository gets its own copy of the demo at
@@ -89,9 +98,10 @@ The **Demo preview** workflow builds the pull request's demo, copies it into tha
 
 Putting back a checked demo ("Restore the demo") changes only the demo at the root and keeps the `pr-preview/` folder as it is.
 
-Two things to know:
+Three things to know:
 
 - Previews share the address `ferrelldevin.github.io` with the public demo, so they share the browser's saved data (sample sign-in, plan, log). Open a preview in a private window, so a change in a pull request cannot leave the public demo in a strange state on that phone. The app installed on the home screen keeps its own data on an iPhone.
+- Every preview push is a new `gh-pages` commit, so the live check runs after it too. The public demo at the root has not changed, so the check passes and marks that commit verified; nothing at the root moves.
 - GitHub Pages builds the site about ten times an hour at most. Every preview push is one build, so many pushes in a row can delay a publish of the public demo by a few minutes.
 
 ## Where the pieces are
@@ -105,6 +115,7 @@ Two things to know:
 | Build script | `scripts/build-demo.mjs` |
 | Putting back a checked demo | `.github/workflows/demo-restore.yml`, `scripts/restore-demo.sh` |
 | Browser tests | `apps/web/playwright.demo.config.ts`, `apps/web/e2e-demo/demo.spec.ts` |
+| Live check | `.github/workflows/demo-live-check.yml`, `apps/web/playwright.live.config.ts`, `apps/web/e2e-live/live.spec.ts`, `scripts/wait-for-live.sh` |
 | Pull request previews | `.github/workflows/demo-preview.yml`, `scripts/publish-preview.sh` (+ `apps/web/tooling/publish-preview.test.ts`), `scripts/preview-comment.sh` |
 
 The student-level chapter is `docs/walkthrough/09-client-demo.md`.

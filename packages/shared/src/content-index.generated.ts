@@ -193,7 +193,7 @@ export const studyContentIndex: StudyContentIndex = {
       },
     },
     "keep-it-going": {
-      version: 3,
+      version: 4,
       versions: {
         "1": {
           screens: 0,
@@ -208,6 +208,12 @@ export const studyContentIndex: StudyContentIndex = {
           groups: 0,
         },
         "3": {
+          screens: 0,
+          checks: [2],
+          pictures: 0,
+          groups: 0,
+        },
+        "4": {
           screens: 0,
           checks: [2],
           pictures: 0,
@@ -250,7 +256,7 @@ export const studyContentIndex: StudyContentIndex = {
       },
     },
     "positions-to-try": {
-      version: 3,
+      version: 4,
       versions: {
         "1": {
           screens: 8,
@@ -265,6 +271,12 @@ export const studyContentIndex: StudyContentIndex = {
           groups: 2,
         },
         "3": {
+          screens: 8,
+          checks: [],
+          pictures: 3,
+          groups: 2,
+        },
+        "4": {
           screens: 8,
           checks: [],
           pictures: 3,
@@ -313,7 +325,7 @@ export const studyContentIndex: StudyContentIndex = {
       },
     },
     "spit-up": {
-      version: 2,
+      version: 3,
       versions: {
         "1": {
           screens: 0,
@@ -322,6 +334,12 @@ export const studyContentIndex: StudyContentIndex = {
           groups: 0,
         },
         "2": {
+          screens: 0,
+          checks: [2],
+          pictures: 0,
+          groups: 0,
+        },
+        "3": {
           screens: 0,
           checks: [2],
           pictures: 0,
