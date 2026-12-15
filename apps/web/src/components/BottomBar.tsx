@@ -38,7 +38,7 @@ export function BottomBar() {
     const observer = new ResizeObserver(() => {
       root.style.setProperty("--bar-height", `${String(el.getBoundingClientRect().height)}px`);
     });
-    observer.observe(el);
+    observer.observe(el, { box: "border-box" });
     return () => {
       observer.disconnect();
       root.style.removeProperty("--bar-height");

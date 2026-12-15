@@ -2000,8 +2000,8 @@ strong {
   position: fixed;
   z-index: 20;
   left: 50%;
-  /* Just above the tab bar, whatever its height (BottomBar measures it); the fallback is its usual
-     height before the first measure. */
+  /* Just above the tab bar, whatever its height (BottomBar measures it). The fallback is a safe
+     overestimate, used only before the first measure or where ResizeObserver is missing. */
   bottom: calc(var(--bar-height, calc(6.5rem + env(safe-area-inset-bottom, 0px))) + var(--space-2));
   transform: translateX(-50%);
   display: flex;

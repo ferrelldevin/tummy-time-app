@@ -14,7 +14,7 @@ Part 1 (chapter 30) moved the design studio's colors, type, corners and depth in
 | A short "Lesson done" bar after a lesson is marked done, placed just above the tab bar at whatever height the bar is | `apps/web/src/components/DoneToast.tsx`, `LessonView.tsx`, `GuidedLesson.tsx`, `strings/en.ts` |
 | The next lesson card shows its picture on top (the studio's "stacked" hero) | `pages/home/NextLessonCard.tsx`, `styles.css` |
 | Home gets a "When to call" card after Today, its phone icon on the urgent red | `pages/Home.tsx`, `styles.css` |
-| Tests for the dots, the done bar (alone and inside a guided lesson), the filled tab icon and the Home call card | `components/Dots.test.tsx`, `DoneToast.test.tsx`, `studio-layout.test.tsx`, `pages/GuidedLesson.test.tsx` |
+| Tests for the dots, the done bar (alone and inside a guided lesson), the tab bar sharing its height, the filled tab icon and the Home call card | `components/Dots.test.tsx`, `DoneToast.test.tsx`, `studio-layout.test.tsx`, `BottomBar.test.tsx`, `pages/GuidedLesson.test.tsx` |
 
 ## 2. Why this way
 
@@ -64,7 +64,7 @@ hand-drawn 24 px line paths, stroke        ->  Phosphor paths on a 256 grid, fil
 `apps/web/src/pages/GuidedLesson.tsx`, step progress:
 
 ```
-<div className="guided-progress__bar">     ->  <Dots done={n - 1} total={total} current={n - 1} />
+<div className="guided-progress__bar">     ->  <Dots done={n - 1} total={total} />
 ```
 
 `apps/web/src/pages/Home.tsx`, after Today:
@@ -105,6 +105,12 @@ picture | text (title, goal, time) | arrow   ->  picture on top, then <span clas
 ```
 .done-toast { bottom: calc(6.5rem + inset) }  ->  BottomBar sets --bar-height from a ResizeObserver;
                                                 .done-toast { bottom: calc(var(--bar-height) + space-2) }
+```
+
+`apps/web/src/styles.css`, the done note:
+
+```
+.done-note { display: flex; …            ->  .done-note { scroll-margin-bottom: 5rem; display: flex; …
 ```
 
 `apps/web/src/components/Icon.tsx`, the top of the file:
