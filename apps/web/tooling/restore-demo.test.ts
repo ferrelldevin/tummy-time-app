@@ -89,15 +89,22 @@ describe("restoring the demo", () => {
     expect(git(site, "rev-parse", "HEAD")).toBe(after);
   });
 
-  it.each(["main", "gh-pages", "restore/../main", "demo-verified; rm -rf /", ""])(
-    "refuses to put back %j",
-    (from) => {
-      const run = restore(from);
-      expect(run.status).not.toBe(0);
-      expect(run.stderr).toContain("Only demo-verified or a restore/<name> branch");
-      expect(readFileSync(join(site, "index.html"), "utf8")).toBe("broken build");
-    },
-  );
+  it.each([
+    "main",
+    "gh-pages",
+    "restore/../main",
+    "restore/..",
+    "restore/a/b",
+    "demo-verified; rm -rf /",
+    "demo-verified\n::warning::x",
+    "",
+  ])("refuses to put back %j", (from) => {
+    const run = restore(from);
+    expect(run.status).not.toBe(0);
+    expect(run.stderr).toContain("Only demo-verified or a restore/<name> branch");
+    expect(run.stderr).not.toContain("::warning::");
+    expect(readFileSync(join(site, "index.html"), "utf8")).toBe("broken build");
+  });
 
   it("refuses a branch that is not a demo build", () => {
     publish("restore/not-a-demo", { "README.md": "notes" });
@@ -105,5 +112,51 @@ describe("restoring the demo", () => {
     expect(run.status).not.toBe(0);
     expect(run.stderr).toContain("has no index.html");
     expect(readFileSync(join(site, "index.html"), "utf8")).toBe("broken build");
+  });
+
+  it("goes back along gh-pages' own history in a shallow clone, nested folders included", () => {
+    // The real case: demo-verified is an older gh-pages commit, and the checkout has depth 1.
+    const work = mkdtempSync(join(root, "pages-"));
+    git(work, "init", "-q", "-b", "gh-pages");
+    const write = (name: string, text: string) => {
+      execFileSync("mkdir", ["-p", join(work, name, "..")]);
+      writeFileSync(join(work, name), text);
+    };
+    write("index.html", "good build");
+    write("assets/a.js", "good a");
+    write(".nojekyll", "");
+    git(work, "add", "-A");
+    git(work, "commit", "-q", "-m", "good");
+    const good = git(work, "rev-parse", "HEAD");
+    git(work, "rm", "-q", "assets/a.js");
+    write("assets2/b.js", "bad b");
+    write("index.html", "bad build");
+    git(work, "add", "-A");
+    git(work, "commit", "-q", "-m", "bad");
+    git(work, "push", "-q", "--force", remote, "HEAD:refs/heads/gh-pages");
+    git(work, "push", "-q", "--force", remote, `${good}:refs/heads/demo-verified`);
+    const shallow = join(root, "shallow");
+    git(root, "clone", "-q", "--depth", "1", "--branch", "gh-pages", `file://${remote}`, shallow);
+
+    const run = spawnSync("bash", [script, "demo-verified"], {
+      cwd: shallow,
+      env,
+      encoding: "utf8",
+    });
+    expect(run.status, run.stderr).toBe(0);
+    git(shallow, "fetch", "-q", "origin", "gh-pages");
+    const files = git(shallow, "ls-tree", "-r", "--name-only", "origin/gh-pages").split("\n");
+    expect(files.sort()).toEqual([".nojekyll", "assets/a.js", "index.html"]);
+    expect(git(shallow, "rev-parse", "origin/gh-pages^{tree}")).toBe(
+      git(shallow, "rev-parse", `${good}^{tree}`),
+    );
+  });
+
+  it("refuses to run outside a gh-pages checkout", () => {
+    const other = mkdtempSync(join(root, "other-"));
+    git(other, "init", "-q");
+    const run = spawnSync("bash", [script, "demo-verified"], { cwd: other, env, encoding: "utf8" });
+    expect(run.status).not.toBe(0);
+    expect(run.stderr).toContain("inside a gh-pages checkout");
   });
 });

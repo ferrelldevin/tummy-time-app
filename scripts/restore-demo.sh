@@ -6,11 +6,14 @@
 set -euo pipefail
 
 from="${1:-}"
-if [[ ! "$from" =~ ^(demo-verified|restore/[A-Za-z0-9._-]+)$ ]]; then
-  echo "::error::Only demo-verified or a restore/<name> branch can be put back, not '${from}'." >&2
+# A name part starts with a letter or digit, and a dot only joins two parts, so "restore/.."
+# and anything with a second slash, a space or a newline are refused before git sees it.
+if [[ ! "$from" =~ ^(demo-verified|restore/[A-Za-z0-9][A-Za-z0-9_-]*(\.[A-Za-z0-9_-]+)*)$ ]]; then
+  # The refused name is not printed: a newline in it could start a new workflow command.
+  echo "::error::Only demo-verified or a restore/<name> branch can be put back." >&2
   exit 1
 fi
-if [[ "$(git rev-parse --abbrev-ref HEAD)" != "gh-pages" ]] && [[ "$(git rev-parse --abbrev-ref HEAD)" != "HEAD" ]]; then
+if ! git rev-parse --verify -q origin/gh-pages >/dev/null; then
   echo "::error::Run this inside a gh-pages checkout." >&2
   exit 1
 fi

@@ -19,9 +19,9 @@ The public demo link is now updated as work lands, so a bad build could reach th
 
 **A new commit, never a force push.** `git read-tree -u --reset` makes the working files match the chosen branch exactly, files the bad build added included. Committing that on top of `gh-pages` keeps the broken version in the history, so someone can still look at what went wrong.
 
-**Only checked branches.** The branch name comes from a box anyone with write access can type in. The script accepts only `demo-verified` or `restore/` plus letters, digits, dots, dashes and underscores, so `main`, `gh-pages` or text with spaces or slashes is refused before git sees it. The name reaches the script through an environment variable, never pasted into the shell command, so it cannot run as code. A branch with no `index.html` at its root is refused too, because it is not a demo build.
+**Only checked branches.** The branch name comes from a box anyone with write access can type in. The script accepts only `demo-verified` or `restore/` plus one name made of letters, digits, dashes, underscores and dots between them, so `main`, `gh-pages`, `restore/..`, a second slash, a space or a newline is refused before git sees it. The refused text is not printed back, because a newline in it could start a new command for the workflow runner. The name reaches the script through an environment variable, never pasted into the shell command, so it cannot run as code. A branch with no `index.html` at its root is refused too, because it is not a demo build.
 
-**One writer at a time.** The workflow joins the `gh-pages-writes` concurrency group and waits for any write already running, so a restore never lands in the middle of another push.
+**Restores take turns.** The workflow joins the `gh-pages-writes` concurrency group, so a second restore waits for the first. A person publishing by hand is not in that group; if their push and a restore cross, the later push is refused by git as out of date and changes nothing, so run it again.
 
 **The script is checked out from `main`.** `gh-pages` holds only built files, so the workflow checks out `main` into `tools/` for the script and `gh-pages` into `site/` for the files it changes. Only the `site/` checkout keeps the push credential.
 
