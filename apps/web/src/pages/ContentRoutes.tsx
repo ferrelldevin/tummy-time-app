@@ -10,6 +10,7 @@ import { LessonView } from "./LessonView";
 import { LockedLesson } from "./LockedLesson";
 import { NotFound } from "./NotFound";
 import { NextLessonCard } from "./home/NextLessonCard";
+import { YourLessons } from "./home/YourLessons";
 import { YourPlan } from "./start/YourPlan";
 
 /** Route screens that bring the bundled content files to the presentational screens. */
@@ -68,7 +69,14 @@ export function YourPlanRoute() {
   return <YourPlan lessons={lessonIndex.lessons} />;
 }
 
-/** Home's "Your next lesson" card. Lives here so Home does not load the lesson files itself. */
+/**
+ * Home's "Your next lesson" card (the design studio's "hero") and "Your lessons" list (its
+ * "journey"). They live here so Home does not load the lesson files itself.
+ */
 export function NextLessonRoute() {
   return <NextLessonCard lessons={lessonIndex.lessons} />;
+}
+
+export function YourLessonsRoute() {
+  return <YourLessons lessons={lessonIndex.lessons} />;
 }

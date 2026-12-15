@@ -55,11 +55,13 @@ test("keyboard only: Home, then When to call, then back", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(page.locator("#main")).toBeFocused();
 
-  // Tab through to the When to call link in the bottom bar.
+  // Tab through to the When to call link in the bottom bar. Home has about 18 stops before it
+  // (the lead, the studio's four sections with Today's play button and the lesson rows, the
+  // footer links, then the bar), so 24 presses leave room without hiding a lost focus.
   const target = page.getByRole("navigation", { name: "Main" }).getByRole("link", {
     name: "When to call",
   });
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < 24; i++) {
     await page.keyboard.press("Tab");
     if (await target.evaluate((el) => el === document.activeElement)) {
       break;

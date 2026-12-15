@@ -1,12 +1,16 @@
 /**
  * Home's sections, top to bottom, as saved in the design studio (docs/design/studio-picks.json,
- * "homeOrder"). Home draws its sections in this order, and home-order.test.tsx checks both this
- * list and the drawn page against the studio file, so the build fails if they drift apart.
+ * "studio.order"). The keys mean what they mean in the studio's own code ("homeSections" in the
+ * same file); home-order.test.tsx checks this list, and each drawn section's key and content,
+ * against the studio file, so the build fails if they drift apart.
  *
- * - hero: the two big actions, "Start tummy time" and "Baby crying?"
- * - today: today's tummy time
- * - call: the "When to call" card
- * - journey: the next lesson and lesson progress (or "Make it yours" before there is a plan)
+ * - hero: the next lesson card (picture on top, minutes, title, progress dots, Start)
+ * - today: today's tummy time, with a round play button that starts it
+ * - call: the "When to call the care team" card
+ * - journey: "Your lessons", a short list of lesson rows with "See all"
+ *
+ * Above these, by Devin's decision (the studio file's "departures"), Home leads with "Start tummy
+ * time" and the small "Baby crying?" pill. That lead is not one of the studio's sections.
  */
 export const HOME_ORDER = ["hero", "today", "call", "journey"] as const;
 

@@ -42,7 +42,13 @@ export const en = {
     todaySignedOut: "Sign in to keep a log of tummy time.",
     todaySignInLink: "Sign in or make an account",
     weekLink: "See your week",
+    // The round play button on Today (the studio's). It goes where "Start tummy time" goes, so it
+    // is named apart from it: two links with one name would be one stop said twice.
+    todayStart: "Begin tummy time",
     nextTitle: "Your next lesson",
+    startLesson: "Start lesson",
+    journeyTitle: "Your lessons",
+    seeAllLessons: "See all lessons",
     // {done} and {total} are numbers.
     progress: "{done} of {total} lessons done",
     allDone: "You finished your plan. You can read any lesson again.",

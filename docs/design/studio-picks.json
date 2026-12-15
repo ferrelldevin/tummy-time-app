@@ -1,16 +1,63 @@
 {
-  "source": "TeleTummy design studio, saved picks (docs/walkthrough/34-home-order.md records where they came from). The studio's own tab list is Home, Learn, Timer, Log, Family; the app keeps 'When to call' in place of Family, because the build plan requires it one tap from every screen, and keeps the word 'Lessons' for Learn. Home's sections follow homeOrder exactly; apps/web/src/pages/home/home-order.test.tsx fails the build if Home drifts from it.",
-  "homeOrder": ["hero", "today", "call", "journey"],
+  "source": "TeleTummy design studio (Devin's artifact), saved state 'studio/state', version 170. The 'studio' block copies the saved picks with the studio's own field names and values; nothing in it is renamed or reinterpreted. 'homeSections' copies what each Home key means in the studio's own code (its SECTIONS list and the screen each key draws). Where the app knowingly differs, 'departures' says what, why and who decided. docs/walkthrough/34-home-order.md records how this file was made.",
+  "studio": {
+    "preset": "sage",
+    "mode": "light",
+    "font": "nunito",
+    "radius": 21,
+    "density": "compact",
+    "depth": "soft",
+    "nav": "pill",
+    "prog": "dots",
+    "cele": "toast",
+    "text": "default",
+    "icons": "ph",
+    "hero": "stacked",
+    "header": "large",
+    "order": ["hero", "today", "call", "journey"],
+    "shortlist": ["embrace", "lift"]
+  },
+  "homeSections": {
+    "hero": "Next lesson",
+    "today": "Today's tummy time",
+    "call": "When to call the care team",
+    "journey": "Your lessons"
+  },
+  "homeSectionsDrawn": {
+    "hero": "The next lesson card: picture on top ('hero: stacked'), 'Next lesson' with its minutes, the lesson title, progress dots, and a Start button.",
+    "today": "Today's tummy time: how much so far today, and a round play button that starts tummy time.",
+    "call": "The 'When to call the care team' card, one tap from Home.",
+    "journey": "'Your lessons': a short list of lesson rows (done, up next, open, locked) with 'See all'."
+  },
+  "labels": {
+    "preset": "Oat and sage",
+    "font": "Nunito",
+    "nav": "Floating pill tab bar",
+    "prog": "Progress dots",
+    "cele": "Lesson done: a short bar slides up (toast)",
+    "icons": "Phosphor, filled when picked",
+    "hero": "Next lesson card: photo on top",
+    "header": "Large screen titles",
+    "shortlist": "Logo shortlist: Embrace and First lift ('lift'); First lift is in use"
+  },
+  "studioTabs": ["home", "learn", "timer", "log", "family"],
   "tabs": ["home", "lessons", "timer", "log", "whenToCall"],
-  "tabsStatus": "Target, not yet the app. The bottom bar on main still has four tabs (home, lessons, log, whenToCall); it matches this list once the five-tab bar change (PR 93) lands, and that change adds the test that holds the bar to this list. Only homeOrder is checked by a test today.",
-  "tabBar": "pill",
-  "icons": "phosphor",
-  "font": "Nunito",
-  "radius": 21,
-  "density": "compact",
-  "depth": "soft",
-  "progress": "dots",
-  "header": "large",
-  "palette": "Oat and sage",
-  "mode": "light"
+  "tabsStatus": "Matches the app. The five-tab bar (PR 93) is merged: Home, Lessons, Timer in the middle, Log, When to call. apps/web/src/design/studio-picks.test.tsx fails the build if the bar drifts from 'tabs'.",
+  "departures": [
+    {
+      "what": "Start tummy time and Baby crying lead Home, by Devin's decision. Above the studio's four sections, Home starts with a centered 'Start tummy time' pill sized to its words, then a small centered 'Baby crying? Try this' pill with its hint. The studio's four sections follow, in the studio's order.",
+      "why": "Devin asked for Home to lead with Start tummy time, with the Baby crying entry kept but small and centered.",
+      "decidedBy": "Devin"
+    },
+    {
+      "what": "The header shows the name once: the logo and 'TeleTummy'. The studio's large title ('Today' under a greeting) is not drawn on Home; Home's h1 stays for screen readers only. Other screens keep the large title.",
+      "why": "Devin: 'Home header: logo plus TeleTummy once.' The name showed twice, with a greeting, before the first action.",
+      "decidedBy": "Devin"
+    },
+    {
+      "what": "Tabs: 'Lessons' in place of the studio's 'Learn', and 'When to call' in place of the studio's 'Family'.",
+      "why": "The build plan keeps 'When to call' one tap from every screen (Block 3, step 4); family settings stay on the Account screen. 'Lessons' is the word the rest of the app uses.",
+      "decidedBy": "The build plan (Block 3, step 4); the five-tab bar that carries it was merged by Devin (PR 93)"
+    }
+  ]
 }

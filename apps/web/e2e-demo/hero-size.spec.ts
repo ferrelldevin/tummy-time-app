@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { doubleTextSize, sidewaysOverflow } from "../e2e/layout";
 
 /**
  * Home's "Start tummy time" and the timer's Start button are the size of their words and sit in
@@ -88,14 +89,14 @@ for (const width of WIDTHS) {
     const start = page.getByRole("link", { name: "Start tummy time" });
     await expect(start).toBeVisible();
 
-    const hero = await measure(page, ".hero-actions > .btn--hero");
+    const hero = await measure(page, ".home-lead > .btn--lead");
     expectCentredButton(hero, "Start tummy time", 56);
 
     // "Baby crying? Try this" is the quieter one: also centred, and shorter than Start.
-    const chip = await measure(page, ".crying-link__chip", ".hero-actions");
+    const chip = await measure(page, ".crying-link__chip", ".home-lead");
     expectCentredButton(chip, "The Baby crying pill");
     expect(chip.height, "the Baby crying pill is shorter than Start").toBeLessThan(hero.height);
-    const crying = await measure(page, ".hero-actions > .crying-link");
+    const crying = await measure(page, ".home-lead > .crying-link");
     expect(
       Math.abs(crying.centre - crying.columnCentre),
       "the Baby crying link sits in the middle of the column",
@@ -119,5 +120,108 @@ for (const width of WIDTHS) {
       );
     }
     await page.getByRole("button", { name: "Stop", exact: true }).click();
+  });
+}
+
+interface Lines {
+  /** The pill's centre line and edges, and its column's edges. */
+  centre: number;
+  left: number;
+  right: number;
+  columnLeft: number;
+  columnRight: number;
+  columnCentre: number;
+  /** One centre per line of words (icons count with the line they sit on), top to bottom. */
+  lineCentres: number[];
+}
+
+/**
+ * Each line of a pill's words, measured as the browser drew it: a Range over the pill's contents
+ * gives one box per piece of text or icon on each line (getClientRects). Boxes whose middles sit
+ * within the same line are one line; its centre is halfway between its first left and last right.
+ */
+function lines(page: Page, selector: string, columnSelector: string): Promise<Lines> {
+  return page.evaluate(
+    ([sel, colSel]) => {
+      const el = document.querySelector<HTMLElement>(sel);
+      const col = document.querySelector<HTMLElement>(colSel);
+      if (!el || !col) throw new Error(`No ${sel} on the screen`);
+      const box = el.getBoundingClientRect();
+      const column = col.getBoundingClientRect();
+      const style = getComputedStyle(col);
+      const columnLeft = column.left + parseFloat(style.paddingLeft);
+      const columnRight = column.right - parseFloat(style.paddingRight);
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const rects = [...range.getClientRects()]
+        .filter((r) => r.width > 0.5 && r.height > 0.5)
+        .sort((a, b) => a.top - b.top);
+      const rows: { top: number; bottom: number; left: number; right: number }[] = [];
+      for (const r of rects) {
+        const middle = (r.top + r.bottom) / 2;
+        const row = rows.find((l) => middle >= l.top && middle <= l.bottom);
+        if (row) {
+          row.left = Math.min(row.left, r.left);
+          row.right = Math.max(row.right, r.right);
+        } else {
+          rows.push({ top: r.top, bottom: r.bottom, left: r.left, right: r.right });
+        }
+      }
+      return {
+        centre: (box.left + box.right) / 2,
+        left: box.left,
+        right: box.right,
+        columnLeft,
+        columnRight,
+        columnCentre: (columnLeft + columnRight) / 2,
+        lineCentres: rows.map((l) => (l.left + l.right) / 2),
+      };
+    },
+    [selector, columnSelector] as const,
+  );
+}
+
+/** Every line in the middle of the pill, and the pill in the middle of its column, inside it. */
+function expectCentredLines(m: Lines, name: string) {
+  m.lineCentres.forEach((c, i) => {
+    expect(
+      Math.abs(c - m.centre),
+      `${name}: line ${String(i + 1)} of ${String(m.lineCentres.length)} sits in the middle`,
+    ).toBeLessThanOrEqual(CENTRE_SLACK);
+  });
+  expect(
+    Math.abs(m.centre - m.columnCentre),
+    `${name} sits in the middle of its column`,
+  ).toBeLessThanOrEqual(CENTRE_SLACK);
+  expect(m.left, `${name} stays inside its column (left)`).toBeGreaterThanOrEqual(
+    m.columnLeft - 0.5,
+  );
+  expect(m.right, `${name} stays inside its column (right)`).toBeLessThanOrEqual(
+    m.columnRight + 0.5,
+  );
+}
+
+for (const width of WIDTHS) {
+  test(`at 200% text, the lead pills' words stay centred line by line when they wrap, at ${String(width)} px`, async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== "android", "the widths are set by the test itself");
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/");
+    await expect(page.getByRole("link", { name: "Start tummy time" })).toBeVisible();
+    await doubleTextSize(page);
+
+    const start = await lines(page, ".home-lead > .btn--lead", ".home-lead");
+    expectCentredLines(start, "Start tummy time");
+    const chip = await lines(page, ".crying-link__chip", ".home-lead");
+    expectCentredLines(chip, "The Baby crying pill");
+    if (width === 360) {
+      // At the smallest width the words must wrap, so this check measures wrapped lines.
+      expect(
+        Math.max(start.lineCentres.length, chip.lineCentres.length),
+        "at 360 px and 200% text a lead pill wraps onto more than one line",
+      ).toBeGreaterThan(1);
+    }
+    expect(await sidewaysOverflow(page), `${String(width)} px at 200% text`).toBeLessThanOrEqual(0);
   });
 }

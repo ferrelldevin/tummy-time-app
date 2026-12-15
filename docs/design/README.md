@@ -4,7 +4,7 @@ The short reference for anyone changing how the app looks. The values live in on
 
 ## The idea
 
-Calm, warm and compact. The person using the app is tired, often holding a baby, often in the dark. The current look is the one Devin picked in the design studio: the "Oat and sage" preset, light mode first, Nunito, 21 px card corners, compact spacing and soft depth; its layout picks are in too: a floating pill tab bar, Phosphor icons (filled for the tab you are on), progress dots, a short "Lesson done" bar, the next lesson's picture on top of its card, and Home in the studio's saved order (the two big actions, today, when to call, then the next lesson). The studio's saved picks are checked in as `studio-picks.json` in this folder, and a test fails the build if Home's order drifts from its `homeOrder`. When the picks change, update that file first, then apply them here in tokens.css. So:
+Calm, warm and compact. The person using the app is tired, often holding a baby, often in the dark. The current look is the one Devin picked in the design studio: the "Oat and sage" preset, light mode first, Nunito, 21 px card corners, compact spacing and soft depth; its layout picks are in too: a floating pill tab bar, Phosphor icons (filled for the tab you are on), progress dots, a short "Lesson done" bar, the next lesson's picture on top of its card, and Home in the studio's saved order. By Devin's decision Home leads with "Start tummy time" and a small "Baby crying?" pill, then the studio's four sections: the next lesson card, today, when to call, and "Your lessons". The studio's saved state is checked in as `studio-picks.json` in this folder: its own field names and values (`studio`), what each Home key means in the studio's code (`homeSections`), and every place the app knowingly differs, with why and who decided (`departures`). Tests fail the build if Home's sections drift from the studio's order or meaning, or the tab bar from `tabs`. When the picks change, update that file first, then apply them here in tokens.css. So:
 
 - **Few colors, used with discipline.** Warm oat paper, one sage green for actions, one terracotta accent for small marks, soft tints for grouping. The urgent red means "When to call" and nothing else.
 - **One friendly typeface.** Nunito sets everything; headings use its heavy weight.
@@ -96,7 +96,7 @@ Every animation and transition sits inside `@media (prefers-reduced-motion: no-p
 
 | Component | Notes |
 |---|---|
-| Button / Link | Primary (sage fill) and secondary (white with sage edge), pill shaped. `btn--hero` is the one primary Home action: a centered pill sized to its words, never a full-width bar. A link that goes somewhere is a link, even when it looks like a button |
+| Button / Link | Primary (sage fill) and secondary (white with sage edge), pill shaped. `btn--lead` is the one primary Home action ("Start tummy time"): a centered pill sized to its words, never a full-width bar. Its icon and words sit in one `.pill-label`, so wrapped lines stay centered. A link that goes somewhere is a link, even when it looks like a button |
 | Card, soft-card | White card with soft shadow, or a tinted card without shadow |
 | Alert | Tinted panel with a thick left edge, an icon and a word ("Note", "Done", "Problem") |
 | TextField, PinField | Visible label, hint above, error in words below |
