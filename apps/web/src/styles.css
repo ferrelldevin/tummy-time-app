@@ -2127,3 +2127,291 @@ strong {
     background: CanvasText;
   }
 }
+
+/* ---- Install: the "Add TeleTummy to your home screen" card and the Add to your home screen
+   page (install/InstallPrompt.tsx, install/InstallSteps.tsx, pages/AddToHomeScreen.tsx). ---- */
+
+/* The card on Home: as wide as its words need, centered just above the tab bar (BottomBar
+   measures --bar-height), never edge to edge. */
+.install-card {
+  position: fixed;
+  z-index: 19;
+  left: 50%;
+  bottom: calc(var(--bar-height, calc(6.5rem + env(safe-area-inset-bottom, 0px))) + var(--space-2));
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(23rem, calc(100vw - 2 * var(--space-4)));
+  /* A short screen or large text: the card scrolls inside itself rather than leaving the screen. */
+  max-height: calc(100dvh - var(--bar-height, 6.5rem) - 2 * var(--space-4));
+  overflow-y: auto;
+  padding: var(--space-5);
+  background: var(--color-surface);
+  color: var(--color-text);
+  border-radius: var(--radius-2);
+  box-shadow:
+    var(--shadow-3),
+    0 0 0 1px var(--color-hairline);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .install-card {
+    animation: install-card-in 0.25s ease-out both;
+  }
+}
+@keyframes install-card-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 1rem);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+.install-card__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.install-card__mark {
+  display: grid;
+  flex: none;
+}
+.install-card__mark .brand__mark {
+  width: 2.75rem;
+  height: 2.75rem;
+}
+.install-card__title {
+  margin: 0;
+  font-size: var(--font-size-lead);
+  line-height: 1.25;
+}
+.install-card p {
+  margin: var(--space-3) 0 0;
+}
+.install-card__steps {
+  list-style: none;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.install-card__steps li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+}
+.install-card__step-visual {
+  display: grid;
+  place-items: center;
+  flex: none;
+  min-width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-0);
+  background: var(--color-teal-soft);
+  color: var(--color-primary);
+}
+.install-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+.install-card__actions > * {
+  flex: 1 1 auto;
+}
+/* While the card shows, the page gets room at its end and focus scrolls clear of the card. */
+[data-install-card] .app-scroll {
+  scroll-padding-bottom: calc(var(--install-card-space, 0px) + var(--space-4));
+}
+[data-install-card] .app-scroll::after {
+  content: "";
+  flex: none;
+  height: calc(var(--install-card-space, 0px) + var(--space-4));
+}
+
+/* A button that is only a word on the phone ("Add", "Install"), drawn as that word. */
+.install-key {
+  display: inline-block;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-link);
+  box-shadow: var(--shadow-1);
+  font-weight: 700;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+/* The page: one column as wide as reads well, not the whole screen. */
+.install-guide {
+  display: grid;
+  gap: var(--space-5);
+  max-width: 32rem;
+}
+.install-guide > p {
+  margin: 0;
+}
+.install-guide__added,
+.install-panel__done {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+}
+.install-guide__added .icon,
+.install-panel__done .icon {
+  flex: none;
+  color: var(--color-success);
+}
+.install-guide__offer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  background: var(--color-surface);
+  border-radius: var(--radius-2);
+  box-shadow: var(--shadow-1);
+}
+.install-guide__offer p {
+  margin: 0;
+}
+.install-guide__offline,
+.install-panel__note {
+  color: var(--color-text-muted);
+}
+
+/* The device tabs: a small pill row, as wide as its three words. */
+.install-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-self: start;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunk);
+}
+.install-tabs__tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--target-min);
+  min-width: var(--target-min);
+  /* Three short words fit on one row down to a 320 px phone. */
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.install-tabs__tab[aria-selected="true"] {
+  background: var(--color-surface);
+  color: var(--color-primary);
+  box-shadow: var(--shadow-1);
+}
+@media (hover: hover) {
+  .install-tabs__tab:hover {
+    color: var(--color-text);
+  }
+  .install-tabs__tab[aria-selected="true"]:hover {
+    color: var(--color-primary);
+  }
+}
+.install-panel {
+  display: grid;
+  gap: var(--space-4);
+  border-radius: var(--radius-1);
+}
+.install-panel[hidden] {
+  display: none;
+}
+.install-panel > p {
+  margin: 0;
+}
+.install-panel__lead {
+  font-weight: 700;
+}
+
+/* Numbered steps, each with a picture of the button to look for. The number sits on the
+   picture's corner, so a step needs two columns, not three. */
+.install-steps {
+  list-style: none;
+  counter-reset: install-step;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+  container-type: inline-size;
+}
+.install-steps__item {
+  counter-increment: install-step;
+  position: relative;
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-4);
+  margin: 0;
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border-radius: var(--radius-2);
+  box-shadow: var(--shadow-1);
+}
+.install-steps__item::before {
+  content: counter(install-step);
+  position: absolute;
+  left: calc(var(--space-4) - 0.5rem);
+  top: calc(var(--space-4) - 0.5rem);
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1;
+}
+.install-steps__visual {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--radius-1);
+  background: var(--color-teal-soft);
+  color: var(--color-primary);
+}
+.install-steps__text {
+  align-self: center;
+  overflow-wrap: anywhere;
+}
+.install-steps__do {
+  display: block;
+  font-weight: 700;
+}
+.install-steps__hint {
+  display: block;
+  margin-top: 0.125rem;
+  color: var(--color-text-muted);
+}
+/* Very little room (a small phone at 200% text): the picture goes above the words. */
+@container (max-width: 17rem) {
+  .install-steps__item {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Windows high contrast drops shadows and backgrounds: give each box a real edge. */
+@media (forced-colors: active) {
+  .install-card,
+  .install-steps__item,
+  .install-tabs__tab[aria-selected="true"] {
+    border: 1px solid CanvasText;
+  }
+}

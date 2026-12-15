@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import type { ReactNode } from "react";
 import { Route, Routes } from "react-router";
 import { AppShell } from "./components/AppShell";
+import { InstallPrompt } from "./install/InstallPrompt";
 import { KeepScreenOnWhileTiming } from "./log/useScreenWakeLock";
 import { LoadingState } from "./components/StateViews";
 import { WhenToCallRoute } from "./pages/WhenToCallRoute";
@@ -129,6 +130,7 @@ export function App() {
     <SessionProvider>
       <KeepScreenOnWhileTiming />
       <AppRoutes />
+      <InstallPrompt />
     </SessionProvider>
   );
 }

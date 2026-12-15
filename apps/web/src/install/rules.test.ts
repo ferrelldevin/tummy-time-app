@@ -1,0 +1,158 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  canAddByHandOnIos,
+  hasUsedTheApp,
+  isIos,
+  isStandalone,
+  platformOf,
+  promptKind,
+  promptMemory,
+} from "./rules";
+import type { PromptFacts } from "./rules";
+
+// Made-up but real-shaped user agents.
+const UA = {
+  iphoneSafari:
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1",
+  iphoneChrome:
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0.6778.73 Mobile/15E148 Safari/604.1",
+  // Another app's built-in browser: no "Safari/" token, and no Share menu to add from.
+  iphoneInApp:
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 SomeApp/1.0",
+  ipad: "Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
+  // iPadOS 13 and later ask for the desktop site and say they are a Mac.
+  mac: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15",
+  android:
+    "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
+  windows:
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0",
+};
+
+describe("which device", () => {
+  it("knows an iPhone, an iPad, and an iPad that says it is a Mac", () => {
+    expect(isIos({ userAgent: UA.iphoneSafari })).toBe(true);
+    expect(isIos({ userAgent: UA.ipad })).toBe(true);
+    expect(isIos({ userAgent: UA.mac, maxTouchPoints: 5 })).toBe(true);
+    expect(isIos({ userAgent: UA.mac, maxTouchPoints: 0 })).toBe(false);
+    expect(isIos({ userAgent: UA.mac })).toBe(false);
+    expect(isIos({ userAgent: UA.android, maxTouchPoints: 5 })).toBe(false);
+  });
+
+  it("picks the iPhone, Android or computer steps", () => {
+    expect(platformOf({ userAgent: UA.iphoneChrome })).toBe("iphone");
+    expect(platformOf({ userAgent: UA.mac, maxTouchPoints: 5 })).toBe("iphone");
+    expect(platformOf({ userAgent: UA.android })).toBe("android");
+    expect(platformOf({ userAgent: UA.windows })).toBe("computer");
+    expect(platformOf({ userAgent: UA.mac, maxTouchPoints: 0 })).toBe("computer");
+  });
+
+  it("on an iPhone, a browser can add the page by hand, but another app's built-in browser cannot", () => {
+    expect(canAddByHandOnIos({ userAgent: UA.iphoneSafari })).toBe(true);
+    expect(canAddByHandOnIos({ userAgent: UA.iphoneChrome })).toBe(true);
+    expect(canAddByHandOnIos({ userAgent: UA.ipad })).toBe(true);
+    expect(canAddByHandOnIos({ userAgent: UA.iphoneInApp })).toBe(false);
+    expect(canAddByHandOnIos({ userAgent: UA.android })).toBe(false);
+    expect(canAddByHandOnIos({ userAgent: UA.windows })).toBe(false);
+  });
+});
+
+describe("already installed", () => {
+  const media = (matches: boolean) => vi.fn((query: string) => ({ matches, query }));
+
+  it("opened from an iPhone home screen (navigator.standalone)", () => {
+    expect(isStandalone({ navigator: { userAgent: UA.iphoneSafari, standalone: true } })).toBe(
+      true,
+    );
+  });
+
+  it("opened as an app (display-mode: standalone)", () => {
+    const matchMedia = media(true);
+    expect(isStandalone({ navigator: { userAgent: UA.android }, matchMedia })).toBe(true);
+    expect(matchMedia).toHaveBeenCalledWith("(display-mode: standalone)");
+  });
+
+  it("in a browser tab, or where matchMedia is missing, it is not", () => {
+    expect(isStandalone({ navigator: { userAgent: UA.android }, matchMedia: media(false) })).toBe(
+      false,
+    );
+    expect(isStandalone({ navigator: { userAgent: UA.android, standalone: false } })).toBe(false);
+  });
+});
+
+describe("which card shows on Home", () => {
+  const ready: PromptFacts = {
+    onHome: true,
+    standalone: false,
+    installedNow: false,
+    dismissed: false,
+    used: true,
+    canInstall: true,
+    iosByHand: false,
+  };
+
+  it("the browser's offer, once the person has used the app, on Home", () => {
+    expect(promptKind(ready)).toBe("install");
+  });
+
+  it.each([
+    ["not on Home", { onHome: false }],
+    ["already on the home screen", { standalone: true }],
+    ["installed while open", { installedNow: true }],
+    ["after Not now", { dismissed: true }],
+    ["before the person has used the app (first screen of a first visit)", { used: false }],
+  ] as const)("nothing %s", (_why, change) => {
+    expect(promptKind({ ...ready, ...change })).toBeNull();
+    expect(promptKind({ ...ready, ...change, canInstall: false, iosByHand: true })).toBeNull();
+  });
+
+  it("the iPhone steps where a page cannot install itself", () => {
+    expect(promptKind({ ...ready, canInstall: false, iosByHand: true })).toBe("iphone");
+  });
+
+  it("the browser's own offer wins over the iPhone steps", () => {
+    expect(promptKind({ ...ready, iosByHand: true })).toBe("install");
+  });
+
+  it("nothing where the browser does neither (the demo in Chrome, Firefox on a computer)", () => {
+    expect(promptKind({ ...ready, canInstall: false, iosByHand: false })).toBeNull();
+  });
+});
+
+describe("has used the app a little", () => {
+  const none = { answeredGettingStarted: false, lessonsDone: 0 };
+
+  it("not on a first open with nothing done", () => {
+    expect(hasUsedTheApp(none, false)).toBe(false);
+  });
+
+  it("after Getting started, a finished lesson, or opening the timer", () => {
+    expect(hasUsedTheApp({ ...none, answeredGettingStarted: true }, false)).toBe(true);
+    expect(hasUsedTheApp({ ...none, lessonsDone: 1 }, false)).toBe(true);
+    expect(hasUsedTheApp(none, true)).toBe(true);
+  });
+});
+
+describe("memory while the app is open", () => {
+  afterEach(() => {
+    promptMemory.reset();
+  });
+
+  it("remembers Not now and the timer, tells listeners once each, and stores nothing", () => {
+    const listener = vi.fn();
+    const stop = promptMemory.subscribe(listener);
+    const keys = () => Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i));
+    const before = keys();
+    expect(promptMemory.dismissed()).toBe(false);
+    expect(promptMemory.openedTimer()).toBe(false);
+    promptMemory.dismiss();
+    promptMemory.dismiss();
+    promptMemory.sawTimer();
+    promptMemory.sawTimer();
+    expect(promptMemory.dismissed()).toBe(true);
+    expect(promptMemory.openedTimer()).toBe(true);
+    expect(listener).toHaveBeenCalledTimes(2);
+    expect(keys()).toEqual(before);
+    expect(sessionStorage.length).toBe(0);
+    stop();
+  });
+});

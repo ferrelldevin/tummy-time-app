@@ -49,6 +49,7 @@ A study guide for the project, written for a CS student. One chapter per build b
 | Standard checks | [Lighthouse budgets for speed and accessibility](40-lighthouse-budgets.md) | Written. CI only; both budgets passed locally and failed on a deliberately broken copy |
 | Demo safety | [A check of the live demo after every change](41-live-demo-check.md) | Written. Workflow and browser check only; proved to pass on today's demo and fail on a broken copy |
 | Demo safety | [A preview link for every pull request](42-pull-request-previews.md) | Written. Workflow and scripts only; script tests on a throwaway repository |
+| Demo polish | [Adding the app to the home screen: one tap where the browser allows it](46-install-prompt.md) | Written. Branch for review; app unit tests with axe, lint, types, build, size check; demo browser checks in CI; not yet on a real phone. Remembering "Not now" waits on a data map row |
 
 ## Open the project on your own computer
 

@@ -1,45 +1,21 @@
-import { Button } from "../components/Button";
+import { lazy, Suspense } from "react";
 import { Page } from "../components/Page";
-import { install, useCanInstall } from "../install/install-prompt";
+import { LoadingState } from "../components/StateViews";
 import { en } from "../strings/en";
 
-const t = en.install;
+// The steps and tabs load when the page is opened (install/InstallGuide.tsx).
+const InstallGuide = lazy(() => import("../install/InstallGuide"));
 
 /**
- * How to put the app on the home screen. Public: no sign-in. Linked from Home and Account.
- *
- * CHECK BY HAND: a person must follow these steps on a real iPhone (Safari) and a real Android
- * phone (Chrome) and fix the words if the phones' menus have changed. The steps name the
- * buttons ("the Share button", "Add to Home Screen"), not where they sit on the screen, so small
- * menu changes do not make them wrong.
+ * How to put the app on the home screen. Public: no sign-in. Linked from Home, Account and the
+ * "Add TeleTummy to your home screen" card (install/InstallPrompt.tsx).
  */
 export function AddToHomeScreen() {
-  const canInstall = useCanInstall();
   return (
-    <Page title={t.title}>
-      <p>{t.intro}</p>
-      <p>{t.offline}</p>
-      {canInstall ? (
-        <div className="stack">
-          <p>{t.canInstall}</p>
-          <Button block large onClick={() => void install()}>
-            {t.installButton}
-          </Button>
-        </div>
-      ) : null}
-      <h2>{t.iphoneTitle}</h2>
-      <ol className="steps" role="list">
-        {t.iphoneSteps.map((step) => (
-          <li key={step}>{step}</li>
-        ))}
-      </ol>
-      <h2>{t.androidTitle}</h2>
-      <ol className="steps" role="list">
-        {t.androidSteps.map((step) => (
-          <li key={step}>{step}</li>
-        ))}
-      </ol>
-      <p>{t.done}</p>
+    <Page title={en.install.title}>
+      <Suspense fallback={<LoadingState />}>
+        <InstallGuide />
+      </Suspense>
     </Page>
   );
 }
