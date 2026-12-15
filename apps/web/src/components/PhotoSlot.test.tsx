@@ -7,9 +7,25 @@ afterEach(cleanup);
 
 describe("PhotoSlot", () => {
   it("shows the drawing, hidden from screen readers, when there is no photo", () => {
-    const { container } = render(<PhotoSlot scene="mat" />);
+    // "guide" has no sample photo (ADR 0020), so its drawing shows.
+    const { container } = render(<PhotoSlot scene="guide" />);
     expect(screen.queryByRole("img")).toBeNull();
     expect(container.querySelector("svg.illustration")?.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("shows the scene's sample photo, decorative, when there is no client photo", () => {
+    const { container } = render(<PhotoSlot scene="mat" />);
+    expect(screen.queryByRole("img")).toBeNull();
+    expect(container.querySelector("img.illustration--photo")?.getAttribute("alt")).toBe("");
+  });
+
+  it("falls back to the drawing, not to the scene's sample photo, if the client photo fails", () => {
+    const { container } = render(
+      <PhotoSlot scene="lap" photo={{ src: "/media/missing.jpg", alt: "Sample photo" }} />,
+    );
+    fireEvent.error(screen.getByRole("img", { name: "Sample photo" }));
+    expect(container.querySelector("img")).toBeNull();
+    expect(container.querySelector("svg.illustration")).not.toBeNull();
   });
 
   it("shows the photo with its alt text when there is one", () => {

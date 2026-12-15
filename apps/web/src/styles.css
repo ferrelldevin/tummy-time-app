@@ -811,6 +811,18 @@ strong {
   height: auto;
   max-width: 100%;
 }
+/* A scene's sample photo (ADR 0020) fills the same frame its drawing would, cropped, never
+   stretched. One class only, so every frame rule further down (.hero-art, .setup-card__art and
+   the rest) still sets the shape; this 16:10 is only the default. */
+.illustration--photo {
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  background: var(--color-surface-sunk);
+}
+/* The grandmother's face sits high in the lap photo: keep it in the wide frames. */
+.illustration--photo[data-scene="lap"] {
+  object-position: center 30%;
+}
 .hero-art {
   border-radius: var(--radius-3);
   aspect-ratio: 16 / 9;

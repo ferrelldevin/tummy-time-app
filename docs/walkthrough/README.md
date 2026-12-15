@@ -44,6 +44,7 @@ A study guide for the project, written for a CS student. One chapter per build b
 | Demo polish | [Short learn screens and plain care-team gaps](29-short-learn-screens.md) | Written. Look only; clinical words stay marked gaps |
 | Demo polish | [The studio's look, part 1: palette, type, shape and depth](30-studio-tokens.md) | Written. Look only; app unit tests with axe, lint, types, build, size checks |
 | Demo polish | [The studio's look, part 2: tab bar, icons, dots, the done bar and Home](31-studio-layout.md) | Written. Layout only; app unit tests with axe, lint, types, build, size checks |
+| Demo polish | [Sample photos for the scenes, with the drawings as a safety net](32-sample-scene-photos.md) | Written. Pictures only; app unit tests with axe, lint, types, build, size checks |
 | Demo polish | [A tap-to-call 911 button, and each build's commit on About](35-call-button-and-version.md) | Written. Draft pull request; no new medical words; app unit tests with axe, lint, types, build, demo build, size checks; browser tests run in CI |
 
 ## Open the project on your own computer

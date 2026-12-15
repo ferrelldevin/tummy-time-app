@@ -60,7 +60,7 @@ export function LessonRow({
   const done = state.kind === "done";
   const art = (
     <span className="lesson-row__art">
-      <Illustration scene={lesson.illustration ?? "idea"} tone={lesson.order} />
+      <Illustration scene={lesson.illustration ?? "idea"} tone={lesson.order} sizes="4.5rem" />
       {done ? (
         <span className="lesson-row__check">
           <Icon name="check" size={18} />

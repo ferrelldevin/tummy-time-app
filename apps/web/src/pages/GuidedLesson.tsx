@@ -6,8 +6,9 @@ import { Button } from "../components/Button";
 import { DoneToast } from "../components/DoneToast";
 import { Dots } from "../components/Dots";
 import { Icon } from "../components/Icon";
-import { Illustration, type Scene } from "../components/Illustration";
-import { LessonVideo, media } from "../components/LessonVideo";
+import { Drawing, Illustration, type Scene } from "../components/Illustration";
+import { LessonVideo } from "../components/LessonVideo";
+import { media } from "../media";
 import { Link } from "../components/Link";
 import { Page } from "../components/Page";
 import { PhotoSlot } from "../components/PhotoSlot";
@@ -365,7 +366,9 @@ function SortScreen({
       <p ref={pictureLabel} tabIndex={-1} className="guided-progress__text">
         {fill(en.guided.sortProgress, { n: item + 1, total: screen.items.length })}
       </p>
-      <Illustration
+      {/* Always the drawing: if some choices were photos and others drawings, the odd one out
+          would give the answer away (ADR 0020). */}
+      <Drawing
         className="sort__picture"
         scene={current.picture}
         tone={tone + item}

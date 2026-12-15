@@ -56,9 +56,15 @@ export const studyContentIndex: StudyContentIndex = {
       },
     },
     "cues-ready-to-play": {
-      version: 1,
+      version: 2,
       versions: {
         "1": {
+          screens: 0,
+          checks: [],
+          pictures: 0,
+          groups: 0,
+        },
+        "2": {
           screens: 0,
           checks: [],
           pictures: 0,
