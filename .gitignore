@@ -21,3 +21,6 @@ infra/.deployed-version.tmp
 apps/web/tour-shots/
 live-report/
 live-results/
+
+# Lighthouse CI results (.github/workflows/lighthouse.yml)
+.lighthouseci/
