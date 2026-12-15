@@ -2,7 +2,7 @@
 
 The public demo on GitHub Pages is a folder of plain files with **no service worker** (chapter 09). That was on purpose: a demo should never be stuck on an old copy. But a phone that added the demo to its home screen could still be stuck. This chapter adds a small check so a newly published demo shows up when the app is opened: once, with no reload loop, on the screen the person was on, and never over something they were in the middle of.
 
-**Where this stands.** The check is in the demo build only; the real app keeps its own update check (chapter 07). Two changes reach the real app too, so neither update check reloads over them: an answer picked in a form that is saved with a button and is still open counts as unsaved, and the crying coach or a lesson that is open holds the reload until the person leaves it. One new stored item, demo only: a `sessionStorage` key, listed in `docs/data-map.md` and **waiting for Devin's OK** before merge. No routes or screen text changed.
+**Where this stands.** The check is in the demo build only; the real app keeps its own update check (chapter 07). Two changes reach the real app too, so neither update check reloads over them: an answer picked in a form that is saved with a button and is still open counts as unsaved, and the crying coach or a lesson that is open holds the reload until the person leaves it. One new stored item, demo only: a `sessionStorage` key, listed in `docs/data-map.md` and approved by Devin. No routes or screen text changed.
 
 ## 1. The problem, traced
 

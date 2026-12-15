@@ -41,6 +41,11 @@ export function Welcome() {
       <p className="fine-print">
         {t.noEmailBody} <Link to="/create-account">{t.startWithoutEmail}</Link>
       </p>
+      {/* Signed out, the Account screen is this one. About stays one tap from the header's Sign in
+          after the Draft badge goes (every lesson signed off). */}
+      <p>
+        <Link to="/about">{en.about.link}</Link>
+      </p>
     </Page>
   );
 }

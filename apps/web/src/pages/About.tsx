@@ -14,7 +14,10 @@ const DemoPanel = __DEMO__
   ? lazy(() => import("./DemoPanel").then((m) => ({ default: m.DemoPanel })))
   : null;
 
-/** What this app is, what is still a draft, what it keeps, and "Start over" on this phone. */
+/**
+ * What this app is, what is still a draft, the way to Add to home screen, what it keeps, and
+ * "Start over" on this phone.
+ */
 export function About() {
   const [cleared, setCleared] = useState(false);
   return (
@@ -32,6 +35,12 @@ export function About() {
           <strong>{en.about.notAdvice}</strong>
         </p>
       </section>
+      {/* Home's footer used to link here and to Add to home screen. Both links now live in the
+          header's Draft badge; About keeps the way on to Add to home screen, which also works
+          once the badge is gone (all signed off, real site). */}
+      <p>
+        <Link to="/add-to-home-screen">{en.home.addToHomeScreen}</Link>
+      </p>
       <section className="stack" aria-labelledby="about-privacy">
         <h2 id="about-privacy">{en.about.privacyTitle}</h2>
         <p>{en.about.privacyBody}</p>

@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { axeViolations } from "../e2e/axe";
 import { sayWhoIAm } from "../e2e/caregiver-helpers";
+import { draftBoxes, expectDraftTag } from "../e2e/draft-tag";
 import { doubleTextSize, sidewaysOverflow } from "../e2e/layout";
 import { rootAddresses } from "../../../scripts/demo-manifest.mjs";
 import { shortCommit } from "../src/buildCommit";
@@ -23,6 +24,9 @@ function nightBg(): string {
 }
 
 const nav = (page: Page) => page.getByRole("navigation", { name: "Main" });
+const badge = (page: Page) =>
+  page.getByRole("banner").getByRole("button", { name: "About this draft" });
+const popover = (page: Page) => page.getByRole("dialog", { name: "About this draft" });
 
 /** Fails the test on any script error or blocked resource (a CSP refusal is a console error). */
 function watchErrors(page: Page): string[] {
@@ -47,9 +51,18 @@ test("the whole demo click path works, passes axe on every screen, with no error
   test.setTimeout(90_000);
   const errors = watchErrors(page);
   await page.goto("/");
-  await expect(page.getByText("Test site. Sample data.")).toBeVisible();
+  // The Draft badge in the header: closed, nothing of its words in the page; open, test site and
+  // draft. Its own checks (keyboard, outside tap, widths) are in the test after this one.
   await expect(page.getByRole("heading", { level: 1, name: "TeleTummy" })).toBeVisible();
+  await expect(badge(page)).toHaveText("Draft");
+  await expect(page.getByText("Test site. Sample data.")).toHaveCount(0);
   await noViolations(page);
+  await badge(page).click();
+  await expect(popover(page)).toContainText("Test site. Sample data.");
+  await expect(popover(page)).toContainText("Draft. Not yet reviewed by a clinician.");
+  await noViolations(page);
+  await badge(page).click();
+  await expect(popover(page)).toHaveCount(0);
 
   // Getting started: 4 questions, then the plan.
   await page.getByRole("link", { name: "Get started" }).click();
@@ -77,10 +90,17 @@ test("the whole demo click path works, passes axe on every screen, with no error
   await expect(page.getByText("About 0 to 2 months")).toBeVisible();
   await noViolations(page);
 
+  // Each draft lesson in the plan is marked with the Draft tag where it is picked.
+  await expectDraftTag(page.locator("main .tag--draft").first());
+
   // The guided lesson (ADR 0011): one screen at a time, axe on every screen with real colors.
   await page.getByRole("link", { name: "Start the first lesson" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "What Is Tummy Time?" })).toBeVisible();
   await expect(page.getByText("Step 1 of 6")).toBeVisible();
+  // On a lesson screen: no draft box, only the small Draft tag by the step count (and the badge).
+  await expect(page.getByText("Test site. Sample data.")).toHaveCount(0);
+  await expect(draftBoxes(page)).toHaveCount(0);
+  await expectDraftTag(page.locator(".guided-progress .tag--draft"));
   await noViolations(page);
   await page.getByRole("button", { name: "Let's go" }).click();
   await expect(page.getByRole("heading", { level: 2, name: /^Awake to play/ })).toBeFocused();
@@ -198,9 +218,10 @@ test("the whole demo click path works, passes axe on every screen, with no error
     "Trouble breathing or turning blue: call 911.",
   );
 
-  // Signed out, the big Start tummy time button opens a timer that saves nothing.
+  // Signed out, the big Start tummy time button opens a timer that saves nothing. (The lead
+  // pill: Today's play button has the same name, so the locator looks in the lead.)
   await nav(page).getByRole("link", { name: "Home" }).click();
-  await page.getByRole("link", { name: "Start tummy time" }).click();
+  await page.locator(".home-lead").getByRole("link", { name: "Start tummy time" }).click();
   await page.getByRole("button", { name: "Start" }).click();
   await page.waitForTimeout(1200);
   await page.getByRole("button", { name: "Stop", exact: true }).click();
@@ -224,10 +245,26 @@ test("the whole demo click path works, passes axe on every screen, with no error
   await page.getByRole("button", { name: "Stop and save" }).click();
   await expect(page.getByText(/Saved .* of tummy time/)).toBeVisible();
 
+  // Account keeps its own About row, which stays once the Draft badge goes (every lesson signed
+  // off): a plain link, at least 44 px tall.
+  await page.getByRole("banner").getByRole("link", { name: "Account" }).click();
+  const aboutRow = page.locator("main").getByRole("link", { name: "About this app" });
+  await expect(aboutRow).toBeVisible();
+  expect((await aboutRow.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+  await noViolations(page);
+
   // About: the demo panel can reset everything for the next viewer.
+  // Home has no footer: About is reached from the Draft badge's popover.
   await nav(page).getByRole("link", { name: "Home" }).click();
-  await page.getByRole("link", { name: "About this app" }).click();
+  await badge(page).click();
+  await popover(page).getByRole("link", { name: "About this app" }).click();
   await expect(page.getByText("DEMQ 2345 TEST")).toBeVisible();
+  // The popover closed with the move; About says "draft" in its own card and links on to Add to
+  // home screen.
+  await expect(popover(page)).toHaveCount(0);
+  await expect(
+    page.locator("main").getByRole("link", { name: "Add TeleTummy to your home screen" }),
+  ).toBeVisible();
   // The version line shows the commit this demo was built from (tooling/build-commit.ts), the
   // way the GitHub Pages demo, built from a git checkout of main, shows it (walkthrough 35).
   const built = shortCommit(buildLabel(process.env, gitHead(import.meta.dirname))) ?? "dev";
@@ -237,6 +274,210 @@ test("the whole demo click path works, passes axe on every screen, with no error
   await expect(page.getByRole("link", { name: "Get started" })).toBeVisible();
 
   expect(errors).toEqual([]);
+});
+
+/**
+ * Taps the page just beside the open popover: in the page's left gutter, level with the middle of
+ * the popover. The popover is a card that floats over the top of the page, so the heading and the
+ * first lines of Home sit under it; a tap aimed at them would land on the popover itself. This
+ * spot is never under the popover (its left edge stays at least a gutter in from the screen's
+ * edge), and the check below fails if it ever is, or if it lands on a link, button or field, so
+ * "a tap outside closes it" cannot pass by tapping the popover or by opening another screen.
+ */
+async function tapBesidePopover(page: Page, at: string) {
+  const p = await popover(page).boundingBox();
+  if (!p) throw new Error(`popover not drawn ${at}`);
+  const x = 4;
+  const y = Math.round(p.y + p.height / 2);
+  expect(x, `the tap is left of the popover ${at}`).toBeLessThan(p.x);
+  const spot = await page.evaluate(
+    ({ px, py }) => {
+      const el = document.elementFromPoint(px, py);
+      return {
+        found: el !== null,
+        inBadge: Boolean(el?.closest(".draft-badge-wrap")),
+        acts: Boolean(
+          el?.closest(
+            'a[href], button, input, select, textarea, summary, label, [tabindex]:not([tabindex="-1"])',
+          ),
+        ),
+      };
+    },
+    { px: x, py: y },
+  );
+  expect(spot, `the tap lands on plain page, outside the popover ${at}`).toEqual({
+    found: true,
+    inBadge: false,
+    acts: false,
+  });
+  await page.mouse.click(x, y);
+}
+
+// The Draft badge in the header (components/DraftBadge.tsx) and Home without its footer, at the
+// three phone widths Devin checks and at 320 px (small phones; there the badge shows its icon
+// only), one test per width so each has its own result and time budget. Each width is set here,
+// so the checks do not depend on which phone project runs them.
+for (const width of [320, 360, 390, 430]) {
+  test(`the Draft badge opens and closes by tap and keyboard, and Home has no footer, at ${String(width)} px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/");
+    const at = `at ${String(width)} px`;
+    await expect(page.getByRole("heading", { level: 1, name: "TeleTummy" })).toBeVisible();
+
+    // A real button with its name, closed, on the same row as Sign in and the logo.
+    const button = badge(page);
+    await expect(button, at).toHaveText("Draft");
+    await expect(button, at).toHaveAttribute("aria-expanded", "false");
+    const b = await button.boundingBox();
+    const signIn = await page
+      .getByRole("banner")
+      .getByRole("link", { name: "Sign in" })
+      .boundingBox();
+    const logo = await page.locator(".brand").boundingBox();
+    if (!b || !signIn || !logo) throw new Error(`header parts not drawn ${at}`);
+    expect(b.height, at).toBeGreaterThanOrEqual(44);
+    expect(b.width, at).toBeGreaterThanOrEqual(44);
+    const middle = (box: { y: number; height: number }) => box.y + box.height / 2;
+    expect(
+      Math.abs(middle(b) - middle(signIn)),
+      `badge and Sign in share a row ${at}`,
+    ).toBeLessThan(2);
+    expect(Math.abs(middle(b) - middle(logo)), `badge and logo share a row ${at}`).toBeLessThan(4);
+    expect(b.x + b.width, at).toBeLessThanOrEqual(signIn.x);
+    expect(logo.x + logo.width, `logo ends before the badge ${at}`).toBeLessThanOrEqual(b.x);
+    // Under 360 px the word is hidden on screen (the button's name still holds it), so the logo,
+    // the badge and Sign in fit on one row; from 360 px the word shows.
+    const word = await button.locator(".draft-badge__word").boundingBox();
+    if (!word) throw new Error(`badge word not in the page ${at}`);
+    if (width < 360) {
+      expect(word.width, `icon only ${at}`).toBeLessThanOrEqual(1);
+      expect(b.width, `a round icon button ${at}`).toBeLessThan(50);
+    } else {
+      expect(word.width, `the word shows ${at}`).toBeGreaterThan(20);
+    }
+
+    // Tap: opens, focus moves in, both lines and both links, all on screen and 44 px tall.
+    await button.click();
+    await expect(button, at).toHaveAttribute("aria-expanded", "true");
+    const panel = popover(page);
+    await expect(panel, at).toBeFocused();
+    await expect(button, at).toHaveAttribute(
+      "aria-controls",
+      (await panel.getAttribute("id")) ?? "",
+    );
+    await expect(panel, at).toContainText("Test site. Sample data.");
+    await expect(panel, at).toContainText("Draft. Not yet reviewed by a clinician.");
+    await expect(panel.getByRole("link", { name: "About this app" }), at).toBeVisible();
+    await expect(
+      panel.getByRole("link", { name: "Add TeleTummy to your home screen" }),
+      at,
+    ).toBeVisible();
+    const p = await panel.boundingBox();
+    if (!p) throw new Error(`popover not drawn ${at}`);
+    expect(p.x, at).toBeGreaterThanOrEqual(0);
+    expect(p.x + p.width, at).toBeLessThanOrEqual(width);
+    for (const control of await panel.locator("a, button").all()) {
+      const box = await control.boundingBox();
+      expect(box?.height ?? 0, at).toBeGreaterThanOrEqual(44);
+    }
+    await noViolations(page);
+
+    // A tap outside, on plain page, closes it and puts focus back on the badge (focus was in the
+    // popover, and would otherwise be left on <body> or the page's scrolling area).
+    await tapBesidePopover(page, at);
+    await expect(panel, at).toHaveCount(0);
+    await expect(button, at).toHaveAttribute("aria-expanded", "false");
+    const focused = await page.evaluate(() => {
+      const el = document.activeElement;
+      return el ? `${el.tagName.toLowerCase()}.${el.className}` : "nothing";
+    });
+    await expect(button, `focus back on the badge, not on ${focused}, ${at}`).toBeFocused();
+
+    // Keyboard: Enter opens, Escape closes and gives focus back; Space opens, the close button
+    // closes and gives focus back.
+    await button.focus();
+    await page.keyboard.press("Enter");
+    await expect(panel, at).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(panel, at).toHaveCount(0);
+    await expect(button, at).toBeFocused();
+    await page.keyboard.press("Space");
+    await expect(panel, at).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(panel.getByRole("button", { name: "Close" }), at).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(panel, at).toHaveCount(0);
+    await expect(button, at).toBeFocused();
+
+    // No footer on Home: no links to About or Add to home screen, and no fine print, in the page.
+    const main = page.locator("main");
+    await expect(main.getByRole("link", { name: "About this app" }), at).toHaveCount(0);
+    await expect(
+      main.getByRole("link", { name: "Add TeleTummy to your home screen" }),
+      at,
+    ).toHaveCount(0);
+    await expect(main.locator(".fine-print"), at).toHaveCount(0);
+
+    // Nothing sits under the tab bar: scrolled to the end, the last thing on Home ends above the
+    // scrolling area's bottom, and that area ends where the bar begins.
+    const scroller = page.locator(".app-scroll");
+    await scroller.evaluate((el) => {
+      el.scrollTo(0, el.scrollHeight);
+    });
+    const edges = await page.evaluate(() => {
+      const scroll = document.querySelector(".app-scroll")?.getBoundingClientRect();
+      const bar = document.querySelector(".bottom-bar")?.getBoundingClientRect();
+      let last = 0;
+      for (const el of document.querySelectorAll("main *")) {
+        const r = el.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) last = Math.max(last, r.bottom);
+      }
+      return { last, scrollBottom: scroll?.bottom ?? 0, barTop: bar?.top ?? 0 };
+    });
+    expect(edges.last, `last thing on Home is above the bar ${at}`).toBeLessThanOrEqual(
+      edges.scrollBottom + 0.5,
+    );
+    expect(edges.scrollBottom, at).toBeLessThanOrEqual(edges.barTop + 0.5);
+    expect(edges.barTop, at).toBeGreaterThan(0);
+    expect(await sidewaysOverflow(page), at).toBeLessThanOrEqual(0);
+  });
+}
+
+// Devin: "we don't always need to take up the entire width". On a tablet or a computer the page
+// is one centered column (--measure, 40rem, plus its gutters), and the header and tab bar line up
+// with it. Phones are unchanged: there the column is the screen.
+test("on wider screens the page is one centered column, with the header and tab bar on it", async ({
+  page,
+}) => {
+  for (const width of [768, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1, name: "TeleTummy" })).toBeVisible();
+    await expect(badge(page)).toBeVisible();
+    const boxes = await page.evaluate(() => {
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+      const box = (sel: string) => {
+        const r = document.querySelector(sel)?.getBoundingClientRect();
+        return r ? { left: r.left, right: r.right, width: r.width } : null;
+      };
+      return { rem, main: box("main"), header: box(".app-header"), bar: box(".bottom-bar ul") };
+    });
+    const at = `at ${String(width)} px`;
+    for (const [name, b] of Object.entries({
+      main: boxes.main,
+      header: boxes.header,
+      bar: boxes.bar,
+    })) {
+      if (!b) throw new Error(`${name} not drawn ${at}`);
+      // At most the 40rem column plus its two 0.75rem gutters, and well short of the screen.
+      expect(b.width, `${name} ${at}`).toBeLessThanOrEqual(41.5 * boxes.rem + 1);
+      expect(b.width, `${name} ${at}`).toBeLessThan(width - 100);
+      // Centered: the same room on each side.
+      expect(Math.abs(b.left - (width - b.right)), `${name} centered ${at}`).toBeLessThan(2);
+    }
+  }
 });
 
 test("nothing scrolls sideways at 200% text size on the main screens", async ({ page }) => {
@@ -279,7 +520,7 @@ test("nothing sticks out at 200% text size on a lesson, the timer and the signed
   await expect(h1).toHaveText(title);
   await fits("a lesson");
   await nav(page).getByRole("link", { name: "Home" }).click();
-  await page.getByRole("link", { name: "Start tummy time" }).click();
+  await page.locator(".home-lead").getByRole("link", { name: "Start tummy time" }).click();
   await expect(h1).toHaveText("Start tummy time");
   await fits("timer, signed out");
   // With a plan, Home shows the next lesson card beside its drawing.
@@ -466,8 +707,13 @@ test("the night theme follows the phone's dark mode and passes axe, contrast inc
   await page.goto("/");
   const h1 = page.getByRole("heading", { level: 1 });
   await expect(h1).toBeVisible();
-  // There is no server in the demo, so Home says what is true: it is a demo with sample data.
-  await expect(page.getByText(/^Demo with sample data\./)).toBeVisible();
+  // There is no server in the demo, so Home says nothing about the server, and its header badge
+  // says it is a test site with sample data.
+  await expect(page.getByText("We can't connect right now.", { exact: false })).toHaveCount(0);
+  await badge(page).click();
+  await expect(popover(page)).toContainText("Test site. Sample data.");
+  await noViolations(page);
+  await badge(page).click();
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   expect(bg).toBe(nightBg());
   await noViolations(page);

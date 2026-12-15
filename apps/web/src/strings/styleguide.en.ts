@@ -24,6 +24,16 @@ export const styleguideText = {
   alertInfo: "Example note.",
   alertSuccess: "Example done message.",
   alertError: "Example problem message.",
+  alertsNote:
+    "Quiet notices: a soft tint, a small icon and a bold word for the kind. No coloured side stripe. As wide as the words, up to the column.",
+  alertLong:
+    "Example of a longer note that wraps onto a second line, to check the icon stays on the first line and the panel stops at the column.",
+  emergency: "The one loud place",
+  emergencyNote:
+    "Only the When to call card looks like this: the soft red tint, a thin red edge and the red mark.",
+  emergencyExample: "Example of the one urgent line.",
+  keyPoint: "A lesson's key point",
+  keyPointExample: "Example of a lesson's first line, its key point.",
   spinner: "Spinner",
   states: "Standard states",
   dialog: "Dialog",

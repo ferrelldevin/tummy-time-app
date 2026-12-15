@@ -7,6 +7,7 @@ import { en } from "../strings/en";
 import { Icon } from "./Icon";
 import { Illustration } from "./Illustration";
 import { Link } from "./Link";
+import { DraftTag } from "./DraftTag";
 
 /** Lesson titles for "Opens after ...": "What Is Tummy Time?", "A and B" or "A, B and C". */
 export function afterText(after: readonly Lesson[]): string {
@@ -52,8 +53,8 @@ export function LessonRow({
   /** Its number in the plan, if it is in one. */
   index?: number;
   /**
-   * The next lesson to do in the plan. Only changes the look (a lifted card with a clay ring);
-   * the order of the list already says it, so nothing extra is read out.
+   * The next lesson to do in the plan: a lifted card with a clay ring, and aria-current="step",
+   * so a screen reader says it is the current step too, not only the ring that shows it.
    */
   next?: boolean;
 }) {
@@ -94,14 +95,12 @@ export function LessonRow({
     );
   }
 
+  const upNext = next && !done;
   return (
     <RouterLink
       to={`/lessons/${lesson.id}`}
-      className={[
-        "lesson-row",
-        done ? "lesson-row--done" : "",
-        next && !done ? "lesson-row--next" : "",
-      ]
+      aria-current={upNext ? "step" : undefined}
+      className={["lesson-row", done ? "lesson-row--done" : "", upNext ? "lesson-row--next" : ""]
         .filter(Boolean)
         .join(" ")}
     >
@@ -113,7 +112,7 @@ export function LessonRow({
           {done ? (
             <span className="tag tag--done">{en.lessons.doneTag}</span>
           ) : lesson.status === "placeholder" ? (
-            <span className="tag tag--draft">{en.lessons.draftTag}</span>
+            <DraftTag />
           ) : null}
         </span>
       </span>

@@ -1,8 +1,9 @@
 import type { Lesson } from "@tummy/shared";
-import { Link as RouterLink } from "react-router";
+import { DraftTag } from "../../components/DraftTag";
 import { Icon } from "../../components/Icon";
 import { Illustration } from "../../components/Illustration";
 import { AfterLinks } from "../../components/LessonRow";
+import { Link } from "../../components/Link";
 import { fill } from "../../plan/format";
 import { lessonState, nextLesson, progress } from "../../plan/path";
 import { planFor } from "../../plan/pathways";
@@ -33,36 +34,55 @@ export function NextLessonCard({ lessons }: { lessons: readonly Lesson[] }) {
           : [];
       });
   const [opensBefore = "", opensRest = ""] = en.lessons.opensAfter.split("{lessons}");
-  return (
-    <section className="next-card" aria-labelledby="next-title">
-      <div className="section-head">
-        <h2 id="next-title">{en.home.nextTitle}</h2>
-        <p className="section-head__meta">
-          {fill(en.home.progress, { done: steps.done, total: steps.total })}
-        </p>
-      </div>
+  const head = (
+    <>
       <Progress value={steps.done} max={steps.total} />
+      <p className="next-card__count">
+        {fill(en.home.progress, { done: steps.done, total: steps.total })}
+      </p>
+    </>
+  );
+  return (
+    <section
+      className={next ? "next-card next-card--lesson" : "next-card"}
+      aria-labelledby="next-title"
+    >
       {next ? (
-        <RouterLink to={`/lessons/${next.id}`} className="next-card__lesson">
+        // The studio's next lesson card ("hero: stacked"): the picture on top, then the kicker
+        // with the minutes, the title, the progress dots and a Start button.
+        <>
           <Illustration scene={next.illustration ?? "idea"} tone={next.order} />
-          <span className="next-card__body">
-            <span className="next-card__text">
-              <span className="next-card__title">{next.title}</span>
-              <span className="next-card__goal">{next.goal}</span>
-              <span className="next-card__meta">
-                {fill(en.plan.minutes, { n: next.minutes })}
-                {next.status === "placeholder" ? (
-                  <span className="tag tag--draft">{en.lessons.draftTag}</span>
-                ) : null}
-              </span>
-            </span>
-            <span className="next-card__go" aria-hidden="true">
-              <Icon name="arrowRight" />
-            </span>
-          </span>
-        </RouterLink>
+          <div className="next-card__body">
+            <div className="next-card__kicker">
+              <h2 id="next-title">{en.home.nextTitle}</h2>
+              <span aria-hidden="true">·</span>
+              <span>{fill(en.plan.minutes, { n: next.minutes })}</span>
+            </div>
+            <p className="next-card__title" id="next-lesson-title">
+              {next.title}
+            </p>
+            <p className="next-card__goal">{next.goal}</p>
+            {next.status === "placeholder" ? (
+              <p className="next-card__meta">
+                <DraftTag />
+              </p>
+            ) : null}
+            <div className="next-card__progress">{head}</div>
+            <Link
+              to={`/lessons/${next.id}`}
+              appearance="primary"
+              className="next-card__start"
+              aria-describedby="next-lesson-title"
+            >
+              <Icon name="play" filled />
+              {en.home.startLesson}
+            </Link>
+          </div>
+        </>
       ) : steps.done < steps.total ? (
         <>
+          <h2 id="next-title">{en.home.nextTitle}</h2>
+          {head}
           <p>{en.home.moreComing}</p>
           <ul className="next-card__waiting" role="list">
             {waiting.map(({ lesson, after }) => (
@@ -78,7 +98,11 @@ export function NextLessonCard({ lessons }: { lessons: readonly Lesson[] }) {
           </ul>
         </>
       ) : (
-        <p>{en.home.allDone}</p>
+        <>
+          <h2 id="next-title">{en.home.nextTitle}</h2>
+          {head}
+          <p>{en.home.allDone}</p>
+        </>
       )}
     </section>
   );

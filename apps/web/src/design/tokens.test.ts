@@ -88,7 +88,20 @@ const textPairs: [string, string][] = [
   ["--color-on-primary", "--color-success"],
   ["--color-text-muted", "--color-danger-bg"],
   ["--color-link", "--color-danger-bg"],
+  // The quiet notices (Alert.tsx): the note's and the done message's icon on the one sage tint
+  // they share now (a done message no longer has its own green panel).
+  ["--color-primary", "--color-info-bg"],
+  ["--color-success", "--color-info-bg"],
+  // A lesson's key point (.lesson-body p:first-child) is bold text on the same tint, and its
+  // words may hold a muted aside or a link: the text and link pairs are above, this is the third.
+  ["--color-text-muted", "--color-info-bg"],
 ];
+
+// The quiet panels sit straight on the oat page with no outline, so the tint itself has to show:
+// a notice tint at 1.01 to 1 and the key point's old --color-teal-soft at 1.08 to 1 all but
+// vanished by day. Not text, so no WCAG number; 1.1 is the floor the deeper tints were set to.
+const PANEL_ON_PAGE = 1.1;
+const panelTints = ["--color-info-bg", "--color-success-bg", "--color-danger-bg"];
 
 // Lines and focus rings are not text, so WCAG asks for 3:1 against what is next to them.
 const lineBackgrounds = ["--color-bg", "--color-surface"];
@@ -130,6 +143,18 @@ describe.each(["day", "night"] as const)("design tokens: contrast, %s theme", (w
     });
   }
 
+  for (const tint of panelTints) {
+    it(`${tint} stands off the page (--color-bg) by at least ${String(PANEL_ON_PAGE)} to 1`, () => {
+      expect(ratio(tint, "--color-bg")).toBeGreaterThanOrEqual(PANEL_ON_PAGE);
+    });
+  }
+
+  // The "!" mark on the When to call card is the urgent red on the card's danger tint, so the
+  // mark has to be seen there (a graphic: 3:1). The stripe it replaces carried no such check.
+  it("--color-urgent on --color-danger-bg is at least 3:1", () => {
+    expect(ratio("--color-urgent", "--color-danger-bg")).toBeGreaterThanOrEqual(3);
+  });
+
   // The logo's accent (the mat, Embrace's head) sits on the primary tile, so it needs 3:1 there.
   it("--color-brand-accent on --color-primary is at least 3:1", () => {
     expect(ratio("--color-brand-accent", "--color-primary")).toBeGreaterThanOrEqual(3);
@@ -147,6 +172,53 @@ describe.each(["day", "night"] as const)("design tokens: contrast, %s theme", (w
     expect(contrastRatio("#000000", "#ffffff")).toBeCloseTo(21, 1);
     expect(contrastRatio("#777777", "#ffffff")).toBeCloseTo(4.48, 1);
     expect(contrastRatio("#ffffff", "#ffffff")).toBeCloseTo(1, 5);
+  });
+});
+
+// The header's Draft badge and its popover (components/DraftBadge.tsx): read their text and
+// background colors from styles.css, so a change to either rule is checked in both themes.
+describe.each(["day", "night"] as const)("the Draft badge and its popover, %s theme", (which) => {
+  beforeEach(() => {
+    theme = which;
+  });
+  const sheet = readFileSync(join(import.meta.dirname, "..", "styles.css"), "utf8");
+  const tokenOf = (selector: string, prop: string): string => {
+    const rule = rules(sheet).find((r) => r.prelude === selector && r.within.length === 0);
+    const m = new RegExp(`(?:^|;)\\s*${prop}:\\s*var\\((--color-[a-z-]+)\\)`).exec(
+      rule?.body ?? "",
+    );
+    if (!m?.[1]) throw new Error(`no ${prop} token in ${selector}`);
+    return m[1];
+  };
+
+  it("the badge's word is at least 4.5:1 on its tint", () => {
+    expect(
+      ratio(tokenOf(".draft-badge", "color"), tokenOf(".draft-badge", "background")),
+    ).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("the badge's tint is not the page color, so the pill shape is seen", () => {
+    expect(colors()[tokenOf(".draft-badge", "background")]).not.toBe(colors()["--color-bg"]);
+  });
+
+  it("the popover's words and links are at least 4.5:1 on it, and its close icon 3:1", () => {
+    const bg = tokenOf(".draft-popover", "background");
+    expect(ratio(tokenOf(".draft-popover", "color"), bg)).toBeGreaterThanOrEqual(4.5);
+    expect(ratio("--color-link", bg)).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(tokenOf(".draft-popover__close", "color"), bg)).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe("quiet panels: the key point and the notices use a panel tint and the soft shadow", () => {
+  const styles = readFileSync(join(import.meta.dirname, "..", "styles.css"), "utf8");
+  const panels = [".alert", ".update-notice", ".lesson-body p:first-child"];
+  it.each(panels)("%s", (selector) => {
+    const rule = rules(styles).find((r) => r.prelude === selector && r.within.length === 0);
+    expect(rule, selector).toBeDefined();
+    const body = rule?.body ?? "";
+    const bg = /(?:^|;)\s*background(?:-color)?:\s*var\((--[a-z-]+)\)/.exec(body)?.[1];
+    expect(panelTints, `${selector} background`).toContain(bg);
+    expect(body, `${selector} shadow`).toMatch(/box-shadow:\s*var\(--shadow-1\)/);
   });
 });
 

@@ -10,6 +10,7 @@ The client supplies scripts, images and videos, some not yet made. Every medical
 - Every item carries `status` (`placeholder` or `approved`), `approvedBy` and `approvedOn`.
 - The build fails if an item is `approved` without a name and date, if an image has no alt text, or if a video has no captions and transcript.
 - The app shows "Draft. Not yet reviewed by a clinician." on every placeholder item.
+  > Changed 15 Dec 2026, by Devin's direction: a placeholder lesson shows the small "Draft" tag on its card and on each of its screens instead of the full sentence; the full sentence is in the popover of the "Draft" badge in the header. The "When to call" card and the other safety screens still show the full sentence. See `docs/walkthrough/33-one-test-notice.md`.
 - Changing an approved item's text resets it to `placeholder`.
 
 ## Options not taken
