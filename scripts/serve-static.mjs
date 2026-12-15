@@ -11,6 +11,8 @@ import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
 import { createServer } from "node:http";
 import { extname, join, normalize, resolve, sep } from "node:path";
+import { pipeline } from "node:stream";
+import { pathToFileURL } from "node:url";
 
 const TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -43,15 +45,24 @@ export function startServer(folder, port, host = "127.0.0.1") {
       res.end();
       return;
     }
+    let url;
     let path;
     try {
-      path = decodeURIComponent(new URL(req.url ?? "/", "http://x").pathname);
+      url = new URL(req.url ?? "/", "http://x");
+      path = decodeURIComponent(url.pathname);
     } catch {
       notFound();
       return;
     }
     let file = normalize(join(root, path));
-    if (file !== root && !file.startsWith(root + sep)) {
+    // Nothing outside the folder, and nothing under .git (Pages serves neither).
+    if (
+      (file !== root && !file.startsWith(root + sep)) ||
+      file
+        .slice(root.length)
+        .split(sep)
+        .some((part) => part.startsWith(".git"))
+    ) {
       notFound();
       return;
     }
@@ -59,7 +70,8 @@ export function startServer(folder, port, host = "127.0.0.1") {
       let info = await stat(file);
       if (info.isDirectory()) {
         if (!path.endsWith("/")) {
-          res.writeHead(301, { location: `${path}/` });
+          // Built from the address as sent (still encoded), so it can never turn into "//host".
+          res.writeHead(301, { location: `${url.pathname}/${url.search}` });
           res.end();
           return;
         }
@@ -76,7 +88,11 @@ export function startServer(folder, port, host = "127.0.0.1") {
         "cache-control": "max-age=600",
       });
       if (req.method === "HEAD") res.end();
-      else createReadStream(file).pipe(res);
+      // A read error ends this one answer, never the whole server.
+      else
+        pipeline(createReadStream(file), res, (error) => {
+          if (error) res.destroy();
+        });
     } catch {
       notFound();
     }
@@ -87,7 +103,7 @@ export function startServer(folder, port, host = "127.0.0.1") {
   });
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const [folder, port] = process.argv.slice(2);
   if (!folder || !/^[0-9]{2,5}$/.test(port ?? "")) {
     console.error("Usage: node scripts/serve-static.mjs <folder> <port>");

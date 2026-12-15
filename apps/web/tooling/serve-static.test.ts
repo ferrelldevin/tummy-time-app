@@ -1,5 +1,5 @@
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
-import type { Server } from "node:http";
+import { request, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -18,9 +18,23 @@ beforeAll(async () => {
   writeFileSync(join(root, "site", "index.html"), "<!doctype html><title>t</title>");
   writeFileSync(join(root, "site", "assets", "app.css"), "body{}");
   writeFileSync(join(root, "secret.txt"), "outside");
+  mkdirSync(join(root, "site", ".git"));
+  writeFileSync(join(root, "site", ".git", "config"), "[core]");
   server = await startServer(join(root, "site"), 0);
   base = `http://127.0.0.1:${String((server.address() as AddressInfo).port)}`;
 });
+
+function rawStatus(path: string): Promise<number | undefined> {
+  const { port } = server.address() as AddressInfo;
+  return new Promise((done, fail) => {
+    request({ host: "127.0.0.1", port, path }, (res) => {
+      res.resume();
+      done(res.statusCode);
+    })
+      .on("error", fail)
+      .end();
+  });
+}
 
 afterAll(
   () =>
@@ -58,9 +72,23 @@ describe("the self-test's stand-in for GitHub Pages", () => {
   });
 
   it("never serves a file outside the folder", async () => {
-    for (const path of ["/../secret.txt", "/%2e%2e/secret.txt", "/assets/..%2f..%2fsecret.txt"]) {
-      const res = await fetch(`${base}${path}`);
-      expect(res.status, path).toBe(404);
+    // Sent as written: fetch would tidy "/../" away before it left, and never test the guard.
+    for (const path of [
+      "/../secret.txt",
+      "/%2e%2e/secret.txt",
+      "/..%2fsecret.txt",
+      "/assets/..%2f..%2fsecret.txt",
+    ]) {
+      expect(await rawStatus(path), path).toBe(404);
     }
+  });
+
+  it("never serves a .git folder", async () => {
+    expect(await rawStatus("/.git/config")).toBe(404);
+  });
+
+  it("keeps a redirect on this server, with its query", async () => {
+    const res = await fetch(`${base}/assets?v=1`, { redirect: "manual" });
+    expect(res.headers.get("location")).toBe("/assets/?v=1");
   });
 });

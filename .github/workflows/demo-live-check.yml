@@ -29,6 +29,7 @@ on:
       - apps/web/e2e/axe.ts
       - apps/web/e2e/layout.ts
       - scripts/wait-for-live.sh
+      - scripts/serve-static.mjs
 
 permissions:
   contents: read
@@ -187,12 +188,15 @@ jobs:
       # why it is not Python's or Vite's).
       - name: Serve it at the same path as GitHub Pages
         run: |
-          (node scripts/serve-static.mjs _serve 4190 >/dev/null 2>&1 &)
+          (node scripts/serve-static.mjs _serve 4190 >_serve.log 2>&1 &)
           bash scripts/wait-for-live.sh http://127.0.0.1:4190/tummy-time-app/ _serve/tummy-time-app/index.html 1
       - name: Run the live check against it
         env:
           LIVE_URL: http://127.0.0.1:4190/tummy-time-app/
         run: pnpm --filter @tummy/web test:e2e:live
+      - name: Show what the local server said
+        if: failure()
+        run: cat _serve.log || true
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
