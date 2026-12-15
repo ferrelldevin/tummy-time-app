@@ -66,9 +66,20 @@ function bemClasses(file: string): string[] {
   return [...new Set(src.match(/\b[a-z][a-z0-9-]*(?:__|--)[a-z0-9-]+\b/g) ?? [])];
 }
 
+/**
+ * Whether some rule's selector names this class: ".cls" not followed by more of a class name, so
+ * ".lesson-row" does not count for ".lesson-row__meta". Plain text search, no pattern built from
+ * the class name.
+ */
 function styled(cls: string): boolean {
-  const named = new RegExp(`\\.${cls.replace(/-/g, "\\-")}(?![a-zA-Z0-9_-])`);
-  return all.some((r) => named.test(r.prelude));
+  const needle = `.${cls}`;
+  return all.some((r) => {
+    for (let at = r.prelude.indexOf(needle); at !== -1; at = r.prelude.indexOf(needle, at + 1)) {
+      const after = r.prelude.charAt(at + needle.length);
+      if (!/[\w-]/.test(after)) return true;
+    }
+    return false;
+  });
 }
 
 describe("every Home and lesson row class has a rule in styles.css", () => {

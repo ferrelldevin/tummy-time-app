@@ -28,11 +28,27 @@ interface Box {
 }
 
 /**
+ * Waits until every fade or slide that is going to end has ended, as e2e/axe.ts does before axe.
+ * A screen slides in when it opens (styles.css, .page, page-in), and a box measured part way
+ * through the slide comes back a hair off (55.99999 px for a 56 px pill), so whether a size check
+ * passed depended on timing. The checks are of the screen at rest, so measure it at rest.
+ */
+async function settle(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    const ending = document
+      .getAnimations()
+      .filter((animation) => Number.isFinite(animation.effect?.getComputedTiming().endTime));
+    await Promise.all(ending.map((animation) => animation.finished.catch(() => undefined)));
+  });
+}
+
+/**
  * Where one control sits in its column, and where its words sit inside it. The column is the
  * control's parent unless another box is named (the Baby crying pill sits inside its link, which
  * is itself sized to its words, so its column is the hero's).
  */
-function measure(page: Page, selector: string, columnSelector?: string): Promise<Box> {
+async function measure(page: Page, selector: string, columnSelector?: string): Promise<Box> {
+  await settle(page);
   return page.evaluate(
     ([sel, colSel]) => {
       const el = document.querySelector<HTMLElement>(sel);
@@ -144,7 +160,8 @@ interface Lines {
  * middles sit within the same line are one line; its centre is halfway between its first left and
  * last right.
  */
-function lines(page: Page, selector: string, columnSelector: string): Promise<Lines> {
+async function lines(page: Page, selector: string, columnSelector: string): Promise<Lines> {
+  await settle(page);
   return page.evaluate(
     ([sel, colSel]) => {
       const el = document.querySelector<HTMLElement>(sel);

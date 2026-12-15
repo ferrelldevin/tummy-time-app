@@ -388,6 +388,16 @@ App.test, e2e home/screens, demo, hero-size:    ->  the same locators, looked up
   page.getByRole("link", {name: "Start tummy time"})
 ```
 
+**Two things CI found on the first push of this round.**
+
+- The demo size check failed at 360 and 430 px: "Start tummy time is at least 56 px tall", received 55.99999. The pill is 56 px (`min-height: 3.5rem`); the check measured it while the screen was still sliding in (`.page`, `page-in`), and a box measured part way through a slide comes back a hair off. Whether it passed was timing. The fix is in the measuring, not the number: `measure()` and `lines()` in `hero-size.spec.ts` first wait for every animation that will end to end (the same wait `e2e/axe.ts` makes before axe), so they measure the screen at rest. The 56 px floor is unchanged.
+- CodeQL flagged the first `styled()` in `home-styles.test.ts`: it built a pattern from the class name and escaped only `-`. It now searches the selector as plain text (`indexOf`) and checks the next character is not more of a class name, so no pattern is built from the input at all.
+
+```
+measure(page, sel)  { return page.evaluate(...) }        ->  async measure(page, sel) { await settle(page); return page.evaluate(...) }
+new RegExp(`\\.${cls.replace(/-/g, "\\-")}(?!...)`)       ->  prelude.indexOf(`.${cls}`) and the next character is not [\w-]
+```
+
 ### Run it
 
 ```
