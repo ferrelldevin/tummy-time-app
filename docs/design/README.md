@@ -4,7 +4,7 @@ The short reference for anyone changing how the app looks. The values live in on
 
 ## The idea
 
-Calm, warm and compact. The person using the app is tired, often holding a baby, often in the dark. The current look is the one Devin picked in the design studio: the "Oat and sage" preset, light mode first, Nunito, 21 px card corners, compact spacing, soft depth, a floating pill tab bar, progress dots and a short "done" bar. The studio saves its picks; when they change, apply them here in tokens.css first. So:
+Calm, warm and compact. The person using the app is tired, often holding a baby, often in the dark. The current look is the one Devin picked in the design studio: the "Oat and sage" preset, light mode first, Nunito, 21 px card corners, compact spacing and soft depth; its layout picks (a floating pill tab bar, line icons, progress dots and a short "done" bar) follow in the next change. The studio saves its picks; when they change, apply them here in tokens.css first. So:
 
 - **Few colors, used with discipline.** Warm oat paper, one sage green for actions, one terracotta accent for small marks, soft tints for grouping. The urgent red means "When to call" and nothing else.
 - **One friendly typeface.** Nunito sets everything; headings use its heavy weight.
@@ -26,11 +26,12 @@ Every color is a token. Never type a hex value outside `tokens.css`. Write token
 | `--color-accent` | terracotta | peach | Small marks only: kicker labels, the next lesson's ring, today's bar, icon badges |
 | `--color-urgent` | crimson | crimson | "When to call" only |
 | `--color-teal-soft`, `--color-sun-soft`, `--color-sage-soft`, `--color-lilac-soft` | pale tints | deep tints | Grouping cards and illustration backgrounds. `sun-soft` is the accent's tint. `teal-soft` is now a sage-green tint; the name is kept so components need no change |
-| `--color-accent-fill` | peach | peach | Decorative fills only (the current progress dot). Never text: it fails text contrast by day |
+| `--color-accent-fill` | peach | peach | Decorative fills only (the current progress dot, with the layout picks). Never text: it fails text contrast by day |
 | `--color-info-bg`, `--color-success-bg`, `--color-danger-bg` | pale tints | deep tints | Alert backgrounds |
-| `--color-danger`, `--color-success` | deep red, green | light red, green | Error and done text and edges |
+| `--color-danger`, `--color-success` | deep red (darker than the urgent red, and tested to differ), green | light red, green | Error and done text and edges |
 | `--color-border` | grey | grey | Edges of controls (3:1 against the page) |
-| `--color-hairline` | warm line | dark line | Card edges and dividers (decoration, not a control edge) |
+| `--color-hairline` | warm line | dark line | Dividers and the bottom bar's top edge (decoration, not a control edge) |
+| `--color-card-edge` | transparent | transparent | The border of every card-like surface. Invisible, so cards rest on their shadow; drawn only in Windows high-contrast mode |
 | `--color-focus` | blue | light blue | The focus ring, always |
 | `--color-ill-*` | drawing colors | dimmed drawing colors | Illustrations only |
 

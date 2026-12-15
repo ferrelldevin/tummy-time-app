@@ -36,7 +36,8 @@
   --color-text: #1f2a24;
   --color-text-muted: #56625b;
   --color-link: #3d6b54;
-  --color-danger: #b42318;
+  /* Form errors and problem alerts. A deeper red than the urgent red, so the two never match. */
+  --color-danger: #9b1c1c;
   --color-success: #2f6b3a;
 
   /* Color: actions. Sage green is the one action color. */
@@ -48,11 +49,16 @@
      for the urgent red. */
   --color-accent: #a04e25;
   --color-on-accent: #ffffff;
-  /* The studio's peach itself, for decorative fills only (the current progress dot). Never text. */
+  /* The studio's peach itself, for decorative fills only (the current progress dot, added with
+     the layout picks). Never text: it fails text contrast by day. */
   --color-accent-fill: #e9a27a;
   /* Urgent: "When to call" only. Crimson, a different hue from terracotta, and used nowhere else. */
   --color-urgent: #b42318;
   --color-on-urgent: #ffffff;
+
+  /* The edge of a card-like surface. Soft depth: invisible, so the card rests on its shadow.
+     Kept as a real border so Windows high-contrast mode, which drops shadows, still draws it. */
+  --color-card-edge: transparent;
 
   /* Color: lines and focus (non-text, need 3:1) */
   --color-border: #7b847e;
@@ -108,7 +114,7 @@
   --radius-pill: 999rem;
 
   /* Elevation: soft depth. A faint contact shadow plus a wide, low blur; cards carry no border.
-     1 rests on the page, 2 lifts (the main action, a pressed card), 3 floats (a dialog, the tab bar). */
+     1 rests on the page, 2 lifts (the main action, a pressed card), 3 floats (a dialog, the bottom bar). */
   --shadow-1: 0 1px 2px rgb(0 0 0 / 5%), 0 10px 28px -14px rgb(0 0 0 / 22%);
   --shadow-2: 0 1px 2px rgb(0 0 0 / 6%), 0 14px 32px -12px rgb(0 0 0 / 26%);
   --shadow-3: 0 2px 6px rgb(0 0 0 / 8%), 0 10px 30px -10px rgb(0 0 0 / 35%);

@@ -24,7 +24,9 @@ Devin set the look in the design studio (a page with presets and a live phone pr
 
 **Check every pair, in both themes.** `tokens.test.ts` reads `tokens.css` and checks each text pair at 4.5 to 1 and each line color at 3 to 1, day and night. The first try at the chart bar color (`#6a9580`) failed on the page (2.99) and the sunken rail (2.71); `#57836d` passes. The test caught it before a person did.
 
-**A transparent border, not none.** Soft depth means no card outline. Windows high-contrast mode removes shadows, so a card with no border would vanish there. A transparent border is invisible normally and drawn in that mode.
+**A transparent border, not none.** Soft depth means no card outline. Every card-like surface (cards, dialogs, the timer, checks, steps) takes its border from one token, `--color-card-edge`, set to transparent, so they all look the same. Windows high-contrast mode removes shadows, so a card with no border would vanish there. A transparent border is invisible normally and drawn in that mode.
+
+**Errors are not urgent.** The first palette gave form errors the same red as "When to call". The urgent red has to mean one thing, so errors got a deeper red, and a new test in `tokens.test.ts` fails if the two ever match again.
 
 **Keep token names.** `--color-teal-soft` is now a sage tint, but the name stays, because renaming it touches every component for no gain to the user. The design reference says so.
 
@@ -52,7 +54,7 @@ border: 1px solid transparent;
 ## 4. Build it yourself
 
 1. Read the studio's saved state. It lists the preset, mode, font, radius, density and depth.
-2. Take each color from the preset in `teletummy-design/tokens.json`. Put it in `tokens.css` as 6-digit hex (the test reads only that form).
+2. Take each color from the studio's preset. The "Oat and sage" light values used here: page `#f4f1ea`, card `#ffffff`, ink `#1f2a24`, sage `#3d6b54`, peach `#e9a27a`. The studio's exported tokens are kept with the project's design files, outside this repo. Put each color in `tokens.css` as 6-digit hex (the test reads only that form).
 3. Run `pnpm --filter @tummy/web exec vitest run src/design/tokens.test.ts`. Darken any color that fails until it passes; keep the hue.
 4. Get the font: `npm pack @fontsource-variable/nunito@5.3.1` in an empty folder outside the repo, unpack it, and copy `files/nunito-latin-wght-normal.woff2` and `LICENSE` into `apps/web/src/design/fonts/`. Replace the old `@font-face` rules with one for Nunito, weights 200 to 1000.
 5. Change the spacing, type, radius and shadow tokens. Keep every font size at 1rem or more.

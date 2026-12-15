@@ -199,7 +199,7 @@ strong {
   flex: none;
   background: var(--color-surface);
   border-top: 1px solid var(--color-hairline);
-  box-shadow: 0 -6px 20px rgb(74 52 30 / 6%);
+  box-shadow: var(--shadow-3);
   padding-bottom: env(safe-area-inset-bottom, 0);
   padding-left: env(safe-area-inset-left, 0);
   padding-right: env(safe-area-inset-right, 0);
@@ -416,11 +416,11 @@ strong {
 }
 
 /* Card */
-/* Soft depth: cards rest on a shadow, not a line. The border stays, transparent, so it shows
-   in Windows high-contrast mode, where shadows are removed. */
+/* Soft depth: cards rest on a shadow, not a line. --color-card-edge is transparent; the border
+   stays so it shows in Windows high-contrast mode, where shadows are removed. */
 .card {
   background: var(--color-surface);
-  border: 1px solid transparent;
+  border: 1px solid var(--color-card-edge);
   border-radius: var(--radius-2);
   padding: var(--space-5) var(--space-4);
   box-shadow: var(--shadow-1);
@@ -527,7 +527,7 @@ strong {
   max-width: min(32rem, calc(100vw - 2rem));
   width: 100%;
   padding: var(--space-5);
-  border: 1px solid var(--color-hairline);
+  border: 1px solid var(--color-card-edge);
   border-radius: var(--radius-3);
   background: var(--color-surface);
   color: var(--color-text);
@@ -650,7 +650,7 @@ strong {
   gap: var(--space-3);
   padding: var(--space-6) var(--space-4) var(--space-4);
   background: var(--color-surface);
-  border: 1px solid var(--color-hairline);
+  border: 1px solid var(--color-card-edge);
   border-radius: var(--radius-3);
   box-shadow: var(--shadow-2);
   text-align: center;
@@ -705,7 +705,7 @@ strong {
   margin: 0;
   padding: 0 var(--space-4);
   background: var(--color-surface);
-  border: 1px solid transparent;
+  border: 1px solid var(--color-card-edge);
   border-radius: var(--radius-2);
   box-shadow: var(--shadow-1);
 }
@@ -834,7 +834,7 @@ strong {
   border-radius: var(--radius-2);
   padding: var(--space-6) var(--space-4);
   background: var(--color-surface);
-  border: 1px solid transparent;
+  border: 1px solid var(--color-card-edge);
   box-shadow: var(--shadow-1);
 }
 .soft-card > :last-child {
@@ -1419,7 +1419,7 @@ strong {
   position: relative;
   padding: var(--space-3) var(--space-4) var(--space-3) 3.75rem;
   background: var(--color-surface);
-  border: 1px solid var(--color-hairline);
+  border: 1px solid var(--color-card-edge);
   border-radius: var(--radius-1);
   box-shadow: var(--shadow-1);
 }
@@ -1453,7 +1453,7 @@ strong {
      On a phone 384 px or wider at normal size, 5% is more than --space-4 and nothing changes;
      narrower ones lose a pixel or so a side. The same goes for the answer and choice boxes. */
   padding: min(var(--space-4), 5%);
-  border: 1px solid var(--color-hairline);
+  border: 1px solid var(--color-card-edge);
   border-radius: var(--radius-2);
   background: var(--color-surface);
   box-shadow: var(--shadow-1);
@@ -1878,7 +1878,7 @@ strong {
   border-radius: var(--radius-2);
   padding: var(--space-3) var(--space-3) var(--space-4);
   background: var(--color-surface);
-  border: 1px solid var(--color-hairline);
+  border: 1px solid var(--color-card-edge);
   box-shadow: var(--shadow-1);
 }
 .remember__panel .illustration {
