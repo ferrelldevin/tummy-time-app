@@ -34,6 +34,19 @@ describe("sample log (demo build only, made up)", () => {
     expect(log.every((e) => e.durationSeconds >= 60 && e.durationSeconds <= 8 * 60)).toBe(true);
   });
 
+  it("varies from day to day: the last week's days do not all have the same total", () => {
+    const perDay = new Map<number, number>();
+    for (const e of log) {
+      const d = dayOf(e.startedAt);
+      if (d <= 7) perDay.set(d, (perDay.get(d) ?? 0) + e.durationSeconds);
+    }
+    expect(new Set(perDay.values()).size).toBeGreaterThanOrEqual(4);
+    const counts = new Set(
+      [...perDay.keys()].map((d) => log.filter((e) => dayOf(e.startedAt) === d).length),
+    );
+    expect(counts.size).toBeGreaterThanOrEqual(2);
+  });
+
   it("each of the three made-up caregivers logs some of it, and ids are unique", () => {
     const by = new Set(log.map((e) => e.caregiverId));
     expect(by).toEqual(new Set(SAMPLE_CAREGIVERS.map((c) => c.id)));

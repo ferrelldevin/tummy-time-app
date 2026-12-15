@@ -314,7 +314,7 @@ describe("the log", () => {
     expect(
       await screen.findByText("2 sessions of tummy time today, 6 minutes 30 seconds in all"),
     ).toBeDefined();
-    expect(screen.getByText("16 minutes 30 seconds this week, 3 sessions")).toBeDefined();
+    expect(screen.getByText("3 sessions, 16 minutes 30 seconds in all")).toBeDefined();
     expect(await axeViolations(container)).toEqual([]);
   });
 
@@ -333,7 +333,7 @@ describe("the log", () => {
         document.body,
     );
     expect(chart.getByText("March 9 to March 15")).toBeDefined();
-    expect(chart.getByText("6 minutes 30 seconds this week, 2 sessions")).toBeDefined();
+    expect(chart.getByText("2 sessions, 6 minutes 30 seconds in all")).toBeDefined();
     // The count is on screen under today's bar, not only in the screen reader text.
     const today = chart.getAllByRole("listitem").at(-1);
     if (!today) throw new Error("no today");
@@ -356,9 +356,9 @@ describe("the log", () => {
       await chart.findByRole("heading", { level: 2, name: en.week.titleEarlier }),
     ).toBeDefined();
     expect(chart.getByText("March 2 to March 8")).toBeDefined();
-    expect(chart.getByText("10 minutes that week, 1 session")).toBeDefined();
+    expect(chart.getByText("1 session, 10 minutes in all")).toBeDefined();
     // Screen readers hear which week it is now.
-    const status = chart.getByText("March 2 to March 8. 10 minutes that week, 1 session");
+    const status = chart.getByText("March 2 to March 8. 1 session, 10 minutes in all");
     expect(status.getAttribute("role")).toBe("status");
     // Nothing is logged before it, and no day in it is marked as today.
     expect(previous.getAttribute("aria-disabled")).toBe("true");
@@ -373,7 +373,7 @@ describe("the log", () => {
     fireEvent.click(next);
     expect(await chart.findByRole("heading", { level: 2, name: en.week.title })).toBeDefined();
     expect(
-      chart.getByText("March 9 to March 15. 6 minutes 30 seconds this week, 2 sessions"),
+      chart.getByText("March 9 to March 15. 2 sessions, 6 minutes 30 seconds in all"),
     ).toBeDefined();
   });
 
