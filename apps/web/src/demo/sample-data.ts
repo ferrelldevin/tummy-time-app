@@ -57,17 +57,32 @@ function idFor(n: number): string {
   return `0d3e5a10-0000-4000-8000-${tail}`;
 }
 
+/**
+ * How each day of the week differs from the plan above, so no two days in a row look the same:
+ * a session more or fewer, a minute longer or shorter. Picked by days ago, so it is the same every
+ * time. Without this every day in a week had the same bar, which reads as made up at a glance.
+ */
+const DAY_SESSIONS: readonly number[] = [0, -1, 1, 0, -2, 1, -1];
+const DAY_MINUTES: readonly number[] = [0, 1, -1, 2, 0, -1, 1];
+
+/** An extra session late in the day, for a day with one more than its week's plan. */
+const EXTRA_HOUR = 20;
+
 /** Days ago, hour of day, minutes long, oldest first. Worked out once, the same every time. */
 const PLAN: readonly (readonly [number, number, number])[] = (() => {
   const plan: [number, number, number][] = [];
   for (let daysAgo = SAMPLE_DAYS; daysAgo >= 1; daysAgo--) {
     if (SKIPPED_DAYS.has(daysAgo)) continue;
     const week = Math.min(3, Math.floor((SAMPLE_DAYS - daysAgo) / 7));
-    const hours = HOURS_BY_WEEK[week] ?? [];
+    const planned = HOURS_BY_WEEK[week] ?? [];
+    const count = Math.max(1, planned.length + (DAY_SESSIONS[daysAgo % 7] ?? 0));
+    const hours = count > planned.length ? [...planned, EXTRA_HOUR] : planned.slice(0, count);
     const [low, high] = MINUTES_BY_WEEK[week] ?? [1, 1];
+    const shift = DAY_MINUTES[daysAgo % 7] ?? 0;
     hours.forEach((hour, i) => {
       const step = hours.length > 1 ? i / (hours.length - 1) : 0;
-      plan.push([daysAgo, hour, Math.round(low + (high - low) * step)]);
+      const minutes = Math.round(low + (high - low) * step) + shift;
+      plan.push([daysAgo, hour, Math.min(8, Math.max(1, minutes))]);
     });
   }
   return plan;
