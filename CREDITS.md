@@ -60,7 +60,7 @@ Build and test tools
 - @testing-library/react and @testing-library/dom (test React screens like a user). MIT.
 - Playwright Test (@playwright/test) (end-to-end tests). Apache-2.0.
 - @axe-core/playwright and axe-core (automatic accessibility scan, in browser tests and in component unit tests). MPL-2.0.
-- @argos-ci/cli 7.3.0 by Argos (uploads the screen tour to Argos for visual review in CI, docs/visual-review.md). MIT. Argos itself is a hosted service (argos-ci.com), free Hobby plan.
+- @argos-ci/playwright 8.0.4 and @argos-ci/cli 7.3.0 by Argos (send the screen tour to Argos for visual review in CI, docs/visual-review.md; setup follows Argos's Playwright quickstart). MIT. Argos itself is a hosted service (argos-ci.com), free Hobby plan.
 - Build-only packages brought in by other tools, with licenses that are not MIT-style (checked by `pnpm check:licenses`, `scripts/check-licenses.mjs`). None of them ships to phones.
   - lightningcss by Devon Govett (Vite's CSS minifier). MPL-2.0, used unchanged.
   - caniuse-lite (browser support data from caniuse.com, by Alexis Deveria and contributors). CC-BY-4.0.
@@ -81,7 +81,7 @@ Code quality tools
 Tools run in CI (downloaded, not added to the code)
 - gitleaks (secret scan). MIT.
 - OSV-Scanner (known-vulnerability scan). Apache-2.0.
-- GitHub Actions: actions/checkout, actions/setup-node, actions/upload-artifact, actions/download-artifact (MIT), pnpm/action-setup (MIT), github/codeql-action (MIT).
+- GitHub Actions: actions/checkout, actions/setup-node, actions/upload-artifact (MIT), pnpm/action-setup (MIT), github/codeql-action (MIT).
 
 Container images
 - postgres, nginx, node (official Docker images; CI also runs postgres as a throwaway service container). Licenses of the software inside: PostgreSQL License, BSD-2-Clause, MIT.

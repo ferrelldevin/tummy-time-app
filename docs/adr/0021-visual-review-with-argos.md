@@ -8,11 +8,11 @@ Status: Accepted (Devin chose Argos on Dec 15). Uploads stay off until Argos is 
 - A hand-built review board (a claude.ai page) was tried first. Devin asked for a proven, existing tool instead of one built from scratch.
 
 ## Decision
-- **Argos** (argos-ci.com, free Hobby plan) compares each upload with the approved baseline and asks for approve or reject only on what changed. Two builds: `screens` (the Pixel 5 screen tour) and `assets` (each scene photo and icon).
+- **Argos** (argos-ci.com, free Hobby plan) compares each upload with the approved baseline and asks for approve or reject only on what changed. It is wired the way Argos's Playwright quickstart describes: the `@argos-ci/playwright` reporter, `argosScreenshot` (which waits for fonts and images and hides the caret before each picture), and its text-rendering launch flags. One build holds the Pixel 5 screen tour (`screens/`) and each scene photo and icon (`assets/`).
 - **CI picks the review lane** from the files a change touches (`scripts/review-lane-rules.mjs`): functional, visual, taste or devin. The lane goes in the job summary and a `review-lane` commit status. Edits to the checks themselves are the `devin` lane, so a builder cannot loosen its own checks.
-- **No stored key.** The job signs in to Argos with GitHub's OIDC token (`id-token: write`), turned on in the Argos project.
+- **Token only in GitHub secrets.** The project token is the repository secret `ARGOS_TOKEN`, added by Devin; it is never in a file or a chat. GitHub does not give secrets to pull requests from forks.
 - **Budget.** Only the Pixel 5 size uploads; functional changes and drafts upload nothing and send a skipped build so the check passes.
-- **Off by default.** Nothing uploads until the repository variable `ARGOS_ENABLED` is `true`.
+- **Off without the secret.** Nothing goes to Argos until `ARGOS_TOKEN` exists.
 - Full rules and the review phases: `docs/visual-review.md`.
 
 ## Options not taken
@@ -24,7 +24,7 @@ Status: Accepted (Devin chose Argos on Dec 15). Uploads stay off until Argos is 
 - **A 1440 px desktop size as well.** The app is for phones first; it would double the screenshots per upload against the monthly limit. Reopen if desktop use matters.
 
 ## Consequences
-- `@argos-ci/cli` (MIT) is a root dev dependency. It brings sharp's libvips (LGPL-3.0), allowed for CI tools only in `scripts/license-rules.mjs`.
+- `@argos-ci/playwright` (MIT) is a web dev dependency and `@argos-ci/cli` (MIT, for `argos skip`) a root one. The CLI brings sharp's libvips (LGPL-3.0), allowed for CI tools only in `scripts/license-rules.mjs`.
 - When the monthly limit is reached, uploads pause and the required Argos checks cannot pass until the month resets or the plan changes.
 - On the free plan, Argos media are kept 30 days; the record of who approved what stays in Argos and the job summaries.
 - `pull_request` runs now also trigger on `ready_for_review`.

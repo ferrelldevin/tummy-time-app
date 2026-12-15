@@ -11,8 +11,9 @@ CI already took a picture of every screen, day and night, at three phone sizes. 
 | The review lane rules: functional, visual, taste or devin, from the files changed | `scripts/review-lane-rules.mjs` (types in `.d.mts`) |
 | A small command that prints the lane, writes it to the job summary and step outputs | `scripts/review-lane.mjs` |
 | Tests for the rules | `apps/web/tooling/review-lane-rules.test.ts` |
-| One picture of each scene photo and icon, for the `assets` build | `apps/web/e2e-demo/assets.spec.ts` |
-| A CI job: list the changed files, pick the lane, mark the commit, upload or skip | `.github/workflows/ci.yml`, job `visual-review` |
+| One picture of each scene photo and icon, under `assets/` in Argos | `apps/web/e2e-demo/assets.spec.ts` |
+| The Argos reporter and `argosScreenshot` on the Pixel 5 tour, from Argos's Playwright quickstart | `apps/web/playwright.demo.config.ts`, `apps/web/e2e-demo/tour.spec.ts` |
+| CI steps: list the changed files, pick the lane, mark the commit, then upload or skip | `.github/workflows/ci.yml`, job `demo-e2e` |
 | The Argos CLI as a pinned dev dependency, and sharp's libvips allowed for CI tools | `package.json`, `scripts/license-rules.mjs` and its test |
 | The rules for people and agents | `docs/visual-review.md`, `docs/adr/0021-visual-review-with-argos.md` |
 
@@ -24,11 +25,13 @@ CI already took a picture of every screen, day and night, at three phone sizes. 
 
 **The checks guard themselves.** Editing the CI file, the lane rules, the screen tour or the license rules is the `devin` lane, and so is deleting a test. That lane leaves a pending `review-lane` status, so a builder will not merge it; Devin does.
 
-**No stored key.** GitHub can hand a job a short-lived OIDC token that proves which repository and run it is. Argos accepts that token when "Enable GitHub Actions OIDC" is on, so there is no secret to leak or rotate. The job asks for `id-token: write`, and only this job has it.
+**Follow the vendor's quickstart.** Argos's own Playwright setup adds a reporter that uploads at the end of the run and `argosScreenshot`, which waits for fonts and images and hides the text caret first, so two runs of the same screen match. Its launch flags make text render the same on every machine. Fewer false differences means fewer things a person has to look at.
+
+**The key stays in GitHub.** The project token is a repository secret, `ARGOS_TOKEN`, that only CI can read. It is never written in a file or pasted in a chat.
 
 **Stay inside the free plan.** About 80 pictures per upload against 5,000 a month. Only the Pixel 5 size uploads; the other sizes keep their automatic checks. A functional change or a draft uploads nothing and tells Argos "skipped", so its required check still passes.
 
-**Off until connected.** Every Argos step waits for the repository variable `ARGOS_ENABLED`. The lane and its status run either way, so this can merge before the account exists.
+**Off until connected.** Every Argos step waits for the `ARGOS_TOKEN` secret. The lane and its status run either way.
 
 ## 3. Old -> new
 
@@ -63,7 +66,8 @@ plus a pattern, `SHARP_LIBVIPS_PLATFORM`, that lets only `@img/sharp-libvips-<os
 3. Test both with real paths from this repo before wiring anything to CI.
 4. In CI, get the file list from GitHub's API (`pulls/N/files` for a pull request, `compare/before...after` for a push to `main`), one `status<TAB>path` line each. Treat a rename as the old path removed plus the new path.
 5. Run the command, write the lane to a commit status, then upload or skip.
-6. Add the assets spec: open each image file in the browser and screenshot what it draws, because Argos takes PNG and the photos are WebP.
+6. Add the reporter to the demo Playwright config with `uploadToArgos` tied to `ARGOS_UPLOAD`, and call `argosScreenshot` for each screen at the Pixel 5 size.
+7. Add the assets spec: open each image file in the browser and take an `argosScreenshot` of what it draws, so WebP photos work too.
 
 ## 5. Run it
 
@@ -73,10 +77,10 @@ pnpm --filter @tummy/web exec vitest run tooling
 pnpm test:e2e:demo
 ```
 
-`files.tsv` holds lines like `modified<TAB>content/lessons/when-to-begin.md`. The demo tour writes its pictures to `apps/web/tour-shots/`, with the asset pictures in `tour-shots/assets/`.
+`files.tsv` holds lines like `modified<TAB>content/lessons/when-to-begin.md`. The demo tour writes its pictures to `apps/web/tour-shots/`; the Argos pictures go to `apps/web/test-results/` and upload only in CI.
 
 ## 6. Left open
 
-- Connecting Argos (Devin's account), then setting `ARGOS_ENABLED` and making the two Argos checks required.
+- The first build on `main` (the baseline), then making the Argos check required.
 - Checking that the free plan allows reviews through the Argos CLI and API, which the reviewer agent needs.
 - A desktop size (1440 px) is not uploaded. Add it if people start using the app on a computer.

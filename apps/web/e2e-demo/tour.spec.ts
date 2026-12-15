@@ -1,5 +1,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { argosScreenshot } from "@argos-ci/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { axeViolations } from "../e2e/axe";
 import { sidewaysOverflow } from "../e2e/layout";
@@ -9,6 +10,8 @@ import { sidewaysOverflow } from "../e2e/layout";
  * for a person to look through (CI keeps them as the "screen-tour" artifact). Each screen must
  * also pass axe, not scroll sideways, and have no control smaller than 44 by 44 px other than a
  * link inside a sentence (WCAG 2.2 2.5.8 lets those be smaller; our own rule is 44 px).
+ * At the Pixel 5 size ("android") each screen also goes to Argos for visual review
+ * (docs/visual-review.md); argosScreenshot first waits for fonts and images and hides the caret.
  */
 
 const OUT = resolve(import.meta.dirname, "..", "tour-shots");
@@ -79,6 +82,9 @@ for (const theme of ["light", "dark"] as const) {
       await page.waitForTimeout(250);
       n += 1;
       const file = `${prefix}-${String(n).padStart(2, "0")}-${name}.png`;
+      if (info.project.name === "android") {
+        await argosScreenshot(page, `screens/${theme}/${String(n).padStart(2, "0")}-${name}`);
+      }
       await page.screenshot({ path: resolve(OUT, file), fullPage: true });
       const violations = await axeViolations(page);
       if (violations.length > 0) problems.push(`${name}: axe ${JSON.stringify(violations)}`);

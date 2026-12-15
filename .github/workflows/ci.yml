@@ -146,49 +146,21 @@ jobs:
   # The client demo build (docs/demo.md) on three phone sizes: the whole click path, 200% text,
   # night theme, reduced motion, and a screenshot of every screen day and night with axe, a
   # sideways-scroll check and a 44 px tap-target check on each. No server and no database.
+  # It is also the visual review (docs/visual-review.md): scripts/review-lane.mjs reads the files
+  # the change touches and picks its review lane, and only a change that can alter a screen sends
+  # the Pixel 5 screens and one picture of each photo and icon to Argos. Everything else, and
+  # every draft, tells Argos "skipped" so its check still passes. ARGOS_TOKEN is a repository
+  # secret; until it exists nothing goes to Argos.
   demo-e2e:
     name: Demo build on three phone sizes, with a screenshot of every screen
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @tummy/web exec playwright install --with-deps chromium
-      - run: pnpm test:e2e:demo
-      # Kept on every run, pass or fail, so a person can look through every screen.
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with:
-          name: screen-tour
-          path: apps/web/tour-shots
-          retention-days: 14
-          if-no-files-found: warn
-
-  # Sends the screen tour and one picture of each photo and icon to Argos for review
-  # (docs/visual-review.md). scripts/review-lane.mjs reads the files the change touches and picks
-  # its review lane: a change that cannot alter a screen uploads nothing and tells Argos "skipped",
-  # so the Argos check still passes. Draft pull requests upload nothing until marked ready.
-  # Argos is reached with GitHub's own OIDC sign-in (id-token below), so no key is stored.
-  # Uploading stays off until the repository variable ARGOS_ENABLED is "true".
-  visual-review:
-    name: Visual review lane and Argos upload
-    needs: demo-e2e
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
     permissions:
       contents: read
       pull-requests: read
       statuses: write
-      id-token: write
     env:
-      ARGOS_ON: ${{ vars.ARGOS_ENABLED == 'true' }}
+      HAS_ARGOS_TOKEN: ${{ secrets.ARGOS_TOKEN != '' }}
       IS_DRAFT: ${{ github.event.pull_request.draft == true }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -200,6 +172,7 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @tummy/web exec playwright install --with-deps chromium
       # GitHub's own list of the files this change touches. A renamed file also counts as its old
       # path removed, so moving a test away reads as deleting it. If the list may be cut short
       # (GitHub's compare stops at 300 files) or there is no earlier commit, screens upload anyway.
@@ -249,27 +222,24 @@ jobs:
           esac
           gh api -X POST "repos/$REPO/statuses/$SHA" -f state="$state" -f context=review-lane \
             -f description="$desc" -f target_url="$RUN_URL" > /dev/null
-      - name: Get the screen tour
-        if: env.ARGOS_ON == 'true' && steps.lane.outputs.upload == 'true' && env.IS_DRAFT != 'true'
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - name: Run the demo tests, and send the screens to Argos when the lane says so
+        env:
+          ARGOS_TOKEN: ${{ secrets.ARGOS_TOKEN }}
+          ARGOS_UPLOAD: ${{ env.HAS_ARGOS_TOKEN == 'true' && steps.lane.outputs.upload == 'true' && env.IS_DRAFT != 'true' }}
+        run: pnpm test:e2e:demo
+      - name: Tell Argos no screen changed
+        if: env.HAS_ARGOS_TOKEN == 'true' && (steps.lane.outputs.upload != 'true' || env.IS_DRAFT == 'true')
+        env:
+          ARGOS_TOKEN: ${{ secrets.ARGOS_TOKEN }}
+        run: pnpm exec argos skip
+      # Kept on every run, pass or fail, so a person can look through every screen.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
         with:
           name: screen-tour
-          path: tour-shots
-      # Two builds, each its own check in Argos: every screen day and night at the Pixel 5 size
-      # (the other phone sizes keep their axe, sideways-scroll and tap-target checks in demo-e2e
-      # without using Argos screenshots), and one picture of each photo and icon.
-      - name: Send the screens and pictures to Argos
-        if: env.ARGOS_ON == 'true' && steps.lane.outputs.upload == 'true' && env.IS_DRAFT != 'true'
-        run: |
-          set -euo pipefail
-          pnpm exec argos upload tour-shots --files "android-*.png" --build-name screens
-          pnpm exec argos upload tour-shots/assets --build-name assets
-      - name: Tell Argos no screen changed
-        if: env.ARGOS_ON == 'true' && (steps.lane.outputs.upload != 'true' || env.IS_DRAFT == 'true')
-        run: |
-          set -euo pipefail
-          pnpm exec argos skip --build-name screens
-          pnpm exec argos skip --build-name assets
+          path: apps/web/tour-shots
+          retention-days: 14
+          if-no-files-found: warn
 
   images:
     name: Container images build
