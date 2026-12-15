@@ -90,10 +90,13 @@ async function measureButtons(page: Page): Promise<Measured[]> {
           ];
           if (area.top < r.top - 1) ys.push(["above the pill", r.top - 1]);
           if (area.bottom > r.bottom + 1) ys.push(["below the pill", r.bottom + 1]);
+          // The ends are probed where a pill's round end meets its straight edge (half its
+          // height in): a press in the rounded-off corner misses on any button, and should.
+          const end = Math.min(r.width / 2, Math.max(24, r.height / 2));
           const xs: [string, number][] = [
-            ["left", r.left + Math.min(24, r.width / 4)],
+            ["left", r.left + end],
             ["middle", r.left + r.width / 2],
-            ["right", r.right - Math.min(24, r.width / 4)],
+            ["right", r.right - end],
           ];
           for (const [yName, y] of ys) {
             for (const [xName, x] of xs) {
