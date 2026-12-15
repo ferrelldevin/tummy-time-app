@@ -8,7 +8,7 @@ import {
   serviceWorkerFiles,
   storageProblems,
   STORED_NAMES,
-} from "../../../scripts/demo-preview.mjs";
+} from "./demo-build.mjs";
 import { storageNames } from "../src/storage-names";
 
 describe("the demo build's service worker check", () => {

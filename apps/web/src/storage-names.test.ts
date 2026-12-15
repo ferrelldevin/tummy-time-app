@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
-import { demoBuild, PREVIEW_BASE } from "../../../scripts/demo-preview.mjs";
+import { demoBuild, PREVIEW_BASE } from "../tooling/demo-build.mjs";
 import { LOCAL_DB_NAME } from "./log/local-data";
 import { STORAGE, storageNames } from "./storage-names";
 import { STUDY_DB_NAME } from "./study/outbox";

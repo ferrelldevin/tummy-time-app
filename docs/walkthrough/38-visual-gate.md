@@ -17,7 +17,7 @@ Until now, "done" meant the tests were green and someone had read the code. Test
 | CI installs WebKit too, keeps the `review-sheet` and `visual-diffs` artifacts, and has 40 minutes | `.github/workflows/ci.yml` (job name unchanged) |
 | A second CI job, "Visual gate on the preview build": the same walks and pictures against the preview build, served from `/tummy-time-app/preview/` | `.github/workflows/ci.yml`, `apps/web/playwright.demo.config.ts` (`DEMO_PREVIEW=1`) |
 | A workflow that makes every approved picture again on CI and commits them to the PR | `.github/workflows/visual-baselines.yml` |
-| `pnpm build:demo:preview`, the demo built for `/tummy-time-app/preview/`; both demo builds stop if a service worker file appears or a script registers one | `package.json`, `scripts/build-demo.mjs`, `scripts/demo-preview.mjs`, `apps/web/vite.config.ts` |
+| `pnpm build:demo:preview`, the demo built for `/tummy-time-app/preview/`; both demo builds stop if a service worker file appears or a script registers one | `package.json`, `scripts/build-demo.mjs`, `apps/web/tooling/demo-build.mjs`, `apps/web/vite.config.ts` |
 | The preview stores under its own names in the browser, so it never shares or resets the live demo's data | `apps/web/src/storage-names.ts` and the four stores that use it |
 | Unit tests for the sheet page, the screen list, the build checks and the storage names | `apps/web/tooling/visual-sheet.test.ts`, `tooling/visual-screens.test.ts`, `tooling/demo-preview.test.ts`, `src/storage-names.test.ts` |
 | Changes to the approved pictures and the workflows need Devin's review | `.github/CODEOWNERS` |
@@ -83,7 +83,7 @@ function smallTargets(...) { ... }  (local)  ->  import { smallTargets } from ".
 base: demo ? "./" : "/"                    ->  base: demo ? demoOptions.base : "/"
 outDir: "dist-demo"                            outDir: demoOptions.outDir ("dist-demo-preview" for a preview)
 (no storage prefix)                            __STORAGE_PREFIX__: demoOptions.storagePrefix ("preview-")
-                                               (demoBuild(DEMO_BASE) in scripts/demo-preview.mjs; DEMO_BASE
+                                               (demoBuild(DEMO_BASE) in tooling/demo-build.mjs; DEMO_BASE
                                                must be "./" or a folder like /a-b/c/)
 ```
 

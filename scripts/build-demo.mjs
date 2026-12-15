@@ -22,7 +22,7 @@ import {
   registersServiceWorker,
   serviceWorkerFiles,
   storageProblems,
-} from "./demo-preview.mjs";
+} from "../apps/web/tooling/demo-build.mjs";
 
 const preview = process.argv.includes("--preview");
 const build = demoBuild(preview ? PREVIEW_BASE : "./");

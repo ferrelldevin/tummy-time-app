@@ -1,5 +1,6 @@
-// Rules shared by scripts/build-demo.mjs, apps/web/vite.config.ts, the demo's Playwright config
-// and their tests (apps/web/tooling/demo-preview.test.ts).
+// Rules shared by scripts/build-demo.mjs, vite.config.ts, the demo's Playwright config and their
+// tests (tooling/demo-preview.test.ts). Kept inside apps/web, because the container image build
+// (infra/web.Dockerfile) copies only apps/web and runs vite.config.ts, which imports this file.
 
 /** Where the preview build is served on GitHub Pages (docs/runbook.md, "Preview before promote"). */
 export const PREVIEW_BASE = "/tummy-time-app/preview/";

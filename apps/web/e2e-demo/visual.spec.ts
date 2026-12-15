@@ -1,7 +1,7 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { sayWhoIAm } from "../e2e/caregiver-helpers";
 import { checkScreen, checkWholeScreen, taggedBoxes, untag, type Finding } from "./visual-checks";
-import { demoBuild, PREVIEW_BASE } from "../../../scripts/demo-preview.mjs";
+import { demoBuild, PREVIEW_BASE } from "../tooling/demo-build.mjs";
 import { SCREENS, screenKey } from "./visual-screens";
 import { writeShot, type SheetFlag } from "./visual-sheet";
 

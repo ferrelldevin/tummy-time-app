@@ -1,4 +1,4 @@
-// Types for scripts/demo-preview.mjs, so TypeScript files and tests can import it.
+// Types for tooling/demo-build.mjs, so TypeScript files and tests can import it.
 export declare const PREVIEW_BASE: string;
 export declare function demoBuild(base: string | undefined): {
   base: string;

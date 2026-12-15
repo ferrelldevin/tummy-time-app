@@ -1,5 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
-import { PREVIEW_BASE } from "../../scripts/demo-preview.mjs";
+import { PREVIEW_BASE } from "./tooling/demo-build.mjs";
 
 // Browser tests for the client demo build (docs/demo.md): the whole click path on three phone
 // sizes, axe on every screen, and no Content Security Policy errors. The demo has no server:
@@ -59,8 +59,9 @@ export default defineConfig({
       // A pixel counts as different when its color moves by more than 0.1 (Playwright's scale,
       // 0 to 1; its default is 0.2), and the screen fails when more than 10 pixels differ,
       // however tall it is. The pictures are made and compared on the same CI runner image, so
-      // a screen that did not change differs by 0 pixels; one word changed differs by far more
-      // than 10. visual.spec.ts proves the second on every run ("one changed word fails").
+      // a screen that did not change stays within that (every unchanged screen on all eight
+      // projects did, in the first CI run with these numbers), and one changed word goes far
+      // over it: visual.spec.ts proves that on every run ("one changed word fails").
       threshold: 0.1,
       maxDiffPixels: 10,
       animations: "disabled",

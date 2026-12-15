@@ -4,7 +4,7 @@ import react from "@vitejs/plugin-react";
 import { loadEnv } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 import { defineConfig } from "vitest/config";
-import { demoBuild } from "../../scripts/demo-preview.mjs";
+import { demoBuild } from "./tooling/demo-build.mjs";
 import { nextBuildPreview } from "./e2e/next-build-preview.ts";
 import { buildIdPlugin } from "./tooling/build-id.ts";
 import { pageSecurityHeaders } from "./tooling/page-headers.ts";
@@ -24,7 +24,7 @@ export default defineConfig(({ mode, isPreview }) => {
   // Where the demo is served from. "./" (any folder) unless scripts/build-demo.mjs --preview sets
   // DEMO_BASE to the preview folder on GitHub Pages (docs/runbook.md, "Preview before promote").
   // A preview is written to dist-demo-preview/, so it never replaces the real demo's dist-demo/,
-  // and stores under its own names in the browser (scripts/demo-preview.mjs, demoBuild()).
+  // and stores under its own names in the browser (tooling/demo-build.mjs, demoBuild()).
   const demoOptions = demoBuild(demo ? process.env.DEMO_BASE : "./");
   const siteBanner = demo
     ? "test"
