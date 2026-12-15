@@ -6,10 +6,10 @@ Built on the lab work standard. A piece of work is done only when every line in 
 - Tests cover the parts that would hurt if they broke. The "when to call" card and the corrected-age math always have their own tests.
 - **Looked at, not only tested.** The visual gate's review sheet from the PR's CI run (artifact `review-sheet`: every main screen at 390 px, light) has been opened and every red outline is fixed or explained in the PR, and the gate's pictures at 360, 390 and 430 px, light and dark, show no surprise. The sheet is attached to the PR, with screenshots of any screen the change touches (walkthrough chapter 38).
 - **iPhone too.** The WebKit runs (iPhone 13 and iPhone SE) in the demo job are green, as well as the Chromium ones.
-- **Accessible.** axe passes on every screen, light and dark, contrast included, and a manual VoiceOver or TalkBack pass is done whenever a phone is at hand (noted in the PR). Target: WCAG 2.2 AA, as in CLAUDE.md.
+- **Accessible.** axe passes on every screen, light and dark, contrast included, and a manual VoiceOver and TalkBack pass is done (both, noted in the PR). Target: WCAG 2.2 AA, as in CLAUDE.md.
 - Works on iPhone Safari and Android Chrome, older phones included.
 - **The right build.** The version shown on About matches the commit the build was made from.
-- **Preview before promote.** A demo build goes to the preview folder first, passes the gate there, and only then is the same commit published as the live demo (docs/runbook.md, section 26a).
+- **Preview before promote.** A demo build goes to the preview folder first, passes the gate there (the CI job "Visual gate on the preview build" is green on that commit: the same screens and approved pictures, on the build served from `/tummy-time-app/preview/`), and only then is the same commit published as the live demo (docs/runbook.md, section 26a).
 - **Matches the design picks.** Screens follow the saved design studio picks (`docs/design/studio-picks.json`). A change that departs from them says so in the PR, with the reason.
 - **Approved pictures change only on purpose.** The visual gate's approved pictures (`apps/web/e2e-demo/visual-baselines/`) are only replaced in a design-change PR that Devin approves, with all of them made again by CI in one run.
 - Uses only made-up sample data.

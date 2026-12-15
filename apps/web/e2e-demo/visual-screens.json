@@ -1,0 +1,57 @@
+{
+  "$comment": "Every screen the visual gate pictures (e2e-demo/visual.spec.ts), walk by walk and in order, and every project it pictures them on (playwright.demo.config.ts). visual.spec.ts fails if a walk shoots a screen not listed here, or misses one; .github/workflows/visual-baselines.yml uses it to check a new set of pictures is whole (walkthrough chapter 38).",
+  "projects": [
+    "v360-light",
+    "v360-dark",
+    "v390-light",
+    "v390-dark",
+    "v430-light",
+    "v430-dark",
+    "iphone-13",
+    "iphone-se"
+  ],
+  "walks": [
+    [
+      "home-first-open",
+      "getting-started-1",
+      "getting-started-1-no-answer",
+      "getting-started-2",
+      "getting-started-3",
+      "getting-started-4",
+      "your-plan",
+      "home-with-plan"
+    ],
+    [
+      "lessons",
+      "lesson-1a-step-1-intro",
+      "lesson-1a-step-2-learn",
+      "lesson-1a-step-3-picture-1",
+      "lesson-1a-step-3-picture-1-answered",
+      "lesson-1a-step-3-picture-2-answered",
+      "lesson-1a-step-3-picture-3-answered",
+      "lesson-1a-step-4-remember",
+      "lesson-1a-step-5-tummy-to-tummy",
+      "lesson-1a-step-5-how-did-it-go",
+      "lesson-1a-step-6-finish",
+      "lesson-1a-done"
+    ],
+    [
+      "crying-1-breathe",
+      "crying-1-breathing",
+      "crying-2-try",
+      "crying-3-how",
+      "crying-3-stop",
+      "crying-3-good"
+    ],
+    [
+      "sign-in",
+      "sign-in-family-code",
+      "log",
+      "timer-ready",
+      "timer-running",
+      "about",
+      "when-to-call"
+    ],
+    ["account-share"]
+  ]
+}

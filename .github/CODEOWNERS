@@ -1,0 +1,6 @@
+# Who reviews a change to these paths: GitHub asks them on every pull request that touches one.
+# The visual gate's approved pictures change only in a design-change PR Devin approves
+# (docs/knowledge/definition-of-done.md), and a workflow can push to branches and gate merges.
+/apps/web/e2e-demo/visual-baselines/ @ferrelldevin
+/.github/workflows/ @ferrelldevin
+/.github/CODEOWNERS @ferrelldevin

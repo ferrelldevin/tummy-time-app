@@ -4,6 +4,7 @@ import react from "@vitejs/plugin-react";
 import { loadEnv } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 import { defineConfig } from "vitest/config";
+import { demoBuild } from "../../scripts/demo-preview.mjs";
 import { nextBuildPreview } from "./e2e/next-build-preview.ts";
 import { buildIdPlugin } from "./tooling/build-id.ts";
 import { pageSecurityHeaders } from "./tooling/page-headers.ts";
@@ -22,12 +23,9 @@ export default defineConfig(({ mode, isPreview }) => {
   const demo = process.env.DEMO === "1";
   // Where the demo is served from. "./" (any folder) unless scripts/build-demo.mjs --preview sets
   // DEMO_BASE to the preview folder on GitHub Pages (docs/runbook.md, "Preview before promote").
-  // A preview is written to dist-demo-preview/, so it never replaces the real demo's dist-demo/.
-  const demoBase = process.env.DEMO_BASE ?? "./";
-  if (demo && demoBase !== "./" && !/^\/[a-z0-9-]+(\/[a-z0-9-]+)*\/$/.test(demoBase)) {
-    throw new Error('DEMO_BASE must be "./" or a folder like "/tummy-time-app/preview/".');
-  }
-  const demoOutDir = demoBase === "./" ? "dist-demo" : "dist-demo-preview";
+  // A preview is written to dist-demo-preview/, so it never replaces the real demo's dist-demo/,
+  // and stores under its own names in the browser (scripts/demo-preview.mjs, demoBuild()).
+  const demoOptions = demoBuild(demo ? process.env.DEMO_BASE : "./");
   const siteBanner = demo
     ? "test"
     : (process.env.SITE_BANNER ?? env.SITE_BANNER ?? "").trim().toLowerCase();
@@ -47,9 +45,10 @@ export default defineConfig(({ mode, isPreview }) => {
       __SITE_BANNER__: JSON.stringify(siteBanner),
       __DEMO__: JSON.stringify(demo),
       __APP_VERSION__: JSON.stringify(appVersion),
+      __STORAGE_PREFIX__: JSON.stringify(demoOptions.storagePrefix),
     },
-    base: demo ? demoBase : "/",
-    ...(demo ? { build: { outDir: demoOutDir } } : {}),
+    base: demo ? demoOptions.base : "/",
+    ...(demo ? { build: { outDir: demoOptions.outDir } } : {}),
     plugins: [
       react(),
       // Writes the build's label into index.html (<meta name="tummy-build">), so a person or a

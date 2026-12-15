@@ -1,6 +1,8 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { sayWhoIAm } from "../e2e/caregiver-helpers";
 import { checkScreen, checkWholeScreen, taggedBoxes, untag, type Finding } from "./visual-checks";
+import { demoBuild, PREVIEW_BASE } from "../../../scripts/demo-preview.mjs";
+import { SCREENS, screenKey } from "./visual-screens";
 import { writeShot, type SheetFlag } from "./visual-sheet";
 
 /**
@@ -12,6 +14,13 @@ import { writeShot, type SheetFlag } from "./visual-sheet";
  * 2. runs the layout checks and axe (e2e-demo/visual-checks.ts); a hard finding fails the test,
  * 3. on v390-light only, writes the screen and its flags for the review sheet.
  * Every problem on a screen is collected and the walk goes on, so one run shows them all.
+ * Every screen a walk pictures is listed, in order, in visual-screens.json; a walk that pictures
+ * one not listed there, or skips one, fails. The baselines workflow uses the same list to check
+ * that a new set of pictures is whole.
+ *
+ * Run against the preview build (docs/runbook.md, "Preview before promote"):
+ * DEMO_PREVIEW=1 pnpm test:e2e:demo. The same walks and the same approved pictures, served from
+ * /tummy-time-app/preview/ the way GitHub Pages serves it.
  */
 
 /** The project whose screens go on the review sheet. */
@@ -30,6 +39,11 @@ const KNOWN_ISSUES: readonly {
   projects: RegExp;
   /** Part of the finding's message, to tell it from another finding of the same rule. */
   message: RegExp;
+  /**
+   * When set, only a finding about an element matching this CSS selector is known: the element
+   * the finding is about is the last of its tags (for a halo, the element drawing the ring).
+   */
+  element?: string;
   /** What is wrong and which branch or PR fixes it. */
   fixedBy: string;
 }[] = [
@@ -45,11 +59,20 @@ const KNOWN_ISSUES: readonly {
     screens: /^crying-1-breath/,
     projects: /./,
     message: /^The ring drawn around .* spreads over /,
+    element: ".breathe__circle",
     fixedBy:
-      "the Baby crying redesign on claude/crying-design; the breathing circle's outer halo " +
-      "(2rem box-shadow spread, 1.125rem margin) is painted over the words above it and the button below",
+      "the Baby crying redesign on claude/crying-design (PR #92); the breathing circle's outer " +
+      "halo (2rem box-shadow spread, 1.125rem margin) is painted over the words above it and " +
+      "the button below. Only the breathing circle: a halo from anything else still fails",
   },
 ];
+
+/**
+ * What every name the app stores under in this browser starts with: "preview-" when the tests
+ * run against the preview build (DEMO_PREVIEW=1), nothing for the live demo (src/storage-names.ts).
+ */
+const STORAGE_PREFIX =
+  process.env.DEMO_PREVIEW === "1" ? demoBuild(PREVIEW_BASE).storagePrefix : "";
 
 /** The fake clock's start: a weekday morning, so the greeting and the sample week never change. */
 const START = new Date("2026-03-04T15:00:00Z");
@@ -114,17 +137,56 @@ async function freeze(page: Page): Promise<number> {
   return at;
 }
 
+/** Parts of a screen left out of the compare: a new family's code is random; About's version
+ * line is the build's commit. */
+function masks(page: Page) {
+  return [page.locator(".family-code"), page.getByTestId("build-version")];
+}
+
+/**
+ * Every localStorage key and IndexedDB database this page's origin holds belongs to this build:
+ * all start with STORAGE_PREFIX in the preview, and none starts with "preview-" in the live demo,
+ * so the two, served from one origin on GitHub Pages, never share or reset each other's data.
+ * The names in `present` must be there (without the prefix), so the check is never empty.
+ */
+async function expectOwnStorage(
+  page: Page,
+  present: { local?: string[]; databases?: string[] },
+): Promise<void> {
+  const held = await page.evaluate(async () => ({
+    local: Object.keys(localStorage),
+    databases:
+      "databases" in indexedDB ? (await indexedDB.databases()).map((d) => d.name ?? "") : null,
+  }));
+  const own = (name: string) =>
+    STORAGE_PREFIX === "" ? !name.startsWith("preview-") : name.startsWith(STORAGE_PREFIX);
+  expect(
+    held.local.filter((k) => !own(k)),
+    "localStorage keys of another build",
+  ).toEqual([]);
+  for (const k of present.local ?? []) expect(held.local).toContain(`${STORAGE_PREFIX}${k}`);
+  // Older WebKit has no indexedDB.databases(); the localStorage check still runs there.
+  if (held.databases !== null) {
+    expect(
+      held.databases.filter((d) => !own(d)),
+      "databases of another build",
+    ).toEqual([]);
+    for (const d of present.databases ?? []) {
+      expect(held.databases).toContain(`${STORAGE_PREFIX}${d}`);
+    }
+  }
+}
+
 /** Everything one walk needs: shoot() checks and pictures a screen; done() fails on problems. */
 function camera(page: Page, info: TestInfo, walk: number) {
   const project = info.project.name;
   const sheet = project === SHEET_PROJECT;
   const problems: string[] = [];
+  const listed = SCREENS.walks[walk - 1] ?? [];
+  if (!SCREENS.projects.includes(project)) {
+    throw new Error(`Project ${project} is not in e2e-demo/visual-screens.json.`);
+  }
   let n = 0;
-  const masks = () => [
-    // A new family's code is random; About's version line is the build's commit.
-    page.locator(".family-code"),
-    page.getByTestId("build-version"),
-  ];
 
   return {
     /**
@@ -133,13 +195,20 @@ function camera(page: Page, info: TestInfo, walk: number) {
      */
     async shoot(name: string, title: string): Promise<void> {
       n += 1;
-      const key = `${String(walk)}-${String(n).padStart(2, "0")}-${name}`;
+      if (listed[n - 1] !== name) {
+        throw new Error(
+          `Walk ${String(walk)} pictures "${name}" as screen ${String(n)}, but ` +
+            `e2e-demo/visual-screens.json lists "${listed[n - 1] ?? "nothing"}" there. ` +
+            "Change the list in the same PR (and make the pictures again).",
+        );
+      }
+      const key = screenKey(walk, n, name);
       await settle(page);
       const picture = await wholeScreen(page, async () => {
         await expect
           .soft(page, `${title} looks as approved`)
           // A tall screen on an iPhone (3 device pixels per CSS pixel) takes a few seconds.
-          .toHaveScreenshot(`${key}.png`, { mask: masks(), timeout: 30_000 });
+          .toHaveScreenshot(`${key}.png`, { mask: masks(page), timeout: 30_000 });
         if (!sheet) return null;
         const png = await page.screenshot({ animations: "disabled", caret: "hide", scale: "css" });
         return { png, height: page.viewportSize()?.height ?? 0 };
@@ -152,21 +221,34 @@ function camera(page: Page, info: TestInfo, walk: number) {
         boxes: await taggedBoxes(page),
       }));
       findings.push(...more);
+      // Which tagged elements match each known issue's element selector, asked of the page
+      // while the tags are still on.
+      const matching = await page.evaluate(
+        (selectors) =>
+          selectors.map((sel) =>
+            sel === null
+              ? []
+              : [...document.querySelectorAll<HTMLElement>("[data-vg]")]
+                  .filter((el) => el.matches(sel))
+                  .map((el) => el.dataset.vg ?? ""),
+          ),
+        KNOWN_ISSUES.map((k) => k.element ?? null),
+      );
+      const isKnown = (k: (typeof KNOWN_ISSUES)[number], f: Finding): boolean => {
+        if (k.rule !== f.rule || !k.message.test(f.message)) return false;
+        if (k.element === undefined) return true;
+        const about = f.tags.at(-1);
+        return about !== undefined && (matching[KNOWN_ISSUES.indexOf(k)] ?? []).includes(about);
+      };
       const knownFor = findings.map((f) =>
-        KNOWN_ISSUES.find(
-          (k) =>
-            k.rule === f.rule &&
-            k.screens.test(name) &&
-            k.projects.test(project) &&
-            k.message.test(f.message),
-        ),
+        KNOWN_ISSUES.find((k) => k.screens.test(name) && k.projects.test(project) && isKnown(k, f)),
       );
       findings.forEach((f, i) => {
         if (f.hard && !knownFor[i]) problems.push(`${title}: ${f.message}`);
       });
       for (const k of KNOWN_ISSUES) {
         if (!k.screens.test(name) || !k.projects.test(project)) continue;
-        if (!findings.some((f) => f.rule === k.rule && k.message.test(f.message))) {
+        if (!findings.some((f) => isKnown(k, f))) {
           problems.push(
             `${title}: the known issue "${k.fixedBy}" no longer happens. Delete its line in KNOWN_ISSUES.`,
           );
@@ -192,6 +274,12 @@ function camera(page: Page, info: TestInfo, walk: number) {
       await untag(page);
     },
     done(): void {
+      if (n !== listed.length) {
+        problems.push(
+          `Walk ${String(walk)} pictured ${String(n)} screens, but e2e-demo/visual-screens.json ` +
+            `lists ${String(listed.length)}. Change the list in the same PR.`,
+        );
+      }
       expect(problems, `Problems found on ${project}`).toEqual([]);
     },
   };
@@ -208,7 +296,7 @@ test.beforeEach(async ({ page }) => {
 test("first open and getting started", async ({ page }, info) => {
   test.setTimeout(240_000);
   const cam = camera(page, info, 1);
-  await page.goto("/");
+  await page.goto("./");
   await expect(h1(page)).toHaveText("TeleTummy");
   await cam.shoot("home-first-open", "Home, first open");
   await page.locator('a[href="/getting-started"]').first().click();
@@ -239,13 +327,14 @@ test("first open and getting started", async ({ page }, info) => {
   await nav(page).getByRole("link", { name: "Home" }).click();
   await expect(h2(page, "Your next lesson")).toBeVisible();
   await cam.shoot("home-with-plan", "Home, with a plan");
+  await expectOwnStorage(page, { local: ["tummy-plan"] });
   cam.done();
 });
 
 test("lessons and every step of lesson 1a", async ({ page }, info) => {
   test.setTimeout(240_000);
   const cam = camera(page, info, 2);
-  await page.goto("/");
+  await page.goto("./");
   await nav(page).getByRole("link", { name: "Lessons" }).click();
   await expect(h1(page)).toHaveText("Lessons");
   await cam.shoot("lessons", "Lessons");
@@ -296,7 +385,7 @@ test("lessons and every step of lesson 1a", async ({ page }, info) => {
 test("every step of Baby crying", async ({ page }, info) => {
   test.setTimeout(240_000);
   const cam = camera(page, info, 3);
-  await page.goto("/");
+  await page.goto("./");
   await page.getByRole("link", { name: /^Baby crying\? Try this/ }).click();
   await expect(h1(page)).toHaveText("Baby crying? Try this");
   await cam.shoot("crying-1-breathe", "Baby crying, step 1: breathe");
@@ -326,7 +415,7 @@ test("every step of Baby crying", async ({ page }, info) => {
 test("sign-in, log, timer running, About and When to call", async ({ page }, info) => {
   test.setTimeout(240_000);
   const cam = camera(page, info, 4);
-  await page.goto("/");
+  await page.goto("./");
   await page.locator('header a[href="/sign-in"]').click();
   await expect(h1(page)).toHaveText("Sign in");
   await cam.shoot("sign-in", "Sign in");
@@ -337,7 +426,8 @@ test("sign-in, log, timer running, About and When to call", async ({ page }, inf
   await page.getByLabel("PIN", { exact: true }).fill("246810");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   // Signing in takes the phone to the Log by itself. Wait for the form to go, so a tap on the
-  // tab bar cannot land while the sign-in is still on its way (a race seen in WebKit).
+  // tab bar cannot land while the sign-in is still on its way (an open problem seen in WebKit,
+  // docs/testing/open-issues.md).
   await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeHidden();
   await nav(page).getByRole("link", { name: "Log" }).click();
   await sayWhoIAm(page, "Jordan");
@@ -369,13 +459,14 @@ test("sign-in, log, timer running, About and When to call", async ({ page }, inf
   await nav(page).getByRole("link", { name: "When to call" }).click();
   await expect(h1(page)).toHaveText("When to call");
   await cam.shoot("when-to-call", "When to call");
+  await expectOwnStorage(page, { local: ["tummy-demo-server"], databases: ["tummy-time"] });
   cam.done();
 });
 
 test("a new family shares its family code", async ({ page }, info) => {
   test.setTimeout(240_000);
   const cam = camera(page, info, 5);
-  await page.goto("/");
+  await page.goto("./");
   await nav(page).getByRole("link", { name: "Log" }).click();
   await expect(h1(page)).toHaveText("Welcome");
   await page.locator('a[href="/create-family"]').first().click();
@@ -393,4 +484,68 @@ test("a new family shares its family code", async ({ page }, info) => {
   await expect(page.locator(".family-code")).toBeVisible();
   await cam.shoot("account-share", "Share with a caregiver");
   cam.done();
+});
+
+/**
+ * Proof that the compare is strict enough (playwright.demo.config.ts: threshold 0.1, at most 10
+ * different pixels): Home's first screen matches its approved picture, and then, with one word on
+ * it changed, does not. The new word has the same number of letters, so nothing on the screen
+ * moves; only the word's own pixels differ. Runs on one Chromium and one WebKit project. Never
+ * while making pictures (--update-snapshots), because then it would save the changed screen.
+ */
+test("one changed word fails the picture compare", async ({ page }, info) => {
+  test.skip(
+    !["v390-light", "iphone-13"].includes(info.project.name),
+    "One Chromium and one WebKit project are enough.",
+  );
+  test.skip(
+    info.config.updateSnapshots === "all" || info.config.updateSnapshots === "changed",
+    "Making pictures: this test would save the changed screen as approved.",
+  );
+  test.setTimeout(120_000);
+  await page.goto("./");
+  await expect(h1(page)).toHaveText("TeleTummy");
+  const picture = `${screenKey(1, 1, "home-first-open")}.png`;
+  const compare = () =>
+    wholeScreen(page, () =>
+      expect(page).toHaveScreenshot(picture, { mask: masks(page), timeout: 10_000 }),
+    );
+
+  // 1. Unchanged, it matches, so the failure below can only be the word.
+  await compare();
+
+  // 2. The first word of five or more letters in the page's text, each letter moved one on.
+  const change = await page.evaluate(() => {
+    const walk = document.createTreeWalker(
+      document.querySelector("main") ?? document.body,
+      NodeFilter.SHOW_TEXT,
+    );
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+      const word = /\b[a-z]{5,}\b/.exec(n.textContent ?? "")?.[0];
+      if (!word || !n.parentElement?.checkVisibility()) continue;
+      // a to b, b to c ... z to a: the word matched only a to z, so a plain replace is safe.
+      const swapped = word.replace(/[a-z]/g, (c) =>
+        String.fromCharCode(((c.charCodeAt(0) - 97 + 1) % 26) + 97),
+      );
+      n.textContent = (n.textContent ?? "").replace(word, swapped);
+      return { word, swapped };
+    }
+    return null;
+  });
+  expect(change, "a word to change on Home").not.toBeNull();
+
+  let error = "";
+  try {
+    await compare();
+  } catch (e) {
+    error = e instanceof Error ? e.message : String(e);
+  }
+  const differ = /(\d+) pixels/.exec(error)?.[1] ?? "?";
+  info.annotations.push({
+    type: "one changed word",
+    description: `"${change?.word ?? ""}" to "${change?.swapped ?? ""}": ${differ} pixels differ`,
+  });
+  expect(error, `Changing "${change?.word ?? ""}" must fail the compare`).toMatch(
+    /pixels .*different/,
+  );
 });

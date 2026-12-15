@@ -52,7 +52,7 @@ for (const theme of ["light", "dark"] as const) {
     };
 
     // Signed out.
-    await page.goto("/");
+    await page.goto("./");
     await shoot("home", "TeleTummy");
     await visit("/getting-started", "getting-started", "Getting started");
     await page.getByRole("button", { name: "Next" }).click();

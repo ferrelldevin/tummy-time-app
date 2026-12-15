@@ -16,10 +16,17 @@ import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { relativeManifest, rootAddresses } from "./demo-manifest.mjs";
-import { serviceWorkerFiles } from "./demo-preview.mjs";
+import {
+  demoBuild,
+  PREVIEW_BASE,
+  registersServiceWorker,
+  serviceWorkerFiles,
+  storageProblems,
+} from "./demo-preview.mjs";
 
 const preview = process.argv.includes("--preview");
-const outName = preview ? "dist-demo-preview" : "dist-demo";
+const build = demoBuild(preview ? PREVIEW_BASE : "./");
+const outName = build.outDir;
 const web = join(import.meta.dirname, "..", "apps", "web");
 execFileSync("pnpm", ["exec", "vite", "build"], {
   cwd: web,
@@ -27,7 +34,7 @@ execFileSync("pnpm", ["exec", "vite", "build"], {
   env: {
     ...process.env,
     DEMO: "1",
-    ...(preview ? { DEMO_BASE: "/tummy-time-app/preview/" } : { DEMO_BASE: "./" }),
+    DEMO_BASE: build.base,
   },
 });
 
@@ -57,4 +64,22 @@ const workers = serviceWorkerFiles(readdirSync(out, { recursive: true, encoding:
 if (workers.length > 0) {
   throw new Error(`build-demo: ${outName} has service worker files: ${workers.join(", ")}`);
 }
-console.log(`build-demo: ${outName} has no service worker`);
+const scripts = readdirSync(assets)
+  .filter((name) => name.endsWith(".js"))
+  .map((name) => ({ name, text: readFileSync(join(assets, name), "utf8") }));
+const registering = registersServiceWorker(scripts);
+if (registering.length > 0) {
+  throw new Error(
+    `build-demo: ${outName} registers a service worker in: ${registering.join(", ")}`,
+  );
+}
+console.log(`build-demo: ${outName} has no service worker and registers none`);
+
+// The preview keeps its own browser storage (apps/web/src/storage-names.ts), so it cannot share
+// or reset the live demo's, and the live demo never uses the preview's. Checked in the built
+// files, so a build that lost or gained the prefix stops here.
+const storage = storageProblems(scripts, build.storagePrefix);
+if (storage.length > 0) {
+  throw new Error(`build-demo: ${outName} ${storage.join("; ")}`);
+}
+console.log(`build-demo: ${outName} stores under its own names (prefix "${build.storagePrefix}")`);

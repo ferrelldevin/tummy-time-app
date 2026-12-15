@@ -1,4 +1,5 @@
 import type { StudyEventWire } from "@tummy/shared";
+import { STORAGE } from "../storage-names";
 
 /**
  * The research event outbox (Block 10, ADR 0012, docs/data-map.md "IndexedDB tummy-study").
@@ -8,7 +9,7 @@ import type { StudyEventWire } from "@tummy/shared";
  * which recordEvent() calls only while the study is on and a participant has consented.
  */
 
-export const STUDY_DB_NAME = "tummy-study";
+export const STUDY_DB_NAME = STORAGE.study;
 const STORE = "events";
 
 export interface StudyOutbox {

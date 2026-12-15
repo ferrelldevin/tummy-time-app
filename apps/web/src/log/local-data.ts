@@ -1,3 +1,4 @@
+import { STORAGE } from "../storage-names";
 import type { LogSync, SyncStatus } from "./engine";
 
 /**
@@ -15,7 +16,7 @@ import type { LogSync, SyncStatus } from "./engine";
  */
 
 /** The app's IndexedDB database: this account's entries, the outbox, and the last rev seen. */
-export const LOCAL_DB_NAME = "tummy-time";
+export const LOCAL_DB_NAME = STORAGE.log;
 
 let running: Promise<LogSync> | null = null;
 /** The same engine as `running`, once it has loaded, for callers that cannot wait. */

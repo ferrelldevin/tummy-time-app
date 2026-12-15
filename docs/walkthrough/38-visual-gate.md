@@ -2,21 +2,25 @@
 
 Until now, "done" meant the tests were green and someone had read the code. Tests read the page's structure (is there a button called "Next"?), not how it looks. So a bottom bar whose "When to call" label broke onto two lines at phone size passed every check. This chapter adds a gate that looks at the screens: it measures each one in a real browser at real phone sizes, compares it with an approved picture, and makes one page a person can look through in a minute.
 
-**Where this stands.** Tests, CI and docs only. No screen, route, stored field or string changed. See ADR 0021.
+**Where this stands.** Tests, CI and docs, plus one app change that only the preview build sees: it stores under its own names in the browser (section 6). No screen, route, stored field or string changed. See ADR 0021.
 
 ## 1. What was built
 
 | Change | Where |
 |---|---|
 | A walk through every main screen and state, by tapping, with checks and a picture on each | `apps/web/e2e-demo/visual.spec.ts` |
+| The list of every screen the walks picture, and every project they run on; the walks and the baselines workflow both check against it | `apps/web/e2e-demo/visual-screens.json`, `visual-screens.ts` |
 | The checks: sideways scroll, clipped text, overlapping or covered text and controls, the tab bar, tap targets, axe, and the review flags | `apps/web/e2e-demo/visual-checks.ts` |
 | The review sheet: one HTML page with every screen at 390 px, flagged screens outlined in red with a reason | `apps/web/e2e-demo/visual-sheet.ts`, `visual-teardown.ts` |
 | Eight new test projects: 360, 390 and 430 px wide in Chromium, light and dark; iPhone 13 and iPhone SE in WebKit | `apps/web/playwright.demo.config.ts` |
 | The approved pictures, one folder per project | `apps/web/e2e-demo/visual-baselines/` |
 | CI installs WebKit too, keeps the `review-sheet` and `visual-diffs` artifacts, and has 40 minutes | `.github/workflows/ci.yml` (job name unchanged) |
+| A second CI job, "Visual gate on the preview build": the same walks and pictures against the preview build, served from `/tummy-time-app/preview/` | `.github/workflows/ci.yml`, `apps/web/playwright.demo.config.ts` (`DEMO_PREVIEW=1`) |
 | A workflow that makes every approved picture again on CI and commits them to the PR | `.github/workflows/visual-baselines.yml` |
-| `pnpm build:demo:preview`, the demo built for `/tummy-time-app/preview/`; both demo builds stop if a service worker appears | `package.json`, `scripts/build-demo.mjs`, `scripts/demo-preview.mjs`, `apps/web/vite.config.ts` |
-| Unit tests for the sheet page and the service worker check | `apps/web/tooling/visual-sheet.test.ts`, `tooling/demo-preview.test.ts` |
+| `pnpm build:demo:preview`, the demo built for `/tummy-time-app/preview/`; both demo builds stop if a service worker file appears or a script registers one | `package.json`, `scripts/build-demo.mjs`, `scripts/demo-preview.mjs`, `apps/web/vite.config.ts` |
+| The preview stores under its own names in the browser, so it never shares or resets the live demo's data | `apps/web/src/storage-names.ts` and the four stores that use it |
+| Unit tests for the sheet page, the screen list, the build checks and the storage names | `apps/web/tooling/visual-sheet.test.ts`, `tooling/visual-screens.test.ts`, `tooling/demo-preview.test.ts`, `src/storage-names.test.ts` |
+| Changes to the approved pictures and the workflows need Devin's review | `.github/CODEOWNERS` |
 | The definition of done, the PR template and the runbook's "Preview before promote" | `docs/knowledge/definition-of-done.md`, `.github/pull_request_template.md`, `docs/runbook.md` 26a |
 
 ## 2. Why this way
@@ -35,7 +39,7 @@ Until now, "done" meant the tests were green and someone had read the code. Test
 
 **Covered things count as overlap.** Two boxes can be apart and still have one painted over the other: a circle that grows, a picture, a soft halo. The gate asks the browser what is on top (`document.elementFromPoint`) at points across every line of text and inside every control. A halo drawn with `box-shadow` spread is invisible to that test, so the gate also measures how far each ring reaches and looks for words or controls under it. Words a screen reader hears but nobody sees (`.visually-hidden`, a 1 px box) are left out of every text check.
 
-**Known problems stay visible.** The gate found two problems on `main` that other branches are fixing: "When to call" wraps in the tab bar at every width, and on Baby crying the breathing circle's outer halo is painted over the words above it and the button below. It is listed in `KNOWN_ISSUES`, still shows on the sheet, and the gate fails once it stops happening until the line is deleted, so the list cannot rot.
+**Known problems stay visible.** The gate found two problems on `main` that other branches are fixing: "When to call" wraps in the tab bar at every width, and on Baby crying the breathing circle's outer halo is painted over the words above it and the button below. Each is listed in `KNOWN_ISSUES` (the halo one pinned to the breathing circle, so a halo from anything else still fails), still shows on the sheet, and the gate fails once it stops happening until the line is deleted, so the list cannot rot.
 
 ## 3. Old -> new
 
@@ -52,8 +56,8 @@ android, small-phone, large-phone          ->  the same three (they skip visual.
 
 ```
 (none)                                     ->  snapshotPathTemplate: e2e-demo/visual-baselines/{project}/{name}.png
-                                               toHaveScreenshot: maxDiffPixelRatio 0.002, animations
-                                                 "disabled", caret "hide", scale "css"
+                                               toHaveScreenshot: threshold 0.1, maxDiffPixels 10,
+                                                 animations "disabled", caret "hide", scale "css"
                                                globalTeardown: writes the review sheet
                                                workers: 4 on CI
 ```
@@ -76,19 +80,24 @@ function smallTargets(...) { ... }  (local)  ->  import { smallTargets } from ".
 `apps/web/vite.config.ts`, the demo's folder:
 
 ```
-base: demo ? "./" : "/"                    ->  base: demo ? demoBase : "/"
-outDir: "dist-demo"                            outDir: "dist-demo", or "dist-demo-preview" for a preview
-                                               (DEMO_BASE must be "./" or a folder like /a-b/c/)
+base: demo ? "./" : "/"                    ->  base: demo ? demoOptions.base : "/"
+outDir: "dist-demo"                            outDir: demoOptions.outDir ("dist-demo-preview" for a preview)
+(no storage prefix)                            __STORAGE_PREFIX__: demoOptions.storagePrefix ("preview-")
+                                               (demoBuild(DEMO_BASE) in scripts/demo-preview.mjs; DEMO_BASE
+                                               must be "./" or a folder like /a-b/c/)
 ```
 
 `scripts/build-demo.mjs`, the end:
 
 ```
 (nothing)                                  ->  stop the build if dist-demo or dist-demo-preview
-                                               holds sw.js, registerSW.js or workbox-*.js
+                                               holds sw.js, registerSW.js or workbox-*.js, if any
+                                               built script calls serviceWorker.register(, or if
+                                               the preview uses a live demo storage name (or the
+                                               live demo a preview one)
 ```
 
-`docs/knowledge/definition-of-done.md`, "Every feature": new required lines (review sheet looked at and attached, iPhone runs green, axe plus a screen reader pass, WCAG 2.2 AA, version matches the commit, preview before promote, design picks, approved pictures only in an approved design PR).
+`docs/knowledge/definition-of-done.md`, "Every feature": new required lines (review sheet looked at and attached, iPhone runs green, axe plus the manual VoiceOver and TalkBack pass, both still required, with the target raised to WCAG 2.2 AA, version matches the commit, preview before promote, design picks, approved pictures only in an approved design PR).
 
 ## 4. Build it yourself
 
@@ -110,18 +119,21 @@ pnpm install --frozen-lockfile
 pnpm --filter @tummy/web exec playwright install chromium webkit   # once
 pnpm test:e2e:demo                                                 # everything
 pnpm --filter @tummy/web exec playwright test -c playwright.demo.config.ts visual.spec.ts --project v390-light
+DEMO_PREVIEW=1 pnpm test:e2e:demo                                  # the same, on the preview build
 ```
 
 The sheet is written to `apps/web/review-sheet/review-sheet.html`. Open it in a browser.
 
-On CI: every pull request runs it in the job "Demo build on three phone sizes, with a screenshot of every screen". On the run's page, under Artifacts, download `review-sheet`; if a picture differed, `visual-diffs` has the expected, actual and difference images.
+On CI: every pull request runs it in the job "Demo build on three phone sizes, with a screenshot of every screen", and the visual walks again on the preview build in "Visual gate on the preview build". On the run's page, under Artifacts, download `review-sheet` (or `review-sheet-preview`); if a picture differed, `visual-diffs` (or `visual-diffs-preview`) has the expected, actual and difference images.
 
 ### Make new approved pictures (after a screen changes on purpose)
 
-1. Push the change to its pull request.
-2. Add the label `update-visual-baselines` to the pull request. The "Visual baselines" workflow makes every picture again and commits them to the branch as one commit, "Visual baselines: every picture made again by CI run ...".
-3. Take the label off. Close and reopen the pull request (or push your next commit), so CI checks the new pictures. GitHub does not start CI for a commit its own token made.
-4. Look at the changed pictures in the PR's "Files changed" (GitHub shows old and new side by side). Only a design-change PR Devin approves may change them.
+1. Push the change to its pull request, and wait until you will push nothing more before the pictures.
+2. Add the label `update-visual-baselines` to the pull request. Adding it is the only thing that starts the "Visual baselines" workflow; a push while it is on does nothing. The workflow makes every picture again from the pull request's head commit, checks the set is exactly the screen list (`visual-screens.json`: every screen on every project), and commits them to the branch as one commit, "Visual baselines: every picture made again by CI run ...". If the branch moved meanwhile, the push is refused and nothing is committed. Then it takes the label off by itself, whatever happened.
+3. Close and reopen the pull request (or push your next commit), so CI checks the new pictures. GitHub does not start CI for a commit its own token made.
+4. Look at the changed pictures in the PR's "Files changed" (GitHub shows old and new side by side). Only a design-change PR Devin approves may change them; `.github/CODEOWNERS` asks for his review on any change to them.
+
+To try again (a run failed, or the branch moved), add the label again: it is already off.
 
 When several branches have changed screens, merge them first, then do this once on one PR: one CI run, one commit, every picture.
 
@@ -131,6 +143,59 @@ When several branches have changed screens, merge them first, then do this once 
 - A red outline means "look at this screen". Each red line says why, in plain words, and the red boxes on the picture show where.
 - "(known: ...)" marks a problem another branch is fixing.
 - A flag is a question, not a verdict: a long lesson screen may be fine. Say why in the PR when you keep one.
+
+## 6. Review round: what changed and why
+
+An independent review found six problems. Each fix, old -> new.
+
+**The label could approve a later push.** The workflow ran on every push while the label was on, so a regression pushed in that window was pictured and committed as approved.
+
+```
+on: pull_request types [labeled, synchronize,    ->  on: pull_request types [labeled]
+    reopened]                                        if: github.event.label.name == 'update-visual-baselines'
+if: contains(labels, 'update-visual-baselines')      new job "unlabel": takes the label off, always
+```
+
+**Pictures were made from one commit and committed onto another.** A `pull_request` run checks out the merge with `main` by default, but the pictures were committed onto the branch's head.
+
+```
+actions/checkout (default: the merge commit)     ->  actions/checkout with ref: head.sha
+```
+
+**A partial set could replace a whole one.** `|| echo` let a walk that stopped part way through go on, and "more than 0 pictures" passed it. The list of screens now lives in one file, and both jobs check the pictures against it exactly.
+
+```
+test "$count" -gt 0                              ->  the file list must equal every screen in
+                                                     visual-screens.json on every project in it
+                                                     (272 today), no links, each one a PNG
+```
+
+**The compare was too loose.** 0.2% of a tall screen is 1,000 to 2,000 pixels, on top of a 0.2 color tolerance, so a changed word could pass. A new test, "one changed word fails the picture compare", changes one word on Home (same length, so nothing moves) and checks the compare now fails; the run's report notes how many pixels differed.
+
+```
+maxDiffPixelRatio: 0.002                         ->  threshold: 0.1, maxDiffPixels: 10
+```
+
+**The screen reader check was weakened.** It is required again, both readers.
+
+```
+"a manual VoiceOver or TalkBack pass is done     ->  "and a manual VoiceOver and TalkBack pass
+ whenever a phone is at hand"                         (both, every feature, noted in the PR)"
+```
+
+**The preview claims were not real.** The gate only ever walked the live build, and the preview and the live demo share one origin (`ferrelldevin.github.io`), so they shared localStorage and IndexedDB: "Reset the demo" on one reset both.
+
+```
+(gate runs on dist-demo only)                    ->  DEMO_PREVIEW=1: build the preview, serve it at
+                                                     /tummy-time-app/preview/, run every demo test
+                                                     there; CI job "Visual gate on the preview build"
+"tummy-plan", "tummy-demo-server",               ->  STORAGE.plan, ... from src/storage-names.ts:
+"tummy-time", "tummy-study" (in each store)          the same names in every build, "preview-..."
+                                                     in the preview; the walks check the browser holds
+                                                     only this build's names
+```
+
+Smaller fixes: the Baby crying known issue matches only a halo drawn by `.breathe__circle`; the tests open `./` instead of `/`, so they work under the preview's folder; `.github/CODEOWNERS` names Devin for the approved pictures and the workflows.
 
 ## Credits
 

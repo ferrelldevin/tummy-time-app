@@ -22,7 +22,7 @@ See docs/knowledge/definition-of-done.md, "Every feature", and walkthrough chapt
 - [ ] Version on About matches the build's commit
 - [ ] Matches the design studio picks (docs/design/studio-picks.json), or the difference is explained
 - [ ] Approved pictures (apps/web/e2e-demo/visual-baselines/) unchanged, or this is a design-change PR and all of them were made again by CI in one run
-- [ ] For a demo publish: preview built, checked at /preview/, then the same commit promoted (docs/runbook.md, section 26a)
+- [ ] For a demo publish: "Visual gate on the preview build" green on the commit, preview checked at /preview/, then the same commit promoted (docs/runbook.md, section 26a)
 
 Review sheet: (link to the CI run's `review-sheet` artifact)
 

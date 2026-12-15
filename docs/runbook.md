@@ -834,7 +834,7 @@ The demo build (docs/demo.md) is what a client sees. Before each showing:
 
 ## 26a. Preview before promote (the public demo on GitHub Pages)
 
-The public demo link is the root of the `gh-pages` branch (`/tummy-time-app/`). A new build is never put there first. It goes to `/tummy-time-app/preview/`, passes the gate there, and only then is the same commit put at the root. Publish only when Devin asks, because the client sees the link (docs/demo.md).
+The public demo link is the root of the `gh-pages` branch (`/tummy-time-app/`). A new build is never put there first. It goes to `/tummy-time-app/preview/`, passes the gate there (the CI job "Visual gate on the preview build", which builds the preview and runs the visual gate on it served from that folder), and only then is the same commit put at the root. Publish only when Devin asks, because the client sees the link (docs/demo.md).
 
 1. **Build the preview** from the commit to publish, after its PR is merged and `main` is green:
 
@@ -845,10 +845,19 @@ The public demo link is the root of the `gh-pages` branch (`/tummy-time-app/`). 
    pnpm build:demo:preview      # writes apps/web/dist-demo-preview/, for /tummy-time-app/preview/
    ```
 2. **Publish it to `/preview/`.** On the `gh-pages` branch, replace only the `preview/` folder with the files in `apps/web/dist-demo-preview/`, and push a new commit (never a force push). Name the source commit in the message, like "Preview: main abc1234".
-3. **Check the preview.** Open `https://ferrelldevin.github.io/tummy-time-app/preview/` on a phone, light and dark. The `review-sheet` artifact from that commit's CI run on `main` must have no unexplained red outlines, and the demo job must be green. The version line on About (where the build has one) must name the same commit.
+3. **Check the preview.** On that commit's CI run on `main`, the job "Visual gate on the preview build" must be green: it builds the preview exactly as step 1 does, serves it from `/tummy-time-app/preview/` the way GitHub Pages does, walks every main screen on every size and iPhone, and compares them with the approved pictures. Its `review-sheet-preview` artifact, like the demo job's `review-sheet`, must have no unexplained red outlines, and the demo job must be green too. Then open `https://ferrelldevin.github.io/tummy-time-app/preview/` on a phone, light and dark. The version line on About (where the build has one) must name the same commit.
+
+   To run the same gate yourself (Playwright's browsers installed):
+
+   Runs in: Git Bash, from the repo root
+   ```bash
+   DEMO_PREVIEW=1 pnpm test:e2e:demo
+   ```
 4. **Promote the same commit.** Build the normal demo (`pnpm build:demo`) from that same commit, replace every file at the root of `gh-pages` except the `preview/` folder with `apps/web/dist-demo/`, and push a new commit ("Demo: rebuild from main abc1234"). Never promote a different commit from the one checked in step 3.
 
-Why the preview cannot be hidden by the live site: neither demo build has a service worker (ADR 0010), so nothing at the root can answer for `/preview/` from an old cache. `scripts/build-demo.mjs` stops either build if a service worker file ever appears in it. GitHub Pages caches files for about ten minutes; the built file names change with their content, so only `index.html` can be old for that long. Reload once if the preview still shows the old version.
+Why the preview cannot be hidden by the live demo: neither demo build has a service worker (ADR 0010), and the real app, which has one, is a different site, so nothing on this origin can answer for `/preview/` from an old cache. `scripts/build-demo.mjs` stops either demo build if a service worker file appears in it or any of its scripts calls `serviceWorker.register(`.
+
+Why the preview cannot change the live demo's data: both are served from one origin, `ferrelldevin.github.io`, and a browser keeps localStorage and IndexedDB per origin, not per folder. So the preview build stores under its own names (`preview-tummy-plan`, `preview-tummy-demo-server`, `preview-tummy-time`, `preview-tummy-study`; `apps/web/src/storage-names.ts`), and "Reset the demo" in the preview resets only the preview. The build stops if the preview uses a live name, and the preview gate checks the browser holds only preview names. GitHub Pages caches files for about ten minutes; the built file names change with their content, so only `index.html` can be old for that long. Reload once if the preview still shows the old version.
 
 ## 27. Tagging a release (Block 14)
 

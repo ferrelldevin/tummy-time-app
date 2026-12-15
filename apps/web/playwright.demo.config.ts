@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { PREVIEW_BASE } from "../../scripts/demo-preview.mjs";
 
 // Browser tests for the client demo build (docs/demo.md): the whole click path on three phone
 // sizes, axe on every screen, and no Content Security Policy errors. The demo has no server:
@@ -9,6 +10,14 @@ import { defineConfig, devices } from "@playwright/test";
 // walks every main screen at 360, 390 and 430 px wide, light and dark, plus two iPhones in
 // WebKit, checks the layout, compares each whole screen with its approved picture in
 // e2e-demo/visual-baselines/, and writes the review sheet (review-sheet/review-sheet.html).
+//
+// DEMO_PREVIEW=1 runs every demo test, the visual gate included, against the preview build
+// (pnpm build:demo:preview), served from /tummy-time-app/preview/ as GitHub Pages serves it
+// (docs/runbook.md, "Preview before promote"). The tests open "./" and fetch relative paths, so
+// they work at either address.
+const preview = process.env.DEMO_PREVIEW === "1";
+const port = 4175;
+const baseURL = `http://127.0.0.1:${String(port)}${preview ? PREVIEW_BASE : "/"}`;
 const executablePath = process.env.PW_CHROMIUM_PATH;
 // PW_CHROMIUM_PATH is a Chromium, so it is given to the Chromium projects only.
 const chromium = executablePath ? { launchOptions: { executablePath } } : {};
@@ -47,16 +56,20 @@ export default defineConfig({
   snapshotPathTemplate: "{testDir}/visual-baselines/{projectName}/{arg}{ext}",
   expect: {
     toHaveScreenshot: {
-      // Fails when more than 0.2% of the pixels differ, after Playwright's small per-pixel color
-      // tolerance (0.2) for font smoothing. A moved button or a changed word is far more.
-      maxDiffPixelRatio: 0.002,
+      // A pixel counts as different when its color moves by more than 0.1 (Playwright's scale,
+      // 0 to 1; its default is 0.2), and the screen fails when more than 10 pixels differ,
+      // however tall it is. The pictures are made and compared on the same CI runner image, so
+      // a screen that did not change differs by 0 pixels; one word changed differs by far more
+      // than 10. visual.spec.ts proves the second on every run ("one changed word fails").
+      threshold: 0.1,
+      maxDiffPixels: 10,
       animations: "disabled",
       caret: "hide",
       scale: "css",
     },
   },
   use: {
-    baseURL: "http://127.0.0.1:4175",
+    baseURL,
   },
   projects: [
     { name: "android", testIgnore: VISUAL, use: { ...devices["Pixel 5"], ...chromium } },
@@ -83,10 +96,11 @@ export default defineConfig({
     { name: "iphone-se", use: { ...devices["iPhone SE"], colorScheme: "light" } },
   ],
   webServer: {
-    command:
-      "node scripts/build-demo.mjs && DEMO=1 pnpm --filter @tummy/web exec vite preview --port 4175",
+    command: preview
+      ? `node scripts/build-demo.mjs --preview && DEMO=1 DEMO_BASE=${PREVIEW_BASE} pnpm --filter @tummy/web exec vite preview --port ${String(port)}`
+      : `node scripts/build-demo.mjs && DEMO=1 pnpm --filter @tummy/web exec vite preview --port ${String(port)}`,
     cwd: "../..",
-    url: "http://127.0.0.1:4175",
+    url: baseURL,
     reuseExistingServer: false,
     timeout: 120_000,
   },
