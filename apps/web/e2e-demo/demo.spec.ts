@@ -5,6 +5,8 @@ import { axeViolations } from "../e2e/axe";
 import { sayWhoIAm } from "../e2e/caregiver-helpers";
 import { doubleTextSize, sidewaysOverflow } from "../e2e/layout";
 import { rootAddresses } from "../../../scripts/demo-manifest.mjs";
+import { shortCommit } from "../src/buildCommit";
+import { buildLabel, gitHead } from "../tooling/build-commit.ts";
 
 /**
  * The night page color as the browser reports it, read from tokens.css so a new palette does not
@@ -226,6 +228,10 @@ test("the whole demo click path works, passes axe on every screen, with no error
   await nav(page).getByRole("link", { name: "Home" }).click();
   await page.getByRole("link", { name: "About this app" }).click();
   await expect(page.getByText("DEMQ 2345 TEST")).toBeVisible();
+  // The version line shows the commit this demo was built from (tooling/build-commit.ts), the
+  // way the GitHub Pages demo, built from a git checkout of main, shows it (walkthrough 35).
+  const built = shortCommit(buildLabel(process.env, gitHead(import.meta.dirname))) ?? "dev";
+  await expect(page.getByTestId("build-version")).toHaveText(`Version: ${built}`);
   await noViolations(page);
   await page.getByRole("button", { name: "Reset the demo" }).click();
   await expect(page.getByRole("link", { name: "Get started" })).toBeVisible();

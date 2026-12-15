@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState } from "react";
 import { Alert } from "../components/Alert";
+import { pageCommit } from "../buildCommit";
 import { Button } from "../components/Button";
 import { Illustration } from "../components/Illustration";
 import { Link } from "../components/Link";
@@ -56,7 +57,7 @@ export function About() {
       </section>
       <p className="fine-print">{en.about.credits}</p>
       <p className="fine-print" data-testid="build-version">
-        {fill(en.about.version, { commit: __BUILD_COMMIT__ })}
+        {fill(en.about.version, { commit: pageCommit() })}
       </p>
     </Page>
   );

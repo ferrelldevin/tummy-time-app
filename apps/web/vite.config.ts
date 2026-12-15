@@ -1,4 +1,3 @@
-import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import react from "@vitejs/plugin-react";
@@ -6,6 +5,7 @@ import { loadEnv } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 import { defineConfig } from "vitest/config";
 import { nextBuildPreview } from "./e2e/next-build-preview.ts";
+import { buildLabel, gitHead } from "./tooling/build-commit.ts";
 import { buildIdPlugin } from "./tooling/build-id.ts";
 import { pageSecurityHeaders } from "./tooling/page-headers.ts";
 
@@ -35,25 +35,25 @@ export default defineConfig(({ mode, isPreview }) => {
     }
   ).version;
 
-  // The commit this build was made from, shown on About as "Version: abc1234" (walkthrough chapter 35), so
-  // anyone can tell which build a phone runs. A commit, never a date (CLAUDE.md: no dates in
-  // anything meant for the client). See shortCommit() at the end of this file for where it comes from.
-  const buildCommit = shortCommit();
+  // Which build this is: TUMMY_BUILD_ID if set, else the git commit, else "dev"
+  // (tooling/build-commit.ts says why, in that order). Written once into index.html, where About
+  // reads it back as "Version: abc1234" (walkthrough chapter 35). A commit, never a date
+  // (CLAUDE.md: no dates in anything meant for the client).
+  const label = buildLabel(process.env, gitHead(import.meta.dirname));
 
   return {
     define: {
       __SITE_BANNER__: JSON.stringify(siteBanner),
       __DEMO__: JSON.stringify(demo),
       __APP_VERSION__: JSON.stringify(appVersion),
-      __BUILD_COMMIT__: JSON.stringify(buildCommit),
     },
     base: demo ? "./" : "/",
     ...(demo ? { build: { outDir: "dist-demo" } } : {}),
     plugins: [
       react(),
-      // Writes the build's label into index.html (<meta name="tummy-build">), so a person or a
-      // test can tell which version a phone is running. "local" unless TUMMY_BUILD_ID is set.
-      buildIdPlugin(process.env.TUMMY_BUILD_ID ?? "local"),
+      // Writes the build's label into index.html (<meta name="tummy-build">), so a person, a
+      // test or About can tell which version a phone is running.
+      buildIdPlugin(label),
       // The service worker (Block 7). Rules, set by the senior reviewer for threat model #17:
       // - Precache every built file, lazily loaded lesson and log files included, so after one
       //   visit with signal every screen opens with none. Lessons and the safety card are
@@ -122,31 +122,3 @@ export default defineConfig(({ mode, isPreview }) => {
     },
   };
 });
-
-/**
- * The short commit (7 hex characters) this build was made from, or "dev".
- * 1. GITHUB_SHA: set by GitHub Actions (the CI demo build and the release build).
- * 2. TUMMY_BUILD_ID, when it is a commit: infra/deploy.sh sets it to the commit for the Docker
- *    build, whose build folder has no .git, so step 3 cannot work there.
- * 3. `git rev-parse --short=7 HEAD`: a build on a developer's machine.
- * 4. "dev": none of these (no git, or a copy of the files without .git).
- * Only hex is kept, so nothing but a commit can reach the page.
- */
-function shortCommit(): string {
-  const asCommit = (value: string | undefined) => {
-    const v = (value ?? "").trim().toLowerCase();
-    return /^[0-9a-f]{7,40}$/.test(v) ? v.slice(0, 7) : null;
-  };
-  const fromEnv = asCommit(process.env.GITHUB_SHA) ?? asCommit(process.env.TUMMY_BUILD_ID);
-  if (fromEnv) return fromEnv;
-  try {
-    const out = execFileSync("git", ["rev-parse", "--short=7", "HEAD"], {
-      cwd: import.meta.dirname,
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "ignore"],
-    });
-    return asCommit(out) ?? "dev";
-  } catch {
-    return "dev";
-  }
-}

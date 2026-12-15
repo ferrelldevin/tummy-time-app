@@ -4,5 +4,3 @@ declare const __SITE_BANNER__: string;
 declare const __DEMO__: boolean;
 /** Set at build time by vite.config.ts from package.json: the app's version. */
 declare const __APP_VERSION__: string;
-/** Set at build time by vite.config.ts: the short commit (7 characters) of this build, or "dev". */
-declare const __BUILD_COMMIT__: string;

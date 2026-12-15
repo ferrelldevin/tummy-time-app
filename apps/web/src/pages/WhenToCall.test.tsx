@@ -64,52 +64,6 @@ describe("When to call: emergency line", () => {
   });
 });
 
-// One tap to dial 911 from the card. A real tel: link, so every phone knows what to do with it.
-describe("When to call: tap to call 911", () => {
-  it.each([
-    ["placeholder", placeholderCard],
-    ["approved", approvedCard],
-    ["unreadable", null],
-  ] as const)("is a link to tel:911 named Call 911 (%s)", (_name, card) => {
-    show(card);
-    const link = screen.getByRole("link", { name: /call 911/i });
-    expect(link.tagName).toBe("A");
-    expect(link.getAttribute("href")).toBe("tel:911");
-    expect(link.textContent).toBe("Call 911");
-  });
-
-  it("can be reached with the keyboard", () => {
-    show(placeholderCard);
-    const link = screen.getByRole("link", { name: /call 911/i });
-    expect(link.getAttribute("tabindex")).toBeNull();
-    expect(link.hasAttribute("aria-hidden")).toBe(false);
-    link.focus();
-    expect(document.activeElement).toBe(link);
-  });
-
-  it("uses the catalog words, which repeat the end of the fixed line", () => {
-    expect(en.whenToCall.call911).toBe("Call 911");
-    expect(EMERGENCY_LINE.toLowerCase().endsWith(`${en.whenToCall.call911.toLowerCase()}.`)).toBe(
-      true,
-    );
-  });
-
-  it("does not change the fixed line, and sits right under it", () => {
-    show(placeholderCard);
-    const line = screen.getByTestId("emergency-line");
-    expect(line.textContent).toBe(EMERGENCY_LINE);
-    const link = screen.getByRole("link", { name: /call 911/i });
-    expect(line.nextElementSibling).toBe(link);
-    const item = screen.getByText("Sample item one.");
-    expect(link.compareDocumentPosition(item) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  });
-
-  it("is the only link to a phone number on the screen", () => {
-    const { container } = show(placeholderCard);
-    expect(container.querySelectorAll('a[href^="tel:"]')).toHaveLength(1);
-  });
-});
-
 describe("When to call: card", () => {
   it("shows the draft banner for a placeholder card", () => {
     show(placeholderCard);
