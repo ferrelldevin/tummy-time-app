@@ -2,7 +2,7 @@
   "ci": {
     "collect": {
       "staticDistDir": "apps/web/dist-demo",
-      "numberOfRuns": 3,
+      "numberOfRuns": 5,
       "settings": {
         "chromeFlags": "--headless=new --no-sandbox",
         "preset": "desktop"
@@ -39,21 +39,21 @@
           "error",
           {
             "maxNumericValue": 1500,
-            "aggregationMethod": "median-run"
+            "aggregationMethod": "median"
           }
         ],
         "cumulative-layout-shift": [
           "error",
           {
             "maxNumericValue": 0.1,
-            "aggregationMethod": "median-run"
+            "aggregationMethod": "median"
           }
         ],
         "total-blocking-time": [
           "error",
           {
             "maxNumericValue": 200,
-            "aggregationMethod": "median-run"
+            "aggregationMethod": "median"
           }
         ],
         "total-byte-weight": [

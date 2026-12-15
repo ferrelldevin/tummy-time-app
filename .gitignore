@@ -22,6 +22,8 @@ infra/.deployed-version.tmp
 apps/web/tour-shots/
 # The visual gate's review sheet (pnpm test:e2e:demo): made fresh on every run, kept by CI.
 apps/web/review-sheet/
+live-report/
+live-results/
 
 # Lighthouse CI results (.github/workflows/lighthouse.yml)
 .lighthouseci/

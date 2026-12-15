@@ -48,6 +48,7 @@ A study guide for the project, written for a CS student. One chapter per build b
 | Quality gate | [The visual gate: looking at every screen like a user](38-visual-gate.md) | Written. Tests and CI, plus the preview build's own storage names; demo e2e with WebKit on the live and preview builds, unit tests, lint, types, both demo builds |
 | Demo safety | [One step back to a checked demo](39-restore-the-demo.md) | Written. Workflow and script only; script tests on a throwaway repository |
 | Standard checks | [Lighthouse budgets for speed and accessibility](40-lighthouse-budgets.md) | Written. CI only; both budgets passed locally and failed on a deliberately broken copy |
+| Demo safety | [A check of the live demo after every change](41-live-demo-check.md) | Written. Workflow and browser check only; proved to pass on today's demo and fail on a broken copy |
 
 ## Open the project on your own computer
 
