@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { axeViolations } from "../e2e/axe";
-import { sidewaysOverflow } from "../e2e/layout";
+import { sidewaysOverflow, tapBox } from "../e2e/layout";
 
 /**
  * A screenshot of every screen, day and night, at each phone size in playwright.demo.config.ts,
@@ -20,68 +20,56 @@ interface SmallTarget {
   height: number;
 }
 
-/** Controls a finger has to hit that are under 44 px either way. Links inside running text are left out. */
-function smallTargets(page: Page, screen: string): Promise<SmallTarget[]> {
-  return page.evaluate((name) => {
-    const out: { screen: string; text: string; width: number; height: number }[] = [];
-    // The area a finger can press: the control's box, grown by a button's invisible tap layer
-    // (.btn::after). The same measure as pressBox in ../e2e/layout.ts, written out here because a
-    // function sent to the page cannot call one imported in this file.
-    const pressBox = (
-      el: Element,
-    ): { width: number; height: number; bottom: number; right: number } => {
-      const r = el.getBoundingClientRect();
-      let { left, top, right, bottom } = r;
-      const own = getComputedStyle(el);
-      if (own.position !== "static") {
-        const px = (v: string): number => (v.endsWith("px") ? Number.parseFloat(v) : Number.NaN);
-        for (const pseudo of ["::before", "::after"]) {
-          const s = getComputedStyle(el, pseudo);
-          if (s.content === "none" || s.display === "none" || s.position !== "absolute") continue;
-          if (s.pointerEvents === "none" || s.visibility === "hidden") continue;
-          const [t, b, l, rr] = [px(s.top), px(s.bottom), px(s.left), px(s.right)];
-          if ([t, b, l, rr].some((v) => Number.isNaN(v))) continue;
-          top = Math.min(top, r.top + px(own.borderTopWidth) + t);
-          bottom = Math.max(bottom, r.bottom - px(own.borderBottomWidth) - b);
-          left = Math.min(left, r.left + px(own.borderLeftWidth) + l);
-          right = Math.max(right, r.right - px(own.borderRightWidth) - rr);
-        }
-      }
-      return { width: right - left, height: bottom - top, bottom, right };
-    };
-    const controls = document.querySelectorAll<HTMLElement>(
-      "a[href], button, select, textarea, input:not([type=hidden]), summary, [role=button], [role=tab]",
-    );
-    for (const el of controls) {
+/** Everything a finger can press, in the order the page has them. */
+const CONTROLS =
+  "a[href], button, select, textarea, input:not([type=hidden]), summary, [role=button], [role=tab]";
+
+/**
+ * Controls a finger has to hit that are under 44 px either way. Links inside running text are
+ * left out. The size is the area that takes a press, a button's tap layer included, measured by
+ * the same pressBox as every other 44 px check (../e2e/layout.ts), which proves each grown edge
+ * with the browser's own hit test.
+ */
+async function smallTargets(page: Page, screen: string): Promise<SmallTarget[]> {
+  const all = page.locator(CONTROLS);
+  // Which controls to measure, and whether a finger hits the control or the card around it.
+  const picked = await all.evaluateAll((els) =>
+    els.flatMap((el, i) => {
       const style = getComputedStyle(el);
-      if (style.visibility === "hidden" || style.display === "none") continue;
-      // A radio or checkbox drawn as a card: the card (its label) is what a finger hits.
-      const target =
-        el instanceof HTMLInputElement && (el.type === "radio" || el.type === "checkbox")
-          ? (el.closest("label") ?? el)
-          : el;
-      const box = pressBox(target);
-      if (box.width === 0 || box.height === 0) continue;
-      // The skip link sits off screen until focused.
-      if (box.bottom < 0 || box.right < 0) continue;
+      if (style.visibility === "hidden" || style.display === "none") return [];
       // A link inside a sentence: its parent block has other text around it.
       if (el.tagName === "A") {
         const block = el.closest("p, li, dd, td");
         const blockText = block ? block.textContent.trim() : "";
         const ownText = el.textContent.trim();
-        if (block && blockText.length > ownText.length + 1) continue;
+        if (block && blockText.length > ownText.length + 1) return [];
       }
-      if (box.width < 44 || box.height < 44) {
-        out.push({
-          screen: name,
-          text: (el.getAttribute("aria-label") ?? el.textContent).trim().slice(0, 60),
-          width: Math.round(box.width),
-          height: Math.round(box.height),
-        });
-      }
+      // A radio or checkbox drawn as a card: the card (its label) is what a finger hits.
+      const card =
+        el instanceof HTMLInputElement &&
+        (el.type === "radio" || el.type === "checkbox") &&
+        el.closest("label") !== null;
+      const text = (el.getAttribute("aria-label") ?? el.textContent).trim().slice(0, 60);
+      return [{ i, card, text }];
+    }),
+  );
+  const out: SmallTarget[] = [];
+  for (const { i, card, text } of picked) {
+    const control = all.nth(i);
+    const box = await tapBox(card ? control.locator("xpath=ancestor::label[1]") : control);
+    if (box.width === 0 || box.height === 0) continue;
+    // The skip link sits off screen until focused.
+    if (box.bottom < 0 || box.right < 0) continue;
+    if (box.width < 44 || box.height < 44) {
+      out.push({
+        screen,
+        text,
+        width: Math.round(box.width),
+        height: Math.round(box.height),
+      });
     }
-    return out;
-  }, screen);
+  }
+  return out;
 }
 
 test.describe.configure({ mode: "serial" });

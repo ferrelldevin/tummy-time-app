@@ -63,7 +63,13 @@ The layer adds nothing a person or axe can see, and changes no colors.
 
 ### The 44 px checks now measure the press area
 
-Five checks measured a button's own box (`boundingBox()` or `getBoundingClientRect()`). A 40 px button would fail them while still being a 45 px target. Each now calls `pressBox` (in `e2e/layout.ts`): the control's own box, grown by an absolutely placed `::before` or `::after` that takes presses. For a control with no layer that is exactly its own box, so nothing else is measured differently, and the 44 px limit is unchanged. The tour check runs inside the page, where an imported function cannot be called, so it has the same lines written out.
+Five checks measured a button's own box (`boundingBox()` or `getBoundingClientRect()`). A 40 px button would fail them while still being a 45 px target. Each now calls `pressBox` (in `e2e/layout.ts`), the one copy every 44 px check imports. For a control with no layer it is exactly its own box, so nothing else is measured differently, and the 44 px limit is unchanged. For a control with a layer it works in three steps, so a number read from CSS alone can never pass a target that is not really there:
+
+1. **Reach.** How far each absolutely placed `::before` or `::after` reaches past the drawn box, from its computed `top`, `bottom`, `left` and `right`.
+2. **Clip.** Any box around the control whose `overflow` is not `visible` (or that has paint containment) cuts the layer off at its inside edge, so the reach is cut to that box.
+3. **Proof.** The browser is asked, with `document.elementFromPoint`, what a press lands on just inside each grown edge and halfway into the band it adds, at a quarter, half and three quarters of the way along. Each must land on this control, not on another control or on nothing. A point off the screen cannot be asked about, so then the control is scrolled to the middle of the screen first and every scroll position is put back. If any probe fails, the target counts as its drawn size, and a 40 px button then fails the 44 px check.
+
+A self-check in `e2e-demo/slim-buttons.spec.ts` proves steps 2 and 3 work: it draws three made-up 40 px buttons with the real `.btn` rules. The free one measures 45 px; one inside a box with `overflow: hidden` and one with something laid over the band above it must both measure 40 px.
 
 A measure is only worth something if it is true, so the new browser check proves it: for every button it asks the browser, with `document.elementFromPoint`, what a press lands on at the top and bottom edges of the press area that `pressBox` reports, and just outside the drawn pill, in the middle and at each end, where the pill's round end meets its straight edge (a press in a rounded-off corner misses on any button, and should). Every one must land on the button.
 
@@ -71,7 +77,13 @@ Two things the first CI runs taught the check, both about measuring, not about t
 
 ### What the browser check fails on
 
-`e2e-demo/slim-buttons.spec.ts` walks Home, the crying coach, a lesson, the timer, Welcome, Sign in and When to call at 360, 390 and 430 px, light and dark. For every button it fails if:
+`e2e-demo/slim-buttons.spec.ts` has three walks, each at 360, 390 and 430 px, light and dark, each in a fresh page:
+
+- **Signed out:** Home, the crying coach, a lesson, the timer, Welcome, Sign in, Sign in with a family code and When to call.
+- **Signed in** as the demo's sample family: Who is using this phone (and its "I'm new here" form), The basics, How to log, the Log, the Log after a delete (when Undo shows), a logged time, Add a time, Home, the timer, Your account, Who is logging, Times logged by, Change who is using and Add your own sign-in.
+- **A guided lesson and the dialog:** each step of the first lesson (Let's go, the practice pictures, Remember, Try it, saved for later, done), then a new visit opens the "Let's check in" dialog over another lesson. The dialog is measured in both states: its first question, and "How did it go?". With a modal dialog open, only the dialog's buttons are measured and only its controls count as neighbours, because the page behind it is covered and cannot be pressed.
+
+For every button it fails if:
 
 - the press area is under 44 by 44 px, or a press at its edges misses the button;
 - another link, button or field sits inside a button's press area (a layer reaching over a neighbour would steal its taps);
@@ -177,9 +189,42 @@ New:
 // The area a finger can press, a button's tap layer included (layout.ts, pressBox).
 const box = await tapBox(targets.nth(i));
 ```
-In `e2e-demo/tour.spec.ts`, inside the page: `target.getBoundingClientRect()` -> `pressBox(target)`, with `pressBox` written out at the top of that function.
+In `e2e-demo/tour.spec.ts`, the check used to run inside the page with its own copy of `pressBox`. Now one call picks the controls to measure (inside the page), and each is measured with the shared `tapBox`:
 
-**6. Tests.** `tokens.test.ts` reads the two tokens: the default is under the target but at least 36 px, and at most 8 px under it; the large one is a full target on its own and at most 52 px, so it cannot creep back to 60 unnoticed. `styles.test.ts` checks that `.btn` and `.btn--large` use the tokens, that the layer's rule is exactly as above and paints nothing, and that no other rule reuses `.btn::after`. Each was tried against a broken copy (the large token back at 3.75rem, the layer's `top` set to 0) and failed. The browser check is section 2's list.
+Old:
+```ts
+return page.evaluate((name) => {
+  const pressBox = (el: Element) => { /* a second copy, CSS values only */ };
+  ...
+  const box = pressBox(target);
+```
+New:
+```ts
+const picked = await all.evaluateAll((els) => /* which controls, and whether it is a card */);
+for (const { i, card, text } of picked) {
+  const control = all.nth(i);
+  const box = await tapBox(card ? control.locator("xpath=ancestor::label[1]") : control);
+```
+
+**5b. The measure proves its edges** (`apps/web/e2e/layout.ts`, `pressBox`)
+
+Old: the box grown by the layer's CSS values, and nothing else.
+```ts
+top = Math.min(top, r.top + px(own.borderTopWidth) + t);
+```
+New: the same reach, cut by any clipping box around the control, then proved by the browser's hit test; any probe that misses means the drawn size.
+```ts
+const full = reach(drawn, false);          // CSS only
+const first = reach(drawn, true);          // cut by overflow and paint containment
+const points = probes(drawn, first);       // just inside each grown edge, and halfway in
+if (unclipped && points.every(onScreen) && points.every(takesPress)) return result(first);
+el.scrollIntoView({ block: "center", inline: "center", behavior: "instant" });
+return result(proved());                   // scroll positions are put back afterwards
+```
+
+**6. Tests.** `tokens.test.ts` reads the two tokens: the default is under the target but at least 36 px, and at most 8 px under it; the large one is a full target on its own and at most 52 px, so it cannot creep back to 60 unnoticed. `styles.test.ts` checks that `.btn` and `.btn--large` use the tokens, that the layer's rule is exactly as above and paints nothing, and that no other rule reuses `.btn::after`. Each was tried against a broken copy (the large token back at 3.75rem, the layer's `top` set to 0) and failed. The browser check is section 2's list, and its self-check fails the measure itself if a clipped or covered layer is counted.
+
+**7. Not run on an iPhone browser (WebKit) yet.** The only WebKit project in this repo is in `playwright.live.config.ts`, and it checks the published demo, not a pull request's build, so the new buttons cannot be checked there before they are merged. Playwright configs belong to another pull request (PR 94), so this one does not add one; the plan is for that pull request's iPhone project to run `slim-buttons.spec.ts` as well.
 
 ## 4. Build it yourself, and run it
 
