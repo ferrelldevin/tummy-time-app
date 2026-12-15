@@ -4,7 +4,7 @@ The short reference for anyone changing how the app looks. The values live in on
 
 ## The idea
 
-Calm, warm and compact. The person using the app is tired, often holding a baby, often in the dark. The current look is the one Devin picked in the design studio: the "Oat and sage" preset, light mode first, Nunito, 21 px card corners, compact spacing and soft depth; its layout picks (a floating pill tab bar, line icons, progress dots and a short "done" bar) follow in the next change. The studio saves its picks; when they change, apply them here in tokens.css first. So:
+Calm, warm and compact. The person using the app is tired, often holding a baby, often in the dark. The current look is the one Devin picked in the design studio: the "Oat and sage" preset, light mode first, Nunito, 21 px card corners, compact spacing and soft depth; its layout picks are in too: a floating pill tab bar, Phosphor icons (filled for the tab you are on), progress dots, a short "Lesson done" bar, the next lesson's picture on top of its card, and Home in the studio's order (next lesson, today, when to call). The studio saves its picks; when they change, apply them here in tokens.css first. So:
 
 - **Few colors, used with discipline.** Warm oat paper, one sage green for actions, one terracotta accent for small marks, soft tints for grouping. The urgent red means "When to call" and nothing else.
 - **One friendly typeface.** Nunito sets everything; headings use its heavy weight.
@@ -104,7 +104,9 @@ Every animation and transition sits inside `@media (prefers-reduced-motion: no-p
 | LessonRow | Drawing, number badge, title, minutes, state. `next` lifts the next lesson with a terracotta ring |
 | Journey | `ol.lesson-rows--journey`: a trail through the drawings that turns solid sage as lessons are done |
 | PhotoSlot | A frame for the client's photos; shows the drawing until a photo exists or if it fails to load |
-| BottomBar | Four stops; a pill behind the current icon; "When to call" always in the urgent red |
+| BottomBar | A floating pill with four stops; the current one gets a tinted pill, the filled icon and heavier words; "When to call" always in the urgent red |
+| Dots | One dot per lesson or step: done filled, current a longer peach pill, the rest hollow. Past 12, a bar. Hidden from screen readers; the words say it |
+| DoneToast | "Lesson done" slides up for a moment after a lesson is marked done; hidden from screen readers, since focus goes to the done note. No slide with reduced motion |
 | StateViews | Loading, empty, error with "Try again", offline. Use them; do not make new ones |
 
 ## Illustrations

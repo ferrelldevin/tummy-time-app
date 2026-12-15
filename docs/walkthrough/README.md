@@ -43,6 +43,7 @@ A study guide for the project, written for a CS student. One chapter per build b
 | 17 | [Handoff: the dependency routine and the list of accounts and secrets](28-handoff-runbook.md) | Written. Docs only; names and ownership are marked gaps |
 | Demo polish | [Short learn screens and plain care-team gaps](29-short-learn-screens.md) | Written. Look only; clinical words stay marked gaps |
 | Demo polish | [The studio's look, part 1: palette, type, shape and depth](30-studio-tokens.md) | Written. Look only; app unit tests with axe, lint, types, build, size checks |
+| Demo polish | [The studio's look, part 2: tab bar, icons, dots, the done bar and Home](31-studio-layout.md) | Written. Layout only; app unit tests with axe, lint, types, build, size checks |
 
 ## Open the project on your own computer
 
