@@ -169,17 +169,34 @@ async function measureButtons(page: Page, scope: Scope): Promise<Measured[]> {
  * Press areas that overlap: every control in scope measured by pressBox in one scroll position,
  * then each pair with a button in it compared. A tap layer that reaches into a neighbour's own
  * layer or box would take part of its presses, so no two may share any area (half a pixel of
- * rounding aside). A control inside another one (a word inside a link) is not a neighbour.
+ * rounding aside). A control inside another one (a word inside a link) is not a neighbour, and
+ * neither is one in another scrolling box: the page scrolls inside .app-scroll, so a button
+ * scrolled off the top can sit, in screen pixels, where the hidden skip link waits above the
+ * header. Two boxes that scroll apart never meet on the screen; one laid over another where it
+ * shows is caught by pressBox's own hit test.
  */
 async function overlappingPressAreas(page: Page, scope: Scope): Promise<string[]> {
   const controls = page.locator(
     `${scope === "dialog" ? "dialog[open]" : ".app-shell"} :is(a[href], button, input:not([type=hidden]), select, textarea, summary)`,
   );
-  const facts = await controls.evaluateAll((els) =>
-    els.map((el, i) => {
+  const facts = await controls.evaluateAll((els) => {
+    const scrollers: Element[] = [];
+    // The nearest box that scrolls, as a number (0: the page itself).
+    const scroller = (el: Element): number => {
+      for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+        const s = getComputedStyle(a);
+        if (/auto|scroll|overlay/.test(`${s.overflowX} ${s.overflowY}`)) {
+          if (!scrollers.includes(a)) scrollers.push(a);
+          return scrollers.indexOf(a) + 1;
+        }
+      }
+      return 0;
+    };
+    return els.map((el, i) => {
       const style = getComputedStyle(el);
       return {
         i,
+        scroller: scroller(el),
         shown: style.display !== "none" && style.visibility !== "hidden",
         button: el.classList.contains("btn"),
         label: (el.getAttribute("aria-label") ?? el.textContent)
@@ -190,8 +207,8 @@ async function overlappingPressAreas(page: Page, scope: Scope): Promise<string[]
           j !== i && (el.contains(other) || other.contains(el)) ? [j] : [],
         ),
       };
-    }),
-  );
+    });
+  });
   // The press areas are all taken where the page rests now (pressBox puts back any scrolling).
   const areas = new Map<number, PressBox>();
   for (const f of facts) {
@@ -203,6 +220,7 @@ async function overlappingPressAreas(page: Page, scope: Scope): Promise<string[]
   for (const a of facts) {
     for (const b of facts) {
       if (b.i <= a.i || !(a.button || b.button) || a.related.includes(b.i)) continue;
+      if (a.scroller !== b.scroller) continue;
       const [p, q] = [areas.get(a.i), areas.get(b.i)];
       if (!p || !q) continue;
       const across = Math.min(p.right, q.right) - Math.max(p.left, q.left);

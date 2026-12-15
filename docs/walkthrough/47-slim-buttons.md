@@ -235,7 +235,7 @@ New:
   margin-top: var(--space-4);
 }
 ```
-12 px is the card's own rhythm and more than the 5 px the two layers need. It is scoped to a card's own children, so screens that space their buttons with a flex `gap` (Home, the crying coach) are not changed. A unit test reads the rule and was tried against a broken copy (failed). The browser check also gained a neighbour test: every control's press area is measured in one scroll position, and no button's area may share any space with another control's area, layer included.
+12 px is the card's own rhythm and more than the 5 px the two layers need. It is scoped to a card's own children, so screens that space their buttons with a flex `gap` (Home, the crying coach) are not changed. A unit test reads the rule and was tried against a broken copy (failed). The browser check also gained a neighbour test: every control's press area is measured in one scroll position, and no button's area may share any space with another control's area, layer included. Only controls in the same scrolling box are compared: the page scrolls inside `.app-scroll`, so a button scrolled off the top can sit, in screen pixels, where the hidden skip link waits above the header, though the two never meet on the screen (the first CI run of this check said exactly that).
 
 **8. Not run on an iPhone browser (WebKit) yet.** The only WebKit project in this repo is in `playwright.live.config.ts`, and it checks the published demo, not a pull request's build, so the new buttons cannot be checked there before they are merged. Playwright configs belong to another pull request (PR 94), so this one does not add one; the plan is for that pull request's iPhone project to run `slim-buttons.spec.ts` as well.
 
