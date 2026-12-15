@@ -34,11 +34,11 @@ Each was checked by CI and reviewed by a reviewer that did not write it; the rev
 
 | PR | Branch | What | State |
 |---|---|---|---|
-| 114 | `claude/project-thread-0w47y3` | Home: lesson card first, Start tummy time and Baby crying in one row (Devin's feedback) | Reviewed, findings fixed; waiting on CI and on Devin's look on a phone, then merge |
+| 114 | `claude/project-thread-0w47y3` | Home: lesson card first, Start tummy time and Baby crying in one row (Devin's feedback; changes the Home order from 90) | Reviewed, findings fixed, CI green, ready for review; waiting on Devin's look on a phone (PR preview), then merge |
+| 115 | `claude/project-thread-pcv2n4` | Log week chart: clearer wording (total and key lines), and sample family days that differ | Draft; does not touch PR 114's files; builds together with 114 |
 | 94 | `claude/visual-gate` | Picture-compare gate plus iPhone 13 and iPhone SE WebKit runs | After the call: regenerate baselines on final main (label `update-visual-baselines`), then merge |
 | 105 | `claude/call-911-button` | Call 911 change | On hold |
 | 100 | `claude/argos-visual-review` | Review board (Argos) | Owned by the review-board work; rebases once main is final |
-| 114 | `claude/project-thread-0w47y3` | Home: lesson card first, Start tummy time and Baby crying in one row (changes the Home order from 90) | Draft, opened after this file's last full review; read its description before building on Home |
 | 80 | `claude/project-thread-0gg8at` | Oat and sage palette, fewer capsule shapes | Draft; looks replaced by the studio design now on `main`. Ask Devin before closing |
 
 ## Waiting on Devin
