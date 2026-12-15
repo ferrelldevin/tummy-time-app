@@ -119,7 +119,7 @@ export default function InstallPrompt() {
 
   return (
     <>
-      <p className="visually-hidden" role="status" data-install-status="">
+      <p className="visually-hidden install-status" role="status" data-install-status="">
         {said}
       </p>
       <div className="install-slot">

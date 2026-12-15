@@ -2309,6 +2309,12 @@ strong {
 /* ---- Install: the "Add TeleTummy to your home screen" card and the Add to your home screen
    page (install/InstallPrompt.tsx, install/InstallSteps.tsx, pages/AddToHomeScreen.tsx). ---- */
 
+/* The card's one hidden status line (InstallPrompt.tsx). It sits at the page's left edge, so
+   the usual -1px margin of .visually-hidden would put its 1px box past the edge of the screen. */
+.install-status {
+  margin: 0;
+}
+
 /* The card on Home: as wide as its words need, centered just above the tab bar (BottomBar
    measures --bar-height), never edge to edge. */
 .install-card {

@@ -253,6 +253,16 @@ The card and the steps page share one lazy file on purpose. The build groups sha
 
 Each fix has a test that failed on the old code first.
 
+**5. One pixel past the screen edge, found by CI.** The demo layout check measures every box on the page and found one 1 px past the left edge: the new hidden status line. `.visually-hidden` has `margin: -1px`, and this line sits at the very left of the page, so its 1 px box started at -1 px. The fix keeps the shared rule as it is and gives this one line no margin.
+
+```css
+/* old: only .visually-hidden (margin: -1px) */
+/* new, in the install block */
+.install-status {
+  margin: 0;
+}
+```
+
 ## 4. Build it yourself
 
 1. Read MDN's "Making PWAs installable" and "Trigger installation from your PWA" pages, and the WAI-ARIA Authoring Practices "Tabs" pattern.
