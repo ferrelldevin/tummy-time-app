@@ -455,6 +455,19 @@ for (const tag of withoutTags.querySelectorAll(".tag--draft")) tag.remove();
 expect(withoutTags.textContent).not.toContain(en.draftLabel);
 ```
 
+**The quiet-notices browser test (chapter 44) no longer expects a note box on a lesson.** It was written on main while lessons still had a draft note box, and checked that at least one `.alert` showed on a plain lesson. This branch replaced that box with the Draft tag, so the demo e2e run failed with "lesson: has an alert to check". The root is the test's assumption, not the screen: a lesson now shows its draft label as the tag. On a lesson the test now checks the Draft tag and that no draft box is there, and still checks any alert that does show for a stripe. Your plan and When to call still must show their notes.
+
+Old (`e2e-demo/quiet-alerts.spec.ts`):
+```ts
+await checkAlerts(page, "lesson");
+```
+New:
+```ts
+await expectDraftTag(page.locator("main .tag--draft").first());
+await expect(draftBoxes(page)).toHaveCount(0);
+await checkAlerts(page, "lesson", { atLeastOne: false });
+```
+
 **Merge conflicts, both sides kept.** `ContentRoutes.tsx` keeps PR 90's `YourLessonsRoute` and this branch's `DraftBadgeRoute`; `design/tokens.test.ts` keeps both the Draft badge contrast checks and the quiet-panel checks; the walkthrough index keeps rows 33 and 34 in order.
 
 | Test | Before | After |
@@ -463,11 +476,12 @@ expect(withoutTags.textContent).not.toContain(en.draftLabel);
 | `pages/next-lesson.test.tsx` | (none for the tag) | Home's next lesson card and Your lessons: every Draft tag says the whole label |
 | `App.test.tsx` | Home's text never holds the label | No label outside a Draft tag; Home's tags say the whole label |
 | `e2e/home.spec.ts` | Same as App.test, in a browser | No draft box; Home's first lesson tag shows "Draft" and hides the rest |
+| `e2e-demo/quiet-alerts.spec.ts` | A plain lesson must show an alert | A plain lesson shows its Draft tag and no draft box; any alert there is still checked |
 
 Runs in: Git Bash, repo root
 ```bash
 cd apps/web && npx vitest run src/components/DraftTag.test.tsx src/pages/next-lesson.test.tsx src/App.test.tsx
 ```
-The browser test (`e2e/home.spec.ts`) runs in CI.
+The browser tests (`e2e/home.spec.ts`, `e2e-demo/quiet-alerts.spec.ts`) run in CI.
 
 Written with AI assistance and reviewed by Devin Ferrell.
