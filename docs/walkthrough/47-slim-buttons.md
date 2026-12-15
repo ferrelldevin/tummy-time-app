@@ -224,7 +224,20 @@ return result(proved());                   // scroll positions are put back afte
 
 **6. Tests.** `tokens.test.ts` reads the two tokens: the default is under the target but at least 36 px, and at most 8 px under it; the large one is a full target on its own and at most 52 px, so it cannot creep back to 60 unnoticed. `styles.test.ts` checks that `.btn` and `.btn--large` use the tokens, that the layer's rule is exactly as above and paints nothing, and that no other rule reuses `.btn::after`. Each was tried against a broken copy (the large token back at 3.75rem, the layer's `top` set to 0) and failed. The browser check is section 2's list, and its self-check fails the measure itself if a clipped or covered layer is counted.
 
-**7. Not run on an iPhone browser (WebKit) yet.** The only WebKit project in this repo is in `playwright.live.config.ts`, and it checks the published demo, not a pull request's build, so the new buttons cannot be checked there before they are merged. Playwright configs belong to another pull request (PR 94), so this one does not add one; the plan is for that pull request's iPhone project to run `slim-buttons.spec.ts` as well.
+**7. Room between two buttons in a card** (`apps/web/src/styles.css`, `styles.test.ts`)
+
+The stronger measure found a real fault on Your account, signed in: "Who is logging" and "Change who is using this phone" are two full-width buttons one under the other in a card, and a card puts no space between its children, so they touched. Each tap layer reaches 2.5 px above and below its 40 px pill, so the lower button's layer lay over the bottom of the upper one and took its presses: the upper target was really 42.5 px. The CSS-only measure had reported 45. The root cause is the missing space, so that is what changes (the 44 px limit does not).
+
+Old: no rule; the two buttons touched.
+New:
+```css
+.card > .btn--block + .btn--block {
+  margin-top: var(--space-4);
+}
+```
+12 px is the card's own rhythm and more than the 5 px the two layers need. It is scoped to a card's own children, so screens that space their buttons with a flex `gap` (Home, the crying coach) are not changed. A unit test reads the rule and was tried against a broken copy (failed). The browser check also gained a neighbour test: every control's press area is measured in one scroll position, and no button's area may share any space with another control's area, layer included.
+
+**8. Not run on an iPhone browser (WebKit) yet.** The only WebKit project in this repo is in `playwright.live.config.ts`, and it checks the published demo, not a pull request's build, so the new buttons cannot be checked there before they are merged. Playwright configs belong to another pull request (PR 94), so this one does not add one; the plan is for that pull request's iPhone project to run `slim-buttons.spec.ts` as well.
 
 ## 4. Build it yourself, and run it
 

@@ -174,6 +174,11 @@ describe("slim buttons keep a full tap target", () => {
     expect(layer).not.toMatch(/background|border|box-shadow|pointer-events/);
   });
 
+  it("two block buttons one under the other in a card get room, so their layers cannot meet", () => {
+    // The layers reach 2.5 px each way (45 px target, 40 px drawn): touching buttons share 5 px.
+    expect(value(top(".card > .btn--block + .btn--block"), "margin-top")).toBe("var(--space-4)");
+  });
+
   it("no other rule takes the layer away or puts it to other use", () => {
     const others = all.filter(
       (r) =>

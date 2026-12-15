@@ -378,6 +378,14 @@ strong {
   display: flex;
   width: 100%;
 }
+/* Two full-width buttons one under the other in a card. A card puts no space between its
+   children, so they touched; drawn at 40 px, the tap layer of each (2.5 px above and below)
+   then reached into the other, and the lower one took the presses meant for the bottom edge of
+   the upper one (its target shrank to 42.5 px). The space is the card's own rhythm (--space-4),
+   more than the 5 px the two layers need, and it gives the pair room to breathe. */
+.card > .btn--block + .btn--block {
+  margin-top: var(--space-4);
+}
 .btn--large {
   min-height: var(--control-height-large);
   font-size: var(--font-size-lead);

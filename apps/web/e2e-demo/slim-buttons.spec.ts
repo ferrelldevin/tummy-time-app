@@ -165,6 +165,56 @@ async function measureButtons(page: Page, scope: Scope): Promise<Measured[]> {
   return out;
 }
 
+/**
+ * Press areas that overlap: every control in scope measured by pressBox in one scroll position,
+ * then each pair with a button in it compared. A tap layer that reaches into a neighbour's own
+ * layer or box would take part of its presses, so no two may share any area (half a pixel of
+ * rounding aside). A control inside another one (a word inside a link) is not a neighbour.
+ */
+async function overlappingPressAreas(page: Page, scope: Scope): Promise<string[]> {
+  const controls = page.locator(
+    `${scope === "dialog" ? "dialog[open]" : ".app-shell"} :is(a[href], button, input:not([type=hidden]), select, textarea, summary)`,
+  );
+  const facts = await controls.evaluateAll((els) =>
+    els.map((el, i) => {
+      const style = getComputedStyle(el);
+      return {
+        i,
+        shown: style.display !== "none" && style.visibility !== "hidden",
+        button: el.classList.contains("btn"),
+        label: (el.getAttribute("aria-label") ?? el.textContent)
+          .trim()
+          .replace(/\s+/g, " ")
+          .slice(0, 40),
+        related: els.flatMap((other, j) =>
+          j !== i && (el.contains(other) || other.contains(el)) ? [j] : [],
+        ),
+      };
+    }),
+  );
+  // The press areas are all taken where the page rests now (pressBox puts back any scrolling).
+  const areas = new Map<number, PressBox>();
+  for (const f of facts) {
+    if (!f.shown) continue;
+    const box = await tapBox(controls.nth(f.i));
+    if (box.width > 0 && box.height > 0) areas.set(f.i, box);
+  }
+  const clashes: string[] = [];
+  for (const a of facts) {
+    for (const b of facts) {
+      if (b.i <= a.i || !(a.button || b.button) || a.related.includes(b.i)) continue;
+      const [p, q] = [areas.get(a.i), areas.get(b.i)];
+      if (!p || !q) continue;
+      const across = Math.min(p.right, q.right) - Math.max(p.left, q.left);
+      const down = Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top);
+      if (across > 0.5 && down > 0.5) {
+        clashes.push(`"${a.label}" and "${b.label}" share ${down.toFixed(1)} px`);
+      }
+    }
+  }
+  return clashes;
+}
+
 /** The screen's title, which shows the tap has finished opening it. */
 async function titled(page: Page, heading: string | RegExp): Promise<void> {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
@@ -261,6 +311,9 @@ async function check(
     }
   }
   expect(await sidewaysOverflow(page), `${at0} sideways scroll`).toBeLessThanOrEqual(0);
+  // Neighbours: no two press areas overlap, layers included (a touching pair of slim buttons
+  // would each reach 2.5 px into the other).
+  expect(await overlappingPressAreas(page, scope), `${at0} press areas that overlap`).toEqual([]);
 }
 
 /** For the review: each button at 390 px, light. screen | words | kind | drawn | tap (px). */
