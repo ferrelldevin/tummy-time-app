@@ -44,6 +44,7 @@
     "*.{json,md,yml,yaml,css,html}": "prettier --write"
   },
   "devDependencies": {
+    "@argos-ci/cli": "7.3.0",
     "@eslint/js": "9.39.5",
     "eslint": "9.39.5",
     "eslint-plugin-jsx-a11y": "6.10.2",

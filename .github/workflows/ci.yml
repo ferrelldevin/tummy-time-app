@@ -2,6 +2,9 @@ name: CI
 
 on:
   pull_request:
+    # ready_for_review: a draft that is marked ready runs again, so its screens go to Argos then
+    # (docs/visual-review.md). The first three are GitHub's defaults.
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
 
@@ -167,6 +170,106 @@ jobs:
           path: apps/web/tour-shots
           retention-days: 14
           if-no-files-found: warn
+
+  # Sends the screen tour and one picture of each photo and icon to Argos for review
+  # (docs/visual-review.md). scripts/review-lane.mjs reads the files the change touches and picks
+  # its review lane: a change that cannot alter a screen uploads nothing and tells Argos "skipped",
+  # so the Argos check still passes. Draft pull requests upload nothing until marked ready.
+  # Argos is reached with GitHub's own OIDC sign-in (id-token below), so no key is stored.
+  # Uploading stays off until the repository variable ARGOS_ENABLED is "true".
+  visual-review:
+    name: Visual review lane and Argos upload
+    needs: demo-e2e
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+      statuses: write
+      id-token: write
+    env:
+      ARGOS_ON: ${{ vars.ARGOS_ENABLED == 'true' }}
+      IS_DRAFT: ${{ github.event.pull_request.draft == true }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # GitHub's own list of the files this change touches. A renamed file also counts as its old
+      # path removed, so moving a test away reads as deleting it. If the list may be cut short
+      # (GitHub's compare stops at 300 files) or there is no earlier commit, screens upload anyway.
+      - name: List the files this change touches
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          PR: ${{ github.event.pull_request.number }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/changed-files.tsv"
+          jq_files='.[] | if .status == "renamed" then "removed\t\(.previous_filename)", "renamed\t\(.filename)" else "\(.status)\t\(.filename)" end'
+          if [ "$EVENT" = "pull_request" ]; then
+            gh api --paginate "repos/$REPO/pulls/$PR/files?per_page=100" --jq "$jq_files" > "$out"
+          elif [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
+            printf 'modified\tapps/web/src/no-earlier-commit\n' > "$out"
+          else
+            gh api "repos/$REPO/compare/$BEFORE...$AFTER" --jq ".files | $jq_files" > "$out"
+            if [ "$(wc -l < "$out")" -ge 300 ]; then
+              printf 'modified\tapps/web/src/list-may-be-cut-short\n' >> "$out"
+            fi
+          fi
+          echo "CHANGED_FILES=$out" >> "$GITHUB_ENV"
+      - name: Decide the review lane
+        id: lane
+        run: node scripts/review-lane.mjs "$CHANGED_FILES"
+      # A "review-lane" status on the commit, so anyone (and the batched ping to Devin) can see
+      # which lane a change took. A change to the checks themselves stays pending: Devin merges
+      # those himself, so no builder can loosen its own checks.
+      - name: Record the lane on the commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          LANE: ${{ steps.lane.outputs.lane }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          case "$LANE" in
+            devin) state=pending; desc="Devin merges this: it edits the review checks or deletes a test" ;;
+            taste) state=success; desc="Taste call: Devin approves the screens in Argos" ;;
+            visual) state=success; desc="Screens may change: reviewed in Argos against the rules" ;;
+            *) state=success; desc="No screen can change: the automatic checks decide" ;;
+          esac
+          gh api -X POST "repos/$REPO/statuses/$SHA" -f state="$state" -f context=review-lane \
+            -f description="$desc" -f target_url="$RUN_URL" > /dev/null
+      - name: Get the screen tour
+        if: env.ARGOS_ON == 'true' && steps.lane.outputs.upload == 'true' && env.IS_DRAFT != 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: screen-tour
+          path: tour-shots
+      # Two builds, each its own check in Argos: every screen day and night at the Pixel 5 size
+      # (the other phone sizes keep their axe, sideways-scroll and tap-target checks in demo-e2e
+      # without using Argos screenshots), and one picture of each photo and icon.
+      - name: Send the screens and pictures to Argos
+        if: env.ARGOS_ON == 'true' && steps.lane.outputs.upload == 'true' && env.IS_DRAFT != 'true'
+        run: |
+          set -euo pipefail
+          pnpm exec argos upload tour-shots --files "android-*.png" --build-name screens
+          pnpm exec argos upload tour-shots/assets --build-name assets
+      - name: Tell Argos no screen changed
+        if: env.ARGOS_ON == 'true' && (steps.lane.outputs.upload != 'true' || env.IS_DRAFT == 'true')
+        run: |
+          set -euo pipefail
+          pnpm exec argos skip --build-name screens
+          pnpm exec argos skip --build-name assets
 
   images:
     name: Container images build
