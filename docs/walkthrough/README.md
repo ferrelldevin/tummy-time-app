@@ -46,6 +46,8 @@ A study guide for the project, written for a CS student. One chapter per build b
 | Demo polish | [The studio's look, part 2: tab bar, icons, dots, the done bar and Home](31-studio-layout.md) | Written. Layout only; app unit tests with axe, lint, types, build, size checks |
 | Demo polish | [Sample photos for the scenes, with the drawings as a safety net](32-sample-scene-photos.md) | Written. Pictures only; app unit tests with axe, lint, types, build, size checks |
 | Demo polish | [A tap-to-call 911 button, and each build's commit on About](35-call-button-and-version.md) | Written. Draft pull request; no new medical words; app unit tests with axe, lint, types, build, demo build, size checks; browser tests run in CI |
+| Demo safety | [One step back to a checked demo](39-restore-the-demo.md) | Written. Workflow and script only; script tests on a throwaway repository |
+| Standard checks | [Lighthouse budgets for speed and accessibility](40-lighthouse-budgets.md) | Written. CI only; both budgets passed locally and failed on a deliberately broken copy |
 
 ## Open the project on your own computer
 

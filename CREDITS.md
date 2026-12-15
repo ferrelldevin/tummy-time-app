@@ -60,6 +60,7 @@ Build and test tools
 - @testing-library/react and @testing-library/dom (test React screens like a user). MIT.
 - Playwright Test (@playwright/test) (end-to-end tests). Apache-2.0.
 - @axe-core/playwright and axe-core (automatic accessibility scan, in browser tests and in component unit tests). MPL-2.0.
+- Lighthouse CI (@lhci/cli, Google Chrome team) and Lighthouse, run in CI only through the GitHub Action treosh/lighthouse-ci-action (speed, accessibility and best-practice budgets for the demo build). Apache-2.0 (Lighthouse CI, Lighthouse); MIT (the action). Not a dependency of the app.
 - Build-only packages brought in by other tools, with licenses that are not MIT-style (checked by `pnpm check:licenses`, `scripts/check-licenses.mjs`). None of them ships to phones.
   - lightningcss by Devon Govett (Vite's CSS minifier). MPL-2.0, used unchanged.
   - caniuse-lite (browser support data from caniuse.com, by Alexis Deveria and contributors). CC-BY-4.0.
