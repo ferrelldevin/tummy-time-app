@@ -25,10 +25,10 @@ interface Saved {
 /** The session store, or null where the browser blocks it (some private modes, sandboxed frames). */
 export function sessionStore(): Storage | null {
   try {
+    // Reading is enough to find a blocked store, and writes nothing that the data map doesn't
+    // list; a full store makes write() fail quietly instead.
     const store = window.sessionStorage;
-    const probe = `${DEMO_UPDATE_KEY}-probe`;
-    store.setItem(probe, "1");
-    store.removeItem(probe);
+    store.getItem(DEMO_UPDATE_KEY);
     return store;
   } catch {
     return null;
