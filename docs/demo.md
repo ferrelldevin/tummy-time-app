@@ -55,7 +55,7 @@ To see a helper's view: create a family with an email, open "Share with a caregi
 `apps/web/dist-demo/` is a folder of plain files. Any static host serves it.
 
 - **Claude Artifact** (what was used for the first client link): publish `index.html` with every other file in the folder as a supporting file at the same path. `scripts/build-demo.mjs` already escapes one character that the Artifact host refuses (see the comment at the top of that file).
-- **GitHub Pages** (the public demo link): the `gh-pages` branch holds the built folder. To publish, build from `main`, replace the branch's files with `apps/web/dist-demo/`, and push it as a new commit, never a force push. Publish only when Devin asks, because the client sees this link.
+- **GitHub Pages** (the public demo link): the `gh-pages` branch holds the built folder. To publish, build from `main`, replace the branch's files with `apps/web/dist-demo/` but keep the `pr-preview/` folder (the pull request previews), and push it as a new commit, never a force push. Publish only when Devin asks, because the client sees this link.
 
 ### Putting back a checked demo
 
@@ -79,6 +79,16 @@ The demo lives in a folder on both hosts (`/tummy-time-app/` on GitHub Pages), s
 
 Before sharing a link with anyone outside the team, read it once as the client would: the banner is there, the draft labels are there, and there are no dates.
 
+## A preview link for every pull request
+
+Each pull request from this repository gets its own copy of the demo at
+
+`https://ferrelldevin.github.io/tummy-time-app/pr-preview/pr-<number>/`
+
+The **Demo preview** workflow builds the pull request's demo, copies it into that folder on `gh-pages` as a new commit, and posts the link once on the pull request (the same comment is updated on every push). The public demo at the root is never touched. When the pull request closes, the folder is removed. Pull requests from forks and from Dependabot get no preview, because publishing needs a token that can write.
+
+Putting back a checked demo ("Restore the demo") copies a whole older `gh-pages`, so previews made since then disappear until their pull request's next push.
+
 ## Where the pieces are
 
 | What | File |
@@ -90,5 +100,6 @@ Before sharing a link with anyone outside the team, read it once as the client w
 | Build script | `scripts/build-demo.mjs` |
 | Putting back a checked demo | `.github/workflows/demo-restore.yml`, `scripts/restore-demo.sh` |
 | Browser tests | `apps/web/playwright.demo.config.ts`, `apps/web/e2e-demo/demo.spec.ts` |
+| Pull request previews | `.github/workflows/demo-preview.yml`, `scripts/publish-preview.sh` (+ `apps/web/tooling/publish-preview.test.ts`), `scripts/preview-comment.sh` |
 
 The student-level chapter is `docs/walkthrough/09-client-demo.md`.
