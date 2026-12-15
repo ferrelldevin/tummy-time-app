@@ -34,6 +34,8 @@ Part 1 (chapter 30) moved the design studio's colors, type, corners and depth in
 
 **Safety first, then the studio's order.** The studio's Home order is next lesson, today, when to call, journey. The "Start tummy time" and "Baby is crying" actions stay at the very top above that order, because they are what a tired parent opens the app for. "When to call" also stays in the tab bar; the new Home card, with its phone icon on the urgent red, is a second way to it, never the only one. The journey (the lesson map) stays on the Lessons tab, so Home does not repeat it.
 
+**Short screens go back to a flat strip.** The phone-size demo check at 200% text on a 320 by 640 screen failed on the first try: the pill's gap and padding, doubled with the text, left the lesson list too little room, and the bar covered the row the test tapped. On short screens (a phone on its side, or large text), the bar now drops the pill and is the slim strip along the edge it was before, so the content keeps the height. The pill shows wherever there is room.
+
 **High-contrast mode.** Windows high-contrast mode removes background colors and shadows. The pill, the dots and the done bar each get a `forced-colors` rule with a system-color border, so they still show.
 
 ## 3. Old -> new
@@ -59,6 +61,13 @@ hand-drawn 24 px line paths, stroke        ->  Phosphor paths on a 256 grid, fil
 .bottom-bar { background: surface;         ->  .bottom-bar { padding around a floating list }
   border-top: hairline; shadow-3 }             .bottom-bar ul { background: surface; radius-3;
                                                  shadow-3 plus a hairline ring }
+```
+
+`apps/web/src/styles.css`, the bar on a short screen (`max-height: 30rem`):
+
+```
+the pill, a little slimmer                 ->  the flat strip: no gap around it, no pill padding,
+                                               a top line, 45 px rows
 ```
 
 `apps/web/src/pages/GuidedLesson.tsx`, step progress:

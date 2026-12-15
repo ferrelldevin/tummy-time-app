@@ -1950,20 +1950,30 @@ strong {
   }
 }
 
-/* A short screen (a phone on its side, or 200% text): the bottom bar keeps to one slim row,
-   so the screen above it keeps most of the height (WCAG 1.4.10). */
+/* A short screen (a phone on its side, or 200% text): the bar drops the floating pill and goes
+   back to one slim strip along the edge, so the screen above it keeps most of the height
+   (WCAG 1.4.10). The pill's gap and padding cost too much height here: at 200% text on a small
+   phone they left the lesson list no room to tap. */
 @media (max-height: 30rem) {
   .bottom-bar {
     padding-top: 0;
-    padding-bottom: calc(var(--space-1) + env(safe-area-inset-bottom, 0px));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+    background: var(--color-surface);
+    border-top: 1px solid var(--color-hairline);
   }
   .bottom-bar ul {
     flex-wrap: nowrap;
+    padding: var(--space-1) var(--space-2);
+    border-radius: 0;
+    box-shadow: none;
   }
   .bar-item {
     flex-direction: row;
     gap: var(--space-1);
     padding-block: var(--space-1);
+    min-height: var(--target-min);
   }
   .bar-item svg {
     display: none;
