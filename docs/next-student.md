@@ -106,17 +106,18 @@ Runs in: your terminal, in the `tummy-time` folder
 git checkout -b my-first-change
 ```
 
-**A safe change to try:** a wording fix in the string catalog. All screen text lives in `apps/web/src/strings/en.ts`, so a wording change touches one line and nothing else. Find the Home screen's intro line:
+**A safe change to try:** a wording fix in the string catalog. All screen text lives in `apps/web/src/strings/en.ts`, so a wording change touches one line and nothing else. Find the small line under "Baby crying? Try this" on the Home screen:
 
 ```ts
 home: {
-  title: "TeleTummy",
-  intro: "Pick what you need right now.",
+  // ...
+  babyCrying: "Baby crying? Try this",
+  babyCryingHint: "Quick, calm ideas, one step at a time.",
 ```
 
-Change `intro` to a different plain sentence of your own and save. Choose only a non-medical line like this one. Keep it short, in plain words, with no dates or time frames. If you cannot find a wording fix that is truly better, make the change anyway to learn the loop, and **do not ask for it to be merged**; say so in the pull request.
+Change `babyCryingHint` to a different plain sentence of your own and save. Choose only a non-medical line like this one. Keep it short, in plain words, with no dates or time frames. If you cannot find a wording fix that is truly better, make the change anyway to learn the loop, and **do not ask for it to be merged**; say so in the pull request.
 
-See it: with `pnpm dev` running, the Home screen updates by itself.
+See it: with `pnpm dev` running, the Home screen updates by itself. Your sentence shows in the "Baby crying? Try this" card, near the top of Home.
 
 **Which tests will run on your change.** Run them all before you commit:
 

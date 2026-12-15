@@ -65,7 +65,9 @@ for (const path of [
   test(`${path} holds at 320 px wide with no sideways scroll`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await page.goto(path);
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    const h1 = page.getByRole("heading", { level: 1 });
+    // Home's h1 is screen-reader only (the header shows the name); every other screen draws it.
+    await (path === "/" ? expect(h1).toBeAttached() : expect(h1).toBeVisible());
     const overflow = await sidewaysOverflow(page);
     expect(overflow).toBeLessThanOrEqual(0);
     expect(await axeViolations(page)).toEqual([]);

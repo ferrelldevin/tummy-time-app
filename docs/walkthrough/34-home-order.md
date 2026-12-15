@@ -24,7 +24,7 @@ Devin asked for the app to use the design studio's current settings. The studio'
 
 **Checked that it can fail.** With the old order put back in `order.ts`, all three tests fail. With the new order, they pass.
 
-**Tabs are not touched here.** The JSON file also records the studio's tab picks. Its `source` line says why the app keeps "When to call" where the studio has "Family" (the build plan needs it one tap from every screen) and keeps the word "Lessons" for "Learn". The tab bar is changed on its own branch, so this one adds no tab test.
+**Tabs are not touched here.** The JSON file also records the studio's tab picks. Its `source` line says why the app keeps "When to call" where the studio has "Family" (the build plan needs it one tap from every screen) and keeps the word "Lessons" for "Learn". The `tabs` list is the target: five tabs, with Timer. The bar on this branch still has four, so a `tabsStatus` line in the file says so plainly, and that the bar matches the list once the five-tab bar change (PR 93) lands. That change owns the tab bar, so it adds the test that holds the bar to `tabs`; this one adds no tab test.
 
 **Keyboard order follows the page.** Tab moves through Home in the new order: the two big actions, today, the "When to call" card, then the lesson. The number of stops is the same, so the keyboard browser test still reaches the tab bar in the same number of presses.
 
@@ -89,9 +89,18 @@ Devin looked at Home on a phone and counted what came before the first action: t
 
 **No gap left behind.** A hidden h1 is taken out of the flow, but the rule that spaces the part after a title (`.page > .page-heading + *`) still added a gap above the two big actions. One rule in Home's block of `styles.css` sets that gap to 0 when the title is hidden.
 
+**Keyboard users can still see where focus is.** After a navigation, `Page` moves focus to the h1. On every other screen, a keyboard user then sees that h1 with the thick focus ring (`.page-heading:focus-visible`). On Home the h1 is 1 px and clipped, so the ring was there but out of sight: Enter on "Home" in the tab bar left focus somewhere the person could not see. Two fixes were weighed:
+
+| Option | Screen reader hears | Keyboard user sees | Picked? |
+|---|---|---|---|
+| Move focus to `main` on Home instead of the h1 | "main", not the screen's name | `main` has no ring today (`.app-main:focus` turns it off), so still nothing | No: loses the announcement and fixes nothing for the eye |
+| Draw the hidden h1 while it has keyboard focus | "TeleTummy, heading level 1", as now | "TeleTummy" with the same ring as every other screen's h1 | Yes |
+
+So one more rule in Home's block undoes `visually-hidden` while the h1 matches `:focus-visible`. It is the same pattern as the skip link: hidden until the keyboard reaches it. When focus moves on, the h1 hides again and "Start tummy time" moves back to the top. A tap or a click never shows it, because the browser does not set `:focus-visible` for focus that follows a tap, so on a phone the top of Home stays lean. The "no gap" rule now applies only while the h1 is hidden (`:not(:focus-visible)`), so the drawn h1 gets the normal gap under it.
+
 **No dead words.** The four greetings ("Good morning", "Good afternoon", "Good evening", "Up in the night? You are doing great.") are no longer shown anywhere, so they and the `greeting()` function are gone. `home.intro` ("Pick what you need right now.") was already shown nowhere, so it went too. No words were added or changed. With a plan set up, the "Corrected age" line still sits above the two big actions; it is not a link or button, so "Start tummy time" is still the first stop after the skip link.
 
-**Tests.** A new block in `home-order.test.tsx` checks what a person meets: there is exactly one h1, it is "TeleTummy" and screen-reader only; there is no greeting line; the part right after the h1 holds "Start tummy time", and that is the first link or button in the main area; the header still shows "TeleTummy" once; and axe finds no problems. With a plan, "Start tummy time" is still the first action. Run against the old Home, the first of these fails. The existing checks that Home has an h1 named "TeleTummy" that takes focus (`App.test.tsx`, `e2e/home.spec.ts`) still pass unchanged, which is the point: the heading is still there for the people who use it.
+**Tests.** A new block in `home-order.test.tsx` checks what a person meets: there is exactly one h1, it is "TeleTummy" and screen-reader only; there is no greeting line; the part right after the h1 holds "Start tummy time", and that is the first link or button in the main area; the header still shows "TeleTummy" once; and axe finds no problems. With a plan, "Start tummy time" is still the first action. Run against the old Home, the first of these fails. The existing checks that Home's h1 named "TeleTummy" takes focus (`App.test.tsx`, `e2e/home.spec.ts`) still pass, which is the point: the heading is still there for the people who use it. The browser tests that waited for Home's h1 with `toBeVisible()` now use `toBeAttached()`, since it is in the page but not drawn (`e2e/home.spec.ts`, `e2e/offline.spec.ts`, `e2e/policy.spec.ts`, and `e2e/screens.spec.ts` for `/` only; every other screen there is still checked as visible). Playwright counts a 1 px box as "visible", so the old checks passed while saying something untrue. The keyboard test in `e2e/home.spec.ts` now also checks that Home's h1, once focused from the tab bar, is drawn with a ring at least 3 px thick, and that the next Tab goes to "Start tummy time" and hides it again.
 
 ### Old -> new
 
@@ -112,7 +121,18 @@ function greeting(now) { ... morning / afternoon / evening / night }   ->  (remo
 `apps/web/src/styles.css`, Home block:
 
 ```
-(none)                                          ->  .page > .page-heading.visually-hidden + * { margin-top: 0; }
+(none)                                          ->  .page > .page-heading.visually-hidden:not(:focus-visible) + * { margin-top: 0; }
+(none)                                          ->  .page-heading.visually-hidden:focus-visible { position: static; width: auto;
+                                                      height: auto; margin: 0; overflow: visible; clip-path: none;
+                                                      white-space: normal; }
+```
+
+`apps/web/e2e/home.spec.ts` (and the same first line in `offline.spec.ts`, `policy.spec.ts`, `screens.spec.ts` for `/`):
+
+```
+h1 "TeleTummy" toBeVisible()                    ->  h1 "TeleTummy" toBeAttached()
+keyboard back to Home: h1 toBeFocused()         ->  h1 toBeFocused(); drawn (taller than 1 px); ring >= 3 px;
+                                                    Tab -> "Start tummy time" focused; h1 hidden again
 ```
 
 `apps/web/src/strings/en.ts`, `home` group:
@@ -139,7 +159,7 @@ cd apps/web && npx vitest run src/pages/home/home-order.test.tsx src/App.test.ts
 pnpm --filter @tummy/web dev
 ```
 
-Open Home at a phone size: the header shows the logo and "TeleTummy" once, and "Start tummy time" is the first thing under it. With a screen reader, the heading list still has one level 1 heading, "TeleTummy". Press Tab once to reach the skip link, Enter, then Tab: focus lands on "Start tummy time".
+Open Home at a phone size: the header shows the logo and "TeleTummy" once, and "Start tummy time" is the first thing under it, after the corrected-age line, when there is one. With a screen reader, the heading list still has one level 1 heading, "TeleTummy". Press Tab once to reach the skip link, Enter, then Tab: focus lands on "Start tummy time". Then, with the keyboard only, go to "When to call" in the tab bar and press Enter, then come back with "Home" and press Enter: "TeleTummy" shows at the top of Home with the focus ring, and one more Tab hides it and moves to "Start tummy time".
 
 ## Credits
 

@@ -974,8 +974,22 @@ strong {
 /* Home */
 /* Home's h1 is for screen readers only (Page titleHidden), so the first thing seen in the main
    area, "Start tummy time", sits at the top with no gap left over from the hidden title. */
-.page > .page-heading.visually-hidden + * {
+.page > .page-heading.visually-hidden:not(:focus-visible) + * {
   margin-top: 0;
+}
+/* Page moves focus to the h1 after a navigation, as on every screen. With the keyboard, every
+   other screen then shows its h1 with the focus ring (.page-heading:focus-visible). A hidden h1
+   would hold that ring out of sight, so a keyboard user could not see where they are. So when it
+   has keyboard focus, the hidden h1 is drawn like any other screen's, ring and all, and it hides
+   again when focus moves on. A tap or click never shows it: :focus-visible stays off then. */
+.page-heading.visually-hidden:focus-visible {
+  position: static;
+  width: auto;
+  height: auto;
+  margin: 0;
+  overflow: visible;
+  clip-path: none;
+  white-space: normal;
 }
 .hero-actions {
   display: grid;

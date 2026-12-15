@@ -1,7 +1,8 @@
 {
-  "source": "TeleTummy design studio, saved picks Dec 14 2026 (Devin: 'Use the current settings from the design studio please for now'). The studio's own tab list is Home, Learn, Timer, Log, Family; the app keeps 'When to call' in place of Family, because the build plan requires it one tap from every screen, and keeps the word 'Lessons' for Learn. Home's sections follow homeOrder exactly; apps/web/src/pages/home/home-order.test.tsx fails the build if Home drifts from it.",
+  "source": "TeleTummy design studio, saved picks (docs/walkthrough/34-home-order.md records where they came from). The studio's own tab list is Home, Learn, Timer, Log, Family; the app keeps 'When to call' in place of Family, because the build plan requires it one tap from every screen, and keeps the word 'Lessons' for Learn. Home's sections follow homeOrder exactly; apps/web/src/pages/home/home-order.test.tsx fails the build if Home drifts from it.",
   "homeOrder": ["hero", "today", "call", "journey"],
   "tabs": ["home", "lessons", "timer", "log", "whenToCall"],
+  "tabsStatus": "Target, not yet the app. The bottom bar on main still has four tabs (home, lessons, log, whenToCall); it matches this list once the five-tab bar change (PR 93) lands, and that change adds the test that holds the bar to this list. Only homeOrder is checked by a test today.",
   "tabBar": "pill",
   "icons": "phosphor",
   "font": "Nunito",
