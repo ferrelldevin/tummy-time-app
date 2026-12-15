@@ -79,6 +79,15 @@ The demo lives in a folder on both hosts (`/tummy-time-app/` on GitHub Pages), s
 
 Before sharing a link with anyone outside the team, read it once as the client would: the banner is there, the draft labels are there, and there are no dates.
 
+## After every change to the live link
+
+The **Live demo check** workflow runs by itself each time GitHub Pages publishes the `gh-pages` branch. It waits until the public link shows the new version, then opens it on a phone, an iPhone (WebKit, the engine under Safari) and a desktop screen, each in the day and the night theme. On every screen in the bottom bar it checks that the screen opens, fits with no sideways scrolling, matches the theme, loads every file, raises no errors and passes axe.
+
+- **Pass:** that `gh-pages` commit becomes `demo-verified`, the version "Restore the demo" puts back.
+- **Fail:** the last verified version is put back on the link at once, as a new commit. The failed version stays in the history; the run's artifacts hold a picture of every screen and the report.
+
+It can also be run by hand: Actions, "Live demo check", "Run workflow". To check without putting anything back, untick the box. The check itself is in `apps/web/e2e-live/live.spec.ts`; run it from your computer with `LIVE_URL=https://ferrelldevin.github.io/tummy-time-app/ pnpm --filter @tummy/web test:e2e:live`.
+
 ## Where the pieces are
 
 | What | File |
@@ -90,5 +99,6 @@ Before sharing a link with anyone outside the team, read it once as the client w
 | Build script | `scripts/build-demo.mjs` |
 | Putting back a checked demo | `.github/workflows/demo-restore.yml`, `scripts/restore-demo.sh` |
 | Browser tests | `apps/web/playwright.demo.config.ts`, `apps/web/e2e-demo/demo.spec.ts` |
+| Live check | `.github/workflows/demo-live-check.yml`, `apps/web/playwright.live.config.ts`, `apps/web/e2e-live/live.spec.ts`, `scripts/wait-for-live.sh` |
 
 The student-level chapter is `docs/walkthrough/09-client-demo.md`.
