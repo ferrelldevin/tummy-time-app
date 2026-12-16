@@ -2089,18 +2089,19 @@ strong {
   list-style: none;
   margin: var(--space-4) 0 0;
   padding: 0;
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: var(--space-2);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-2);
   align-items: end;
 }
 .week-chart__day {
+  /* Share the row equally, but keep each day at least as wide as its label and numbers.
+     At large text sizes the whole day moves to the next row. */
+  flex: 1;
   display: grid;
   grid-template-rows: 1.5rem 7rem auto auto;
   justify-items: center;
   gap: var(--space-1);
-  /* A narrow column at 320 px and 200% text: a count such as "12×" wraps rather than spill. */
-  min-inline-size: 0;
   text-align: center;
 }
 .week-chart__value {
@@ -2142,7 +2143,6 @@ strong {
   font-size: var(--font-size-small);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
 }
 .week-chart__range {
   margin: var(--space-1) 0 0;
