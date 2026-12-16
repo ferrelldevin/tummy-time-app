@@ -257,6 +257,16 @@ test("the timer and the log hold at 200% text with no sideways scroll", async ({
     await page.goto(path);
     await doubleTextSize(page);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    if (path === "/log") {
+      // The log loads after the heading. A wide label can overlap the next day
+      // without reaching the edge of the screen, depending on which day is last.
+      const days = page.getByRole("region", { name: "This week" }).getByRole("listitem");
+      await expect(days).toHaveCount(7);
+      const overflow = await days.evaluateAll((items) =>
+        Math.max(...items.map((day) => day.scrollWidth - day.clientWidth)),
+      );
+      expect(overflow, "each day fits its own column").toBeLessThanOrEqual(0);
+    }
     await noSidewaysScroll(page);
   }
 });
