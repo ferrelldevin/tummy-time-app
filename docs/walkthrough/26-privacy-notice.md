@@ -24,7 +24,7 @@ Block 17 step 5 asks for a privacy notice that families can read, written from t
 
 **Plain words, checked.** The words live in the word list, so the existing reading-level test checks each sentence of five or more words at 8th grade or lower. Several first drafts scored 8.3 to 9.4 and were split into shorter sentences.
 
-**No dates or time frames.** The map's retention periods (180 days for the security record, 30 days for backups) are proposals that the client and Dr. Gupta still confirm, and the project rules keep time frames out of client-facing work. The page says "The plan is to wipe them after a while", a deliberately loose phrase with no number in it. The daily cleanup is not yet scheduled on a server, so the page does not claim it already happens. When the periods are agreed and the cleanup runs, they can go in.
+**No dates or time frames.** The map's retention periods (180 days for the security record, 30 days for backups) are proposals that the client and Professor Gupta still confirm, and the project rules keep time frames out of client-facing work. The page says "The plan is to wipe them after a while", a deliberately loose phrase with no number in it. The daily cleanup is not yet scheduled on a server, so the page does not claim it already happens. When the periods are agreed and the cleanup runs, they can go in.
 
 **Honest about the server.** The page says the people who run the server can see what is saved there, because the map's "Who can read what" says so. That row also says "nothing here identifies a person", which was written before first names were stored (ADR 0015). The page says first names are there but never contact details. The map's sentence needs the same fix; map changes go through Devin, so the PR lists it for him.
 

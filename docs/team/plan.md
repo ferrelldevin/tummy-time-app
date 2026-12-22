@@ -22,33 +22,41 @@ The short version of the current plan, for everyone on the team. The live status
 
 ## Build order
 
-None of these steps waits on the IRB, the ODU server or the client's sign-in confirmation. Steps 1, 3 and 4 are done; the rest are in order.
+The goal now is the whole application, built the way the client wants, with a backend that can move to an ODU server smoothly. Research, the IRB and sign-offs come later and do not stop the build (Devin's direction). Made-up sample data only, as always.
 
 | Step | What gets built | Owner | Issue | State |
 |---|---|---|---|---|
 | 1 | Land the stacked pull requests into `main` | Devin approves | none | Done |
 | 2 | Look and feel pass: storybook style, home screen, setup questions moved off Lesson 1, photo slots, logo options | Mohamed leads, Devin reviews | #22 | Mostly done (studio design, Home order, five-tab bar, Draft badge are in `main`). Left: logo, a side-by-side check against the design picks, and a check that every get-started question has left Lesson 1 |
-| 3 | Timer doubles as a plain session log: add a session by hand, minutes and sessions a day, history | Claude builds, Devin reviews | #23 | Done |
-| 4 | Demo lesson path following the client's lesson map: her lesson numbers, "all of" locks, unwritten lessons shown as Coming soon | Claude builds, Devin on content | #24 | Done |
-| 4a | The timer opens once the first lesson is finished (the client's ask, Devin's pick); before that, Start tummy time says which lesson opens it | Claude builds, Devin reviews | to open | Next |
-| 5 | Block 11 sign-up and pathways; Block 13 activities and crying coach | Split to agree between Devin and Mohamed | #25, #26 | Partly built: owner sign-in and family code (ADR 0014), caregivers (ADR 0015), crying coach screen. Left: check what remains against the Block 11 and Block 13 cards in `docs/build-plan.md` |
-| 6 | Block 15 study module, built switched off: consent, survey engine fed by config, CSV export | Claude builds, reviewed by a second model | #27 | Not started |
-| 7 | A place to run it: off-campus test site with sample data now, ODU server later | Devin picks the provider | #28 | The public demo runs in the browser with no server. A test site with the real server is not chosen yet |
+| 3 | Timer doubles as a plain session log | Claude builds, Devin reviews | #23 | Done |
+| 4 | Demo lesson path following the client's lesson map | Claude builds, Devin on content | #24 | Done |
+| 5 | Reliability fixes: the live check racing preview uploads, and the sign-in race (#110) | Claude builds, Devin reviews | #110 | Next |
+| 6 | The timer opens once the first lesson is finished (the client's ask, Devin's pick) | Claude builds, Devin reviews | to open | Next |
+| 7 | ODU-ready backend: a running test site with the real server, built so the move to campus is a copy, not a rewrite (see below) | Claude builds, Devin picks the provider | #28, #29 | Next |
+| 8 | Finish Block 11 (sign-up and pathways) and Block 13 (activities and crying coach) against their cards | Split, Devin and Mohamed | #25, #26 | Partly built: owner sign-in and family code (ADR 0014), caregivers (ADR 0015), crying coach screen |
+| 9 | The rest of the client's lesson map as placeholder lessons, plus photo and video slots | Claude builds, Devin on content | #34 | As the client's material arrives |
+| 10 | Block 15 study module, built switched off | Claude builds, second-model review | #27 | Later, once the research side is settled |
 
 Owed checks by a person: VoiceOver and TalkBack on real phones (#20), and a new-student setup test from the README alone (#21).
 
-## What truly blocks (and what does not)
+## Moving the backend to ODU later
 
-| Gate | Blocks | Does not block | Issue |
+Default, until ODU says otherwise: the lab's server works the way the lab's past projects did, a Linux machine where we run our own containers and our own PostgreSQL. A better way wins if we find or are offered one.
+
+- The same Docker Compose files run on a laptop, the test site and the campus server ([ADR 0007](../adr/0007-hosting.md)). Every server setting comes from environment variables; nothing is tied to one host.
+- If containers are not allowed: a plain Node service with the same environment variables (ADR 0007's fallback), written once the answer is known.
+- If ODU allows only MySQL: the schema and migrations are rewritten ([ADR 0008](../adr/0008-postgresql-and-database-users.md)). Known cost, not paid in advance.
+- The move itself: back up the test site's sample database, run `infra/deploy.sh` on the campus server, restore, check, then delete the test site.
+
+## Later, and not blocking the build
+
+| Item | Blocks | Does not block | Issue |
 |---|---|---|---|
-| Clinical sign-off | Any lesson or warning-sign wording reaching a real family | Building every screen on labeled placeholder text | #31 |
-| IRB approval plus written OK on where data lives | Turning the study switch on; any real participant data | Building consent, surveys, events and export, switched off | #32 |
-| ODU server | Going live on campus | Building, the demo, an off-campus test site | #29 |
+| Clinical sign-off | Lesson or warning-sign wording reaching a real family | Building every screen on labeled placeholder text | #31 |
+| IRB approval plus a written OK on where data lives | Turning the study switch on; any real participant data | Building the whole app with sample data | #32 |
+| ODU server approval | Going live on campus | Building, the demo, the test site | #29 |
 
-Two answers have a deadline even though the code is cheap to change:
-
-- **Sign-in method** (#33): Devin chose an owner sign-in (email and password, or Google or Microsoft) plus the shared family code (ADR 0014); the email is kept only as a keyed hash. The client still has to confirm it, and it must be settled before the IRB application is filed.
-- **Database** (#30): if ODU allows only MySQL, the schema and migrations get rewritten. Cheap to ask now, costly later.
+Sign-in (#33): Devin chose an owner sign-in plus the shared family code (ADR 0014); the client still confirms it.
 
 ## Open answers we build around
 

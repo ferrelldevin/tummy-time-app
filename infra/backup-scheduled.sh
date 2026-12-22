@@ -21,7 +21,7 @@
 #
 # ENCRYPTION IS NOT SOLVED HERE. Each backup file is mode 600 and holds every family's tummy
 # logs in the clear. Encrypting backups, and where the key for that is kept, is an open
-# decision (with Dr. Gupta and ODU IT). Do not copy these files anywhere until it is made.
+# decision (with Professor Gupta and ODU IT). Do not copy these files anywhere until it is made.
 #
 # CODE_LOOKUP_SECRET IS NOT IN THE BACKUP, on purpose. It must be backed up SEPARATELY from the
 # database, by whoever holds the server's other secrets. A database backup without it cannot

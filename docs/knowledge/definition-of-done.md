@@ -23,7 +23,7 @@ Updated: Nov 9, 2026. Built on the lab work standard. A piece of work is done on
 - Decision log and open questions are updated.
 - Consent and survey screens stay switched off until the IRB approves.
 
-## Every document for the client or Dr. Gupta
+## Every document for the client or Professor Gupta
 - Bottom line first.
 - Unconfirmed facts are marked unconfirmed.
 - Sources named; no copied source text.

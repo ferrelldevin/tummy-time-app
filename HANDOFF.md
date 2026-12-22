@@ -4,6 +4,10 @@ Read this first when you pick the work up in Claude Code on your own computer. I
 
 A few words used below: **the studio design** is the look Devin picked in a design page (colours, font, shapes, icons); **the Lift logo** is the app's logo; **lesson 4e** is the lesson for babies with oxygen or a feeding tube; **Argos** is the picture-compare service for the review board; **the call** is Devin's client meeting. Other terms are in `docs/knowledge/glossary.md`.
 
+## Direction (Devin)
+
+Build the whole application the way the client wants, and build the backend so it moves to an ODU server smoothly. Research, the IRB and Professor Gupta's approvals come later and do not stop the build. Until ODU says otherwise, assume the lab's server works like the lab's past projects (our own containers and PostgreSQL on a Linux machine). Made-up sample data only.
+
 ## Where things stand
 
 - **`main` is at `8e13d64`**, one fix ahead of the demo: the week chart keeps its labels and bars together at large text sizes (PR 121). Publishing it needs Devin's ask.
@@ -65,6 +69,7 @@ Open questions are kept outside this repo (see `CLAUDE.md`): they live in the op
 2. Build: the timer opens once the first lesson is finished (the client's ask from the last call, Devin's pick). Before that, Start tummy time says which lesson opens it. Needs an issue, a walkthrough chapter and placeholder wording only.
 3. Fix #110 (sign-in race on WebKit) at its root.
 4. Fix the live check racing PR preview uploads: wait for Pages to finish deploying before the check, or keep previews off `gh-pages`. Seen again on the `c5b2181` publish.
+4a. ODU-ready backend: stand up the test site with the real server from the same Compose files, and write the move-to-campus steps (see `docs/team/plan.md`). Devin picks the provider.
 5. Dependabot: merge the green patch and minor PRs once Devin OKs them.
 6. PR 94: add the `update-visual-baselines` label on final `main`, review the pictures, merge. Then 100 (renumber its ADR).
 7. Side-by-side check of every screen against the picks saved in the design studio page (ask in the internal project for its link).

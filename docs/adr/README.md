@@ -4,7 +4,7 @@ One short page per decision that would be expensive to change later. Format afte
 
 **Status words:** Proposed (recommended, waiting on approval), Accepted, Superseded by NNNN.
 
-Records 0001 to 0009 are still **Proposed**: Dr. Gupta approves the platform, Devin the rest. A record that said it is accepted when its pull request merges is marked Accepted once that pull request is in `main`. Number 0021 is claimed twice by open pull requests: #94 (`0021-visual-gate.md`) and #100 (`0021-visual-review-with-argos.md`). Whichever merges second takes the next free number (0023) before it merges.
+Records 0001 to 0009 are still **Proposed**: Professor Gupta approves the platform, Devin the rest. A record that said it is accepted when its pull request merges is marked Accepted once that pull request is in `main`. Number 0021 is claimed twice by open pull requests: #94 (`0021-visual-gate.md`) and #100 (`0021-visual-review-with-argos.md`). Whichever merges second takes the next free number (0023) before it merges.
 
 | # | Decision | Status |
 |---|---|---|

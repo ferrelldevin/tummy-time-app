@@ -12,13 +12,13 @@ We build the foundation in 9 blocks that need nothing from the client, then 8 pr
 
 - **First target:** a walking skeleton. Sign in, open one lesson, log one tummy time, see it on a second phone, running on a server, with a README the next student can follow.
 - **Everything the client has not confirmed sits behind a seam:** sign-in method, lesson content and pathways, any study or survey, hosting details. A seam is a small, named boundary in the code where one part can be swapped without touching the rest.
-- **Stack and block order are proposals.** Dr. Gupta approves the platform. Nothing here is a client commitment, and no dates appear on purpose.
+- **Stack and block order are proposals.** Professor Gupta approves the platform. Nothing here is a client commitment, and no dates appear on purpose.
 - **This replaces the Nov 7 build plan** (11 phases, sized for a pilot nobody has committed to).
 
 **Needed from Devin to start building**
 
 1. Done Nov 10: the repo is ferrelldevin/tummy-time, and temporary off-campus staging is approved.
-2. The note to Dr. Gupta: CMAI Tracker repo access, and who runs its campus server.
+2. The note to Professor Gupta: CMAI Tracker repo access, and who runs its campus server.
 
 **How to use this plan**
 
@@ -125,7 +125,7 @@ The plan stands on six fixed points. Everything else is a lead or an open questi
 - Sign-in and a database on ODU servers. Sync across phones.
 - Devin leads. Muhammad builds. Possibly one occasional helper.
 - No dates or time frames go to the client until the whole project is scoped.
-- Lab data rule: made-up sample data only until Dr. Gupta says in writing where real data may live.
+- Lab data rule: made-up sample data only until Professor Gupta says in writing where real data may live.
 - Clinical content is placeholder until the client's clinician signs off.
 
 **Leads from earlier files (not confirmed)**
@@ -152,19 +152,19 @@ The plan stands on six fixed points. Everything else is a lead or an open questi
 | Question | Who | Absorbed by |
 | --- | --- | --- |
 | Where the code repo lives | Devin | Block 0 |
-| Who runs the campus server, what it runs, which database | Dr. Gupta, then ODU IT | Hosting seam, Block 8 |
-| Does Dr. Gupta approve the stack below | Dr. Gupta | Block 0 |
+| Who runs the campus server, what it runs, which database | Professor Gupta, then ODU IT | Hosting seam, Block 8 |
+| Does Professor Gupta approve the stack below | Professor Gupta | Block 0 |
 | Sign-in method | Client | Sign-in seam, Block 10 |
 | Screens, pathways, intake questions | Client | Block 9, then 11 to 13 |
 | Who signs off clinical content | Client | Block 14 |
-| Any study or survey, who files the IRB, REDCap | Client, Dr. Gupta | Study seam, Block 15 |
+| Any study or survey, who files the IRB, REDCap | Client, Professor Gupta | Study seam, Block 15 |
 | Where lesson videos live | ODU IT | Media seam, Block 12 |
 | Muhammad's email, hours and experience | Muhammad | Sizing of every block |
-| Who owns code, content and data after the grant | Dr. Gupta, client | Block 16 |
+| Who owns code, content and data after the grant | Professor Gupta, client | Block 16 |
 
 ## Architecture and stack
 
-One web app, one API, one database, all in one repo and one language (TypeScript), packaged so it runs the same on a laptop and on the ODU server. All of it is Proposed until Dr. Gupta approves the platform.
+One web app, one API, one database, all in one repo and one language (TypeScript), packaged so it runs the same on a laptop and on the ODU server. All of it is Proposed until Professor Gupta approves the platform.
 
 **Stack (Proposed)**
 
@@ -183,7 +183,7 @@ One web app, one API, one database, all in one repo and one language (TypeScript
 - The department's database service is MySQL, "available on research servers". PostgreSQL is not mentioned.
 - The research server list includes `handson-web.cs.odu.edu`. That is likely the Hands-On Lab's web server and where CMAI Tracker runs. Unconfirmed.
 - Personal web hosting serves files and PHP from `~/secure_html`. It does not run a Node service, so it does not fit this app.
-- What this changes: the database pick may have to become MySQL. Drizzle supports both, and Block 3 keeps all SQL in one layer, so the cost is small if we learn it before Block 3. It is now the first question for Dr. Gupta and root@cs.odu.edu.
+- What this changes: the database pick may have to become MySQL. Drizzle supports both, and Block 3 keeps all SQL in one layer, so the cost is small if we learn it before Block 3. It is now the first question for Professor Gupta and root@cs.odu.edu.
 - Sources: [CS Services](https://systems.cs.odu.edu/services/), [MySQL Database](https://systems.cs.odu.edu/services/mysql/), [Research Servers](https://systems.cs.odu.edu/linux/research/), [Personal CS Webpages](https://systems.cs.odu.edu/services/website/).
 
 **Repo layout (Proposed)**
@@ -330,7 +330,7 @@ After Block 1 the work splits into a screens lane (2, then 5) and a data lane (3
 
 | # | Block | Needs first | Waits on a person | Builder | Reviewer | Size |
 | --- | --- | --- | --- | --- | --- | --- |
-| 0 | Ground rules and records | Nothing | Devin: repo. Dr. Gupta: stack OK | Fable (decisions), Sonnet (files) | Devin | S |
+| 0 | Ground rules and records | Nothing | Devin: repo. Professor Gupta: stack OK | Fable (decisions), Sonnet (files) | Devin | S |
 | 1 | Scaffold and quality pipeline | 0 | Nobody | Sonnet | Opus | M |
 | 2 | Design foundations and app shell | 1 | Nobody | Sonnet | Opus, plus a person with a screen reader | M |
 | 3 | Database and API spine | 1 | Nobody | Opus | Fable | M |
@@ -338,7 +338,7 @@ After Block 1 the work splits into a screens lane (2, then 5) and a data lane (3
 | 5 | Content pipeline and first lesson | 2 | Nobody | Sonnet | Opus | M |
 | 6 | Tummy time log and sync | 4 | Nobody | Opus | Fable | L |
 | 7 | Offline and install | 5, 6 | Nobody | Opus | Fable | M |
-| 8 | Deploy, runbook and skeleton gate | 7 | Dr. Gupta and ODU IT: server. Devin: staging OK | Sonnet (scripts), Fable (gate review) | Devin, Muhammad | M |
+| 8 | Deploy, runbook and skeleton gate | 7 | Professor Gupta and ODU IT: server. Devin: staging OK | Sonnet (scripts), Fable (gate review) | Devin, Muhammad | M |
 
 Blocks 2 and 3 can run side by side. So can 5 and 4.
 
@@ -356,7 +356,7 @@ Re-planned against the client's vision document (2 Dec 2026) and her form answer
 | 14 | Safety card and clinical sign-off | 14 | 5, 9 | Client's clinician | Sonnet | Fable, clinician | S |
 | 15 | Study module | 15 | 10 | IRB ruling. Client: measures, in-app or REDCap | Opus | Fable | L |
 | 16 | Testing with people | New (was one step of old 16) | 12, 13 | Client and Devin: recruits | People; Sonnet fixes | Devin | M |
-| 17 | Hardening, client acceptance and handoff | Old 16 | All that are in scope | Client: acceptance. Dr. Gupta: ownership | Fable (audit), Sonnet (fixes) | Devin, client | L |
+| 17 | Hardening, client acceptance and handoff | Old 16 | All that are in scope | Client: acceptance. Professor Gupta: ownership | Fable (audit), Sonnet (fixes) | Devin, client | L |
 
 Blocks 11 to 13 can run side by side once Block 10 exists.
 
@@ -396,12 +396,12 @@ Done when
 
 - A person who has never seen the project can read `README.md` and `docs/` and say what the app is, what is decided, and what is open.
 - Every table planned in Block 3 appears in the data map.
-- Dr. Gupta has seen ADR 001 and has not objected, or his answer is recorded.
+- Professor Gupta has seen ADR 001 and has not objected, or his answer is recorded.
 
 Stop and ask if
 
 - The repo must live somewhere without GitHub Actions. The CI plan in Block 1 changes.
-- Dr. Gupta wants a different stack. Fable revises ADR 001 and the affected cards before any code.
+- Professor Gupta wants a different stack. Fable revises ADR 001 and the affected cards before any code.
 
 ### Block 1: Scaffold and quality pipeline
 
@@ -626,7 +626,7 @@ Stop and ask if
 
 - **Goal:** the skeleton runs on a server with HTTPS, backups and a runbook, and passes the first stage gate.
 - **Model:** Sonnet 5.5 writes scripts and docs. Fable 5.2 runs the gate review. Devin handles ODU IT.
-- **Inputs:** answers from Dr. Gupta and ODU IT. Devin's OK for temporary staging, if used.
+- **Inputs:** answers from Professor Gupta and ODU IT. Devin's OK for temporary staging, if used.
 
 Steps
 
@@ -647,7 +647,7 @@ Done when
 - The skeleton path works on the deployed site from two real phones.
 - A restore has been performed and written up.
 - The new-student test passes without the tester asking anyone a question, or each question became a README fix.
-- Devin has demoed it to Dr. Gupta.
+- Devin has demoed it to Professor Gupta.
 
 Stop and ask if
 
@@ -806,8 +806,8 @@ The biggest risk is waiting: on the ODU server, on the client's content, and on 
 | --- | --- | --- |
 | Devin | A private repo for the code, and where it should live | Block 0, and everything after |
 | Devin | Yes or no to temporary off-campus staging with sample data | Block 8 demos before ODU IT answers |
-| Dr. Gupta | CMAI Tracker repo access. Who set up and patches its server. OK on the stack | Blocks 0, 3, 8 |
-| Dr. Gupta | In writing, where real data may live, before any real user touches the app | Anything past sample data |
+| Professor Gupta | CMAI Tracker repo access. Who set up and patches its server. OK on the stack | Blocks 0, 3, 8 |
+| Professor Gupta | In writing, where real data may live, before any real user touches the app | Anything past sample data |
 | Muhammad | Email, weekly hours, what he has built before | Sizing and who builds what |
 | Client | The first meeting | Block 9, then all of Stage B |
 | ODU IT | The hosting questions in Block 8 | Block 8 |
