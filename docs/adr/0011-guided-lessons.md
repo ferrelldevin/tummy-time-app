@@ -1,6 +1,6 @@
 # 0011: Guided lessons, one screen at a time
 
-Status: Proposed (Dec 2026). Waiting for Devin's OK in PR "Guided lessons".
+Status: Accepted (Dec 8, 2026). Its pull request ("Guided lessons") merged into `main` with Devin's OK, which was the condition this record set.
 
 ## Context
 - The client's sample lesson (received 2 Dec 2026) is a sequence of short screens: welcome, learn (with a short video), sort pictures, remember, try it with your baby, finish. Each takes seconds, and the whole lesson aims at under five minutes.

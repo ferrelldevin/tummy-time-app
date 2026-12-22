@@ -1,6 +1,6 @@
 # 0019: Sign-offs for words that live in the word list
 
-Status: Proposed (Dec 14, 2026). Accepted when the pull request that adds this record merges. Builds on the Block 14 sign-off record (`content/approvals.json`, walkthrough chapter 23). Nothing new is stored on the server.
+Status: Accepted (Dec 14, 2026). The pull request that adds this record merged into `main`, which was the condition this record set. Builds on the Block 14 sign-off record (`content/approvals.json`, walkthrough chapter 23). Nothing new is stored on the server.
 
 ## Context
 - A clinician signs off lessons and the "When to call" card in their content files: `status`, `approvedBy`, `approvedOn`, and a fingerprint of the words in `content/approvals.json`. Approved words that change afterwards fail the build.

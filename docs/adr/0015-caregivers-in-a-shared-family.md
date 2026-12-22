@@ -1,6 +1,6 @@
 # 0015: Who is using the family code, and who logged each tummy time
 
-Status: Proposed (Dec 14, 2026). Devin OK'd storing a first name or nickname on the server on 14 Dec 2026; accepted when the pull request that adds this record merges. Builds on ADR 0014. Built, unmerged: see "As built" at the end.
+Status: Accepted (Dec 14, 2026). Devin OK'd storing a first name or nickname on the server on 14 Dec 2026, and the pull request that adds this record merged into `main`. Builds on ADR 0014. See "As built" at the end.
 
 ## Context
 - ADR 0014 lets an owner share the family code and PIN with helpers: a grandparent, a sitter, the other parent. Every code session looks the same to the server, so the family log cannot say who did which tummy time.

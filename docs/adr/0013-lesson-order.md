@@ -1,6 +1,6 @@
 # 0013: Lesson order: the client's lesson map, and what opens next
 
-Status: Proposed, revised once. Waiting for Devin's OK in the "Session log and demo lesson path" pull request.
+Status: Accepted (Dec 11, 2026), revised once. Its pull request ("Session log and demo lesson path", #47) merged into `main` with Devin's OK, which was the condition this record set.
 
 ## Revision: the client's lesson map arrived
 The client's lesson map (her first-round review version) replaced the inferred path. It changed three things, and Devin chose to follow it with her lesson numbers and titles in this repo:

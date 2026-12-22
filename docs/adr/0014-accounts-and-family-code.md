@@ -1,6 +1,6 @@
 # 0014: An owner sign-in for the family, and the family code for everyone else
 
-Status: Proposed (Dec 14, 2026). Waiting for Devin's OK in the pull request that adds it. Amends ADR 0003 (which stays the record of the family-code method) and adds to ADR 0004.
+Status: Accepted (Dec 14, 2026). The pull request that added it merged into `main` with Devin's OK, which was the condition this record set. Amends ADR 0003 (which stays the record of the family-code method) and adds to ADR 0004.
 
 ## Context
 - On 13 Dec 2026 Devin chose the sign-in: email and password, or "sign in with" options, and still a code a parent can share with a family member or caregiver so that person never has to manage a sign-in. That answers the open question from the 8 Dec call ("email and password, or PIN and family code") and Block 11's "Sign-in, depends on the answer".

@@ -1,6 +1,6 @@
 # 0022: The app's first load is one JavaScript file
 
-Status: Proposed (Devin decides when the install-card pull request is merged).
+Status: Accepted (Dec 15, 2026). Devin merged the install-card pull request (#109), which was the decision point this record named.
 
 ## Context
 - The build plan sets a 150 KB budget (gzipped) for the JavaScript a phone must download before the first screen shows. `scripts/check-bundle-size.mjs` adds up every script and preload that `index.html` points at.
