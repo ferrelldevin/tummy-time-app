@@ -1,6 +1,6 @@
 # 0001: Stack
 
-Status: Proposed (Nov 10, 2026). Needs Dr. Gupta's OK.
+Status: Proposed (Nov 10, 2026). Needs Professor Gupta's OK.
 
 ## Context
 - One part-time builder, plus students who inherit the code later. Fewer languages means fewer things to learn.
@@ -27,5 +27,5 @@ Status: Proposed (Nov 10, 2026). Needs Dr. Gupta's OK.
 - If the database becomes MySQL, only the data layer and migrations change, as long as we know before Block 3.
 
 ## Reopen if
-- Dr. Gupta or the CS Systems Group names a required platform.
+- Professor Gupta or the CS Systems Group names a required platform.
 - CMAI Tracker's real stack differs and the lab wants the two alike.

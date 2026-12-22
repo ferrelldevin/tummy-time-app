@@ -15,7 +15,7 @@
 # message when it exits non-zero. For example, in crontab on that other machine:
 #   */5 * * * * /path/to/healthcheck.sh >>/var/log/tummy-health.log 2>&1 || /path/to/tell-someone.sh
 # "tell-someone.sh" is not written. WHO RECEIVES THE ALERT, AND HOW (email, text, a chat
-# channel), IS AN OPEN DECISION for Devin and Dr. Gupta. Until it is made, nobody is alerted and
+# channel), IS AN OPEN DECISION for Devin and Professor Gupta. Until it is made, nobody is alerted and
 # the runbook says so. A failed check can mean the site is down or that the checking machine's
 # own network is down: look at both before acting.
 set -uo pipefail

@@ -55,7 +55,7 @@ Each risk gets a control and the block where that control is built. That is how 
 6. **The build plan was exported** from its living document into `docs/build-plan.md`, so the repo stands on its own.
 7. **Three knowledge files were copied** into `docs/knowledge/`: the style guide, the definition of done and the glossary. The project brief, decisions log, open questions and stakeholder list stay outside the repo, because they hold budget details and notes about people. Before anything goes into a repo, ask: would this be fine if the repo were public?
 8. **`CLAUDE.md` was written** from the lab's template plus the plan's "never allowed" list.
-9. **Seven ADRs were written,** all marked Proposed, because Dr. Gupta has not yet approved the stack.
+9. **Seven ADRs were written,** all marked Proposed, because Professor Gupta has not yet approved the stack.
 10. **The data map was written,** listing four database tables and what is deliberately not stored.
 11. **The threat model was written:** 28 risks, each with a control and a block.
 12. **This guide was written.**
@@ -142,7 +142,7 @@ Each line is one commit. Read them from the bottom up to see the order things we
 
 ## What is still open after Block 0
 
-- Dr. Gupta's OK on the stack, and whether the lab server offers PostgreSQL or only MySQL.
+- Professor Gupta's OK on the stack, and whether the lab server offers PostgreSQL or only MySQL.
 - Branch protection on `main` (step h above) has to be switched on by the repo owner.
 - The current version numbers of the security standards, to be confirmed before code cites them.
 

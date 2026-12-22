@@ -1,6 +1,6 @@
 # 0018: Confirm it is the owner before changing the family's ways in
 
-Status: Proposed (Dec 14, 2026). Accepted when the pull request that adds this record merges. Builds on ADR 0014; changes how three of its owner actions start. Nothing new is stored.
+Status: Accepted (Dec 14, 2026). The pull request that adds this record merged into `main`, which was the condition this record set. Builds on ADR 0014; changes how three of its owner actions start. Nothing new is stored.
 
 ## Context
 - ADR 0014 lets the owner set or change the PIN, make a new family code, and link a "sign in with" provider to their sign-in. Each one checked only that the phone held an owner session.

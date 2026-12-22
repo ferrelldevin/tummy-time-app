@@ -4,7 +4,7 @@ The complete list of what this app may store. **If a field is not on this page, 
 
 To add a field: change this page first, in its own pull request, with Devin's approval. Then write the code.
 
-Status: Proposed for the walking skeleton (Blocks 3 to 7). All data is made-up sample data until Dr. Gupta says in writing where real data may live.
+Status: Proposed for the walking skeleton (Blocks 3 to 7). All data is made-up sample data until Professor Gupta says in writing where real data may live.
 
 ## What we deliberately do not store
 
@@ -231,7 +231,7 @@ Request method, path, status, duration, a random request ID. Never: PIN, family 
 | Password reset links (ADR 0014) | Removed by the daily cleanup once they have run out (30 minutes) or been used |
 | Backups | In a private folder on the server's disk. 30 days, then the backup script deletes them (to confirm with whoever runs the server). Unencrypted until that is decided |
 
-Retention periods are proposals. The client and Dr. Gupta confirm them in Block 9.
+Retention periods are proposals. The client and Professor Gupta confirm them in Block 9.
 
 ## Not yet decided (each needs a row here before any code)
 

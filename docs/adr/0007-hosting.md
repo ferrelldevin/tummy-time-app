@@ -23,4 +23,4 @@ Status: Proposed (Nov 10, 2026). Devin approved temporary off-campus staging on 
 - If the campus server does not allow containers, Block 8 documents a plain Node service with the same environment variables.
 
 ## Reopen if
-- The CS Systems Group or Dr. Gupta sets rules for the lab server.
+- The CS Systems Group or Professor Gupta sets rules for the lab server.

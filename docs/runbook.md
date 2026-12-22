@@ -624,8 +624,8 @@ Then put the same value in `infra/.env`.
 
 This one is different. The database stores only a keyed hash of each family code, made with this secret. The code itself is not stored and cannot be worked out. So **if the secret changes, every family code made before stops finding its account, and there is no way to recompute them.** Rotating it locks every family out for good. It is not rotated without a migration plan, and today there is none, because there is no account recovery yet (Block 11).
 
-- **Keeping it safe.** It must be backed up **separately from the database backups**, by whoever holds the server's other secrets: a database backup without it cannot sign anyone in; a copy of it without the database is useless. Where that safe place is, who can read it, and whether it is encrypted, is **an open decision for Devin and Dr. Gupta**. Until that is decided, do not put real family data on a server.
-- **If it leaks.** Do not rotate it on your own. Tell Devin at once. What the secret alone gives an attacker is the ability to check guesses of family codes against a copy of the database, and only if they also have a copy of the database; they still need the PIN, which is stored as an Argon2id hash and locks an account after five wrong tries. To limit damage while Devin decides: if there is any sign the database was copied as well, end every signed-in phone by deleting the sessions (section 18 shows how to run SQL as the migrator; the statement is `DELETE FROM sessions`). Replacing the secret means every family registers again, and loses their log unless a recovery design exists first. That decision is for Devin and Dr. Gupta, with a security review. Write down when and how it leaked.
+- **Keeping it safe.** It must be backed up **separately from the database backups**, by whoever holds the server's other secrets: a database backup without it cannot sign anyone in; a copy of it without the database is useless. Where that safe place is, who can read it, and whether it is encrypted, is **an open decision for Devin and Professor Gupta**. Until that is decided, do not put real family data on a server.
+- **If it leaks.** Do not rotate it on your own. Tell Devin at once. What the secret alone gives an attacker is the ability to check guesses of family codes against a copy of the database, and only if they also have a copy of the database; they still need the PIN, which is stored as an Argon2id hash and locks an account after five wrong tries. To limit damage while Devin decides: if there is any sign the database was copied as well, end every signed-in phone by deleting the sessions (section 18 shows how to run SQL as the migrator; the statement is `DELETE FROM sessions`). Replacing the secret means every family registers again, and loses their log unless a recovery design exists first. That decision is for Devin and Professor Gupta, with a security review. Write down when and how it leaked.
 - **A stolen `.env` or server access** is the same: treat every secret in it as leaked.
 
 ### Rotate the HTTPS certificate
@@ -731,7 +731,7 @@ Status: **the script was practiced in the review container; the alert is not set
 
 Run it from a **different machine** than the server, every few minutes (a dead server cannot report its own death), from cron or a systemd timer, as the comment at the top of the script shows. Then something has to turn a non-zero exit into a message to a person.
 
-**Who receives the alert, and how, is an open decision for Devin and Dr. Gupta.** Until it is made, no one is alerted, and an outage is found when someone looks. Put the person here once chosen: _(blank)_.
+**Who receives the alert, and how, is an open decision for Devin and Professor Gupta.** Until it is made, no one is alerted, and an outage is found when someone looks. Put the person here once chosen: _(blank)_.
 
 Also not covered: a failed backup or cleanup timer, a full disk, an expiring certificate.
 
@@ -789,7 +789,7 @@ Names are blank on purpose. Fill them in, in a private copy, once they are known
 |---|---|---|
 | The server is down, or a deploy has gone wrong | _(blank: first person on call)_ | _(blank)_ |
 | The server, its network, certificates or patching at ODU | _(blank: ODU IT or the CS systems group contact)_ | _(blank)_ |
-| A suspected leak of data or of a secret | Devin, then Dr. Gupta | _(blank)_ |
+| A suspected leak of data or of a secret | Devin, then Professor Gupta | _(blank)_ |
 | A caregiver's question about an account | _(blank: who answers families)_ | _(blank)_ |
 | Anything that changes what is stored or how sign-in works | Devin | _(blank)_ |
 | Where the private contact list is kept | _(blank)_ | |
@@ -911,7 +911,7 @@ The GitHub workflows use no repository secrets, only GitHub's built-in token: re
 | What | What it protects | How to replace it | Who holds it |
 |---|---|---|---|
 | `CODE_LOOKUP_SECRET` | The keyed hash of every family code | **Do not rotate.** Section 17, "`CODE_LOOKUP_SECRET`: do NOT rotate it", has the steps if it leaks | _(blank)_ |
-| The separate backup of `CODE_LOOKUP_SECRET` | The only way back if the server is lost | Where it is kept is an open decision for Devin and Dr. Gupta (section 17) | _(blank)_ |
+| The separate backup of `CODE_LOOKUP_SECRET` | The only way back if the server is lost | Where it is kept is an open decision for Devin and Professor Gupta (section 17) | _(blank)_ |
 | `DB_APP_PASSWORD`, `DB_MIGRATOR_PASSWORD`, `POSTGRES_PASSWORD` | The database users | Section 17 | _(blank)_ |
 | `SMTP_URL` | The mail account's password, inside the address | Change the password at the mail service, then in `infra/.env`, then deploy | _(blank)_ |
 | `GOOGLE_CLIENT_SECRET` | The Google sign-in client | Make a new secret in Google Cloud, put it in `infra/.env`, deploy, then delete the old one there | _(blank)_ |
@@ -922,4 +922,4 @@ The GitHub workflows use no repository secrets, only GitHub's built-in token: re
 
 **Who receives alerts.** Section 21: an open decision. _(blank)_
 
-**Who owns what.** _(blank: not decided. Who owns the code, the lesson content and the families' data, and who may reuse each, is for Devin, Dr. Gupta and the client to agree and record here. Until then, nothing here grants anyone a right.)_
+**Who owns what.** _(blank: not decided. Who owns the code, the lesson content and the families' data, and who may reuse each, is for Devin, Professor Gupta and the client to agree and record here. Until then, nothing here grants anyone a right.)_

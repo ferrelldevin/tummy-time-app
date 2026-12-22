@@ -1,6 +1,6 @@
 # 0010: A client demo build with a pretend API in the browser
 
-Status: Proposed (Nov 2026). Waiting for Devin's OK in PR "Client demo".
+Status: Accepted (Dec 8, 2026). Its pull request ("Client demo") merged into `main` with Devin's OK, which was the condition this record set.
 
 ## Context
 - The client needs to see and tap through the app before the questionnaire comes back and before any ODU server exists.

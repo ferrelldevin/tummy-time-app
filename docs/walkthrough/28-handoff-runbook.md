@@ -2,7 +2,7 @@
 
 Block 17 step 7 asks for a handoff a new student can run alone: the runbook, the next-student guide, a list of every account and secret and who holds it, the dependency update routine, and a recorded answer on who owns the code, content and data. The runbook and the next-student guide already existed. This chapter adds the two missing runbook sections and a marked gap for ownership.
 
-**Where this stands.** Docs only. Names are blank on purpose, as in the runbook's "Who to call". The ownership answer is a marked gap for Devin, Dr. Gupta and the client. No code changed.
+**Where this stands.** Docs only. Names are blank on purpose, as in the runbook's "Who to call". The ownership answer is a marked gap for Devin, Professor Gupta and the client. No code changed.
 
 ## 1. What was built
 

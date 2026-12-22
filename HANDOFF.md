@@ -4,8 +4,13 @@ Read this first when you pick the work up in Claude Code on your own computer. I
 
 A few words used below: **the studio design** is the look Devin picked in a design page (colours, font, shapes, icons); **the Lift logo** is the app's logo; **lesson 4e** is the lesson for babies with oxygen or a feeding tube; **Argos** is the picture-compare service for the review board; **the call** is Devin's client meeting. Other terms are in `docs/knowledge/glossary.md`.
 
+## Direction (Devin)
+
+Build the whole application the way the client wants, and build the backend so it moves to an ODU server smoothly. Research, the IRB and Professor Gupta's approvals come later and do not stop the build. Until ODU says otherwise, assume the lab's server works like the lab's past projects (our own containers and PostgreSQL on a Linux machine). Made-up sample data only.
+
 ## Where things stand
 
+- **`main` is at `8e13d64`**, one fix ahead of the demo: the week chart keeps its labels and bars together at large text sizes (PR 121). Publishing it needs Devin's ask.
 - **Live now:** the public demo runs `main` at `d084a48`: the studio design, the one-row Home (114: lesson card first, Start tummy time and Baby crying side by side), the install card (109), update on open (99), the fuller sample family (113) and the clearer week chart (115). The automatic live check passed on it, and `demo-verified` points to the `gh-pages` commit built from it (`c5b2181`).
 - **Sample family (demo only, made up):** sign in with a family code; the code and PIN are on About (Draft badge, then About this app). Pick a caregiver when asked: four weeks with Jordan, Nana and Alex.
 - **Public demo:** https://ferrelldevin.github.io/tummy-time-app/ (the root of the `gh-pages` branch). About shows "Version:" and the `main` commit it was built from.
@@ -39,10 +44,14 @@ Closed without merging (Devin's call): 35, 37, 44, 83 and 86 (Node, `@types/node
 
 | PR | Branch | What | State |
 |---|---|---|---|
-| 94 | `claude/visual-gate` | Picture-compare gate plus iPhone 13 and iPhone SE WebKit runs | After the call: regenerate baselines on final main (label `update-visual-baselines`), then merge |
-| 105 | `claude/call-911-button` | Call 911 change | On hold |
-| 100 | `claude/argos-visual-review` | Review board (Argos) | Owned by the review-board work; rebases once main is final |
+| 94 | `claude/visual-gate` | Picture-compare gate plus iPhone 13 and iPhone SE WebKit runs | Draft. Regenerate baselines on final `main` (label `update-visual-baselines`), then merge. Its ADR is numbered 0021, the same number as 100's; the second to merge renumbers to 0023 |
+| 100 | `claude/argos-visual-review` | Review board (Argos) | Rebases once `main` is final. ADR number clash with 94 (see above) |
+| 105 | `claude/call-911-button` | Tap-to-call 911 on When to call | On hold for a clinician's OK on the wording |
 | 80 | `claude/project-thread-0gg8at` | Oat and sage palette, fewer capsule shapes | Draft; looks replaced by the studio design now on `main`. Ask Devin before closing |
+| 58 | `claude/claude-code-review` | Advisory AI code review on pull requests | Draft. Needs a repo secret Devin would set; Devin decides whether to use it |
+| 116, 117, 118, 122 to 128 | Dependabot | Patch and minor updates (Postgres 17.12, Node 22.24, CodeQL group, nginx, Lighthouse action, vite, jsdom, tsx, `@fastify/cookie`, `@types/react`) | All checks green. Waiting for Devin's OK to merge; one at a time, `main` re-checked after each |
+
+Open bug with no owner: #110 (tapping Log while a family code sign-in is still finishing can miss the "Who is using this phone?" screen; seen only on WebKit in CI).
 
 ## Team on GitHub
 
@@ -56,14 +65,19 @@ Open questions are kept outside this repo (see `CLAUDE.md`): they live in the op
 
 ## Next steps, in order
 
-1. Confirm CI, size check included, is green on `main` after 113's merge. New merges need checks green and an independent review (Devin's standing OK for this rebuild; anything else waits for his approval).
-2. Done: `main` at `d084a48` published as `gh-pages` `c5b2181`; the live check passed (one test passed only on its retry, see step 3) and `demo-verified` moved. Devin still to open it on his own phone.
-3. Fix the live check racing PR preview uploads: a preview pushed to `gh-pages` during the check made files fail to load on the first try (seen again on the `c5b2181` publish: two files failed on the first try while Pages was still deploying, then passed on retry). Wait for Pages to finish deploying before the check, or keep previews off `gh-pages`.
-4. Sample family owner sign-in: ask Devin whether to add a second made-up family that signs in with an email, or keep the one family (its "Add your own sign-in" flow is part of the demo).
-5. PR 94: add the `update-visual-baselines` label on final `main`, let it regenerate pictures, review them, merge.
-6. Side-by-side check of every screen against the picks saved in the design studio page (ask in the internal project for its link).
-7. Review board: logo options, icon choice, photo and tour redo plans.
-8. Follow-ups noted in PR review comments: Draft badge focus after a scroll, side-stripe guard gaps, a code comment on the Home class guard.
+1. Devin opens the live demo on his own phone (not yet done), then says whether to publish `8e13d64`.
+2. Build: the timer opens once the first lesson is finished (the client's ask from the last call, Devin's pick). Before that, Start tummy time says which lesson opens it. Needs an issue, a walkthrough chapter and placeholder wording only.
+3. Fix #110 (sign-in race on WebKit) at its root.
+4. Fix the live check racing PR preview uploads: wait for Pages to finish deploying before the check, or keep previews off `gh-pages`. Seen again on the `c5b2181` publish.
+4a. ODU-ready backend: stand up the test site with the real server from the same Compose files, and write the move-to-campus steps (see `docs/team/plan.md`). Devin picks the provider.
+5. Dependabot: merge the green patch and minor PRs once Devin OKs them.
+6. PR 94: add the `update-visual-baselines` label on final `main`, review the pictures, merge. Then 100 (renumber its ADR).
+7. Side-by-side check of every screen against the picks saved in the design studio page (ask in the internal project for its link).
+8. Sample family owner sign-in: ask Devin whether to add a second made-up family that signs in with an email, or keep the one family.
+9. Review board: logo options, icon choice, photo and tour redo plans.
+10. Follow-ups noted in PR review comments: Draft badge focus after a scroll, side-stripe guard gaps, a code comment on the Home class guard.
+
+Data map gate: an "infant response" field and setup goal and frequency questions came up with the client. None is in `docs/data-map.md`, so none is built until Devin OKs a map change.
 
 ## How to run the checks
 
@@ -90,4 +104,4 @@ Only when Devin asks. From a checkout of `main`: run `pnpm build:demo`, then on 
 
 ## Rules that always apply
 
-`CLAUDE.md` at the repo root: made-up data only, never weaken a test, every PR says what, why, how it was checked and credits, the writer never reviews their own change, Devin approves merges to `main` (for this rebuild he has said: merge when checks are green and an independent review is clean).
+`CLAUDE.md` at the repo root: made-up data only, never weaken a test, every PR says what, why, how it was checked and credits, the writer never reviews their own change, Devin approves merges to `main`. His standing OK for the December rebuild (merge when checks are green and an independent review is clean) covered that rebuild's PRs; new PRs wait for his OK.

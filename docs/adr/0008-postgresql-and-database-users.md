@@ -1,6 +1,6 @@
 # 0008: PostgreSQL, two database users, and a database the API cannot start without
 
-Status: Proposed (Nov 10, 2026). Devin chose PostgreSQL on Nov 10. Dr. Gupta's approval of the stack is still open.
+Status: Proposed (Nov 10, 2026). Devin chose PostgreSQL on Nov 10. Professor Gupta's approval of the stack is still open.
 
 ## Context
 - ADR 0001 said "PostgreSQL first, MySQL as the fallback" and left the choice open until Block 3.
