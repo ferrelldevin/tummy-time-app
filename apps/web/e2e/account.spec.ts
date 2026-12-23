@@ -229,10 +229,15 @@ for (const [held, pin] of [
         .getByRole("navigation", { name: "Main" })
         .getByRole("link", { name: "Log" })
         .click();
+      // Still signed out: the Log shows Welcome in its own place and stays at /log. (Before the
+      // fix the phone was sent on to /welcome here, so these fail on the old code every time.)
+      await expect(page.getByRole("heading", { level: 1, name: "Welcome" })).toBeVisible();
+      await expect(page).toHaveURL(/\/log$/);
       release();
       await expect(
         page.getByRole("heading", { level: 1, name: "Who is using this phone?" }),
       ).toBeVisible();
+      await expect(page).toHaveURL(/\/log$/);
       await sayWhoIAm(page);
     } finally {
       await owner.close();

@@ -21,7 +21,7 @@ export function RequireSignIn({ children }: { children: ReactNode }) {
   if (status === "error") return <ErrorState onRetry={() => void refresh()} />;
   if (status === "signedOut") {
     // Just signed out or deleted from this screen: say so, rather than the Welcome screen.
-    return signedOutReason ? <SignedOut /> : <Welcome />;
+    return signedOutReason ? <SignedOut focusHeading /> : <Welcome />;
   }
   return children;
 }

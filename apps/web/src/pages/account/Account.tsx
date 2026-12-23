@@ -1,6 +1,5 @@
 import { useId, useRef, useState } from "react";
 import type { RefObject } from "react";
-import { useNavigate } from "react-router";
 import { deleteMeResponseSchema, signedOutResponseSchema } from "@tummy/shared";
 import { nameWithRelationship } from "../../caregivers/caregivers";
 import { fill } from "../../log/format";
@@ -47,7 +46,6 @@ const t = en.account.manage;
  * The server checks every request itself; this only decides what to show.
  */
 export function Account() {
-  const navigate = useNavigate();
   const { phonesSignedIn, confirmed, markSignedOut, role, ownerSignIn } = useSession();
   const result = useSignInResult();
   const online = useOnline();
@@ -70,9 +68,13 @@ export function Account() {
   } | null>(null);
   const unsentRef = useRef<HTMLDivElement>(null);
 
+  /**
+   * Signed out: this screen needs sign-in, so RequireSignIn shows "Signed out" in its place, at
+   * once and only once. No navigation to /signed-out as well: that drew the screen a second time,
+   * so focus moved twice and a screen reader heard the message twice.
+   */
   function done(reason: SignedOutReason) {
     markSignedOut(reason);
-    void navigate("/signed-out");
   }
 
   /**
