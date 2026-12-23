@@ -12,7 +12,7 @@ A person could press "Sign in" on "Sign in with a family code", then tap the Log
 |---|---|
 | A screen that needs sign-in shows Welcome, or Signed out, in its own place. It no longer sends the phone to `/welcome` or `/signed-out` | `apps/web/src/pages/account/RequireSignIn.tsx` |
 | Sign out (and Delete) on Your account no longer also goes to `/signed-out`. "Signed out" is drawn once, in place, and takes focus once | `apps/web/src/pages/account/Account.tsx`, `SignedOut.tsx` |
-| After sign-in, the move to the Log replaces the history entry instead of adding one | `apps/web/src/pages/account/SignIn.tsx` |
+| After sign-in (family code or email), the move to the Log replaces the history entry instead of adding one | `apps/web/src/pages/account/SignIn.tsx`, `OwnerSignIn.tsx` |
 | A unit test that reproduces the race, and one that shows the Log follows the session | `apps/web/src/pages/account/sign-in-log-race.test.tsx` |
 | A unit test that "Signed out" is drawn and announced once | `apps/web/src/pages/account/account.test.tsx` |
 | Two browser tests that tap Log while the sign-in is held back | `apps/web/e2e/account.spec.ts` |
@@ -80,7 +80,7 @@ That would hide the symptom. Any other way of reaching `/log` during a sign-in, 
 
 3. **Test that the Log follows the session.** Added "the Log opened signed out shows the caregiver picker once the session says signed in". It opens the Log signed out, then lets the session turn to "signed in" with no new tap. It checks that "Who is using this phone?" shows and the address is still `/log`. This is not the race. It checks the rule the fix relies on. It fails on the old code too, because there the Log had already gone to `/welcome`.
 4. **Fix `Account.tsx`.** `done()` no longer calls `navigate("/signed-out")`. A unit test counts every "Signed out" heading put on the page, and every move of focus to one. It found two on the old code and finds one now.
-5. **Fix `SignIn.tsx`.** Old: `navigate("/log")`. New: `navigate("/log", { replace: true })`.
+5. **Fix `SignIn.tsx` and `OwnerSignIn.tsx`** (the email sign-in finishes the same way). Old: `navigate("/log")`. New: `navigate("/log", { replace: true })`. A unit test in `owner.test.tsx` checks that Back after an email sign-in skips the finished form.
 6. **Browser tests.** Added two to `e2e/account.spec.ts`. Each one:
    - makes a family;
    - on a second phone, holds back one answer with `page.route` (the sign-in in one test, the session check in the other);
