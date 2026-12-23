@@ -43,6 +43,12 @@ Closed without merging (Devin's call): 35, 37, 44, 83 and 86 (Node, `@types/node
 | 105 | `claude/call-911-button` | Call 911 change | On hold |
 | 100 | `claude/argos-visual-review` | Review board (Argos) | Owned by the review-board work; rebases once main is final |
 | 80 | `claude/project-thread-0gg8at` | Oat and sage palette, fewer capsule shapes | Draft; looks replaced by the studio design now on `main`. Ask Devin before closing |
+| 130 | `claude/live-check-wait-for-pages` | Live check waits for the page to settle before and after its reload (step 3) | CI green, reviewed; waits for Devin |
+| 131 | `claude/who-is-logging-bullets` | Who is logging: no bullet dots beside the caregiver cards | CI green, reviewed; waits for Devin |
+| 132 | `claude/fix-signin-log-race` | Issue 110: tapping Log during sign-in ends on Who is using this phone; a test-only sign-up budget for the e2e API | CI green, reviewed; waits for Devin (behavior changes listed in the PR) |
+| 133 | `claude/review-follow-ups` | Step 8 review follow-ups: badge focus after a scroll, stricter side-stripe guard, class-guard note | CI green, reviewed; three design calls in the PR |
+| 134 | `claude/timer-after-lesson-1a` | The timer opens after Lesson 1a, "What Is Tummy Time?" (ADR 0024, Proposed) | CI green, reviewed; five open questions in the PR |
+| 135 | `claude/large-text-bars` | Draft offer: one-row header and two-row tab bar at 200% text | Draft; Devin's design call |
 
 ## Team on GitHub
 
