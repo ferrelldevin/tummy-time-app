@@ -1,5 +1,7 @@
+// This file imports zod and nothing else on purpose. `pnpm db:migrate` loads it (through
+// src/db/config.ts), and CI runs that before @tummy/shared is built: an import that reaches
+// @tummy/shared would stop the migration with a missing-module error. Guarded by a test.
 import { z } from "zod";
-import { DEFAULT_AUTH_RATE_LIMITS, type AuthRateLimits } from "./http/security.js";
 
 const envSchema = z.object({
   /** Required. No default on purpose: the API must be told where to listen. */
@@ -15,7 +17,7 @@ const envSchema = z.object({
   /**
    * Test only: how many sign-ups one address may make per hour (production: 20, set in
    * src/http/security.ts). The browser tests sign up many families from 127.0.0.1 and need more.
-   * authRateLimits() below refuses it unless NODE_ENV is test. Blank means not set.
+   * authRateLimits() in src/http/security.ts refuses it unless NODE_ENV is test. Blank means not set.
    */
   AUTH_SIGN_UP_MAX: z.preprocess(
     (value) => (value === "" ? undefined : value),
@@ -48,27 +50,4 @@ export function loadEnv(source: Record<string, string | undefined> = process.env
     `The API cannot start because its settings are not right:\n${problems.join("\n")}\n` +
       "Copy .env.example to .env and fill in the values.",
   );
-}
-
-/**
- * The sign-in and sign-up limits the API runs with. Always the defaults in src/http/security.ts,
- * except that under NODE_ENV=test AUTH_SIGN_UP_MAX replaces the number of sign-ups allowed per
- * window (the window and the sign-in limit stay the same). Set anywhere else, the API refuses to
- * start, so the setting can never quietly loosen a real server.
- */
-export function authRateLimits(env: Env, nodeEnv: string | undefined): AuthRateLimits {
-  if (env.AUTH_SIGN_UP_MAX === undefined) {
-    return DEFAULT_AUTH_RATE_LIMITS;
-  }
-  if (nodeEnv !== "test") {
-    throw new EnvError(
-      "The API cannot start because AUTH_SIGN_UP_MAX is set. It raises the sign-up limit for the " +
-        `browser tests and only runs when NODE_ENV is test (NODE_ENV is "${nodeEnv ?? ""}"). ` +
-        "Remove it from this server's settings.",
-    );
-  }
-  return {
-    ...DEFAULT_AUTH_RATE_LIMITS,
-    signUp: { ...DEFAULT_AUTH_RATE_LIMITS.signUp, max: env.AUTH_SIGN_UP_MAX },
-  };
 }

@@ -3,7 +3,8 @@ import { loadAuthSettings } from "./auth/config.js";
 import { createAuth } from "./auth/index.js";
 import { assertRowAccessOnly, openDb, PrivilegeError } from "./db/client.js";
 import { loadAppDbSettings } from "./db/config.js";
-import { authRateLimits, EnvError, loadEnv } from "./env.js";
+import { EnvError, loadEnv } from "./env.js";
+import { authRateLimits } from "./http/security.js";
 import { loadStudySettings } from "./study/config.js";
 
 try {

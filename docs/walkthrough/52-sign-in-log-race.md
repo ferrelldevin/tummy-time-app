@@ -131,17 +131,19 @@ That is exactly 20 on `main`: the suite was already at the limit. This branch ad
 
 **The fix.** Do not raise the limit for everyone, and do not take tests out. Give the test API its own budget:
 
-1. `apps/api/src/env.ts` reads an optional `AUTH_SIGN_UP_MAX` (a whole number above 0). A new function, `authRateLimits(env, nodeEnv)`, returns the normal limits when it is not set. When it is set and `NODE_ENV` is `test`, it changes only the number of sign-ups allowed; the one-hour window and the sign-in limit stay the same. When it is set and `NODE_ENV` is anything else, it throws an `EnvError`, so the API prints a plain message and refuses to start. A real server can never quietly run with a looser limit.
+1. `apps/api/src/env.ts` reads an optional `AUTH_SIGN_UP_MAX` (a whole number above 0). A new function in `apps/api/src/http/security.ts`, next to the limits, `authRateLimits(env, nodeEnv)`, returns the normal limits when it is not set. When it is set and `NODE_ENV` is `test`, it changes only the number of sign-ups allowed; the one-hour window and the sign-in limit stay the same. When it is set and `NODE_ENV` is anything else, it throws an `EnvError`, so the API prints a plain message and refuses to start. A real server can never quietly run with a looser limit.
 2. `apps/api/src/server.ts` calls `authRateLimits` right after reading the settings, before anything connects, and passes the result to `createAuth` (which already took `rateLimits`).
 3. `apps/web/playwright.config.ts` sets `AUTH_SIGN_UP_MAX: "200"` for the API it starts, with a comment saying why. 200 leaves plenty of room for new tests.
 4. Unit tests in `apps/api/test/env.test.ts`: without the setting every `NODE_ENV` gets 20 sign-ups an hour; under `test` the setting raises only the sign-up count; anywhere else the API refuses to start; and a value like `0` or `lots` is refused. They fail on the old code.
 
 **Lesson.** A limit shared by a whole test suite is a hidden budget. When a new test breaks an old one that it never touches, look for something they share: an address, a port, a database row, a counter.
 
+**Second lesson.** The first version put `authRateLimits` in `env.ts`, which then imported `security.ts`, which imports `@tummy/shared`. CI runs `pnpm db:migrate` (which loads `env.ts`) before it builds `@tummy/shared`, so the migration stopped with a missing-module error; it passed on my machine only because shared was already built. A file that early steps load must stay a leaf, so `env.ts` now imports only `zod`, and `apps/api/test/migrate-imports.test.ts` follows the migration's imports and fails if they ever reach `@tummy/shared`.
+
 To check it:
 
 ```sh
-pnpm --filter @tummy/api exec vitest run test/env.test.ts
+pnpm --filter @tummy/api exec vitest run test/env.test.ts test/migrate-imports.test.ts
 pnpm --filter @tummy/web exec playwright test --project=phone
 ```
 

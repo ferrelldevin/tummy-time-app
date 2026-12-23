@@ -2,6 +2,7 @@ import helmet from "@fastify/helmet";
 import rateLimit from "@fastify/rate-limit";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { API_REQUEST_HEADER, API_REQUEST_HEADER_VALUE } from "@tummy/shared";
+import { EnvError, type Env } from "../env.js";
 import { ApiError } from "./api-rules.js";
 
 /** Largest request body the API accepts. A tummy time entry is well under 1 KB. */
@@ -33,6 +34,32 @@ export const DEFAULT_AUTH_RATE_LIMITS: AuthRateLimits = {
   signIn: { max: 10, timeWindowMs: 60_000 },
   signUp: { max: 20, timeWindowMs: 60 * 60_000 },
 };
+
+/**
+ * The sign-in and sign-up limits the API runs with. Always the defaults in this file,
+ * except that under NODE_ENV=test AUTH_SIGN_UP_MAX replaces the number of sign-ups allowed per
+ * window (the window and the sign-in limit stay the same). Set anywhere else, the API refuses to
+ * start, so the setting can never quietly loosen a real server.
+ */
+export function authRateLimits(
+  env: Pick<Env, "AUTH_SIGN_UP_MAX">,
+  nodeEnv: string | undefined,
+): AuthRateLimits {
+  if (env.AUTH_SIGN_UP_MAX === undefined) {
+    return DEFAULT_AUTH_RATE_LIMITS;
+  }
+  if (nodeEnv !== "test") {
+    throw new EnvError(
+      "The API cannot start because AUTH_SIGN_UP_MAX is set. It raises the sign-up limit for the " +
+        `browser tests and only runs when NODE_ENV is test (NODE_ENV is "${nodeEnv ?? ""}"). ` +
+        "Remove it from this server's settings.",
+    );
+  }
+  return {
+    ...DEFAULT_AUTH_RATE_LIMITS,
+    signUp: { ...DEFAULT_AUTH_RATE_LIMITS.signUp, max: env.AUTH_SIGN_UP_MAX },
+  };
+}
 
 /** Methods that never change anything. Every other method must pass the cross-site check. */
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);

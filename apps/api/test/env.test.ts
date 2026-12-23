@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { authRateLimits, EnvError, loadEnv } from "../src/env.js";
-import { DEFAULT_AUTH_RATE_LIMITS } from "../src/http/security.js";
+import { EnvError, loadEnv } from "../src/env.js";
+import { authRateLimits, DEFAULT_AUTH_RATE_LIMITS } from "../src/http/security.js";
 
 describe("loadEnv", () => {
   it("accepts a complete environment and fills defaults", () => {
