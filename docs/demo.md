@@ -87,6 +87,8 @@ The **Live demo check** workflow runs by itself each time GitHub Pages publishes
 - **Pass:** that `gh-pages` commit becomes `demo-verified`, the version "Restore the demo" puts back.
 - **Fail:** the last verified version is put back on the link at once, as a new commit. The failed version stays in the history; the run's artifacts hold a picture of every screen and the report.
 
+The "no service worker" test opens the demo, then opens it again. It waits until the first open has finished loading every file before it reloads, and again after the reload. Reloading sooner stops the files still on their way (the screen code, the font, the pictures), the browser reports each one as a failed load, and the check fails on a good demo. That happened on the first try of three live checks, and once on both tries, which put a good demo back (walkthrough chapter 51).
+
 It can also be run by hand: Actions, "Live demo check", "Run workflow". To check without putting anything back, untick the box. The check itself is in `apps/web/e2e-live/live.spec.ts`; run it from your computer with `LIVE_URL=https://ferrelldevin.github.io/tummy-time-app/ pnpm --filter @tummy/web test:e2e:live`.
 
 ## A preview link for every pull request
@@ -102,7 +104,7 @@ Putting back a checked demo ("Restore the demo") changes only the demo at the ro
 Three things to know:
 
 - Previews share the address `ferrelldevin.github.io` with the public demo, so they share the browser's saved data (sample sign-in, plan, log). Open a preview in a private window, so a change in a pull request cannot leave the public demo in a strange state on that phone. The app installed on the home screen keeps its own data on an iPhone.
-- A preview push is made with the workflow's own token, and GitHub starts no new workflow run from such a push, so the live check most likely does not run after it; `demo-verified` stays on the last root version that was checked. That is safe: the root has not changed, and putting back a checked demo keeps the `pr-preview/` folder. A preview that lands while a check of a broken demo is running does not stop the put-back either, because the put-back compares the demo at the root, not the whole commit.
+- A preview push is made with the workflow's own token, and GitHub starts no new workflow run from such a push, so the live check does not run after it (the run history shows checks only after publishes made by a person); `demo-verified` stays on the last root version that was checked. That is safe: the root has not changed, and putting back a checked demo keeps the `pr-preview/` folder. A preview that lands while a check of a broken demo is running does not stop the put-back either, because the put-back compares the demo at the root, not the whole commit.
 - GitHub Pages builds the site about ten times an hour at most. Every preview push is one build, so many pushes in a row can delay a publish of the public demo by a few minutes.
 
 ## Where the pieces are
