@@ -16,17 +16,21 @@ import { rules } from "./test/css-rules";
  *   offset, no vertical offset or a smaller one ("inset 4px 1px 0"), and a blur that is 2 px or
  *   less, or smaller than the offset;
  * - a background linear-gradient or repeating-linear-gradient that runs across the box ("to
- *   right", or any angle in deg, grad, rad or turn that comes to 90 or 270 degrees) with a hard
+ *   right", or any angle in deg, grad, rad or turn that comes to 90 or 270 degrees, with or
+ *   without a colour space such as "in oklab") with a hard
  *   stop (two stops at the same place, or a later one at 0) within 12 px or 5% of the left or
  *   right edge;
  * - a ::before or ::after drawn as a thin full-height bar: a narrow width (12 px or less, 5% or
  *   less, or a var()/calc() width the test cannot size) with a background, made tall by
- *   height/block-size 80% or more, calc(100% - x), a min()/max()/clamp() that can come to full
- *   height, top plus bottom, inset-block, or an inset whose top and bottom are set;
+ *   height/block-size 80% or more, calc(100% - x), a viewport height (vh, dvh, svh, lvh), a
+ *   min()/max()/clamp() that can come to full height (a length in one counts unless it is
+ *   12 px / 0.75rem or less), top plus bottom, inset-block, or an inset whose top and bottom are
+ *   set;
  * - an inline style or a CSS string in a .ts or .tsx file that sets a side border.
  *
  * A width or offset written with var() or calc() counts as not zero unless it is plainly zero
  * (calc(0px)), because the test cannot know what the variable holds: a guard has to assume the worst.
+ * !important is taken off every value before it is read.
  * A rule may keep one only if it is on ALLOWED below with the reason it is not an accent.
  *
  * Known gap: a pseudo-element with no height of its own, stretched full height by a flex or grid
@@ -228,12 +232,17 @@ const PER_TURN: Record<string, number> = { deg: 360, grad: 400, rad: 2 * Math.PI
 /**
  * True when a gradient's direction runs across the box, so a hard stop makes a full-height band:
  * "to right" and the like, or an angle in any unit (deg, grad, rad, turn) that comes to 90 or 270
- * degrees once whole turns are taken off, so 450deg, 100grad, -0.25turn and 1.5708rad all count.
- * The 0.1 degree slack is only for rad, which cannot write a quarter turn exactly.
+ * degrees once whole turns are taken off, so 450deg, +90deg, 100grad, 1e2grad, -0.25turn and
+ * 1.5708rad all count. A colour space written with the direction ("in oklab 90deg", "to right in
+ * oklch longer hue") is taken off first. Every unit gets 0.1 degree of slack, which is there
+ * because rad cannot write a quarter turn exactly.
  */
-function across(direction: string): boolean {
+function across(written: string): boolean {
+  const direction = written
+    .replace(/\bin\s+[a-z0-9-]+(?:\s+(?:shorter|longer|increasing|decreasing)\s+hue)?/, "")
+    .trim();
   if (ACROSS_WORDS.has(direction)) return true;
-  const angle = /^(-?[0-9.]+)(deg|grad|rad|turn)$/.exec(direction);
+  const angle = /^([+-]?(?:[0-9]*\.)?[0-9]+(?:e[+-]?[0-9]+)?)(deg|grad|rad|turn)$/.exec(direction);
   if (!angle) return false;
   const turns = parseFloat(angle[1] ?? "0") / (PER_TURN[angle[2] ?? "deg"] ?? 360);
   const deg = (((turns * 360) % 360) + 360) % 360;
@@ -337,27 +346,41 @@ function narrow(width: string | undefined): boolean {
   return s.px === null || s.px <= 12;
 }
 
+/** A height in a viewport unit (vh, dvh, svh, lvh): it can be as tall as the box, so it counts. */
+const VIEWPORT_HEIGHT = /^[0-9.]+[dsl]?vh$/;
+
+/** The most a length in min(), max() or clamp() can be and still be "clearly small": 0.75rem. */
+const SMALL_PX = 12;
+
 /**
- * A height that runs (nearly) the box's full height: 80% or more, or calc(100% - something).
- * min(), max() and clamp() are read for what they can come to, so min(100%, 2rem) (never over 2rem)
- * is not full height, but max(100%, 2rem) is. A var() inside one may hold anything, so it counts as
- * full: a guard has to assume the worst.
+ * A height that runs (nearly) the box's full height: 80% or more, calc(100% - something), or any
+ * viewport height (100vh, 100dvh). min(), max() and clamp() are read for what they can come to:
+ * min() is full only when every choice could be, max() when any one could be, and clamp(low,
+ * value, high) is max(low, min(value, high)). A choice that is a length could be the box's full
+ * height unless it is clearly small, 12 px (0.75rem) or less, so min(100%, 0.5rem) is not full
+ * but min(100%, 2rem), min(100%, 50rem) and min(100%, 100vh) are. A var() or a calc() the test
+ * cannot size could hold anything, so it counts as full: a guard has to assume the worst.
+ * (!important is taken off every value before it gets here.)
  */
 function fullHeight(value: string | undefined): boolean {
   if (value === undefined) return false;
   const v = value.trim();
   if (/^calc\(\s*100%/.test(v)) return true;
+  if (VIEWPORT_HEIGHT.test(v)) return true;
   const fn = /^(min|max|clamp)\((.*)\)$/.exec(v);
   if (fn) {
     const args = layers(fn[2] ?? "");
-    const full = (arg: string | undefined) =>
-      arg !== undefined && (fullHeight(arg) || arg.startsWith("var("));
-    // min() is full only when every choice is; max() when any one is.
-    if (fn[1] === "min") return args.every(full);
-    if (fn[1] === "max") return args.some(full);
-    // clamp(low, value, high) is max(low, min(value, high)).
+    const couldBeFull = (arg: string | undefined): boolean => {
+      if (arg === undefined) return false;
+      if (fullHeight(arg) || arg.startsWith("var(")) return true;
+      if (arg.endsWith("%")) return false; // a share of the box under 80%
+      const s = size(arg);
+      return s !== null && !s.zero && (s.px === null || s.px > SMALL_PX);
+    };
+    if (fn[1] === "min") return args.every(couldBeFull);
+    if (fn[1] === "max") return args.some(couldBeFull);
     const [low, mid, high] = args;
-    return full(low) || (full(mid) && full(high));
+    return couldBeFull(low) || (couldBeFull(mid) && couldBeFull(high));
   }
   return v.endsWith("%") && parseFloat(v) >= 80;
 }
@@ -374,7 +397,11 @@ function stripesInCss(css: string, file: string): string[] {
       const colon = decl.indexOf(":");
       if (colon === -1) continue;
       const prop = decl.slice(0, colon).trim().toLowerCase();
-      const value = decl.slice(colon + 1).trim();
+      // !important does not change what is drawn, and left on it hides the value from the reads.
+      const value = decl
+        .slice(colon + 1)
+        .replace(/\s*!\s*important\s*$/i, "")
+        .trim();
       list.push([prop, value.toLowerCase()]);
       decls.set(prop, value.toLowerCase());
       const hit = stripeIn(prop, value);
@@ -464,10 +491,23 @@ describe("no coloured side stripes", () => {
       .aq::before { content: ""; position: absolute; left: 0; height: min(100%, 90%); width: 4px; background: red; }
       .ar::before { content: ""; position: absolute; left: 0; height: min(100%, var(--bar)); width: 4px; background: red; }
       .as::before { content: ""; position: absolute; left: 0; height: clamp(2rem, 100%, 100%); width: 4px; background: red; }
+      .at::before { content: ""; position: absolute; left: 0; height: min(100%, 100vh); width: 4px; background: red; }
+      .au::before { content: ""; position: absolute; left: 0; height: min(100%, 50rem); width: 4px; background: red; }
+      .av::before { content: ""; position: absolute; left: 0; height: max(100%, 2rem) !important; width: 4px; background: red; }
+      .aw::before { content: ""; position: absolute; left: 0; height: min(100%, 2rem); width: 4px; background: red; }
+      .ax::before { content: ""; position: absolute; left: 0; height: clamp(1rem, 100%, 2rem); width: 4px; background: red; }
+      .ay { background: linear-gradient(+90deg, red 4px, transparent 4px); }
+      .az { background: linear-gradient(1e2grad, red 4px, transparent 4px); }
+      .ba { background: linear-gradient(in oklab 90deg, red 4px, transparent 4px); }
+      .bb { background: linear-gradient(to right in oklch longer hue, red 4px, transparent 4px); }
+      .bc::before { content: ""; position: absolute; left: 0; height: max(50%, 100vh); width: 4px; background: red; }
+      .bd::before { content: ""; position: absolute; left: 0; height: clamp(1rem, 100%, 100vh); width: 4px; background: red; }
+      .be::before { content: ""; position: absolute; left: 0; height: 100% !important; width: 4px !important; background: red; }
+      .bf::before { content: ""; position: absolute; left: 0; height: 100dvh; width: 4px; background: red; }
     `;
     const hits = stripesInCss(bad, "self-check.css");
     const selectors = [...bad.matchAll(/^\s*(\.[a-z:]+) \{/gm)].map((m) => m[1] ?? "");
-    expect(selectors).toHaveLength(45);
+    expect(selectors).toHaveLength(58);
     for (const selector of selectors) {
       expect(
         hits.some((h) => h.includes(` ${selector} {`)),
@@ -496,8 +536,9 @@ describe("no coloured side stripes", () => {
       .s { background: linear-gradient(90deg, red 50%, transparent 50%); }
       .t::before { content: ""; position: absolute; left: 0; height: calc(100% - 1rem); width: 2rem; background: red; }
       .u::before { content: ""; position: absolute; left: 0; height: 50%; width: 4px; background: red; }
-      .v::before { content: ""; position: absolute; left: 0; height: min(100%, 2rem); width: 4px; background: red; }
-      .w::before { content: ""; position: absolute; left: 0; height: clamp(1rem, 100%, 2rem); width: 4px; background: red; }
+      .v::before { content: ""; position: absolute; left: 0; height: min(100%, 0.5rem); width: 4px; background: red; }
+      .w::before { content: ""; position: absolute; left: 0; height: clamp(2px, 100%, 0.75rem); width: 4px; background: red; }
+      .z { border-left: 0 !important; }
       .x { background: linear-gradient(45deg, red 4px, transparent 4px); }
       .y { background: linear-gradient(180deg, red 4px, transparent 4px); }
     `;
