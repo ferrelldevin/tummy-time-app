@@ -63,7 +63,7 @@ Open questions are kept outside this repo (see `CLAUDE.md`): they live in the op
 5. PR 94: add the `update-visual-baselines` label on final `main`, let it regenerate pictures, review them, merge.
 6. Side-by-side check of every screen against the picks saved in the design studio page (ask in the internal project for its link).
 7. Review board: logo options, icon choice, photo and tour redo plans.
-8. Follow-ups noted in PR review comments: Draft badge focus after a scroll, side-stripe guard gaps, a code comment on the Home class guard.
+8. Follow-ups noted in PR review comments: Draft badge focus after a scroll, side-stripe guard gaps, a code comment on the Home class guard. Addressed on branch `claude/review-follow-ups` (not merged yet; needs review): badge focus, the guard's repeating-gradient, angle-unit and `min()` height gaps, and the comment. Still open, each a design call (walkthrough 56, section 5): `border-image`, near-across gradient angles, and whether a `3px 2px 0` diagonal hard shadow counts as a stripe.
 
 ## How to run the checks
 
