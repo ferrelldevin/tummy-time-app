@@ -105,6 +105,19 @@ export const en = {
     tooShortSignedOut: "That was very short. Try again when your baby is ready.",
     signInToSave: "Sign in to keep a log",
   },
+  // The timer opens after the first lesson (ADR 0024). Shown on the timer screen and on Home's
+  // "Start tummy time" tile until that lesson is done. Nothing medical is said here.
+  // The lesson title must match content/lessons/what-counts-as-tummy-time.md (a test checks it).
+  timerLock: {
+    // The timer screen: its heading, why it is closed, and the one way on.
+    heading: "First, a short lesson",
+    body: "The timer opens after you finish the lesson “What Is Tummy Time?”.",
+    go: "Start the lesson",
+    // Home's tile, in place of "Start tummy time". The hint is read by screen readers only,
+    // after the words on the tile, so the link's name starts with what is seen (WCAG 2.5.3).
+    tile: "Timer opens after lesson 1a",
+    tileHint: "Go to the lesson “What Is Tummy Time?”.",
+  },
   babyCrying: {
     title: "Baby crying? Try this",
     intro: "Fussing is normal at first. Let's take it one step at a time.",

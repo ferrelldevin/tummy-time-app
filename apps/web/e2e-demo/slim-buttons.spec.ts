@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { sidewaysOverflow, tapBox, type PressBox } from "../e2e/layout";
+import { openTheTimer } from "../e2e/timer-helpers";
 
 /**
  * Slim buttons (walkthrough chapter 47), measured in a real browser. A button is drawn at
@@ -369,6 +370,9 @@ for (const theme of THEMES) {
         await page.emulateMedia({ colorScheme: theme });
         await page.setViewportSize({ width, height });
         await page.goto("/");
+        // The timer opens after the first lesson (ADR 0024). The walks measure the timer's own
+        // buttons, so it is open here; its locked state is checked in timer-lock.test.tsx.
+        await openTheTimer(page);
       });
 
       test("signed out: buttons are slim and their tap targets stay 44 px", async ({ page }) => {

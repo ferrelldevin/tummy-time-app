@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { sayWhoIAm } from "./caregiver-helpers";
+import { openTheTimer } from "./timer-helpers";
 
 /**
  * The page's Content Security Policy, in a real browser (threat model #6).
@@ -114,6 +115,7 @@ test("no screen breaks the policy, signed out or signed in", async ({ page }) =>
   await page.getByRole("button", { name: "Make my family code" }).click();
   await page.getByRole("button", { name: "I saved my code" }).click();
   await sayWhoIAm(page);
+  await openTheTimer(page);
   await page.goto("/start-tummy-time");
   await page.getByRole("button", { name: "Start" }).click();
   await page.getByRole("button", { name: "Stop and save" }).click();

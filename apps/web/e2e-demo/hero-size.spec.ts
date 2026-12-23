@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { doubleTextSize, sidewaysOverflow, tapBox, type PressBox } from "../e2e/layout";
+import { openTheTimer } from "../e2e/timer-helpers";
 
 /**
  * The timer's Start button is the size of its words and sits in the middle of the screen, not
@@ -134,6 +135,9 @@ for (const width of WIDTHS) {
     test.skip(info.project.name !== "android", "the widths are set by the test itself");
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/");
+    // The timer is open once the first lesson is done (ADR 0024); this test is about the tiles
+    // and the timer, so it starts there.
+    await openTheTimer(page);
     // The lead tile (Today's play button shares its name, so the locator looks in the lead).
     const start = page.locator(".home-lead").getByRole("link", { name: "Start tummy time" });
     await expect(start).toBeVisible();
@@ -310,6 +314,8 @@ for (const width of WIDTHS) {
     test.skip(info.project.name !== "android", "the widths are set by the test itself");
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/");
+    // With the timer open (ADR 0024), so the first tile is "Start tummy time".
+    await openTheTimer(page);
     await expect(
       page.locator(".home-lead").getByRole("link", { name: "Start tummy time" }),
     ).toBeVisible();

@@ -60,6 +60,7 @@ A study guide for the project, written for a CS student. One chapter per build b
 | Demo polish | [Sleeker buttons: less height, the same 44 px tap targets](47-slim-buttons.md) | Written. Looks and tests only; unit tests, lint, types, demo build; the browser check runs in CI |
 | Demo polish | [A fuller sample family: four weeks, three caregivers](48-sample-family.md) | Written. Demo build only; made-up data; unit tests, lint, types, demo build; the demo browser checks run in CI |
 | Demo polish | [A tighter Home: the lesson card first, two quick actions in one row](49-home-one-row.md) | Written. Layout and tests only; unit tests with axe, lint, types, demo build and demo browser tests; the full browser tests run in CI |
+| Lesson path | [The timer opens after the first lesson](50-timer-after-lesson-1a.md) | Written. Branch for review; no new stored data; unit tests with axe, lint, types, build, size check; browser tests updated but not run here, they run in CI |
 
 ## Open the project on your own computer
 

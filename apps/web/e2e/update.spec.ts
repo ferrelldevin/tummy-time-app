@@ -10,6 +10,7 @@ import {
   targetsAtLeast44,
   waitForServiceWorker,
 } from "./offline-helpers";
+import { openTheTimer } from "./timer-helpers";
 
 /**
  * A new version reaching a phone (Block 7, threat model #17), with the real service worker.
@@ -108,6 +109,8 @@ test("by itself: never under a running timer, even at safe moments; at the next 
   await signUp(page, "518274");
   await waitForServiceWorker(page);
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  // The timer opens after the first lesson (ADR 0024).
+  await openTheTimer(page);
   await page.getByRole("link", { name: "Start tummy time" }).first().click();
   await page.getByRole("button", { name: "Start" }).click();
   await expect(page.getByRole("button", { name: "Stop and save" })).toBeVisible();
