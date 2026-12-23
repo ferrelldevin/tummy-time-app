@@ -370,12 +370,13 @@ for (const theme of THEMES) {
         await page.emulateMedia({ colorScheme: theme });
         await page.setViewportSize({ width, height });
         await page.goto("/");
-        // The timer opens after the first lesson (ADR 0024). The walks measure the timer's own
-        // buttons, so it is open here; its locked state is checked in timer-lock.test.tsx.
-        await openTheTimer(page);
       });
 
       test("signed out: buttons are slim and their tap targets stay 44 px", async ({ page }) => {
+        // The timer opens after the first lesson (ADR 0024). This walk measures the timer's own
+        // buttons, so the lesson is marked done here, not for every test: the guided-lesson test
+        // below walks that lesson itself and needs it not done yet.
+        await openTheTimer(page);
         test.setTimeout(120_000);
         const tally: Tally = { kinds: new Set(), count: 0, rows: [] };
         await tab(page, "Home", "TeleTummy");
@@ -404,6 +405,10 @@ for (const theme of THEMES) {
       });
 
       test("signed in: buttons are slim and their tap targets stay 44 px", async ({ page }) => {
+        // The timer opens after the first lesson (ADR 0024). This walk measures the timer's own
+        // buttons, so the lesson is marked done here, not for every test: the guided-lesson test
+        // below walks that lesson itself and needs it not done yet.
+        await openTheTimer(page);
         test.setTimeout(180_000);
         const tally: Tally = { kinds: new Set(), count: 0, rows: [] };
         // The sample family and its made-up week (docs/demo.md), as the screen tour signs in.
