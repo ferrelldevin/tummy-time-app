@@ -97,8 +97,8 @@ strong {
    It is a size container: the large-text rules at the end of this file ask how wide it is, in the
    page's own rem (a media query cannot see text the page itself enlarges). CSS Containment 3
    gives an inline-size container style and inline-size containment only, no stacking context, so
-   the Draft popover's z-index still counts against the whole page (checked in Chromium; Safari
-   not checked). The header sets no z-index of its own, so the install card (z-index 19) stays
+   the Draft popover's z-index still counts against the whole page (the rule was checked on a stand-alone page in
+   Chromium 159, not on this app, and not in Safari). The header sets no z-index of its own, so the install card (z-index 19) stays
    above it. */
 .app-header {
   container: app-header / inline-size;
