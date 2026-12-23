@@ -9,7 +9,6 @@ At 200% text on a phone, the header now fits in one row (the logo, the Draft bad
 | Change | Where |
 |---|---|
 | The header is a size container. As the page's text grows, the Draft badge first shows its icon only; then the name beside the logo goes to screen readers only and the header's targets become 45 px in px | `apps/web/src/styles.css` (`.app-header`, two `@container app-header` blocks) |
-| The header sits at the Draft popover's level (z-index 20), and the skip link above it (z-index 30) | `apps/web/src/styles.css` (`.app-header`, `.skip-link`) |
 | At large text each tab is as wide as its word, so a row holds as many tabs as fit; the tab padding and the gap are in px | `apps/web/src/styles.css` (`@container bottom-bar`) |
 | Unit tests for the new rules | `apps/web/src/styles.test.ts`, `apps/web/src/components/BottomBar.tabs.test.tsx` |
 | Browser tests: the bar has at most two rows from 390 px wide at 200% text; the header is one row there and the open popover is drawn on top of the page | `apps/web/e2e-demo/nav.spec.ts`, `apps/web/e2e-demo/demo.spec.ts` |
@@ -56,9 +55,9 @@ At 200% the name "TeleTummy" alone is about 230 px wide, too wide to share the r
 
 A media query's rem is the browser's base text size, so it cannot see text the page itself makes larger (the browser tests do that). A container query's rem is the page's own, and the query asks how wide the header or the bar is in that rem. When the header's inside is narrower than 20.5rem, the badge shows its icon only. When it is narrower than 18.25rem, the name hides and the targets go to px. At normal text the header's inside is at least 18.5rem on a 320 px phone, so the second step never applies there, and the first step only repeats what the 360 px rule already did.
 
-### The catch: a container is a stacking context
+### Does a container trap the popover?
 
-Making the header a container also makes it a stacking context. The Draft popover's z-index (20) then counts only inside the header, and parts of the page below that are positioned (buttons, for example) would be drawn over the open popover. So the header itself now has `position: relative; z-index: 20`, the same level the popover had. The skip link (it was z-index 10) overlaps the header when it shows, so it moved to 30. The "lesson done" bar and the install card keep the same order against the popover as before. A browser test opens the popover at 200% text and checks that the point in its middle belongs to the popover.
+A worry with a container is that it could make the header a stacking context, so the Draft popover's z-index (20) would count only inside the header and buttons further down the page could be drawn over it. The current CSS Containment 3 spec gives an `inline-size` container style and inline-size containment only, and no stacking context. A review checked this in Chromium: the popover stayed on top. Safari was not checked. So the header sets no z-index of its own. A first version did give it `z-index: 20`, and the review found that this put the header's controls over the install card (fixed, z-index 19), where they caught taps meant for the card's top edge. A unit test now fails if the header gets a z-index, and a browser test opens the popover at 200% text and checks that the point in its middle belongs to the popover.
 
 ### The numbers (estimates)
 
@@ -75,13 +74,12 @@ The first tab row ("Home", "Lessons", "Timer") is about 320 px wide, with about 
 
 ## 3. The steps, in order, old -> new
 
-1. `.app-header`: old, a flex row with no position. New, `container: app-header / inline-size; position: relative; z-index: 20;` added before `display: flex`.
-2. `.skip-link`: old, `z-index: 10`. New, `z-index: 30`.
-3. `@container bottom-bar (max-width: 18rem)`: old, `ul { flex-wrap: wrap }`, `li { flex: 1 1 4rem }`, `.bar-item { padding: var(--space-1) }`. New, `ul { flex-wrap: wrap; gap: 4px }`, `li { flex: 1 1 auto }`, `.bar-item { padding: 3px }`. The rest of the block (icons hidden, chip beside its word, the ring on the current tab) is unchanged.
-4. New block `@container app-header (max-width: 20.5rem)`: the Draft badge drops its padding and its word is hidden for the eyes only, as in the 360 px media rule.
-5. New block `@container app-header (max-width: 18.25rem)`: `.brand` and `.draft-badge` get 45 px minimums, the logo drawing is 45 px, `.brand__name` is hidden for the eyes only, and Sign in or Account is 45 px tall with 12 px side padding.
-6. Tests: as in section 1. The new unit tests fail on the old CSS (there was no header container, and the tab basis was 4rem).
-7. `docs/design/README.md`: the BottomBar row is updated and a Header row is added.
+1. `.app-header`: old, a flex row. New, `container: app-header / inline-size;` added before `display: flex`.
+2. `@container bottom-bar (max-width: 18rem)`: old, `ul { flex-wrap: wrap }`, `li { flex: 1 1 4rem }`, `.bar-item { padding: var(--space-1) }`. New, `ul { flex-wrap: wrap; gap: 4px }`, `li { flex: 1 1 auto }`, `.bar-item { padding: 3px }`. The rest of the block (icons hidden, chip beside its word, the ring on the current tab) is unchanged.
+3. New block `@container app-header (max-width: 20.5rem)`: the Draft badge drops its padding and its word is hidden for the eyes only, as in the 360 px media rule.
+4. New block `@container app-header (max-width: 18.25rem)`: `.brand` and `.draft-badge` get 45 px minimums, the logo drawing is 45 px, `.brand__name` is hidden for the eyes only, and Sign in or Account is 45 px tall with 12 px side padding.
+5. Tests: as in section 1. The new unit tests fail on the old CSS (there was no header container, and the tab basis was 4rem).
+6. `docs/design/README.md`: the BottomBar row is updated and a Header row is added.
 
 ## 4. Build it yourself, and run it
 
@@ -97,7 +95,7 @@ pnpm build:demo
 pnpm test:e2e:demo
 ```
 
-To look at it yourself, run `pnpm --filter @tummy/web dev`, open the address it prints in the browser's phone view (393 x 727), and in the console run `document.documentElement.style.fontSize = "200%"`. The header should be one row and the bar two rows. Tap Draft: the popover should sit over the page. Press Tab once from the top: the skip link should show over the header.
+To look at it yourself, run `pnpm --filter @tummy/web dev`, open the address it prints in the browser's phone view (393 x 727), and in the console run `document.documentElement.style.fontSize = "200%"`. The header should be one row and the bar two rows. Tap Draft: the popover should sit over the page.
 
 ## 5. What was not checked here
 

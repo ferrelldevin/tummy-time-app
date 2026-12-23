@@ -483,8 +483,8 @@ test("on wider screens the page is one centered column, with the header and tab 
 // Walkthrough chapter 55. At 200% text the header took two rows (logo and name; then Draft and
 // Sign in), about a quarter of a phone's height. Now the name goes to screen readers only and the
 // logo, the badge and Sign in share one row, each still a 44 px target. The header is a size
-// container for this, which makes it a stacking context, so the open popover must still be drawn
-// on top of the page under it.
+// container for this; the spec gives such a container no stacking context, and this checks that
+// the open popover is still drawn on top of the page under it.
 for (const [width, height] of [
   [360, 780],
   [393, 727],

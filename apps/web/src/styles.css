@@ -95,14 +95,13 @@ strong {
 }
 /* The header sits on the page itself, not on a bar: quieter, and it gives the page title room.
    It is a size container: the large-text rules at the end of this file ask how wide it is, in the
-   page's own rem (a media query cannot see text the page itself enlarges). A container is also a
-   stacking context, which would trap the Draft popover (z-index 20) under positioned parts of the
-   page below the header, so the header itself sits at the popover's level. The skip link sits
-   above it (see .skip-link). */
+   page's own rem (a media query cannot see text the page itself enlarges). CSS Containment 3
+   gives an inline-size container style and inline-size containment only, no stacking context, so
+   the Draft popover's z-index still counts against the whole page (checked in Chromium; Safari
+   not checked). The header sets no z-index of its own, so the install card (z-index 19) stays
+   above it. */
 .app-header {
   container: app-header / inline-size;
-  position: relative;
-  z-index: 20;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -401,8 +400,7 @@ strong {
   position: absolute;
   left: calc(var(--space-2) + env(safe-area-inset-left, 0px));
   top: calc(var(--space-2) + env(safe-area-inset-top, 0px));
-  /* Above the header (z-index 20), which it overlaps when it shows. */
-  z-index: 30;
+  z-index: 10;
   transform: translateY(-200%);
   padding: var(--space-3) var(--space-4);
   min-height: var(--target-min);
@@ -2514,7 +2512,7 @@ strong {
    readers only, so the logo link keeps its name ("TeleTummy"), and the logo, the badge and Sign in
    (or Account) share one row. Their tap targets are 45 px in px, not --target-min in rem, which
    is 90 px at 200% text: the same rule the bottom bar follows. At 200% text on a 393 px phone the
-   header is one row about 63 px tall instead of two rows about 190 px tall. */
+   header is one row about 63 px tall instead of two rows about 210 px tall. */
 @container app-header (max-width: 18.25rem) {
   .brand {
     min-height: 45px;

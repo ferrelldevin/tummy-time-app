@@ -99,8 +99,8 @@ describe("the bottom bar's gap at large text", () => {
   });
 });
 
-// Walkthrough chapter 55. At 200% text on a phone the header took two rows (about 190 px). These
-// keep the rules that put it back on one row, and the stacking that a size container changes.
+// Walkthrough chapter 55. At 200% text on a phone the header took two rows (about 210 px). These
+// keep the rules that put it back on one row.
 describe("the header at large text", () => {
   const top = (selector: string): string =>
     all
@@ -121,14 +121,14 @@ describe("the header at large text", () => {
     expect(value(top(".app-header"), "container")).toBe("app-header / inline-size");
   });
 
-  it("the container's stacking context keeps the Draft popover above the page, under the skip link", () => {
-    // A size container is a stacking context: the popover's z-index counts only inside it.
+  it("the header sets no z-index, so the install card stays above its controls", () => {
+    // The spec gives an inline-size container no stacking context, so the header needs no z-index
+    // to keep the Draft popover over the page. A z-index here once put the header's controls over
+    // the install card (position fixed, z-index 19), where they caught taps meant for the card.
     const header = top(".app-header");
-    expect(value(header, "position")).toBe("relative");
-    const popover = Number(value(top(".draft-popover"), "z-index"));
-    const headerZ = Number(value(header, "z-index"));
-    expect(headerZ).toBeGreaterThanOrEqual(popover);
-    expect(Number(value(top(".skip-link"), "z-index"))).toBeGreaterThan(headerZ);
+    expect(value(header, "z-index")).toBe("");
+    expect(value(header, "position")).toBe("");
+    expect(Number(value(top(".install-card"), "z-index"))).toBeGreaterThan(0);
   });
 
   it.each([
