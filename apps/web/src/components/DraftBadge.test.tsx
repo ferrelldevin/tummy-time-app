@@ -199,22 +199,23 @@ describe("DraftBadge", () => {
     expect(focus).toHaveBeenCalledTimes(1);
   });
 
-  // pointercancel only means "the tap became a scroll" while focus was in the popover; with the
-  // popover opened and focus moved off it some other way, a scroll must not pull focus anywhere.
-  it("a scroll (pointercancel) after the popover closed with focus elsewhere moves no focus", () => {
+  // pointercancel only puts focus back when focus was in the popover at the touch (the popover
+  // took it away). With the popover open but focus outside it (here on the badge, which keeps the
+  // popover open), the touch closes the popover and a scroll must not move focus at all.
+  it("a scroll (pointercancel) with focus outside the open popover moves no focus", () => {
     renderBadge({ testSite: false, draft: true });
     fireEvent.click(badge());
-    const link = screen.getByText("Something else on the page");
     act(() => {
-      link.focus();
+      badge().focus();
     });
-    expect(popover()).toBeNull();
+    expect(popover()).not.toBeNull();
     const focus = vi.spyOn(badge(), "focus");
     const plain = screen.getByText("Plain words on the page");
     fireEvent.pointerDown(plain);
     fireEvent.pointerCancel(plain);
+    expect(popover()).toBeNull();
+    fireEvent.click(plain);
     expect(focus).not.toHaveBeenCalled();
-    expect(document.activeElement).toBe(link);
   });
 
   // Safari does not focus a link or button that is tapped, so focus is on <body> after the tap.
