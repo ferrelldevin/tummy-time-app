@@ -87,7 +87,7 @@ The **Live demo check** workflow runs by itself each time GitHub Pages publishes
 - **Pass:** that `gh-pages` commit becomes `demo-verified`, the version "Restore the demo" puts back.
 - **Fail:** the last verified version is put back on the link at once, as a new commit. The failed version stays in the history; the run's artifacts hold a picture of every screen and the report.
 
-The "no service worker" test opens the demo, then opens it again. It waits until the first open has finished loading every file before it reloads, and again after the reload. Reloading sooner stops the files still on their way (the screen code, the font, the pictures), the browser reports each one as a failed load, and the check fails on a good demo. That happened on the first try of three live checks, and once on both tries, which put a good demo back (walkthrough chapter 51).
+The "no service worker" test opens the demo, then opens it again. It waits until the first open has finished loading every file before it reloads, and again after the reload. Reloading sooner stops the files still on their way (the screen code, the font, the pictures), the browser reports each one as a failed load, and the check fails on a good demo. That happened on the first try of three live checks, and once on both tries, so the check took a good demo (`18693a3`) down and put the older verified version (`35a3f4e`) back (walkthrough chapter 51).
 
 It can also be run by hand: Actions, "Live demo check", "Run workflow". To check without putting anything back, untick the box. The check itself is in `apps/web/e2e-live/live.spec.ts`; run it from your computer with `LIVE_URL=https://ferrelldevin.github.io/tummy-time-app/ pnpm --filter @tummy/web test:e2e:live`.
 
