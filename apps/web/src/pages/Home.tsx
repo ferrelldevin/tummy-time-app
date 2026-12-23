@@ -131,7 +131,8 @@ export function Home() {
         <Link to={`/lessons/${TIMER_OPENS_AFTER}`} appearance="primary" className="home-tile">
           <Icon name="lock" />
           <span className="home-tile__label">{en.timerLock.tile}</span>
-          <span className="visually-hidden"> {en.timerLock.tileHint}</span>
+          {/* The full stop ends the tile's words, so the two are heard as two sentences. */}
+          <span className="visually-hidden">. {en.timerLock.tileHint}</span>
         </Link>
       )}
       <RouterLink to="/baby-crying" className="home-tile home-tile--crying">

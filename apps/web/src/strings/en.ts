@@ -112,10 +112,11 @@ export const en = {
     // The timer screen: its heading, why it is closed, and the one way on.
     heading: "First, a short lesson",
     body: 'Finish the lesson "What Is Tummy Time?" to open the timer.',
-
-    go: "Start the lesson",
+    // The same words as the crying coach's link to this lesson (babyCrying.firstLesson).
+    go: "Start the first lesson",
     // Home's tile, in place of "Start tummy time". The hint is read by screen readers only,
-    // after the words on the tile, so the link's name starts with what is seen (WCAG 2.5.3).
+    // after the words on the tile and a full stop, so the link's name starts with what is seen
+    // (WCAG 2.5.3).
     tile: "Timer opens after the first lesson",
     tileHint: 'Go to the lesson "What Is Tummy Time?"',
   },

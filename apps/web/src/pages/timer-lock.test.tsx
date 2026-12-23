@@ -53,6 +53,8 @@ describe("which lesson opens the timer", () => {
     expect(title).toBe("What Is Tummy Time?");
     expect(en.timerLock.body).toContain(title);
     expect(en.timerLock.tileHint).toContain(title);
+    // The lock card and the crying coach name the way to the lesson the same way.
+    expect(en.timerLock.go).toBe(en.babyCrying.firstLesson);
     expect(/^order: (.+)$/m.exec(file)?.[1]).toBe("1");
     expect(en.timerLock.tile).toContain("first lesson");
   });

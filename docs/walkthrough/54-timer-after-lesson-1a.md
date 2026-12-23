@@ -47,11 +47,11 @@ The coach is never locked, but its happy end used to offer "Start the timer". Be
 
 ### Words
 
-All new words are in the string catalog, at a 6th to 8th grade level and calm: "First, a short lesson", 'Finish the lesson "What Is Tummy Time?" to open the timer.', "Start the lesson", on Home "Timer opens after the first lesson", and in the coach "Start the first lesson". The Home tile names the lesson in plain words, not by its number: a tired caregiver will not know what "1a" means. Nothing medical is said. A test reads the lesson file and checks that it is still lesson 1a, first in order, and that its title is the one in the words, so renaming the lesson cannot leave the words wrong.
+All new words are in the string catalog, at a 6th to 8th grade level and calm: "First, a short lesson", 'Finish the lesson "What Is Tummy Time?" to open the timer.', "Start the first lesson" (the same words on the lock card's button and on the coach's link), and on Home "Timer opens after the first lesson". The Home tile names the lesson in plain words, not by its number: a tired caregiver will not know what "1a" means. Nothing medical is said. A test reads the lesson file and checks that it is still lesson 1a, first in order, and that its title is the one in the words, so renaming the lesson cannot leave the words wrong.
 
 ### Accessibility
 
-The locked card is a section with its own h2, and the screen keeps its h1, "Start tummy time", so the tab and the buttons lead where they said. The Home tile's link name starts with its visible words, then adds 'Go to the lesson "What Is Tummy Time?"' for screen readers only (WCAG 2.5.3, label in name). The tile keeps the same size as before, far above 44 px. axe runs on Home and on the locked timer, signed in and out.
+The locked card is a section with its own h2, and the screen keeps its h1, "Start tummy time", so the tab and the buttons lead where they said. The Home tile's link name starts with its visible words, then adds a full stop and 'Go to the lesson "What Is Tummy Time?"' for screen readers only (WCAG 2.5.3, label in name). The tile keeps the same size as before, far above 44 px. axe runs on Home and on the locked timer, signed in and out.
 
 ## 3. The steps, in order, old -> new
 
@@ -78,7 +78,7 @@ pnpm build
 pnpm check:size
 ```
 
-To see it, run `pnpm --filter @tummy/web dev` and open the address it prints in the browser's phone view. On Home the first tile says "Timer opens after the first lesson", and the Timer tab shows the locked card. Tap "Start the lesson", go through "What Is Tummy Time?" and tap Finish. Go back to Home: the tile says "Start tummy time" again and the timer works. To start over, use "Start over on this phone" on the About screen, which clears the lesson list on this phone.
+To see it, run `pnpm --filter @tummy/web dev` and open the address it prints in the browser's phone view. On Home the first tile says "Timer opens after the first lesson", and the Timer tab shows the locked card. Tap "Start the first lesson", go through "What Is Tummy Time?" and tap Finish. Go back to Home: the tile says "Start tummy time" again and the timer works. To start over, use "Start over on this phone" on the About screen, which clears the lesson list on this phone.
 
 ## Credits
 
