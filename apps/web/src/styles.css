@@ -93,8 +93,16 @@ strong {
   padding-left: env(safe-area-inset-left, 0);
   padding-right: env(safe-area-inset-right, 0);
 }
-/* The header sits on the page itself, not on a bar: quieter, and it gives the page title room. */
+/* The header sits on the page itself, not on a bar: quieter, and it gives the page title room.
+   It is a size container: the large-text rules at the end of this file ask how wide it is, in the
+   page's own rem (a media query cannot see text the page itself enlarges). A container is also a
+   stacking context, which would trap the Draft popover (z-index 20) under positioned parts of the
+   page below the header, so the header itself sits at the popover's level. The skip link sits
+   above it (see .skip-link). */
 .app-header {
+  container: app-header / inline-size;
+  position: relative;
+  z-index: 20;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -393,7 +401,8 @@ strong {
   position: absolute;
   left: calc(var(--space-2) + env(safe-area-inset-left, 0px));
   top: calc(var(--space-2) + env(safe-area-inset-top, 0px));
-  z-index: 10;
+  /* Above the header (z-index 20), which it overlaps when it shows. */
+  z-index: 30;
   transform: translateY(-200%);
   padding: var(--space-3) var(--space-4);
   min-height: var(--target-min);
@@ -2440,19 +2449,25 @@ strong {
 /* Large page text (the page's own text size, which a media query cannot see: its rem is the
    browser's). When the bar is narrower than about 18 of the page's rem, the five words no longer
    fit in one row, so the tabs wrap into rows, words may wrap, and the icons go to save height,
-   all but the red chip of "When to call", which moves beside its word so it adds no height. The
-   minimum height is in px so a tab stays a 44 px target without doubling with the text. */
+   all but the red chip of "When to call", which moves beside its word so it adds no height.
+   Each tab is as wide as its word (flex-basis auto), so a row holds as many tabs as fit: at 200%
+   text on a 360 to 430 px phone that is two rows (Home, Lessons, Timer; then Log and When to
+   call), not the three a 4rem basis made. Sizes here are in px so they do not double with the
+   text: the 44 px target (45 px), the gap, and a slim 3 px round the word, since the word's own
+   line already makes the tab tall enough and each tab grows to fill its row. The words keep
+   their full size (never below 1rem). */
 @container bottom-bar (max-width: 18rem) {
   .bottom-bar ul {
     flex-wrap: wrap;
+    gap: 4px;
   }
   .bottom-bar li {
-    flex: 1 1 4rem;
+    flex: 1 1 auto;
   }
   .bar-item {
     min-height: 45px;
     min-width: 45px;
-    padding: var(--space-1);
+    padding: 3px;
   }
   .bar-item__icon {
     display: none;
@@ -2470,6 +2485,59 @@ strong {
      1.4.1). A ring, not heavier words: it takes no room, so no tab moves when you change screens. */
   .bar-item[aria-current="page"] {
     box-shadow: inset 0 0 0 2px var(--color-primary);
+  }
+}
+
+/* Large page text in the header. Like the bar above, these ask the header's own width in the
+   page's rem, so they follow text the page enlarges as well as the browser's text size. At
+   ordinary text size nothing changes: the first step then only matches under about 352 px wide,
+   where the 360 px media rule near the top of this file already shows the badge's icon alone,
+   and the second never matches from 320 px wide (the header's inside is 18.5rem there).
+
+   First step: the header is narrower than about 20.5rem, so the logo, the name, "Draft" and
+   Sign in no longer fit in one row. The Draft badge shows its icon only, as under 360 px; its
+   name for screen readers stays. */
+@container app-header (max-width: 20.5rem) {
+  .draft-badge {
+    padding: 0;
+  }
+  .draft-badge__word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+/* Second step (about 125% text and up on a 393 px phone): the name beside the logo goes to screen
+   readers only, so the logo link keeps its name ("TeleTummy"), and the logo, the badge and Sign in
+   (or Account) share one row. Their tap targets are 45 px in px, not --target-min in rem, which
+   is 90 px at 200% text: the same rule the bottom bar follows. At 200% text on a 393 px phone the
+   header is one row about 63 px tall instead of two rows about 190 px tall. */
+@container app-header (max-width: 18.25rem) {
+  .brand {
+    min-height: 45px;
+  }
+  .brand__mark {
+    width: 45px;
+    height: 45px;
+  }
+  .brand__name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .draft-badge {
+    min-height: 45px;
+    min-width: 45px;
+  }
+  .app-header .app-header__link {
+    min-height: 45px;
+    padding: 0 12px;
   }
 }
 

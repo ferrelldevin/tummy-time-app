@@ -60,6 +60,7 @@ A study guide for the project, written for a CS student. One chapter per build b
 | Demo polish | [Sleeker buttons: less height, the same 44 px tap targets](47-slim-buttons.md) | Written. Looks and tests only; unit tests, lint, types, demo build; the browser check runs in CI |
 | Demo polish | [A fuller sample family: four weeks, three caregivers](48-sample-family.md) | Written. Demo build only; made-up data; unit tests, lint, types, demo build; the demo browser checks run in CI |
 | Demo polish | [A tighter Home: the lesson card first, two quick actions in one row](49-home-one-row.md) | Written. Layout and tests only; unit tests with axe, lint, types, demo build and demo browser tests; the full browser tests run in CI |
+| Demo polish | [Large text: a one-row header and a two-row tab bar](55-large-text-bars.md) | Written. An offer for Devin to accept or close. CSS and tests only; unit tests, lint, types, build and size check; the browser tests were updated but not run on the branch |
 
 ## Open the project on your own computer
 

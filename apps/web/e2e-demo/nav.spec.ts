@@ -283,7 +283,7 @@ test("on a phone on its side, the slim strip keeps the red chip beside When to c
   }
 });
 
-test("at 200% text the bar wraps into rows, and still nothing overlaps or leaves the screen", async ({
+test("at 200% text the bar wraps into as few rows as fit, and still nothing overlaps or leaves the screen", async ({
   page,
 }) => {
   await page.goto("/");
@@ -303,6 +303,12 @@ test("at 200% text the bar wraps into rows, and still nothing overlaps or leaves
       `${where}: bar ${String(Math.round(m.bar.height))} of ${String(m.viewport.height)} px`,
     );
     expect(m.bar.height, `${where}: bar height`).toBeLessThanOrEqual(m.viewport.height / 3);
+    // Each tab is as wide as its word, so a row holds as many as fit (walkthrough chapter 55):
+    // from 390 px wide that is two rows at most. A 4rem basis once made it three.
+    if (m.viewport.width >= 390) {
+      const rows = new Set(m.links.map((a) => Math.round(a.top)));
+      expect(rows.size, `${where}: rows of tabs`).toBeLessThanOrEqual(2);
+    }
     heights.push(m.bar.height);
   }
   expectSteady(heights, "200% text");

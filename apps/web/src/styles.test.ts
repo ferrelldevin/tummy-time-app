@@ -99,6 +99,63 @@ describe("the bottom bar's gap at large text", () => {
   });
 });
 
+// Walkthrough chapter 55. At 200% text on a phone the header took two rows (about 190 px). These
+// keep the rules that put it back on one row, and the stacking that a size container changes.
+describe("the header at large text", () => {
+  const top = (selector: string): string =>
+    all
+      .filter((r) => r.prelude === selector && r.within.length === 0)
+      .map((r) => r.body)
+      .join(";");
+  const inside = (query: string, selector: string): string =>
+    all
+      .filter((r) => r.prelude === selector && r.within.some((w) => w.startsWith(query)))
+      .map((r) => r.body)
+      .join(";");
+  const value = (body: string, prop: string): string =>
+    new RegExp(`(?:^|;)\\s*${prop}:([^;]+)`).exec(body)?.[1]?.trim() ?? "";
+  const STEP_1 = "@container app-header (max-width: 20.5rem)";
+  const STEP_2 = "@container app-header (max-width: 18.25rem)";
+
+  it("the header is a size container, so it can ask its own width in the page's rem", () => {
+    expect(value(top(".app-header"), "container")).toBe("app-header / inline-size");
+  });
+
+  it("the container's stacking context keeps the Draft popover above the page, under the skip link", () => {
+    // A size container is a stacking context: the popover's z-index counts only inside it.
+    const header = top(".app-header");
+    expect(value(header, "position")).toBe("relative");
+    const popover = Number(value(top(".draft-popover"), "z-index"));
+    const headerZ = Number(value(header, "z-index"));
+    expect(headerZ).toBeGreaterThanOrEqual(popover);
+    expect(Number(value(top(".skip-link"), "z-index"))).toBeGreaterThan(headerZ);
+  });
+
+  it.each([
+    [STEP_1, ".draft-badge__word"],
+    [STEP_2, ".brand__name"],
+  ])("%s hides %s for the eyes only, so the control keeps its name", (query, selector) => {
+    const body = inside(query, selector);
+    expect(body).toMatch(/clip-path:\s*inset\(50%\)/);
+    expect(body).not.toMatch(/display:\s*none|visibility:\s*hidden/);
+  });
+
+  it("the second step keeps every header control a 44 px target, in px that do not double", () => {
+    for (const selector of [".brand", ".draft-badge", ".app-header .app-header__link"]) {
+      const minHeight = /^(\d+)px$/.exec(value(inside(STEP_2, selector), "min-height"))?.[1];
+      expect(Number(minHeight), selector).toBeGreaterThanOrEqual(44);
+    }
+    const minWidth = /^(\d+)px$/.exec(value(inside(STEP_2, ".draft-badge"), "min-width"))?.[1];
+    expect(Number(minWidth)).toBeGreaterThanOrEqual(44);
+  });
+
+  it("neither step makes the header's words smaller than the page's", () => {
+    const steps = all.filter((r) => r.within.some((w) => w.startsWith("@container app-header")));
+    expect(steps.length).toBeGreaterThan(0);
+    for (const r of steps) expect(r.body, r.prelude).not.toMatch(/font-size|(?:^|;)\s*font:/);
+  });
+});
+
 describe("Windows contrast themes (forced colors)", () => {
   it("has a forced-colors block", () => {
     expect(all.some((r) => r.within.includes(FORCED))).toBe(true);
