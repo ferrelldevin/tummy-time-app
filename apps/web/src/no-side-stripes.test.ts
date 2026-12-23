@@ -38,6 +38,9 @@ import { rules } from "./test/css-rules";
  * check (e2e-demo/quiet-alerts.spec.ts) measures the drawn ::before and ::after boxes in a real
  * browser on every alert, notice, the When to call card and the key point, which covers it there.
  *
+ * Also not caught: a height written alone in vb, vmin or vmax (100vmax with no min() around it),
+ * the same as before this guard learned viewport heights; vh, dvh, svh and lvh alone are caught.
+ *
  * Also not caught yet, left as review follow-ups because where to draw the line is a design call:
  * border-image (its slices and widths can paint one side only), a gradient at a near-across angle
  * such as 85deg, and the line between a diagonal hard shadow and a stripe ("3px 2px 0" counts as
@@ -359,7 +362,9 @@ const SMALL_PX = 12;
  * value, high) is max(low, min(value, high)). A choice that is a length could be the box's full
  * height unless it is clearly small, 12 px (0.75rem) or less, so min(100%, 0.5rem) is not full
  * but min(100%, 2rem), min(100%, 50rem) and min(100%, 100vh) are. A var() or a calc() the test
- * cannot size could hold anything, so it counts as full: a guard has to assume the worst.
+ * cannot size could hold anything, so it counts as full: a guard has to assume the worst. So
+ * does a length in a unit the test does not read (vmax, vmin, lh, cqh, pt, cm and the like), so
+ * min(100%, 10vmax) is full; a bare word such as auto is not.
  * (!important is taken off every value before it gets here.)
  */
 function fullHeight(value: string | undefined): boolean {
@@ -374,8 +379,12 @@ function fullHeight(value: string | undefined): boolean {
       if (arg === undefined) return false;
       if (fullHeight(arg) || arg.startsWith("var(")) return true;
       if (arg.endsWith("%")) return false; // a share of the box under 80%
+      // A bare word (auto, inherit, fit-content) is not a length that can stretch a bar.
+      if (/^[a-z-]+$/.test(arg)) return false;
+      // A unit the test cannot read (vmax, vmin, lh, cqh, pt, cm, in, ex, vb) could be anything.
       const s = size(arg);
-      return s !== null && !s.zero && (s.px === null || s.px > SMALL_PX);
+      if (s === null) return true;
+      return !s.zero && (s.px === null || s.px > SMALL_PX);
     };
     if (fn[1] === "min") return args.every(couldBeFull);
     if (fn[1] === "max") return args.some(couldBeFull);
@@ -504,10 +513,12 @@ describe("no coloured side stripes", () => {
       .bd::before { content: ""; position: absolute; left: 0; height: clamp(1rem, 100%, 100vh); width: 4px; background: red; }
       .be::before { content: ""; position: absolute; left: 0; height: 100% !important; width: 4px !important; background: red; }
       .bf::before { content: ""; position: absolute; left: 0; height: 100dvh; width: 4px; background: red; }
+      .bg::before { content: ""; position: absolute; left: 0; height: min(100%, 10vmax); width: 4px; background: red; }
+      .bh::before { content: ""; position: absolute; left: 0; height: min(100%, 3cm, 20lh); width: 4px; background: red; }
     `;
     const hits = stripesInCss(bad, "self-check.css");
     const selectors = [...bad.matchAll(/^\s*(\.[a-z:]+) \{/gm)].map((m) => m[1] ?? "");
-    expect(selectors).toHaveLength(58);
+    expect(selectors).toHaveLength(60);
     for (const selector of selectors) {
       expect(
         hits.some((h) => h.includes(` ${selector} {`)),
