@@ -111,12 +111,13 @@ export const en = {
   timerLock: {
     // The timer screen: its heading, why it is closed, and the one way on.
     heading: "First, a short lesson",
-    body: "The timer opens after you finish the lesson “What Is Tummy Time?”.",
+    body: 'Finish the lesson "What Is Tummy Time?" to open the timer.',
+
     go: "Start the lesson",
     // Home's tile, in place of "Start tummy time". The hint is read by screen readers only,
     // after the words on the tile, so the link's name starts with what is seen (WCAG 2.5.3).
-    tile: "Timer opens after lesson 1a",
-    tileHint: "Go to the lesson “What Is Tummy Time?”.",
+    tile: "Timer opens after the first lesson",
+    tileHint: 'Go to the lesson "What Is Tummy Time?"',
   },
   babyCrying: {
     title: "Baby crying? Try this",
@@ -149,6 +150,9 @@ export const en = {
     goodBody: "You and your baby worked through it together.",
     backHome: "Go to Home",
     startTimer: "Start the timer",
+    // Shown instead of "Start the timer" while the timer waits for the first lesson (ADR 0024).
+    // Goes to that lesson, so the end of the coach never leads to a closed screen.
+    firstLesson: "Start the first lesson",
     // Shown instead of "Start the timer" when a timer is already running (opened from the timer).
     backToTimer: "Back to the timer",
     again: "Try another idea",

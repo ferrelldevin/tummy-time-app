@@ -1,9 +1,10 @@
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../App";
+import { startLogSync, wipeLocalData } from "../log/local-data";
 import { timer } from "../log/timer";
 import { planStore } from "../plan/store";
 import { TIMER_OPENS_AFTER, timerIsOpen } from "../plan/timer-lock";
@@ -31,16 +32,17 @@ beforeEach(() => {
   localStorage.clear();
   planStore.clear();
 });
-afterEach(() => {
+afterEach(async () => {
   cleanup();
   timer.stop(Date.now());
+  await wipeLocalData();
   planStore.clear();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
 describe("which lesson opens the timer", () => {
-  it("is lesson 1a, What Is Tummy Time?, and the words name it by its real title", () => {
+  it("is lesson 1a, What Is Tummy Time?, the first lesson, and the words name it by its title", () => {
     const file = readFileSync(
       join(import.meta.dirname, `../../../../content/lessons/${TIMER_OPENS_AFTER}.md`),
       "utf8",
@@ -51,7 +53,8 @@ describe("which lesson opens the timer", () => {
     expect(title).toBe("What Is Tummy Time?");
     expect(en.timerLock.body).toContain(title);
     expect(en.timerLock.tileHint).toContain(title);
-    expect(en.timerLock.tile).toContain(code);
+    expect(/^order: (.+)$/m.exec(file)?.[1]).toBe("1");
+    expect(en.timerLock.tile).toContain("first lesson");
   });
 
   it("is open only once that lesson is done", () => {
@@ -169,4 +172,125 @@ it("a timer that is already running is never hidden", async () => {
   renderAt("/start-tummy-time");
   await screen.findByRole("timer");
   expect(screen.queryByText(en.timerLock.body)).toBeNull();
+});
+
+/** Walks the crying coach to its happy end ("Nice work"), with fake timers for the breaths. */
+async function reachTheCoachsEnd() {
+  vi.useFakeTimers();
+  fireEvent.click(screen.getByRole("button", { name: en.babyCrying.breatheStart }));
+  for (let i = 0; i < 7; i += 1) {
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(4000);
+    });
+  }
+  fireEvent.click(screen.getByRole("button", { name: en.babyCrying.breatheDone }));
+  fireEvent.click(screen.getByRole("button", { name: en.babyCrying.ideas[0] }));
+  fireEvent.click(screen.getByRole("button", { name: en.babyCrying.better }));
+  vi.useRealTimers();
+}
+
+describe("the crying coach's last link", () => {
+  it("before lesson 1a, offers that lesson, not a closed timer", async () => {
+    stubApi({ signedIn: true });
+    renderAt("/baby-crying");
+    await reachTheCoachsEnd();
+    expect(screen.queryByRole("link", { name: en.babyCrying.startTimer })).toBeNull();
+    expect(screen.getByRole("link", { name: en.babyCrying.firstLesson }).getAttribute("href")).toBe(
+      LESSON_HREF,
+    );
+  });
+
+  it("after lesson 1a, offers the timer", async () => {
+    planStore.markDone(TIMER_OPENS_AFTER);
+    stubApi({ signedIn: true });
+    renderAt("/baby-crying");
+    await reachTheCoachsEnd();
+    expect(screen.getByRole("link", { name: en.babyCrying.startTimer }).getAttribute("href")).toBe(
+      "/start-tummy-time",
+    );
+    expect(screen.queryByRole("link", { name: en.babyCrying.firstLesson })).toBeNull();
+  });
+});
+
+/**
+ * Lesson progress cleared while a timer runs ("Start over on this phone", or a sign-out in another
+ * tab): the timer screen stays until the person leaves it, so the result of Stop is seen and focus
+ * stays on the button.
+ */
+describe("progress cleared while the timer runs", () => {
+  it("signed out: Stop still shows the time, and focus stays on the button", async () => {
+    planStore.markDone(TIMER_OPENS_AFTER);
+    stubApi({ signedIn: false });
+    const now = vi.spyOn(Date, "now");
+    now.mockReturnValue(1_800_000_000_000);
+    renderAt("/start-tummy-time");
+    const start = await screen.findByRole("button", { name: en.startTummyTime.start });
+    start.focus();
+    fireEvent.click(start);
+    act(() => {
+      planStore.clear();
+    });
+    now.mockReturnValue(1_800_000_000_000 + 5 * 60_000 + 400);
+    const stop = screen.getByRole("button", { name: en.startTummyTime.stopSignedOut });
+    expect(stop).toBe(start);
+    fireEvent.click(stop);
+    now.mockRestore();
+    expect(
+      await screen.findByText(
+        "That was 5 minutes of tummy time. Every minute counts. It was not saved.",
+      ),
+    ).toBeDefined();
+    expect(screen.queryByText(en.timerLock.body)).toBeNull();
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: en.startTummyTime.start }),
+    );
+  });
+
+  it("signed in: a save that fails still says the time, and offers Add a time", async () => {
+    planStore.markDone(TIMER_OPENS_AFTER);
+    stubApi({ signedIn: true });
+    renderAt("/start-tummy-time");
+    await screen.findByText(en.log.sync.saved);
+    const sync = await startLogSync();
+    const add = vi.spyOn(sync, "add").mockRejectedValueOnce(new Error("made-up failure"));
+    const now = vi.spyOn(Date, "now");
+    now.mockReturnValue(1_800_000_000_000);
+    const start = screen.getByRole("button", { name: en.startTummyTime.start });
+    start.focus();
+    fireEvent.click(start);
+    act(() => {
+      planStore.clear();
+    });
+    now.mockReturnValue(1_800_000_000_000 + 5 * 60_000 + 400);
+    fireEvent.click(screen.getByRole("button", { name: en.startTummyTime.stop }));
+    expect(
+      await screen.findByText("We could not save that time (5 minutes). You can add it yourself."),
+    ).toBeDefined();
+    expect(
+      screen.getByRole("link", { name: en.startTummyTime.addInstead }).getAttribute("href"),
+    ).toBe("/log/add");
+    expect(screen.queryByText(en.timerLock.body)).toBeNull();
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: en.startTummyTime.start }),
+    );
+    now.mockRestore();
+    add.mockRestore();
+  });
+
+  it("leaving the screen and coming back shows the lock again", async () => {
+    planStore.markDone(TIMER_OPENS_AFTER);
+    stubApi({ signedIn: false });
+    renderAt("/start-tummy-time");
+    await screen.findByRole("button", { name: en.startTummyTime.start });
+    act(() => {
+      planStore.clear();
+    });
+    // Still open in this visit to the screen.
+    screen.getByRole("button", { name: en.startTummyTime.start });
+    const bar = screen.getByRole("navigation", { name: en.nav.label });
+    fireEvent.click(within(bar).getByRole("link", { name: en.nav.home }));
+    await screen.findByRole("heading", { level: 1, name: en.home.title });
+    fireEvent.click(within(bar).getByRole("link", { name: en.nav.timer }));
+    await screen.findByText(en.timerLock.body);
+  });
 });

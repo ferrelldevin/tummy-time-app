@@ -9,9 +9,10 @@ Status: Proposed (the project lead decided the behavior on the client's suggesti
 
 ## Decision
 - One rule in one place: `apps/web/src/plan/timer-lock.ts`. The timer is open when `done` holds `what-counts-as-tummy-time`. Nothing new is stored.
-- One gate on the timer's address: `TimerGate` (`apps/web/src/pages/TimerLocked.tsx`) wraps the `/start-tummy-time` route in `App.tsx`, outside the sign-in check, so signed in or signed out the timer waits for the same lesson. Until then the screen keeps its title, "Start tummy time", and shows a calm card: "First, a short lesson", "The timer opens after you finish the lesson “What Is Tummy Time?”.", and one button, "Start the lesson".
-- Home does not send people to a closed screen. Its "Start tummy time" tile becomes a tile in the same place that says "Timer opens after lesson 1a" and goes to the lesson (screen readers also hear "Go to the lesson “What Is Tummy Time?”."). Today's play button is not drawn until the timer opens.
-- A timer that is already running is never hidden, whatever the lesson list says.
+- One gate on the timer's address: `TimerGate` (`apps/web/src/pages/TimerLocked.tsx`) wraps the `/start-tummy-time` route in `App.tsx`, outside the sign-in check, so signed in or signed out the timer waits for the same lesson. Until then the screen keeps its title, "Start tummy time", and shows a calm card: "First, a short lesson", 'Finish the lesson "What Is Tummy Time?" to open the timer.', and one button, "Start the lesson".
+- Home does not send people to a closed screen. Its "Start tummy time" tile becomes a tile in the same place that says "Timer opens after the first lesson" and goes to the lesson (screen readers also hear 'Go to the lesson "What Is Tummy Time?"'). Today's play button is not drawn until the timer opens.
+- A timer that is already running is never hidden, whatever the lesson list says. And once the timer screen has been shown open, it stays open until the person leaves it: if lesson progress is cleared while timing ("Start over on this phone", or a sign-out in another tab), Stop still shows the time, or that it could not be saved, and focus stays on the button.
+- The crying coach's last step offered "Start the timer". Before the first lesson it offers "Start the first lesson" instead, going to that lesson, so the coach never ends on a closed screen.
 - Never locked: the crying coach ("Baby crying? Try this") and "When to call". Not changed: adding a time by hand (`/log/add`), which is a separate question.
 - The Timer tab stays in the bar, with the same name and icon, so the bar keeps five tabs in the same places; tapping it shows the locked card.
 
