@@ -43,6 +43,11 @@ export default defineConfig({
         NODE_ENV: "test",
         APP_ORIGIN: "http://127.0.0.1:4173",
         AUTH_PROVIDER: "family-code-pin",
+        // Every test reaches the API from 127.0.0.1, and the suite signs up more families than
+        // the 20 an hour one address may make on a real server, so the last sign-ups were
+        // refused. The test API gets its own budget; the API refuses this setting unless
+        // NODE_ENV is test, so production stays at 20 (apps/api/src/env.ts, authRateLimits).
+        AUTH_SIGN_UP_MAX: "200",
       },
       reuseExistingServer: false,
     },

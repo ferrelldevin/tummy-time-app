@@ -113,4 +113,36 @@ The browser tests need the API and a test database (see `apps/web/playwright.con
 pnpm --filter @tummy/web exec playwright test e2e/account.spec.ts -g "tapping Log"
 ```
 
+## 6. CI follow-up: two browser tests could not make a family
+
+**What failed.** In CI, the phone-sized browser job failed on this branch with two tests timing out: `e2e/policy.spec.ts` ("no screen breaks the policy") and `e2e/update.spec.ts` ("by itself: never under a running timer"). Both stopped at the same step: after "Make my family code", the family code never showed. The same job passed on `main`, and a re-run failed the same way, so it was not bad luck.
+
+**Why.** The API lets one network address make 20 sign-ups an hour (`DEFAULT_AUTH_RATE_LIMITS.signUp` in `apps/api/src/http/security.ts`). That protects a real server from someone filling the database with junk accounts. Each route keeps its own count in memory, so the count that matters here is `POST /api/auth/sign-up/finish`. In the browser tests every request comes from the same address, `127.0.0.1`. Counting the calls to that route in the phone suite:
+
+| File | Sign-ups | Where |
+| --- | --- | --- |
+| `e2e/log.spec.ts` | 9 | its own `signUp` helper, once in each of 9 tests |
+| `e2e/account.spec.ts` (on `main`) | 5 | `signUpWithKeyboard` in 3 tests, plus 2 direct `POST`s in the cross-site test (refused with 403, but the limit counts a request before that check) |
+| `e2e/offline.spec.ts` | 4 | `signUp` in `offline-helpers.ts` |
+| `e2e/policy.spec.ts` | 1 | clicks "Make my family code" itself |
+| `e2e/update.spec.ts` | 1 | `signUp` in `offline-helpers.ts` |
+
+That is exactly 20 on `main`: the suite was already at the limit. This branch adds two tests that each make a family, so the API answered the last two sign-ups with 429 ("too many requests"), and those two tests waited for a code that never came. Which two lose depends on which tests finish signing up last.
+
+**The fix.** Do not raise the limit for everyone, and do not take tests out. Give the test API its own budget:
+
+1. `apps/api/src/env.ts` reads an optional `AUTH_SIGN_UP_MAX` (a whole number above 0). A new function, `authRateLimits(env, nodeEnv)`, returns the normal limits when it is not set. When it is set and `NODE_ENV` is `test`, it changes only the number of sign-ups allowed; the one-hour window and the sign-in limit stay the same. When it is set and `NODE_ENV` is anything else, it throws an `EnvError`, so the API prints a plain message and refuses to start. A real server can never quietly run with a looser limit.
+2. `apps/api/src/server.ts` calls `authRateLimits` right after reading the settings, before anything connects, and passes the result to `createAuth` (which already took `rateLimits`).
+3. `apps/web/playwright.config.ts` sets `AUTH_SIGN_UP_MAX: "200"` for the API it starts, with a comment saying why. 200 leaves plenty of room for new tests.
+4. Unit tests in `apps/api/test/env.test.ts`: without the setting every `NODE_ENV` gets 20 sign-ups an hour; under `test` the setting raises only the sign-up count; anywhere else the API refuses to start; and a value like `0` or `lots` is refused. They fail on the old code.
+
+**Lesson.** A limit shared by a whole test suite is a hidden budget. When a new test breaks an old one that it never touches, look for something they share: an address, a port, a database row, a counter.
+
+To check it:
+
+```sh
+pnpm --filter @tummy/api exec vitest run test/env.test.ts
+pnpm --filter @tummy/web exec playwright test --project=phone
+```
+
 Written with AI assistance.

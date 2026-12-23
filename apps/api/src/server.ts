@@ -3,11 +3,15 @@ import { loadAuthSettings } from "./auth/config.js";
 import { createAuth } from "./auth/index.js";
 import { assertRowAccessOnly, openDb, PrivilegeError } from "./db/client.js";
 import { loadAppDbSettings } from "./db/config.js";
-import { EnvError, loadEnv } from "./env.js";
+import { authRateLimits, EnvError, loadEnv } from "./env.js";
 import { loadStudySettings } from "./study/config.js";
 
 try {
   const env = loadEnv();
+  // The sign-in and sign-up limits: the production ones in src/http/security.ts. AUTH_SIGN_UP_MAX
+  // (browser tests only) raises the sign-up limit under NODE_ENV=test and stops the API here
+  // anywhere else, before anything connects.
+  const rateLimits = authRateLimits(env, process.env.NODE_ENV);
   // Sign-in settings are checked before anything connects: a missing secret, a wrong origin or
   // dev-fake outside development and test stops the API here.
   const authSettings = loadAuthSettings();
@@ -29,6 +33,7 @@ try {
   const auth = await createAuth({
     db: db.db,
     settings: authSettings,
+    rateLimits,
     log: (message) => {
       warn(message);
     },
