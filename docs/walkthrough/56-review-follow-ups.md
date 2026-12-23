@@ -9,7 +9,7 @@ Three small things that independent reviewers left as follow-ups when they passe
 | Follow-up | Source (review summary) | Change | Where |
 |---|---|---|---|
 | Badge focus after a scroll | PR 89: "when a touch becomes a scroll the popover closes and focus goes to the page body. With `preventScroll` it could return to the badge with no jump" | A touch that turns into a scroll puts focus back on the badge without scrolling | `apps/web/src/components/DraftBadge.tsx`, `DraftBadge.test.tsx` |
-| Side-stripe guard gaps | PR 108: "`min(100%,2rem)` is read as full height, and repeating gradients, border-image and odd gradient angles are not yet caught" | The guard reads `repeating-linear-gradient`, any angle unit, and `min()`/`max()`/`clamp()` heights | `apps/web/src/no-side-stripes.test.ts` |
+| Side-stripe guard gaps | PR 108: "`min(100%,2rem)` is read as full height, and repeating gradients, border-image and odd gradient angles are not yet caught" | The guard reads `repeating-linear-gradient`, any angle unit (with or without a colour space), viewport heights, `min()`/`max()`/`clamp()` heights, and values marked `!important` | `apps/web/src/no-side-stripes.test.ts` |
 | Home class guard comment | PR 90: "the class guard in `home-styles.test.ts` cannot see classes built in template strings ... a comment on that limit is a follow-up" | A comment on `bemClasses` | `apps/web/src/pages/home/home-styles.test.ts` |
 
 ## 2. Why this way
@@ -22,15 +22,18 @@ A touch that turns into a scroll is different from a tap. The browser fires `poi
 
 The root cause of the jump was the plain `focus()`, not moving focus. `focus({ preventScroll: true })` moves focus without scrolling, and the badge already uses it for taps. So `pointercancel` now does the same: focus goes back on the badge, without scrolling. A scroll brings no focus change of its own after the finger lifts, so focus can be set at once.
 
-This only happens when focus was inside the popover at the touch. If focus had already left the popover some other way, a scroll does nothing. A new test checks that.
+This only happens when focus was inside the popover at the touch. If the popover was open but focus was outside it (for example on the badge itself), a scroll does nothing. A new test checks that, and it fails if the `focusWasInside` check is taken out of the code. (The first version of that test moved focus to a link first, which closed the popover before the touch, so it never reached the check. The branch's review caught it.)
 
 ### Side-stripe guard gaps
 
 The guard is a unit test that reads every stylesheet as text and fails on anything that draws a coloured bar down one side of a box. Its self-check holds a list of bad CSS it must catch and a list of look-alikes it must let through. Three gaps were small and clear:
 
 - **Repeating gradients.** The guard found gradients with a pattern that needs a non-letter, non-hyphen before `linear-gradient(`, so `repeating-linear-gradient(` was skipped. It now reads both. With a period of 100%, a repeating gradient is a single stripe.
-- **Angles.** The guard knew ten spellings of "across the box" (`90deg`, `0.25turn` and so on). CSS also allows `grad` and `rad`, and angles past a full turn. It now turns any angle into degrees, takes off whole turns, and checks for 90 or 270. `450deg`, `100grad`, `-0.25turn` and `1.5708rad` all count. A quarter turn cannot be written exactly in radians, so there is 0.1 degree of slack.
-- **`min()`, `max()`, `clamp()` heights.** The guard took any of these starting with `100%` as full height. `min(100%, 2rem)` can never be taller than 2 rem, so that was a false hit. `clamp(2rem, 100%, 100%)` is full height but did not start with `100%`, so it was missed. The guard now works out what each function can come to: `min()` is full only if every choice is, `max()` if any one is, and `clamp(low, value, high)` like `max(low, min(value, high))`. A `var()` inside counts as full, because the guard cannot know what it holds.
+- **Angles.** The guard knew ten spellings of "across the box" (`90deg`, `0.25turn` and so on). CSS also allows `grad` and `rad`, a `+` sign, numbers like `1e2`, angles past a full turn, and a colour space next to the direction (`in oklab 90deg`). It now takes off the colour space, turns any angle into degrees, takes off whole turns, and checks for 90 or 270. `450deg`, `+90deg`, `100grad`, `1e2grad`, `-0.25turn` and `1.5708rad` all count. Every unit gets 0.1 degree of slack, because a quarter turn cannot be written exactly in radians.
+- **`min()`, `max()`, `clamp()` heights.** The guard took any of these starting with `100%` as full height, so `clamp(2rem, 100%, 100%)`, which is full height, was missed. The guard now works out what each function can come to: `min()` is full only if every choice could be, `max()` if any one could be, and `clamp(low, value, high)` like `max(low, min(value, high))`. A length inside could be the whole height of a short box, so it counts unless it is clearly small: 12 px (0.75rem) or less. So `min(100%, 0.5rem)` passes, but `min(100%, 2rem)`, `min(100%, 50rem)` and `min(100%, 100vh)` are caught. A viewport height (`vh`, `dvh`, `svh`, `lvh`) counts as full, alone or inside. A `var()` or a `calc()` the guard cannot size counts as full, because it could hold anything.
+
+  The first version of this change went too far the other way: it let `min(100%, L)` through for any length, so `min(100%, 100vh)` on a 4 px bar was missed, which `main` caught. The branch's review caught that, and the 12 px line is the fix. The reviewer's original note had called `min(100%, 2rem)` a false hit; with the 12 px line it is caught again, on purpose, since 2 rem can be the full height of a small box.
+- **`!important`.** It was left on the value, so `max(100%, 2rem) !important` or `width: 4px !important` could not be read. It is now taken off every value first.
 
 Three more gaps are left and written in the test's header, because each needs a decision on where the line goes. The decisions are listed in section 5.
 
@@ -40,10 +43,10 @@ The guard checks that every BEM class (`block__element`, `block--modifier`) in t
 
 ## 3. The steps, in order, old -> new
 
-1. `DraftBadge.test.tsx`: old, "a tap outside that turns into a scroll (pointercancel) moves no focus". New, it expects focus on the badge, set with `{ preventScroll: true }`, once. A second new test: after focus has left the popover some other way, a scroll moves no focus. Run: the first test fails (focus is on `<body>`).
+1. `DraftBadge.test.tsx`: old, "a tap outside that turns into a scroll (pointercancel) moves no focus". New, it expects focus on the badge, set with `{ preventScroll: true }`, once. A second new test: with the popover open and focus on the badge (outside the panel), a touch then a scroll moves no focus. Run: the first test fails (focus is on `<body>`). The second fails if the `focusWasInside` check is removed.
 2. `DraftBadge.tsx`: old, `pointercancel` called `stop`. New, it calls `scrolled`, which stops waiting and focuses the badge with `preventScroll`. The comments say why. Run: both tests pass.
-3. `no-side-stripes.test.ts`: added nine bad cases (`.ak` to `.as`) and four look-alikes (`.v` to `.y`) to the self-check. Run: six bad cases are missed (`.ak` to `.ao`, `.as`) and `.v` (`min(100%, 2rem)`) is a false hit.
-4. `no-side-stripes.test.ts`: old, `calls(v, "linear-gradient")` and a fixed `ACROSS` set. New, both gradient functions, and an `across()` function that reads any angle unit. Old, `fullHeight` matched a `100%` prefix. New, it reads `min()`, `max()` and `clamp()` for what they can come to. Run: all 45 bad cases caught, all 25 look-alikes pass, and the real stylesheets still have no stripes.
+3. `no-side-stripes.test.ts`: added 22 bad cases (`.ak` to `.bf`) and five look-alikes (`.v` to `.z`) to the self-check. Run on `main`'s guard: 15 bad cases are missed (`.ak` to `.ao`, `.as`, `.ax` to `.bf`: the repeating gradient, the new angle spellings, the `clamp()` and `max(50%, 100vh)` heights, the viewport heights and `height: 100% !important`), and the look-alike `.v` (`min(100%, 0.5rem)`) is a false hit. The four `min(100%, ...)` and `max(100%, ...)` cases `.at` to `.aw` are caught on `main` and stay caught.
+4. `no-side-stripes.test.ts`: old, `calls(v, "linear-gradient")` and a fixed `ACROSS` set. New, both gradient functions, and an `across()` function that takes off a colour space and reads any angle unit. Old, `fullHeight` matched a `100%` prefix. New, it counts viewport heights and reads `min()`, `max()` and `clamp()` for what they can come to, with the 12 px line. Each value has `!important` taken off before it is read. Run: all 58 bad cases caught, all 26 look-alikes pass, and the real stylesheets still have no stripes.
 5. `home-styles.test.ts`: a comment on `bemClasses`. Nothing else changed.
 
 ## 4. Build it yourself, and run it
