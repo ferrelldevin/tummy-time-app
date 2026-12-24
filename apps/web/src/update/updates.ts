@@ -3,6 +3,7 @@ import { syncActivity } from "../log/local-data";
 import { timer } from "../log/timer";
 import { activityCount, noteActivity, watchActivity } from "./activity";
 import { isStepFlow, type UpdateSafety } from "./can-update";
+import { watchTaps } from "./tap";
 import { hasTypedText, hasUnsavedPicks, watchTypedText } from "./typed-text";
 import { createUpdater, type Updater, type UpdateView } from "./updater";
 import {
@@ -23,8 +24,11 @@ let demoScreen: string | null = null;
 const NONE: UpdateView = { ready: false, heldByTimer: false, updating: false };
 const noSubscribe = () => () => undefined;
 
-/** Everything canUpdateNow() needs to know, read fresh each time it is asked. */
-export function safetyNow(): UpdateSafety {
+/**
+ * Everything canUpdateNow() needs to know, read fresh each time it is asked. Given a screen (a
+ * tapped link's target, before the move), the step-by-step rule is answered for that screen.
+ */
+export function safetyNow(screen?: string): UpdateSafety {
   const sync = syncActivity();
   return {
     timerRunning: timer.isRunning(),
@@ -32,7 +36,7 @@ export function safetyNow(): UpdateSafety {
     unsent: sync?.pending ?? 0,
     canSend: navigator.onLine && sync?.status !== "unreachable",
     typedText: hasTypedText() || hasUnsavedPicks(),
-    inStepFlow: isStepFlow(screenOnShow()),
+    inStepFlow: isStepFlow(screen ?? screenOnShow()),
   };
 }
 
@@ -59,6 +63,8 @@ export function startUpdates(): void {
     doc: document,
   });
   updater = created;
+  // A tapped in-app link asks for the switch before the address changes (ADR 0025).
+  watchTaps(document, () => window.location, created.tapped);
   // After load, so the worker's first download does not slow the first screen.
   const begin = () => void created.start();
   if (document.readyState === "complete") begin();

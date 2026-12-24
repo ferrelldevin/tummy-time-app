@@ -30,6 +30,8 @@ export function AppShell() {
   const { status } = useSession();
 
   // Moving to another screen is one of the safe moments to apply a waiting update (src/update/).
+  // A tapped link has asked already, before the move (update/tap.ts, ADR 0025); this one covers
+  // moves made from code, such as after a save.
   useEffect(() => {
     if (key !== firstKey.current) screenChanged();
   }, [key]);

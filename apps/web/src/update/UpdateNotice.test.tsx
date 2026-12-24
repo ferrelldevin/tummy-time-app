@@ -23,6 +23,7 @@ function fakeUpdater(initial: UpdateView) {
       return () => listeners.delete(l);
     },
     screenChanged: vi.fn(),
+    tapped: vi.fn(() => false),
     updateNow: vi.fn(),
   };
   return {

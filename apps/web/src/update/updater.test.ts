@@ -1,6 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { UpdateSafety } from "./can-update";
-import { CHECK_EVERY_MS, createUpdater, SAVE_WAIT_MS, type Updater } from "./updater";
+import { isStepFlow, type UpdateSafety } from "./can-update";
+import {
+  CHECK_EVERY_MS,
+  createUpdater,
+  SAVE_WAIT_MS,
+  SWITCH_WAIT_MS,
+  TAP_HOLD_MS,
+  type Updater,
+} from "./updater";
 
 /**
  * The updater against a hand-made stand-in for the browser's service worker objects, so each
@@ -108,7 +115,9 @@ function setup(
   const repeats: { fn: () => void; ms: number }[] = [];
   const updater = createUpdater({
     container: container as unknown as ServiceWorkerContainer,
-    safety: () => safety,
+    // Asked about a screen (a tapped link's target), it answers for that screen, as safetyNow does.
+    safety: (screen?: string) =>
+      screen === undefined ? safety : { ...safety, inStepFlow: isStepFlow(screen) },
     reload,
     isOnline: () => online,
     win,
@@ -154,6 +163,19 @@ function setup(
       registration.waiting = next;
       next.becomes("installed");
       return next;
+    },
+    /** Like newVersionArrives, but SKIP_WAITING only takes effect when the test says. */
+    newVersionThatWaitsToSwitch(): { next: FakeWorker; letItSwitch: () => void } {
+      const next = this.newVersionArrives();
+      next.postMessage = (m: unknown) => {
+        next.messages.push(m);
+      };
+      return {
+        next,
+        letItSwitch: () => {
+          container.takeCharge(next);
+        },
+      };
     },
     comeToFront() {
       doc.visibilityState = "visible";
@@ -379,5 +401,201 @@ describe("applied by itself at a safe moment", () => {
     s.comeToFront();
     s.updater.updateNow();
     expect(s.reload).not.toHaveBeenCalled();
+  });
+});
+
+describe("a tap on an in-app link when an update would switch now (issue 137, ADR 0025)", () => {
+  // In a real browser the switch is never instant: the new worker takes charge a little after
+  // SKIP_WAITING. These tests let it happen when they say.
+
+  it("holds the tap and asks for the switch before the address changes", async () => {
+    const s = setup();
+    await s.updater.start();
+    const { next } = s.newVersionThatWaitsToSwitch();
+    const go = vi.fn();
+    expect(s.updater.tapped("/log", go)).toBe(true);
+    expect(next.messages).toEqual([{ type: "SKIP_WAITING" }]);
+    // The move waits: no new address, so nothing the move sends can reach the old worker.
+    expect(go).not.toHaveBeenCalled();
+    expect(s.reload).not.toHaveBeenCalled();
+    expect(s.updater.getView()).toEqual({ ready: true, heldByTimer: false, updating: true });
+  });
+
+  it("once the new version is in charge, opens the tapped screen fresh in it", async () => {
+    const s = setup();
+    await s.updater.start();
+    const { letItSwitch } = s.newVersionThatWaitsToSwitch();
+    const go = vi.fn();
+    s.updater.tapped("/log", go);
+    letItSwitch();
+    // The move first (the tapped address, with what the link carries), then the reload of it.
+    expect(go).toHaveBeenCalledTimes(1);
+    expect(s.reload).toHaveBeenCalledTimes(1);
+    expect(go.mock.invocationCallOrder[0]).toBeLessThan(s.reload.mock.invocationCallOrder[0] ?? 0);
+    // The screen change the move causes does not ask a second time.
+    s.updater.screenChanged();
+    expect(s.reload).toHaveBeenCalledTimes(1);
+  });
+
+  it("gives up the hold after a short time: moves normally and clears Updating...", async () => {
+    const s = setup();
+    await s.updater.start();
+    const { next } = s.newVersionThatWaitsToSwitch();
+    const go = vi.fn();
+    s.updater.tapped("/log", go);
+    expect(s.timers.map((t) => t.ms)).toEqual([TAP_HOLD_MS]);
+    s.timers.shift()?.fn();
+    expect(go).toHaveBeenCalledTimes(1);
+    expect(s.reload).not.toHaveBeenCalled();
+    expect(s.updater.getView()).toEqual({ ready: true, heldByTimer: false, updating: false });
+    // The move it let go is not a moment to ask again: the browser already has the request.
+    s.updater.screenChanged();
+    expect(next.messages).toHaveLength(1);
+    // Nor are later taps held for this version: each one would wait for nothing.
+    expect(s.updater.tapped("/lessons", vi.fn())).toBe(false);
+    expect(next.messages).toHaveLength(1);
+  });
+
+  it("a switch that comes after giving up never reloads by itself: it waits for a safe moment", async () => {
+    const s = setup();
+    await s.updater.start();
+    const { letItSwitch } = s.newVersionThatWaitsToSwitch();
+    s.updater.tapped("/log", vi.fn());
+    s.timers.shift()?.fn();
+    // A timer started on the new screen; then the browser switches after all.
+    s.setSafety({ timerRunning: true });
+    letItSwitch();
+    expect(s.reload).not.toHaveBeenCalled();
+    expect(s.updater.getView()).toEqual({ ready: true, heldByTimer: false, updating: false });
+    s.updater.screenChanged();
+    expect(s.reload).not.toHaveBeenCalled();
+    // Timer stopped: the next safe moment reloads, as after a switch in another tab.
+    s.setSafety({ timerRunning: false });
+    s.updater.screenChanged();
+    expect(s.reload).toHaveBeenCalledTimes(1);
+  });
+
+  it("checks once more when the new version takes charge: if not safe now, moves without a reload", async () => {
+    const s = setup();
+    await s.updater.start();
+    const { letItSwitch } = s.newVersionThatWaitsToSwitch();
+    const go = vi.fn();
+    s.updater.tapped("/log", go);
+    s.setSafety({ saving: true });
+    letItSwitch();
+    expect(go).toHaveBeenCalledTimes(1);
+    expect(s.reload).not.toHaveBeenCalled();
+    expect(s.updater.getView()).toEqual({ ready: true, heldByTimer: false, updating: false });
+    expect(s.timers).toEqual([]);
+  });
+
+  it("never holds a tap under a running timer", async () => {
+    const s = setup({ safety: { timerRunning: true } });
+    await s.updater.start();
+    const { next } = s.newVersionThatWaitsToSwitch();
+    expect(s.updater.tapped("/log", vi.fn())).toBe(false);
+    expect(next.messages).toEqual([]);
+    expect(s.updater.getView().updating).toBe(false);
+  });
+
+  it.each<[string, Partial<UpdateSafety>]>([
+    ["a save under way", { saving: true }],
+    ["typed text", { typedText: true }],
+    ["changes that could be sent now", { unsent: 1, canSend: true }],
+  ])("does not hold a tap while there is %s", async (_name, patch) => {
+    const s = setup({ safety: patch });
+    await s.updater.start();
+    const { next } = s.newVersionThatWaitsToSwitch();
+    expect(s.updater.tapped("/log", vi.fn())).toBe(false);
+    expect(next.messages).toEqual([]);
+  });
+
+  it("does not hold a tap into the crying coach or a lesson, the same rule as a screen change", async () => {
+    const s = setup();
+    await s.updater.start();
+    const { next } = s.newVersionThatWaitsToSwitch();
+    expect(s.updater.tapped("/lessons/safe-setup", vi.fn())).toBe(false);
+    expect(s.updater.tapped("/baby-crying", vi.fn())).toBe(false);
+    expect(next.messages).toEqual([]);
+  });
+
+  it("nothing waiting: a tap is not held", async () => {
+    const s = setup();
+    await s.updater.start();
+    expect(s.updater.tapped("/log", vi.fn())).toBe(false);
+  });
+
+  it("the page is already old (another tab switched): the tap opens the screen fresh at once", async () => {
+    const s = setup();
+    await s.updater.start();
+    const next = s.newVersionArrives();
+    s.container.takeCharge(next);
+    expect(s.reload).not.toHaveBeenCalled();
+    const go = vi.fn();
+    expect(s.updater.tapped("/log", go)).toBe(true);
+    expect(go).toHaveBeenCalledTimes(1);
+    expect(s.reload).toHaveBeenCalledTimes(1);
+    expect(next.messages).toEqual([]);
+  });
+
+  it("a second tap during the hold takes the place of the first", async () => {
+    const s = setup();
+    await s.updater.start();
+    const { next, letItSwitch } = s.newVersionThatWaitsToSwitch();
+    const first = vi.fn();
+    const second = vi.fn();
+    s.updater.tapped("/log", first);
+    expect(s.updater.tapped("/lessons", second)).toBe(true);
+    expect(next.messages).toHaveLength(1);
+    letItSwitch();
+    expect(first).not.toHaveBeenCalled();
+    expect(second).toHaveBeenCalledTimes(1);
+    expect(s.reload).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Updating... never stays on screen for good", () => {
+  it("Update now: a switch the browser puts off clears Updating..., and a late one waits for a safe moment", async () => {
+    const s = setup();
+    await s.updater.start();
+    const { next, letItSwitch } = s.newVersionThatWaitsToSwitch();
+    s.updater.updateNow();
+    expect(s.updater.getView().updating).toBe(true);
+    expect(s.timers.map((t) => t.ms)).toEqual([SWITCH_WAIT_MS]);
+    s.timers.shift()?.fn();
+    expect(s.updater.getView()).toEqual({ ready: true, heldByTimer: false, updating: false });
+    // Pressing again asks again: the person asked.
+    s.updater.updateNow();
+    expect(next.messages).toHaveLength(2);
+    s.timers.shift()?.fn();
+    s.setSafety({ typedText: true });
+    letItSwitch();
+    expect(s.reload).not.toHaveBeenCalled();
+    s.setSafety({ typedText: false });
+    s.updater.screenChanged();
+    expect(s.reload).toHaveBeenCalledTimes(1);
+  });
+
+  it("a safe moment: a switch the browser puts off clears Updating... and is not asked for again", async () => {
+    const s = setup();
+    await s.updater.start();
+    const { next } = s.newVersionThatWaitsToSwitch();
+    s.comeToFront();
+    expect(s.updater.getView().updating).toBe(true);
+    s.timers.shift()?.fn();
+    expect(s.updater.getView().updating).toBe(false);
+    s.comeToFront();
+    s.updater.screenChanged();
+    expect(next.messages).toHaveLength(1);
+  });
+
+  it("a switch that comes in time cancels the wait", async () => {
+    const s = setup();
+    await s.updater.start();
+    const { letItSwitch } = s.newVersionThatWaitsToSwitch();
+    s.updater.updateNow();
+    letItSwitch();
+    expect(s.reload).toHaveBeenCalledTimes(1);
+    expect(s.timers).toEqual([]);
   });
 });
