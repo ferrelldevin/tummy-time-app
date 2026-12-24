@@ -26,7 +26,7 @@ Do **one** of these.
 
 ### Option A: without Docker
 
-1. Install PostgreSQL 16 or 17 with its command-line tools (`psql`, `pg_dump`, `pg_restore`). On Windows, the installer from postgresql.org includes them; tick "Command Line Tools". On macOS, Homebrew (`brew install postgresql@17`) or Postgres.app. On Ubuntu, `sudo apt install postgresql`. Note the administrator's name (usually `postgres`), its password, and the port (usually `5432`).
+1. Install PostgreSQL 16 or 17 with its command-line tools (`psql`, `pg_dump`, `pg_restore`). On Windows, the installer from postgresql.org includes them; tick "Command Line Tools". On macOS, Homebrew (`brew install postgresql@17`) or Postgres.app. On Ubuntu 24.04, `sudo apt install postgresql` gives version 16. Ubuntu 22.04 gives version 14, which is too old: add the [PostgreSQL apt repository](https://www.postgresql.org/download/linux/ubuntu/) first, then `sudo apt install postgresql-16`. Note the administrator's name (usually `postgres`), its password, and the port (usually `5432`).
 2. Make your settings file.
 
    Runs in: your terminal, repo root
