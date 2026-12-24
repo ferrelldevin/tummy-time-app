@@ -519,6 +519,32 @@ describe("a tap on an in-app link when an update would switch now (issue 137, AD
     expect(next.messages).toEqual([]);
   });
 
+  it("if the move fails at the switch, the page still reloads (Updating... cannot stay)", async () => {
+    const s = setup();
+    await s.updater.start();
+    const { letItSwitch } = s.newVersionThatWaitsToSwitch();
+    const go = vi.fn(() => {
+      throw new Error("the move failed");
+    });
+    s.updater.tapped("/log", go);
+    // The fake container's event reports a listener's error instead of throwing it, like a
+    // browser: catch that report here so it is the expected one.
+    const reported: unknown[] = [];
+    const onError = (e: ErrorEvent) => {
+      reported.push(e.error);
+      e.preventDefault();
+    };
+    window.addEventListener("error", onError);
+    try {
+      letItSwitch();
+    } finally {
+      window.removeEventListener("error", onError);
+    }
+    expect(reported).toEqual([new Error("the move failed")]);
+    expect(go).toHaveBeenCalledTimes(1);
+    expect(s.reload).toHaveBeenCalledTimes(1);
+  });
+
   it("a stopped updater holds no tap", async () => {
     const s = setup();
     await s.updater.start();

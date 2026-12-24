@@ -68,14 +68,7 @@ export function startUpdates(): void {
   });
   updater = created;
   // A tapped in-app link asks for the switch before the address changes (ADR 0025).
-  stopTaps = watchTaps(
-    document,
-    () => window.location,
-    created.tapped,
-    (target) => {
-      routerMove?.(target);
-    },
-  );
+  stopTaps = watchTaps(document, () => window.location, created.tapped, moveWithRouter);
   // After load, so the worker's first download does not slow the first screen.
   const begin = () => void created.start();
   if (document.readyState === "complete") begin();
@@ -151,6 +144,16 @@ export function setUpdater(next: Updater | null): void {
 /** AppShell gives the router's navigate here (null when it goes away). See tap.ts. */
 export function setRouterMove(next: ((target: string) => void) | null): void {
   routerMove = next;
+}
+
+/**
+ * A held tap's move when its link is gone: with the router AppShell gave. Answers whether there
+ * was one to make it (none once AppShell is gone).
+ */
+export function moveWithRouter(target: string): boolean {
+  if (routerMove === null) return false;
+  routerMove(target);
+  return true;
 }
 
 export function useUpdateView(): UpdateView {

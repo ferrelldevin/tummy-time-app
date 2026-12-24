@@ -202,9 +202,13 @@ export function createUpdater(deps: UpdaterDeps): Updater {
     emit({ updating: true });
     reloading = true;
     // The move first, so the address (and what the link carries) is the tapped screen's, then
-    // the reload loads that screen from the new version.
-    tap.go();
-    deps.reload();
+    // the reload loads that screen from the new version. The reload comes even if the move
+    // fails, so "Updating..." cannot stay: the page then reloads where it is, in the new version.
+    try {
+      tap.go();
+    } finally {
+      deps.reload();
+    }
   }
 
   function tapped(target: string, go: () => void): boolean {
