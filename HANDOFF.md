@@ -49,6 +49,8 @@ Closed without merging (Devin's call): 35, 37, 44, 83 and 86 (Node, `@types/node
 | 133 | `claude/review-follow-ups` | Step 8 review follow-ups: badge focus after a scroll, stricter side-stripe guard, class-guard note | CI green, reviewed; three design calls in the PR |
 | 134 | `claude/timer-after-lesson-1a` | The timer opens after Lesson 1a, "What Is Tummy Time?" (ADR 0024, Proposed) | CI green, reviewed; five open questions in the PR |
 | 135 | `claude/large-text-bars` | Draft offer: one-row header and two-row tab bar at 200% text | Draft; Devin's design call |
+| 138 | `claude/update-switch-before-tap` | Draft offer for issue 137: ask for the switch to a new version before a tapped move, so the swap is not stalled (ADR 0025, Proposed; threat model 17) | Draft; reviewed clean on the second round; Devin's call |
+| 139 | `claude/readme-new-student-fixes` | README and runbook fixes found by a new-student setup dry run (issue 21; the real gate still needs a person) | Reviewed clean; waits for Devin |
 
 ## Team on GitHub
 
