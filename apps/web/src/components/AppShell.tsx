@@ -1,6 +1,6 @@
 import { AppName } from "./AppName";
 import { useEffect, useRef } from "react";
-import { Link as RouterLink, Outlet, useLocation } from "react-router";
+import { Link as RouterLink, Outlet, useLocation, useNavigate } from "react-router";
 import { useSession } from "../session";
 import { en } from "../strings/en";
 import { Link } from "./Link";
@@ -12,7 +12,7 @@ import { NavigatedContext } from "./Page";
 import { SkipLink } from "./SkipLink";
 import { OfflineNotice } from "./StateViews";
 import { UpdateNotice } from "../update/UpdateNotice";
-import { screenChanged } from "../update/updates";
+import { screenChanged, setRouterMove } from "../update/updates";
 
 /**
  * The frame around every screen: skip link, header (logo, Draft badge, Sign in), main area with
@@ -35,6 +35,14 @@ export function AppShell() {
   useEffect(() => {
     if (key !== firstKey.current) screenChanged();
   }, [key]);
+  // A tap held for an update moves with the router if its link left the screen meanwhile.
+  const navigate = useNavigate();
+  useEffect(() => {
+    setRouterMove((target) => void navigate(target));
+    return () => {
+      setRouterMove(null);
+    };
+  }, [navigate]);
 
   return (
     <NavigatedContext.Provider value={navigated}>

@@ -16,6 +16,10 @@ import { loadNoted, rememberScreen, saveNoted, sessionStore, takeScreen } from "
 
 /** The one updater for this page, or null where there is no service worker (unit tests too). */
 let updater: Updater | null = null;
+/** The router's navigate, set by AppShell: makes a held tap's move when its link is gone. */
+let routerMove: ((target: string) => void) | null = null;
+/** Stops hearing taps (tap.ts). */
+let stopTaps: (() => void) | null = null;
 /** Demo build only: the version check that stands in for the updater (demo-version.ts). */
 let demoCheck: DemoVersionCheck | null = null;
 /** Demo build only: the screen on show (MemoryRouter keeps it out of the address bar). */
@@ -64,7 +68,14 @@ export function startUpdates(): void {
   });
   updater = created;
   // A tapped in-app link asks for the switch before the address changes (ADR 0025).
-  watchTaps(document, () => window.location, created.tapped);
+  stopTaps = watchTaps(
+    document,
+    () => window.location,
+    created.tapped,
+    (target) => {
+      routerMove?.(target);
+    },
+  );
   // After load, so the worker's first download does not slow the first screen.
   const begin = () => void created.start();
   if (document.readyState === "complete") begin();
@@ -132,7 +143,14 @@ export function demoStartEntries(): string[] {
 
 /** For tests: put a stand-in updater in place (or none). */
 export function setUpdater(next: Updater | null): void {
+  stopTaps?.();
+  stopTaps = null;
   updater = next;
+}
+
+/** AppShell gives the router's navigate here (null when it goes away). See tap.ts. */
+export function setRouterMove(next: ((target: string) => void) | null): void {
+  routerMove = next;
 }
 
 export function useUpdateView(): UpdateView {

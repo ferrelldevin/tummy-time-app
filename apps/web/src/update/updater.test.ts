@@ -519,6 +519,15 @@ describe("a tap on an in-app link when an update would switch now (issue 137, AD
     expect(next.messages).toEqual([]);
   });
 
+  it("a stopped updater holds no tap", async () => {
+    const s = setup();
+    await s.updater.start();
+    const { next } = s.newVersionThatWaitsToSwitch();
+    s.updater.stop();
+    expect(s.updater.tapped("/log", vi.fn())).toBe(false);
+    expect(next.messages).toEqual([]);
+  });
+
   it("nothing waiting: a tap is not held", async () => {
     const s = setup();
     await s.updater.start();

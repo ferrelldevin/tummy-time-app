@@ -10,15 +10,16 @@ const here = {
   origin: window.location.origin,
   pathname: "/log/done",
   search: "",
-  assign: vi.fn(),
 };
+/** Stands in for the router's navigate. */
+const move = vi.fn();
 
 let stops: (() => void)[] = [];
 afterEach(() => {
   for (const stop of stops) stop();
   stops = [];
   document.body.innerHTML = "";
-  here.assign.mockReset();
+  move.mockReset();
 });
 
 function link(href: string, attrs: Record<string, string> = {}): HTMLAnchorElement {
@@ -98,7 +99,7 @@ describe("watchTaps: holding a tap and letting it go", () => {
       go = g;
       return true;
     });
-    stops.push(watchTaps(document, () => here, hold));
+    stops.push(watchTaps(document, () => here, hold, move));
     const a = link("/log");
     // Stands in for the router's own handler, which moves only when the default is not stopped.
     const moves: boolean[] = [];
@@ -121,6 +122,7 @@ describe("watchTaps: holding a tap and letting it go", () => {
         document,
         () => here,
         () => false,
+        move,
       ),
     );
     const a = link("/log");
@@ -135,7 +137,7 @@ describe("watchTaps: holding a tap and letting it go", () => {
 
   it("taps that do not count never reach the updater", () => {
     const hold = vi.fn(() => true);
-    stops.push(watchTaps(document, () => here, hold));
+    stops.push(watchTaps(document, () => here, hold, move));
     const a = link("/log", { target: "_blank" });
     a.addEventListener("click", (e) => {
       e.preventDefault();
@@ -145,7 +147,7 @@ describe("watchTaps: holding a tap and letting it go", () => {
     expect(hold).not.toHaveBeenCalled();
   });
 
-  it("a link that left the screen while the tap waited: go opens its address", () => {
+  it("a link that left the screen while the tap waited: go moves with the router, never a full load", () => {
     let go: () => void = () => undefined;
     stops.push(
       watchTaps(
@@ -155,6 +157,7 @@ describe("watchTaps: holding a tap and letting it go", () => {
           go = g;
           return true;
         },
+        move,
       ),
     );
     const a = link("/log");
@@ -164,12 +167,12 @@ describe("watchTaps: holding a tap and letting it go", () => {
     click(a);
     a.remove();
     go();
-    expect(here.assign).toHaveBeenCalledWith("/log");
+    expect(move).toHaveBeenCalledWith("/log");
   });
 
   it("stops hearing taps when asked", () => {
     const hold = vi.fn(() => true);
-    const stop = watchTaps(document, () => here, hold);
+    const stop = watchTaps(document, () => here, hold, move);
     stop();
     const a = link("/log");
     a.addEventListener("click", (e) => {

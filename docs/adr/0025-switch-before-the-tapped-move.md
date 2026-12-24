@@ -26,7 +26,9 @@ Status: Proposed (Devin decides when the pull request for issue 137 is merged).
 - Unchanged: the safe moments at start and on return to the front, "Update now", a running timer always holding the update, the final check before a reload, and `screenChanged()` for moves made from code (such as after a save) and for taps that are not held.
 
 ## Why the move is replayed, not `location.assign(target)`
-Some links carry router state that the next screen reads (for example `{ from: "/log" }` into the short start for a new caregiver, ADR 0015). `location.assign` would drop it. Clicking the same link again lets the router push the address with its state, and a reload keeps the history entry's state. The rare case where the link has left the screen while the tap waited falls back to `location.assign`.
+Some links carry router state that the next screen reads (for example `{ from: "/log" }` into the short start for a new caregiver, ADR 0015). `location.assign` would drop it. Clicking the same link again lets the router push the address with its state, and a reload keeps the history entry's state.
+
+The link can be gone by then. React Router runs a link's own `onClick` before it looks at whether the default was stopped, so a held tap still runs it, and the install card's "How to add it" link (`onClick={onClose}`) closes the card and takes the link away during the hold. Then the move is made with the router's `navigate` (AppShell hands it to the updater), to the same address without the link's state. It is never a full page load: a load there would skip the last safety check when a save started during the hold or the hold gave up, and in Chromium a `location.assign()` followed at once by `location.reload()` stays on the old address, so the tap would be lost. Each of these paths has a test with a real React Router `Link` (`src/update/tap-router.test.tsx`).
 
 ## Consequences
 - A tap that switches waits for the switch, usually tens of milliseconds and at most 1.5 s, before the screen changes. "Updating..." shows on the notice meanwhile.
@@ -37,4 +39,5 @@ Some links carry router state that the next screen reads (for example `{ from: "
 ## Reopen if
 - A tapped switch still stalls in the browser tests, or a real phone shows "Updating..." with no switch.
 - Browsers change when they hand a page's requests to a worker being replaced.
-- A screen starts to rely on a tapped link's click handler running only once (the replayed click runs it a second time).
+- A screen starts to rely on a tapped link's click handler running only once. A held tap runs the link's own `onClick` at once (React Router runs it even when the default is stopped) and the replayed click runs it a second time.
+- More links close what holds them in their own `onClick`, or such a link needs its router state: when the link is gone, the move is made without its state.

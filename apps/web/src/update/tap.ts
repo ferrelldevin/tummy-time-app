@@ -8,6 +8,12 @@
  * move go: the same link is clicked again, and this time the listener lets it through, so the
  * router moves exactly as the link says (its address, and anything it carries along).
  *
+ * The link can be gone by then: React Router runs a link's own onClick even when the default is
+ * stopped, and some of those close what holds the link (the install card). Then the move is made
+ * with the router's navigate (`move`), to the same address without what the link carried. Never
+ * with a full page load: that would skip the updater's last safety check, and a reload right
+ * after it would cancel it.
+ *
  * Only a plain tap on a link to a screen of this app counts. Left alone: other buttons, a key
  * held down (new tab, new window), a link that opens elsewhere (target), a download, another
  * site, and a link to a part of the screen already on show.
@@ -41,12 +47,14 @@ export function inAppTap(
 
 /**
  * Starts hearing taps. `hold` answers whether the updater holds this one; if it does, it calls
- * `go` later to make the move. Answers a function that stops hearing them.
+ * `go` later to make the move. `move` makes a move with the router when the link is gone (or
+ * does nothing when no router is there). Answers a function that stops hearing them.
  */
 export function watchTaps(
   doc: Document,
-  here: () => Pick<Location, "origin" | "pathname" | "search" | "assign">,
+  here: () => Pick<Location, "origin" | "pathname" | "search">,
   hold: (target: string, go: () => void) => boolean,
+  move: (target: string) => void,
 ): () => void {
   /** The link being clicked again by `go`: that click is let through. */
   let lettingThrough: HTMLAnchorElement | null = null;
@@ -58,8 +66,8 @@ export function watchTaps(
     const { link, target } = tap;
     const go = () => {
       if (!link.isConnected) {
-        // The link left the screen while the tap waited (rare): open its address instead.
-        here().assign(target);
+        // The link left the screen while the tap waited (its own onClick closed what held it).
+        move(target);
         return;
       }
       lettingThrough = link;

@@ -208,7 +208,7 @@ export function createUpdater(deps: UpdaterDeps): Updater {
   }
 
   function tapped(target: string, go: () => void): boolean {
-    if (reloading) return false;
+    if (stopped || reloading) return false;
     if (askedBy === "tap" && heldTap !== null) {
       // A second tap while the first waits: the latest one is where the person wants to go.
       heldTap = { target, go };
