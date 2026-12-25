@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { axeViolations } from "../e2e/axe";
 import { sidewaysOverflow, tapBox } from "../e2e/layout";
+import { openTheTimer } from "../e2e/timer-helpers";
 
 /**
  * A screenshot of every screen, day and night, at each phone size in playwright.demo.config.ts,
@@ -137,6 +138,10 @@ for (const theme of ["light", "dark"] as const) {
     await tap("/");
     await visit("/baby-crying", "baby-crying", "Baby crying? Try this");
     await tap("/");
+    // Before the first lesson the timer shows its locked card (ADR 0024); it gets its own
+    // picture. Then the first lesson is marked done, so the next pictures are the real timer.
+    await visit("/start-tummy-time", "timer-locked", "Start tummy time");
+    await openTheTimer(page);
     await visit("/start-tummy-time", "timer-signed-out", "Start tummy time");
     await tap("/");
     // About and Add to home screen are reached from the Draft badge in the header (Home has no
@@ -179,6 +184,7 @@ for (const theme of ["light", "dark"] as const) {
     await visit("/log/add", "add-a-time", "Add a time");
     await tap("/");
     await shoot("home-signed-in", "TeleTummy");
+    // Still open: lesson progress stays on the phone through sign-in (openTheTimer above).
     await visit("/start-tummy-time", "timer-signed-in", "Start tummy time");
     await visit("/account", "account", "Your account");
     await visit("/account/who-is-logging", "who-is-logging", "Who is logging");

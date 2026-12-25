@@ -2,6 +2,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import { axeViolations } from "./axe";
 import { sayWhoIAm } from "./caregiver-helpers";
 import { doubleTextSize, sidewaysOverflow, tapBox } from "./layout";
+import { openTheTimer } from "./timer-helpers";
 
 /**
  * The tummy time log and sync in a real browser, through the real family-code-pin provider,
@@ -91,6 +92,7 @@ test("keyboard only: start and stop the timer, hear it is saved, and see it in t
   page,
 }) => {
   await signUp(page, "593082");
+  await openTheTimer(page);
   await page.goto("/start-tummy-time");
   await expect(page.getByRole("heading", { level: 1, name: "Start tummy time" })).toBeVisible();
   const timer = page.getByRole("timer");
@@ -205,6 +207,7 @@ test("the log screens: axe, 320 px with no sideways scroll, 44 px targets, When 
 }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await signUp(page, "261947");
+  await openTheTimer(page);
   await addTime(page, 25, 4);
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();
 
@@ -252,6 +255,7 @@ test("the log screens: axe, 320 px with no sideways scroll, 44 px targets, When 
 test("the timer and the log hold at 200% text with no sideways scroll", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await signUp(page, "730518");
+  await openTheTimer(page);
   await addTime(page, 10, 9);
   for (const path of ["/start-tummy-time", "/log"]) {
     await page.goto(path);
@@ -278,6 +282,7 @@ test("the timer respects reduced motion and the start control is much bigger tha
   const page = await context.newPage();
   try {
     await signUp(page, "482916");
+    await openTheTimer(page);
     await page.goto("/start-tummy-time");
     const control = page.getByRole("button", { name: "Start" });
     const box = await control.boundingBox();

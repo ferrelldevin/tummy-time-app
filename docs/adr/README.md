@@ -29,5 +29,6 @@ All nine are **Proposed** as of Nov 10, 2026. Dr. Gupta approves the platform; D
 | [0019](0019-sign-offs-for-word-list-words.md) | Sign-offs for words that live in the word list | Proposed |
 | [0020](0020-sample-scene-photos.md) | Sample photos for the everyday scenes, with the drawings kept as the fallback | Accepted for the demo |
 | [0022](0022-one-first-load-file.md) | The app's first load is one JavaScript file | Proposed |
+| [0024](0024-timer-opens-after-the-first-lesson.md) | The timer opens after the first lesson | Proposed |
 
 To add one: copy the newest file, give it the next number, and add a row here. Never edit an Accepted record's decision; write a new one that supersedes it.

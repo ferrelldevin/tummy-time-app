@@ -2,6 +2,8 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
+import { planStore } from "./plan/store";
+import { TIMER_OPENS_AFTER } from "./plan/timer-lock";
 import { stubApi } from "./test/api-stub";
 import { axeViolations } from "./test/axe";
 import { expectDraftTagsSayNotReviewed } from "./test/draft-tags";
@@ -22,6 +24,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  planStore.clear();
   vi.unstubAllGlobals();
 });
 
@@ -43,6 +46,9 @@ function serverLine(): Element {
 
 describe("Home", () => {
   it("renders the TeleTummy heading and the two main actions", async () => {
+    // The timer is open once the first lesson is done (ADR 0024; before that, see
+    // pages/timer-lock.test.tsx).
+    planStore.markDone(TIMER_OPENS_AFTER);
     const api = stubApi({ signedIn: true });
     renderAt("/");
     expect(screen.getByRole("heading", { level: 1, name: "TeleTummy" })).toBeDefined();
