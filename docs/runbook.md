@@ -26,7 +26,7 @@ Do **one** of these.
 
 ### Option A: without Docker
 
-1. Install PostgreSQL 16 or 17 with its command-line tools (`psql`, `pg_dump`, `pg_restore`). On Windows, the installer from postgresql.org includes them; tick "Command Line Tools". On macOS, Homebrew (`brew install postgresql@17`) or Postgres.app. On Ubuntu, `sudo apt install postgresql`. Note the administrator's name (usually `postgres`), its password, and the port (usually `5432`).
+1. Install PostgreSQL 16 or 17 with its command-line tools (`psql`, `pg_dump`, `pg_restore`). On Windows, the installer from postgresql.org includes them; tick "Command Line Tools". On macOS, Homebrew (`brew install postgresql@17`) or Postgres.app. On Ubuntu 24.04, `sudo apt install postgresql` gives version 16. Ubuntu 22.04 gives version 14, which is too old: add the [PostgreSQL apt repository](https://www.postgresql.org/download/linux/ubuntu/) first, then `sudo apt install postgresql-16`. Note the administrator's name (usually `postgres`), its password, and the port (usually `5432`).
 2. Make your settings file.
 
    Runs in: your terminal, repo root
@@ -42,6 +42,16 @@ Do **one** of these.
    PGHOST=127.0.0.1 PGPORT="$DB_PORT" PGUSER=postgres bash infra/db/init-roles.sh
    ```
    It prints `init-roles: users ... and database ... are ready.` It is safe to run again; it resets the two passwords to what `.env` says.
+
+   **Ubuntu or Debian (`apt install postgresql`):** the `postgres` administrator has no password yet, so when the command above asks for one there is none to give, and pressing Enter stops it with `fe_sendauth: no password supplied`. Give it a password first (type a new one twice when asked):
+
+   Runs in: your terminal
+   ```bash
+   sudo -u postgres psql -c '\password postgres'
+   ```
+   Then run the command above again and type that password when asked.
+
+   On a machine someone else already set up, running it again resets the two passwords and breaks their checkout. Pick your own `DB_NAME`, `DB_APP_USER` and `DB_MIGRATOR_USER` in `.env` instead.
 
 ### Option B: with Docker
 
@@ -72,7 +82,7 @@ pnpm db:migrate
 pnpm db:seed
 ```
 
-- `db:migrate` runs every migration file that has not run yet, as the migrator user, then gives the app user row access to every table. Running it twice is safe: the second time it does nothing.
+- `db:migrate` runs every migration file that has not run yet, as the migrator user, then gives the app user row access to every table. Running it twice is safe: the second time it does nothing. On a new database it builds every table and then prints `db:migrate: database "tummy_time" is up to date.` That means it worked.
 - `db:seed` adds two made-up accounts and a few made-up tummy times, as the app user. Nothing in it is real, and the sample accounts cannot sign in. Running it twice is safe.
 
 Now `pnpm dev`, `pnpm test` and `pnpm test:e2e` work. The API and its tests need the database; without it they stop with a message that names the missing setting or says the database cannot be reached. Database tests never skip themselves.
@@ -196,6 +206,7 @@ Two jobs need no database. "Demo build on three phone sizes" runs `pnpm test:e2e
 | `The API's database user has too much power` | The API is set to use the migrator or an administrator | Set `DB_APP_USER` and `DB_APP_PASSWORD` to the app user |
 | `db:reset: refused.` | Not development or test, or not this machine | That is the guard working. Use `NODE_ENV=development` on your own machine only |
 | `restore: refused. Database ... already has N tables.` | You are restoring over data | Restore into a new database, or add `--replace-existing-data` if you mean to erase it |
+| `init-roles` stops with `fe_sendauth: no password supplied` | The administrator has no password (usual for an Ubuntu or Debian `apt` install) | Give the administrator a password (section 2, Option A, step 3) |
 | `init-roles: ... \getenv` error | `psql` is older than 15 | Install the PostgreSQL 16 or 17 command-line tools |
 | `The API cannot start because its sign-in settings are not right: - CODE_LOOKUP_SECRET: missing` | No sign-in key in `.env` | Make one (section 10) |
 | `- CODE_LOOKUP_SECRET: does not look random` | The key was typed by hand or is a placeholder | Make one with the command in section 10 |
