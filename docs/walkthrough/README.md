@@ -60,6 +60,7 @@ A study guide for the project, written for a CS student. One chapter per build b
 | Demo polish | [Sleeker buttons: less height, the same 44 px tap targets](47-slim-buttons.md) | Written. Looks and tests only; unit tests, lint, types, demo build; the browser check runs in CI |
 | Demo polish | [A fuller sample family: four weeks, three caregivers](48-sample-family.md) | Written. Demo build only; made-up data; unit tests, lint, types, demo build; the demo browser checks run in CI |
 | Demo polish | [A tighter Home: the lesson card first, two quick actions in one row](49-home-one-row.md) | Written. Layout and tests only; unit tests with axe, lint, types, demo build and demo browser tests; the full browser tests run in CI |
+| Demo polish | [Why the live check failed on its first try: a reload that stopped its own files](51-live-check-reload.md) | Written. One live browser test and docs; lint; the live check's self-test runs in CI, the live run on the next publish |
 
 ## Open the project on your own computer
 
