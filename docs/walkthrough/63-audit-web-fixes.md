@@ -90,6 +90,7 @@ pnpm check:size
 
 - **Sign in and owner sign-in (L1).** `SignIn.tsx` and `OwnerSignIn.tsx` have the same unguarded delete as Create a family. Another open pull request changes those screens, so the same one-line fix waits until it is merged.
 - **Items the audit says need Devin's call:** signing in while already signed in (H1), sync that dies after another tab deletes the database (M3), one failing change blocking every later one (M4), who an offline entry is tagged with (M6), the timer's wall clock and limits (L3, L4), and the plan answers kept after a session ends (L9).
+- **Open review findings on the latest-answer rule (M1 follow-ups), escalated.** The repo rule is two tries per step, then escalate. The third review round found two more races, both in the window of one `/api/me` ask (at most 20 s), and both from the fixes in step 11: (1) an old check's `finally` clears `checking` even after a newer check took the slot, so a duplicate check can start and a `refresh()` 401 can miss "ended"; suggested fix, clear only if `checking.current` is still that same promise. (2) A sync 401 that arrives just after a sign-out starts a fresh check whose 401 replaces "thisPhone" or "everywhere" with "ended"; suggested fix, `checkAfter401` does nothing unless the phone is signed in. Neither loses data; both can show the wrong sign-out reason or send one extra ask. They need a fresh reviewer or Devin's call before this merges.
 - **Not tried in a browser.** No browser test or real phone was used for these changes.
 
 ## Credits
