@@ -6,6 +6,7 @@ A few words used below: **the studio design** is the look Devin picked in a desi
 
 ## Where things stand
 
+- **Not live yet:** `main` has moved past the demo (130, 131, 133 and 139 merged Dec 25). The demo is published again only when Devin asks.
 - **Live now:** the public demo runs `main` at `d084a48`: the studio design, the one-row Home (114: lesson card first, Start tummy time and Baby crying side by side), the install card (109), update on open (99), the fuller sample family (113) and the clearer week chart (115). The automatic live check passed on it, and `demo-verified` points to the `gh-pages` commit built from it (`c5b2181`).
 - **Sample family (demo only, made up):** sign in with a family code; the code and PIN are on About (Draft badge, then About this app). Pick a caregiver when asked: four weeks with Jordan, Nana and Alex.
 - **Public demo:** https://ferrelldevin.github.io/tummy-time-app/ (the root of the `gh-pages` branch). About shows "Version:" and the `main` commit it was built from.
@@ -32,6 +33,10 @@ Each was checked by CI and reviewed by a reviewer that did not write it; the rev
 | 114 | Home: lesson card first, Start tummy time and Baby crying in one row (Devin's feedback; changes the Home order from 90) |
 | 115 | Log week chart: clearer total and key lines; sample family days that differ (Devin's OK) |
 | 53 | Dependabot stops offering Node, `@types/node` and PostgreSQL major versions, and moves the CodeQL init and analyze actions together as one group |
+| 130 | Live check waits for the first open to finish before its reload test (step 3; walkthrough 51). Merged Dec 25 on Devin's "merge what is safe" |
+| 131 | Who is logging: no stray bullets beside the caregiver cards (walkthrough 53). Merged Dec 25 on Devin's "merge what is safe" |
+| 133 | Review follow-ups (step 8): Draft badge focus after a scroll, stricter side-stripe guard, class-guard note (walkthrough 56). Its three guard design calls stay open in the PR. Merged Dec 25 on Devin's "merge what is safe" |
+| 139 | README and runbook fixes from a new-student setup dry run (issue 21 still needs a person). Merged Dec 25 on Devin's "merge what is safe" |
 
 Closed without merging (Devin's call): 35, 37, 44, 83 and 86 (Node, `@types/node` and PostgreSQL majors; these will be a planned upgrade with its own ADR) and 52 (`main` already lets written lessons open past planned ones, ADR 0017). The CodeQL bumps 84 and 85 should be replaced by one grouped Dependabot PR on its next run.
 
@@ -43,14 +48,11 @@ Closed without merging (Devin's call): 35, 37, 44, 83 and 86 (Node, `@types/node
 | 105 | `claude/call-911-button` | Call 911 change | On hold |
 | 100 | `claude/argos-visual-review` | Review board (Argos) | Owned by the review-board work; rebases once main is final |
 | 80 | `claude/project-thread-0gg8at` | Oat and sage palette, fewer capsule shapes | Draft; looks replaced by the studio design now on `main`. Ask Devin before closing |
-| 130 | `claude/live-check-wait-for-pages` | Live check waits for the page to settle before and after its reload (step 3) | CI green, reviewed; waits for Devin |
-| 131 | `claude/who-is-logging-bullets` | Who is logging: no bullet dots beside the caregiver cards | CI green, reviewed; waits for Devin |
 | 132 | `claude/fix-signin-log-race` | Issue 110: tapping Log during sign-in ends on Who is using this phone; a test-only sign-up budget for the e2e API | CI green, reviewed; waits for Devin (behavior changes listed in the PR) |
-| 133 | `claude/review-follow-ups` | Step 8 review follow-ups: badge focus after a scroll, stricter side-stripe guard, class-guard note | CI green, reviewed; three design calls in the PR |
 | 134 | `claude/timer-after-lesson-1a` | The timer opens after Lesson 1a, "What Is Tummy Time?" (ADR 0024, Proposed) | CI green, reviewed; five open questions in the PR |
 | 135 | `claude/large-text-bars` | Draft offer: one-row header and two-row tab bar at 200% text | Draft; Devin's design call |
+| 140 | `claude/studio-corners` | Draft offer: buttons and labels take the design studio's corners (16 px and 8 px), not pills | Draft; reviewed clean; Devin's design call |
 | 138 | `claude/update-switch-before-tap` | Draft offer for issue 137: ask for the switch to a new version before a tapped move, so the swap is not stalled (ADR 0025, Proposed; threat model 17) | Draft; reviewed clean on the second round; Devin's call |
-| 139 | `claude/readme-new-student-fixes` | README and runbook fixes found by a new-student setup dry run (issue 21; the real gate still needs a person) | Reviewed clean; waits for Devin |
 
 ## Team on GitHub
 
@@ -66,12 +68,12 @@ Open questions are kept outside this repo (see `CLAUDE.md`): they live in the op
 
 1. Confirm CI, size check included, is green on `main` after 113's merge. New merges need checks green and an independent review (Devin's standing OK for this rebuild; anything else waits for his approval).
 2. Done: `main` at `d084a48` published as `gh-pages` `c5b2181`; the live check passed (one test passed only on its retry, see step 3) and `demo-verified` moved. Devin still to open it on his own phone.
-3. Live check first-try failures: branch `claude/live-check-wait-for-pages` addresses it (not merged). The run history shows no Pages build running when the files failed; the "no service worker" test reloaded the page while its first open was still loading, and the browser counts each stopped file as a failed load (no HTTP error was ever recorded). The fix waits for the first open to finish before reloading. Once it failed both tries, so the check took a good demo (`18693a3`) down and put the older verified version (`35a3f4e`) back. Waiting for Pages to finish deploying was not built; see walkthrough chapter 51.
+3. Done (PR 130 merged): live check first-try failures. The run history shows no Pages build running when the files failed; the "no service worker" test reloaded the page while its first open was still loading, and the browser counts each stopped file as a failed load (no HTTP error was ever recorded). The fix waits for the first open to finish before reloading. Once it failed both tries, so the check took a good demo (`18693a3`) down and put the older verified version (`35a3f4e`) back. Waiting for Pages to finish deploying was not built; see walkthrough chapter 51.
 4. Sample family owner sign-in: ask Devin whether to add a second made-up family that signs in with an email, or keep the one family (its "Add your own sign-in" flow is part of the demo).
 5. PR 94: add the `update-visual-baselines` label on final `main`, let it regenerate pictures, review them, merge.
 6. Side-by-side check of every screen against the picks saved in the design studio page (ask in the internal project for its link).
 7. Review board: logo options, icon choice, photo and tour redo plans.
-8. Follow-ups noted in PR review comments: Draft badge focus after a scroll, side-stripe guard gaps, a code comment on the Home class guard.
+8. Done (PR 133 merged): follow-ups noted in PR review comments: Draft badge focus after a scroll, side-stripe guard gaps, a code comment on the Home class guard.
 
 ## How to run the checks
 
