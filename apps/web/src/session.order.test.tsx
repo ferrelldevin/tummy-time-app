@@ -180,6 +180,81 @@ describe("answers from /api/me", () => {
     expect(current().signedOutReason).toBe("ended");
   });
 
+  it("the same when the replaced check answers first", async () => {
+    let releaseCheck: (r: Response) => void = () => undefined;
+    let releaseRefresh: (r: Response) => void = () => undefined;
+    let asked = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) => {
+        if (url.startsWith("/api/me")) {
+          asked += 1;
+          if (asked === 1) return Promise.resolve(json(200, me));
+          return new Promise<Response>((resolve) => {
+            if (asked === 2) releaseCheck = resolve;
+            else releaseRefresh = resolve;
+          });
+        }
+        return Promise.resolve(unauthorized());
+      }),
+    );
+    render(
+      <SessionProvider>
+        <Probe />
+      </SessionProvider>,
+    );
+    await waitFor(() => {
+      expect(asked).toBe(2);
+    });
+    let later: Promise<void> = Promise.resolve();
+    act(() => {
+      later = current().refresh();
+    });
+    // The check, sent first, answers first: it was replaced, so it is ignored and clears itself.
+    await act(async () => {
+      releaseCheck(unauthorized());
+      await new Promise((r) => setTimeout(r, 30));
+    });
+    await act(async () => {
+      releaseRefresh(unauthorized());
+      await later;
+    });
+    expect(current().status).toBe("signedOut");
+    expect(current().signedOutReason).toBe("ended");
+  });
+
+  it("after a sign-out, a 401 is not read as the end of a check that was still out", async () => {
+    let asked = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) => {
+        if (url.startsWith("/api/me")) {
+          asked += 1;
+          if (asked === 1) return Promise.resolve(json(200, me));
+          if (asked === 2) return new Promise<Response>(() => undefined);
+          return Promise.resolve(unauthorized());
+        }
+        return Promise.resolve(unauthorized());
+      }),
+    );
+    render(
+      <SessionProvider>
+        <Probe />
+      </SessionProvider>,
+    );
+    await waitFor(() => {
+      expect(asked).toBe(2);
+    });
+    act(() => {
+      current().markSignedOut("thisPhone");
+    });
+    await act(async () => {
+      await current().refresh();
+    });
+    expect(current().status).toBe("signedOut");
+    expect(current().signedOutReason).toBe("thisPhone");
+  });
+
   it("the first ask gives up after REQUEST_TIMEOUT_MS, so the no-signal path runs (M2)", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     vi.stubGlobal(

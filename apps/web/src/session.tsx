@@ -156,6 +156,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
    * date, and a late 401 must never sign out a phone a newer answer said is signed in.
    */
   const latestAsk = useRef(0);
+  /** The check of a sync 401 that is under way, so several asks at once send only one. */
+  const checking = useRef<Promise<void> | null>(null);
 
   const stopTimers = useCallback(() => {
     if (recheckTimer.current !== null) clearTimeout(recheckTimer.current);
@@ -170,6 +172,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       // A sign-out is the newest word on the session: an /api/me answer still on its way from
       // before it is out of date and must not sign this phone back in.
       latestAsk.current += 1;
+      // A check of a sync 401 still on its way is out of date too; forget it, so a later 401
+      // is not read as "ended" in place of the reason given here.
+      checking.current = null;
       stopTimers();
       unconfirmed.current = { count: 0, lastAt: 0 };
       signedInLocally.current = false;
@@ -224,10 +229,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     [stopTimers],
   );
 
-  /** The check of a sync 401 that is under way, so several asks at once send only one. */
-  const checking = useRef<Promise<void> | null>(null);
-
   const refresh = useCallback(async () => {
+    // Taken when this ask is sent: the check it replaces may answer (and clear itself) first.
+    const replacedCheck = checking.current !== null;
     const ask = ++latestAsk.current;
     const result = await askMe();
     // A newer ask is under way or has answered: this answer is out of date.
@@ -238,7 +242,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       unreachable.current = false;
       // It looked signed in from the phone's copy, or a sync 401 was being checked (this ask
       // replaced that check): the server says the session is not there any more.
-      if (signedInLocally.current || checking.current !== null) {
+      if (signedInLocally.current || replacedCheck) {
         markSignedOut("ended");
         return;
       }
