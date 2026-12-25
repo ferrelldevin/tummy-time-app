@@ -32,18 +32,24 @@ export function fakeClock(): FakeClock {
   };
 }
 
-/** Wraps the real hasher and counts the Argon2id checks, so a test can see the work done. */
+/**
+ * Wraps the real hasher and counts the Argon2id work (new hashes and checks), so a test can see
+ * the work done.
+ */
 export interface CountingHasher extends PinHasher {
-  counts: { verify: number; dummy: number };
+  counts: { hash: number; verify: number; dummy: number };
 }
 let realHasher: Promise<PinHasher> | undefined;
 async function countingHasher(): Promise<CountingHasher> {
   realHasher ??= createPinHasher();
   const real = await realHasher;
-  const counts = { verify: 0, dummy: 0 };
+  const counts = { hash: 0, verify: 0, dummy: 0 };
   return {
     counts,
-    hash: (pin) => real.hash(pin),
+    hash(pin) {
+      counts.hash += 1;
+      return real.hash(pin);
+    },
     verify(hash, pin) {
       counts.verify += 1;
       return real.verify(hash, pin);
