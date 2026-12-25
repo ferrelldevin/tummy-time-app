@@ -385,6 +385,45 @@ describe("Your account", () => {
     ).toBeDefined();
   });
 
+  it("Sign out draws Signed out once, in place, and moves focus to it once", async () => {
+    stubApi({
+      signedIn: true,
+      replies: { "POST /api/auth/sign-out": [{ status: 200, body: { signedOut: true } }] },
+    });
+    renderAt("/account");
+    await screen.findByRole("heading", { level: 1, name: a.manage.title });
+    // Every "Signed out" heading put on the page, and every move of focus to one.
+    const headings = new Set<Element>();
+    const seen = new MutationObserver(() => {
+      for (const h of document.querySelectorAll("h1")) {
+        if (h.textContent === a.signedOut.title) headings.add(h);
+      }
+    });
+    seen.observe(document.body, { childList: true, subtree: true, characterData: true });
+    const focused: Element[] = [];
+    const onFocus = (e: FocusEvent) => {
+      if (e.target instanceof HTMLElement && e.target.textContent === a.signedOut.title) {
+        focused.push(e.target);
+      }
+    };
+    document.addEventListener("focusin", onFocus);
+    try {
+      fireEvent.click(screen.getByRole("button", { name: a.manage.signOut }));
+      const heading = await screen.findByRole("heading", { level: 1, name: a.signedOut.title });
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      });
+      expect(headings.size).toBe(1);
+      expect(focused).toEqual([heading]);
+      expect(document.activeElement).toBe(heading);
+      // One announcement: the message is on the page once.
+      expect(screen.getAllByText(a.signedOut.thisPhone)).toHaveLength(1);
+    } finally {
+      seen.disconnect();
+      document.removeEventListener("focusin", onFocus);
+    }
+  });
+
   // The header's Draft badge goes once every lesson is signed off, and its popover was the way to
   // About. So About has its own row here, and on Welcome (the signed-out Account screen): a plain
   // link at least 44 px tall (.link's min-height is --target-min, 45 px).

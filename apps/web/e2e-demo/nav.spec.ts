@@ -15,13 +15,14 @@ import { doubleTextSize, sidewaysOverflow } from "../e2e/layout";
 const TABS = ["Home", "Lessons", "Timer", "Log", "When to call"] as const;
 /**
  * Each tab's screen, by its heading, and the tab marked as current there. Signed out in the demo,
- * Log sends you on to Welcome (its own address, /welcome), so no tab is marked there.
+ * Log shows Welcome in its place, at the Log's own address, so the Log tab stays marked (issue
+ * #110: the Log follows the session instead of sending you away).
  */
 const SCREENS = [
   ["Home", "TeleTummy", ["Home"]],
   ["Lessons", "Lessons", ["Lessons"]],
   ["Timer", "Start tummy time", ["Timer"]],
-  ["Log", "Welcome", []],
+  ["Log", "Welcome", ["Log"]],
   ["When to call", "When to call", ["When to call"]],
 ] as const;
 

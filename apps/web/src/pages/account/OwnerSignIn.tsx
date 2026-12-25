@@ -87,7 +87,8 @@ export function OwnerSignIn() {
       await wipeLocalData();
       await refresh();
       setSubmitting(false);
-      void navigate("/log");
+      // Replace, not push, as in SignIn.tsx (issue #110).
+      void navigate("/log", { replace: true });
       return;
     }
     setSubmitting(false);
