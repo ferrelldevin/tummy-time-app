@@ -19,7 +19,11 @@ function watch(page: Page): string[] {
   page.on("console", (m) => {
     if (m.type() === "error") problems.push(`console error: ${m.text()}`);
   });
-  page.on("requestfailed", (r) => problems.push(`failed to load: ${r.url()}`));
+  // The browser's reason (such as net::ERR_ABORTED for a request the page itself stopped) is kept,
+  // so a report shows a stopped request apart from a real network fault.
+  page.on("requestfailed", (r) =>
+    problems.push(`failed to load: ${r.url()} (${r.failure()?.errorText ?? "no reason given"})`),
+  );
   page.on("response", (r) => {
     if (r.status() >= 400) problems.push(`HTTP ${String(r.status())}: ${r.url()}`);
   });
@@ -122,9 +126,19 @@ test("no service worker: every open of the home-screen app asks for the newest f
   expect(
     await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length),
   ).toBe(0);
+  // Let the first open finish loading before opening again. The heading shows before the lazily
+  // loaded screen code, the font and the pictures arrive; a reload while they are on the way
+  // stops them, and the browser reports each stopped file as a failed load. That is this test's
+  // own doing, not the host's, and it is what failed the first try of three live checks
+  // (walkthrough chapter 51). Waiting makes the check stricter, not looser: the first open's files
+  // get to finish (network idle is half a second with no requests: close to, not a promise of,
+  // every file done).
+  await page.waitForLoadState("networkidle");
   const again = await page.reload();
   expect(again?.fromServiceWorker()).toBe(false);
   expect(await page.evaluate(() => navigator.serviceWorker.controller)).toBeNull();
+  // The same for the second open: wait for its files, so a failure among them is seen too.
+  await page.waitForLoadState("networkidle");
   const manifest = await page.request.get("manifest.webmanifest");
   expect(manifest.ok()).toBe(true);
   expect(problems).toEqual([]);
