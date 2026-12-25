@@ -4,7 +4,7 @@ A learning app for caregivers of babies born early: why tummy time matters, how 
 
 Built by Dr. Ajay Gupta's Hands-On Lab at Old Dominion University for the client who owns the app. It is a prototype foundation that ODU students keep building and maintaining.
 
-**Status:** The walking skeleton (Blocks 0 to 8) and the research event spine (Block 10, switched off) are built. The client's app (Stage B) is being built now. Live status of every task is on the team board (summarized in `docs/team/plan.md` once pull request #48 is merged).
+**Status:** The walking skeleton (Blocks 0 to 8) and the research event spine (Block 10, switched off) are built. The client's app (Stage B) is being built now. Live status of every task is on the team board, summarized in [docs/team/plan.md](docs/team/plan.md).
 
 ## Start here
 
@@ -29,8 +29,9 @@ Built by Dr. Ajay Gupta's Hands-On Lab at Old Dominion University for the client
 
 ### You need
 
-- [Node.js](https://nodejs.org/) 22.23.4 (the version in `.nvmrc`; `nvm use` picks it).
-- [pnpm](https://pnpm.io/) 10. Run `corepack enable` once and Node fetches the right version for you.
+- A Bash terminal. On Windows, use Git Bash (it comes with [Git](https://git-scm.com/)). Every command on this page and in `docs/` is written for Bash.
+- [Node.js](https://nodejs.org/) 22, version 22.23.4 or newer (not 23). `.nvmrc` names the tested version; if you use nvm, `nvm use` picks it.
+- [pnpm](https://pnpm.io/) 10. Run `corepack enable` once and Node fetches the right version for you. If `corepack enable` says permission denied, run it once in a terminal opened with **Run as administrator** (Windows), or as `sudo corepack enable` (macOS, Linux).
 - Optional: [Docker](https://www.docker.com/) to run the whole stack in containers, and [gitleaks](https://github.com/gitleaks/gitleaks#installing) so the pre-commit hook can scan for secrets (the hook says so if it is missing; CI always scans).
 
 ### Run it
@@ -41,14 +42,14 @@ The API needs a PostgreSQL database. [docs/runbook.md](docs/runbook.md) shows ho
 git clone https://github.com/ferrelldevin/tummy-time-app.git && cd tummy-time-app
 corepack enable
 pnpm install --frozen-lockfile
-cp .env.example .env    # then fill in the two DB_ passwords and CODE_LOOKUP_SECRET (see the runbook)
+cp .env.example .env    # then fill in the two DB_ passwords and CODE_LOOKUP_SECRET (.env.example shows how to make it; docs/runbook.md, section 10)
 # create the database users: docs/runbook.md, section 2
 pnpm db:migrate
 pnpm db:seed
 pnpm dev
 ```
 
-Open http://127.0.0.1:5173 (that exact address, not `localhost`: sign-in is accepted only from `APP_ORIGIN` in `.env`, which is `http://127.0.0.1:5173`). You should see "TeleTummy" and "Server is reachable". The API listens on port 3001. If the API says its settings are not right, `.env` is missing or incomplete (it names the missing setting, for example `CODE_LOOKUP_SECRET: missing`; [docs/runbook.md](docs/runbook.md), section 10, has the one-line command that makes the key); if it says the database cannot be reached, start the database.
+Open http://127.0.0.1:5173 (that exact address, not `localhost`: sign-in is accepted only from `APP_ORIGIN` in `.env`, which is `http://127.0.0.1:5173`). You should see the TeleTummy home screen, with **Start tummy time** and **Baby crying? Try this**. If the app cannot reach the API, it says "We can't connect right now". To try the signed-in screens, tap **Sign in or make an account** (under Today), then **Create a family**, and use a made-up email and password. The sample accounts from `pnpm db:seed` cannot sign in. The API listens on port 3001. If the API says its settings are not right, `.env` is missing or incomplete (it names the missing setting, for example `CODE_LOOKUP_SECRET: missing`; [docs/runbook.md](docs/runbook.md), section 10, has the one-line command that makes the key); if it says the database cannot be reached, start the database.
 
 ### Run the tests
 
