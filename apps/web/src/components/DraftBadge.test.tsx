@@ -180,9 +180,11 @@ describe("DraftBadge", () => {
     expect(focus).toHaveBeenCalledWith({ preventScroll: true });
   });
 
-  // A touch that becomes a scroll fires pointercancel and no click. It was not a tap on anything,
-  // so focus is not moved (moving it would also pull the page back up to the header).
-  it("a tap outside that turns into a scroll (pointercancel) moves no focus, then or later", () => {
+  // A touch that becomes a scroll fires pointercancel and no click. The popover closed at the
+  // touch and took focus with it, so focus would be left on <body>. It was not a tap on anything,
+  // so nothing else wants focus: it goes back to the badge, without scrolling (preventScroll), so
+  // the page is not pulled back up to the header. Nothing more happens later.
+  it("a tap outside that turns into a scroll (pointercancel) puts focus back on the badge, no jump", () => {
     renderBadge({ testSite: false, draft: true });
     fireEvent.click(badge());
     const focus = vi.spyOn(badge(), "focus");
@@ -190,7 +192,28 @@ describe("DraftBadge", () => {
     fireEvent.pointerDown(plain);
     fireEvent.pointerCancel(plain);
     expect(popover()).toBeNull();
-    expect(document.activeElement).not.toBe(badge());
+    expect(document.activeElement).toBe(badge());
+    expect(focus).toHaveBeenCalledTimes(1);
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+    fireEvent.click(plain);
+    expect(focus).toHaveBeenCalledTimes(1);
+  });
+
+  // pointercancel only puts focus back when focus was in the popover at the touch (the popover
+  // took it away). With the popover open but focus outside it (here on the badge, which keeps the
+  // popover open), the touch closes the popover and a scroll must not move focus at all.
+  it("a scroll (pointercancel) with focus outside the open popover moves no focus", () => {
+    renderBadge({ testSite: false, draft: true });
+    fireEvent.click(badge());
+    act(() => {
+      badge().focus();
+    });
+    expect(popover()).not.toBeNull();
+    const focus = vi.spyOn(badge(), "focus");
+    const plain = screen.getByText("Plain words on the page");
+    fireEvent.pointerDown(plain);
+    fireEvent.pointerCancel(plain);
+    expect(popover()).toBeNull();
     fireEvent.click(plain);
     expect(focus).not.toHaveBeenCalled();
   });
