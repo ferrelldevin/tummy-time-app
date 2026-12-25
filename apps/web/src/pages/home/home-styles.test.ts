@@ -61,6 +61,16 @@ const SOURCES = [
   "src/pages/home/YourLessons.tsx",
 ];
 
+/**
+ * The block__element and block--modifier class names written out in full in a source file.
+ *
+ * Limit: it reads the file as text, so it only sees a class name that is written whole. A name
+ * built in code, such as `lesson-row--${state}` in a template string or "lesson-row--" + state,
+ * is not found at all (the pattern needs a letter or digit right after the __ or --), so a
+ * missing rule for it would not fail this test. No file in SOURCES builds a name that way today.
+ * If one starts to, write each name out in full (a lookup object of literal strings) so this check
+ * can see them, rather than building the name.
+ */
 function bemClasses(file: string): string[] {
   const src = readFileSync(join(webDir, file), "utf8");
   return [...new Set(src.match(/\b[a-z][a-z0-9-]*(?:__|--)[a-z0-9-]+\b/g) ?? [])];

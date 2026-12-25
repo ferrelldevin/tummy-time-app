@@ -58,12 +58,12 @@ Open questions are kept outside this repo (see `CLAUDE.md`): they live in the op
 
 1. Confirm CI, size check included, is green on `main` after 113's merge. New merges need checks green and an independent review (Devin's standing OK for this rebuild; anything else waits for his approval).
 2. Done: `main` at `d084a48` published as `gh-pages` `c5b2181`; the live check passed (one test passed only on its retry, see step 3) and `demo-verified` moved. Devin still to open it on his own phone.
-3. Fix the live check racing PR preview uploads: a preview pushed to `gh-pages` during the check made files fail to load on the first try (seen again on the `c5b2181` publish: two files failed on the first try while Pages was still deploying, then passed on retry). Wait for Pages to finish deploying before the check, or keep previews off `gh-pages`.
+3. Live check first-try failures: branch `claude/live-check-wait-for-pages` addresses it (not merged). The run history shows no Pages build running when the files failed; the "no service worker" test reloaded the page while its first open was still loading, and the browser counts each stopped file as a failed load (no HTTP error was ever recorded). The fix waits for the first open to finish before reloading. Once it failed both tries, so the check took a good demo (`18693a3`) down and put the older verified version (`35a3f4e`) back. Waiting for Pages to finish deploying was not built; see walkthrough chapter 51.
 4. Sample family owner sign-in: ask Devin whether to add a second made-up family that signs in with an email, or keep the one family (its "Add your own sign-in" flow is part of the demo).
 5. PR 94: add the `update-visual-baselines` label on final `main`, let it regenerate pictures, review them, merge.
 6. Side-by-side check of every screen against the picks saved in the design studio page (ask in the internal project for its link).
 7. Review board: logo options, icon choice, photo and tour redo plans.
-8. Follow-ups noted in PR review comments: Draft badge focus after a scroll, side-stripe guard gaps, a code comment on the Home class guard.
+8. Follow-ups noted in PR review comments: Draft badge focus after a scroll, side-stripe guard gaps, a code comment on the Home class guard. Addressed on branch `claude/review-follow-ups` (not merged yet; needs review): badge focus, the guard's repeating-gradient, angle (any unit, `+`, `1e2`, colour space), viewport-height, `min()`/`max()`/`clamp()` height and `!important` gaps, and the comment. Review fixes are on the branch. Still open, each a design call (walkthrough 56, section 5): `border-image`, near-across gradient angles, and whether a `3px 2px 0` diagonal hard shadow counts as a stripe.
 
 ## How to run the checks
 
