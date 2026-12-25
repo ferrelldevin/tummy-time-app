@@ -102,7 +102,7 @@ export function WhoIsLogging() {
           {ready.caregivers.length === 0 ? (
             <p>{t.whoLogging.empty}</p>
           ) : (
-            <ul className="caregiver-list">
+            <ul className="caregiver-list" role="list">
               {ready.caregivers.map((c) => (
                 <li key={c.id}>
                   <CaregiverCard
