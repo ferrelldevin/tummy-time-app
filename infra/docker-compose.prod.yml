@@ -69,7 +69,7 @@ x-common: &common
 services:
   db:
     <<: *common
-    image: postgres:17.11-alpine@sha256:3540c0362c809df084ffac0ae69fe794515f9de92692f02178bcdce0ef0302ac
+    image: postgres:17.12-alpine@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67
     read_only: true
     tmpfs:
       - /tmp
@@ -246,7 +246,7 @@ services:
   # The same image and digest as the database, so pg_dump always matches the server's version.
   # (The image already has bash, which the scripts need. Checked by running it.)
   dbtools:
-    image: postgres:17.11-alpine@sha256:3540c0362c809df084ffac0ae69fe794515f9de92692f02178bcdce0ef0302ac
+    image: postgres:17.12-alpine@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67
     # The image's own start-up script is not needed: the scripts and psql are run directly.
     entrypoint: []
     profiles: [tools]
