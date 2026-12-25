@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import type { AgeChoice, BornChoice } from "./corrected-age";
+import { ageChoices, bornChoices, type AgeChoice, type BornChoice } from "./corrected-age";
 
 /**
  * The "Getting started" answers and lesson progress. Kept ON THIS PHONE ONLY (localStorage), never
@@ -106,6 +106,28 @@ function readActivities(raw: unknown): Record<string, Activity> {
   }
   return out;
 }
+/**
+ * Keeps a saved profile only if every answer is one of today's choices. A choice renamed in a
+ * later version, an old shape or a half-written value would otherwise reach the corrected-age
+ * math, which throws on an answer it does not know, and Home would crash on every open. A bad
+ * profile is dropped: "Getting started" simply asks again.
+ */
+function readProfile(raw: unknown): Profile | null {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return null;
+  const v = raw as Record<string, unknown>;
+  if (!ageChoices.includes(v.age as AgeChoice)) return null;
+  if (!bornChoices.includes(v.born as BornChoice)) return null;
+  if (!goingChoices.includes(v.going as Going)) return null;
+  if (!Array.isArray(v.topics)) return null;
+  const topics = v.topics as unknown[];
+  if (!topics.every((t) => topicChoices.includes(t as Topic))) return null;
+  return {
+    age: v.age as AgeChoice,
+    born: v.born as BornChoice,
+    topics: topics as Topic[],
+    going: v.going as Going,
+  };
+}
 let state: PlanState = read();
 const listeners = new Set<() => void>();
 
@@ -115,7 +137,7 @@ function read(): PlanState {
     if (!raw) return EMPTY;
     const parsed = JSON.parse(raw) as Partial<PlanState>;
     return {
-      profile: parsed.profile ?? null,
+      profile: readProfile(parsed.profile),
       done: Array.isArray(parsed.done) ? parsed.done.filter((d) => typeof d === "string") : [],
       activities: readActivities(parsed.activities),
     };

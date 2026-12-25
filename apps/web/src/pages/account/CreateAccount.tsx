@@ -85,7 +85,11 @@ export function CreateAccount() {
       setConfirm("");
       setFamilyCode(result.data.familyCode);
       // A new account starts with an empty copy of the log on this phone (see SignIn.tsx).
-      void wipeLocalData().then(refresh);
+      // The server has signed this phone in, so the session is asked again even if the browser
+      // refuses the delete.
+      void wipeLocalData()
+        .catch(() => undefined)
+        .then(refresh);
       return;
     }
     if (result.error === "weak_pin") {

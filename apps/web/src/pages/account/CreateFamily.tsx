@@ -98,8 +98,10 @@ export function CreateFamily() {
     if (result.ok) {
       setPassword("");
       setConfirm("");
-      // A new family starts with an empty copy of the log on this phone (see SignIn.tsx).
-      await wipeLocalData();
+      // A new family starts with an empty copy of the log on this phone (see SignIn.tsx). If
+      // the browser refuses the delete, the server has still signed this phone in: finish, as
+      // owner-shared.tsx does, rather than leave the button spinning.
+      await wipeLocalData().catch(() => undefined);
       await refresh();
       setSubmitting(false);
       setDone(true);

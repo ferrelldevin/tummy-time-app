@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { correctedAgeText } from "./format";
 import { planStore } from "./store";
 
 describe("plan store", () => {
@@ -89,6 +90,36 @@ describe("plan store", () => {
       planStore.saveActivity("safe-setup", "later");
       planStore.clear();
       expect(planStore.get().activities).toEqual({});
+    });
+  });
+
+  describe("a saved profile that does not match today's choices (web correctness audit, L5)", () => {
+    const good = { age: "2-4m", born: "28-33", topics: ["spit-up"], going: "some" };
+    it.each([
+      ["an age choice that no longer exists", { ...good, age: "2-3m" }],
+      ["a born choice that no longer exists", { ...good, born: "early" }],
+      ["an unknown topic", { ...good, topics: ["spit-up", "naps"] }],
+      ["topics that are not a list", { ...good, topics: "spit-up" }],
+      ["an unknown going answer", { ...good, going: "fine" }],
+      ["a missing field", { age: "2-4m", born: "28-33", topics: [] }],
+      ["not an object", "2-4m"],
+    ])("drops %s, so Home starts over instead of crashing", (_name, profile) => {
+      localStorage.setItem("tummy-plan", JSON.stringify({ profile, done: ["safe-setup"] }));
+      planStore.reload();
+      expect(planStore.get().profile).toBeNull();
+      // The rest of the plan is kept.
+      expect(planStore.get().done).toEqual(["safe-setup"]);
+      // The corrected-age text, which threw on a bad age, now has nothing to work from.
+      expect(() => {
+        const p = planStore.get().profile;
+        if (p) correctedAgeText(p);
+      }).not.toThrow();
+    });
+
+    it("keeps a profile that matches", () => {
+      localStorage.setItem("tummy-plan", JSON.stringify({ profile: good, done: [] }));
+      planStore.reload();
+      expect(planStore.get().profile).toEqual(good);
     });
   });
 });
