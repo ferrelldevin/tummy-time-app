@@ -49,6 +49,10 @@ export function inAppTap(
  * Starts hearing taps. `hold` answers whether the updater holds this one; if it does, it calls
  * `go` later to make the move. `move` makes a move with the router when the link is gone (or
  * does nothing when no router is there). Answers a function that stops hearing them.
+ *
+ * A held tap is replayed, so the link's own onClick runs twice. Today the only in-app link with
+ * an onClick is InstallCard's onClose, which is safe to run twice (ADR 0025, "Reopen if"). A new
+ * link with an onClick that must run once needs a guard of its own.
  */
 export function watchTaps(
   doc: Document,
