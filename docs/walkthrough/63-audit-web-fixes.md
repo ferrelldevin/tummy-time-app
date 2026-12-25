@@ -23,6 +23,8 @@ Two requests sent one after the other can come back in either order. The fix is 
 
 The "no signal" path has a second `await` (it looks for the phone's copy of the log), so the check runs again after it.
 
+Two more places had to join in, found in review. A sign-out (`markSignedOut`) also bumps the counter: it is the newest word on the session, so a "Try again" answer that was already on its way cannot sign the phone back in. And when `refresh()` replaces the check of a sync 401 and gets a 401 itself, it now does what that check would have done: it says the session ended and stops the recheck timer.
+
 Throwing an answer away is safe because the newer ask always finishes. That is true only because of M2: before it, the newer ask could hang for minutes too.
 
 ### M2: a time limit on the first ask
@@ -61,6 +63,7 @@ The lesson activities in the same file were already checked one field at a time 
 8. `plan/store.ts`. Old: `profile: parsed.profile ?? null`. New: `profile: readProfile(parsed.profile)`. Run: all pass, corrected-age tests unchanged.
 9. `pages/account/create-wipe-fails.test.tsx` (new). Create a family and Make an account with a delete that fails. Run on the old code: both fail, with an unhandled rejection.
 10. `CreateFamily.tsx`, `CreateAccount.tsx`. Old: `await wipeLocalData()` and `void wipeLocalData().then(refresh)`. New: `.catch(() => undefined)` before going on. Run: both pass.
+11. Review fixes in `session.tsx`, with two more tests in `session.order.test.tsx`: an answer that arrives after a sign-out (old: the phone shows signed in again), and a 401 to `refresh()` while a sync-401 check is out (old: signed out with no "ended" reason and the timer left running). Both fail on the code before the fix and pass after.
 
 ## 4. Build it yourself, and run it
 

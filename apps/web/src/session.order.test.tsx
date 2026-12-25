@@ -96,6 +96,90 @@ describe("answers from /api/me", () => {
     expect(current().confirmed).toBe(true);
   });
 
+  it("an answer still on its way when the person signs out does not sign the phone back in", async () => {
+    let releaseLate: (r: Response) => void = () => undefined;
+    let asked = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) => {
+        if (url.startsWith("/api/me")) {
+          asked += 1;
+          if (asked === 1) return Promise.resolve(json(200, me));
+          // A Try again sent before the sign-out, answered after it.
+          return new Promise<Response>((resolve) => {
+            releaseLate = resolve;
+          });
+        }
+        return Promise.resolve(emptyLog());
+      }),
+    );
+    render(
+      <SessionProvider>
+        <Probe />
+      </SessionProvider>,
+    );
+    await waitFor(() => {
+      expect(current().status).toBe("signedIn");
+    });
+    let late: Promise<void> = Promise.resolve();
+    act(() => {
+      late = current().refresh();
+    });
+    act(() => {
+      current().markSignedOut("thisPhone");
+    });
+    expect(current().status).toBe("signedOut");
+    await act(async () => {
+      releaseLate(json(200, me));
+      await late;
+    });
+    expect(current().status).toBe("signedOut");
+    expect(current().signedOutReason).toBe("thisPhone");
+  });
+
+  it("a 401 that replaces the check of a sync 401 still says the session ended", async () => {
+    let releaseCheck: (r: Response) => void = () => undefined;
+    let asked = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) => {
+        if (url.startsWith("/api/me")) {
+          asked += 1;
+          if (asked === 1) return Promise.resolve(json(200, me));
+          // The check of the sync 401 is slow to answer.
+          if (asked === 2) {
+            return new Promise<Response>((resolve) => {
+              releaseCheck = resolve;
+            });
+          }
+          return Promise.resolve(unauthorized());
+        }
+        // Every sync request is refused: the session ended on the server.
+        return Promise.resolve(unauthorized());
+      }),
+    );
+    render(
+      <SessionProvider>
+        <Probe />
+      </SessionProvider>,
+    );
+    // Signed in, then sync gets a 401 and the check of it is sent.
+    await waitFor(() => {
+      expect(asked).toBe(2);
+    });
+    // A newer ask (Try again) gets the 401 first.
+    await act(async () => {
+      await current().refresh();
+    });
+    expect(current().status).toBe("signedOut");
+    expect(current().signedOutReason).toBe("ended");
+    await act(async () => {
+      releaseCheck(unauthorized());
+      await new Promise((r) => setTimeout(r, 30));
+    });
+    expect(current().signedOutReason).toBe("ended");
+  });
+
   it("the first ask gives up after REQUEST_TIMEOUT_MS, so the no-signal path runs (M2)", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     vi.stubGlobal(

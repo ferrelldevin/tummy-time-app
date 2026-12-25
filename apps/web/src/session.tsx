@@ -49,7 +49,9 @@ import {
  *   ask the server in a tight loop.
  *
  * OPENED WITH NO SIGNAL (Block 7). If /api/me cannot reach the server at all, or gets no answer
- * within 20 s (not a 401, not an error answer), the phone's copy of the log decides, and nothing new is stored to decide it:
+ * within 20 s (not a 401, not an error answer), the phone's copy of the log decides, and nothing
+ * new is stored to decide it. (If the headers arrive in time but the body then stalls, the abort
+ * reads as an error answer: the error screen with Try again, not this path.) This works because
  * that copy exists only while this phone is signed in, because every way of signing out deletes
  * it. So:
  * - the copy exists: signed in, not confirmed yet (`confirmed: false`). The log works from the
@@ -165,6 +167,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const markSignedOut = useCallback(
     (reason: SignedOutReason) => {
+      // A sign-out is the newest word on the session: an /api/me answer still on its way from
+      // before it is out of date and must not sign this phone back in.
+      latestAsk.current += 1;
       stopTimers();
       unconfirmed.current = { count: 0, lastAt: 0 };
       signedInLocally.current = false;
@@ -219,6 +224,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     [stopTimers],
   );
 
+  /** The check of a sync 401 that is under way, so several asks at once send only one. */
+  const checking = useRef<Promise<void> | null>(null);
+
   const refresh = useCallback(async () => {
     const ask = ++latestAsk.current;
     const result = await askMe();
@@ -228,11 +236,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       signedInFromServer(result.data);
     } else if (result.error === "unauthorized") {
       unreachable.current = false;
-      if (signedInLocally.current) {
-        // It looked signed in from the phone's copy; the server says it is not any more.
+      // It looked signed in from the phone's copy, or a sync 401 was being checked (this ask
+      // replaced that check): the server says the session is not there any more.
+      if (signedInLocally.current || checking.current !== null) {
         markSignedOut("ended");
         return;
       }
+      stopTimers();
       setConfirmed(false);
       setMe(null);
       setStatus("signedOut");
@@ -254,10 +264,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     } else {
       setStatus("error");
     }
-  }, [markSignedOut, signedInFromServer]);
+  }, [markSignedOut, signedInFromServer, stopTimers]);
 
-  /** The check of a sync 401 that is under way, so several asks at once send only one. */
-  const checking = useRef<Promise<void> | null>(null);
   /** The timer calls the latest checkAfter401 through this (set just below it). */
   const checkAfter401Ref = useRef<() => void>(() => undefined);
   /**
