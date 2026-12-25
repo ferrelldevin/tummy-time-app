@@ -48,8 +48,8 @@ import {
  *   new sync engine starts only after a wait that grows the same way, so the phone can never
  *   ask the server in a tight loop.
  *
- * OPENED WITH NO SIGNAL (Block 7). If /api/me cannot reach the server at all (not a 401, not an
- * error answer), the phone's copy of the log decides, and nothing new is stored to decide it:
+ * OPENED WITH NO SIGNAL (Block 7). If /api/me cannot reach the server at all, or gets no answer
+ * within 20 s (not a 401, not an error answer), the phone's copy of the log decides, and nothing new is stored to decide it:
  * that copy exists only while this phone is signed in, because every way of signing out deletes
  * it. So:
  * - the copy exists: signed in, not confirmed yet (`confirmed: false`). The log works from the
@@ -111,6 +111,24 @@ const UNCONFIRMED_RUN_MS = 2 * MAX_RETRY_MS;
 
 type TimerHandle = ReturnType<typeof setTimeout>;
 
+/**
+ * GET /api/me, given up after REQUEST_TIMEOUT_MS like every other request the phone makes. A
+ * request that gives up answers "network", so a stalled line (online, but nothing comes back)
+ * runs the no-signal path instead of showing "checking" until the browser gives up, which can
+ * take minutes.
+ */
+async function askMe() {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => {
+    controller.abort();
+  }, REQUEST_TIMEOUT_MS);
+  try {
+    return await apiCall("/api/me", meResponseSchema, { signal: controller.signal });
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<SessionStatus>("checking");
   const [confirmed, setConfirmed] = useState(false);
@@ -130,6 +148,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const restartTimer = useRef<TimerHandle | null>(null);
   /** The current run of unconfirmed sync 401s (see UNCONFIRMED_RUN_MS). */
   const unconfirmed = useRef({ count: 0, lastAt: 0 });
+  /**
+   * Each ask of /api/me (refresh() and checkAfter401()) takes the next number. Answers can
+   * arrive in any order, so only the answer to the latest ask is used: an older one is out of
+   * date, and a late 401 must never sign out a phone a newer answer said is signed in.
+   */
+  const latestAsk = useRef(0);
 
   const stopTimers = useCallback(() => {
     if (recheckTimer.current !== null) clearTimeout(recheckTimer.current);
@@ -150,7 +174,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setMe(null);
       setConfirmed(false);
       setStatus("signedOut");
-      void wipeLocalData();
+      // A failed delete (some private modes, a storage fault) must not become an unhandled
+      // rejection. The next sign-in deletes the copy again before it starts.
+      void wipeLocalData().catch(() => undefined);
       // A person chose to sign out or delete the account: the "Getting started" answers and
       // lesson progress go too, so the next person on a shared phone starts clean
       // (docs/data-map.md). Not on "ended", which the person did not choose.
@@ -194,7 +220,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   );
 
   const refresh = useCallback(async () => {
-    const result = await apiCall("/api/me", meResponseSchema);
+    const ask = ++latestAsk.current;
+    const result = await askMe();
+    // A newer ask is under way or has answered: this answer is out of date.
+    if (ask !== latestAsk.current) return;
     if (result.ok) {
       signedInFromServer(result.data);
     } else if (result.error === "unauthorized") {
@@ -209,10 +238,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setStatus("signedOut");
       // Whatever an earlier session left on this phone (for example, signed out everywhere
       // from another phone while this one was closed) is deleted now.
-      void wipeLocalData();
+      void wipeLocalData().catch(() => undefined);
     } else if (result.error === "network") {
       unreachable.current = true;
       const hasLocalCopy = await localDataExists();
+      if (ask !== latestAsk.current) return;
       signedInLocally.current = hasLocalCopy;
       setConfirmed(false);
       setMe(null);
@@ -236,16 +266,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
    */
   const checkAfter401 = useCallback(() => {
     checking.current ??= (async () => {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => {
-        controller.abort();
-      }, REQUEST_TIMEOUT_MS);
-      const result = await apiCall("/api/me", meResponseSchema, {
-        signal: controller.signal,
-      }).finally(() => {
-        clearTimeout(timeout);
-      });
-      if (!active.current) return;
+      const ask = ++latestAsk.current;
+      const result = await askMe();
+      if (!active.current || ask !== latestAsk.current) return;
       if (result.ok) {
         // Signed in. If this 401 came soon after another unconfirmed one, wait before the new
         // engine sends again.
