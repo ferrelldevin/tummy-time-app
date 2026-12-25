@@ -186,3 +186,34 @@ describe("slim buttons keep a full tap target", () => {
     expect(others.map((r) => r.prelude)).toEqual([]);
   });
 });
+
+// The design studio keeps capsules for the floating tab bar, the current lesson dot and round
+// icon buttons. Buttons and the lesson-done bar take its control corner, 0.75 x the 21 px card
+// corner = 16 px (--radius-1); small labels take 8 px (--radius-0). See docs/design/README.md.
+describe("corners follow the design studio: capsules only where the studio keeps them", () => {
+  const radiusOf = (selector: string): string => {
+    const rule = all.find((r) => r.prelude === selector && r.within.length === 0);
+    return /(?:^|;)\s*border-radius:\s*([^;]+)/.exec(rule?.body ?? "")?.[1]?.trim() ?? "";
+  };
+
+  it.each([".btn", ".app-header .app-header__link", ".done-toast", ".install-tabs"])(
+    "%s uses the 16 px control corner",
+    (selector) => {
+      expect(radiusOf(selector)).toBe("var(--radius-1)");
+    },
+  );
+
+  it.each([
+    ".chip",
+    ".tag",
+    ".draft-badge",
+    ".lesson-hero__meta > span:first-child",
+    ".install-key",
+  ])("%s uses the 8 px small-part corner", (selector) => {
+    expect(radiusOf(selector)).toBe("var(--radius-0)");
+  });
+
+  it("a tab inside the install switcher sits inside its corner (16 px less the 4 px padding)", () => {
+    expect(radiusOf(".install-tabs__tab")).toBe("calc(var(--radius-1) - 0.25rem)");
+  });
+});
