@@ -139,6 +139,29 @@ describe("the bar's CSS", () => {
     expect(Number(minHeight)).toBeGreaterThanOrEqual(44);
   });
 
+  // Walkthrough chapter 55. A 4rem basis made every tab 128 px wide at 200% text, so a 393 px
+  // phone held two tabs a row and the bar took three rows. Each tab as wide as its word packs as
+  // many as fit (two rows there), and px sizes keep the padding and gap from doubling.
+  it("at large page text, packs as many tabs as fit in a row, with sizes that do not double", () => {
+    const large = all.filter((r) => r.within.some((w) => w.startsWith("@container bottom-bar")));
+    const body = (selector: string) =>
+      large
+        .filter((r) => r.prelude === selector)
+        .map((r) => r.body)
+        .join(";");
+    expect(body(".bottom-bar li")).toMatch(/flex:\s*1 1 auto/);
+    for (const [selector, prop] of [
+      [".bar-item", "padding"],
+      [".bottom-bar ul", "gap"],
+    ] as const) {
+      const value = new RegExp(`(?:^|;)\\s*${prop}:([^;]+)`).exec(body(selector))?.[1] ?? "";
+      expect(value, `${selector} ${prop}`).toMatch(/\dpx/);
+      expect(value, `${selector} ${prop}`).not.toMatch(/rem\b|var\(--space/);
+    }
+    // The words keep their size: nothing in the block makes the text smaller than the page's.
+    for (const r of large) expect(r.body, r.prelude).not.toMatch(/font-size|(?:^|;)\s*font:/);
+  });
+
   // The red chip is the one mark that "When to call" is urgent. The short-screen strip (a phone
   // on its side) and large page text hide the other icons to save room, but never the chip, and
   // the chip sits beside the word there, so it adds no height.

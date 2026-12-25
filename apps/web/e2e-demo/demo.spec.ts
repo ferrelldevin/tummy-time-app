@@ -480,6 +480,61 @@ test("on wider screens the page is one centered column, with the header and tab 
   }
 });
 
+// Walkthrough chapter 55. At 200% text the header took two rows (logo and name; then Draft and
+// Sign in), about a quarter of a phone's height. Now the name goes to screen readers only and the
+// logo, the badge and Sign in share one row, each still a 44 px target. The header is a size
+// container for this; the spec gives such a container no stacking context, and this checks that
+// the open popover is still drawn on top of the page under it.
+for (const [width, height] of [
+  [360, 780],
+  [393, 727],
+] as const) {
+  test(`at 200% text the header is one row, and the Draft popover is on top, at ${String(width)} px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1, name: "TeleTummy" })).toBeAttached();
+    await doubleTextSize(page);
+    const at = `${String(width)} px at 200% text`;
+    const banner = page.getByRole("banner");
+    const logo = banner.getByRole("link", { name: "TeleTummy" });
+    const button = badge(page);
+    const signIn = banner.getByRole("link", { name: "Sign in" });
+    const boxes = [
+      await logo.boundingBox(),
+      await button.boundingBox(),
+      await signIn.boundingBox(),
+    ];
+    const middles: number[] = [];
+    for (const [i, b] of boxes.entries()) {
+      if (!b) throw new Error(`header part ${String(i)} not drawn ${at}`);
+      expect(b.width, at).toBeGreaterThanOrEqual(44);
+      expect(b.height, at).toBeGreaterThanOrEqual(44);
+      expect(b.x, at).toBeGreaterThanOrEqual(0);
+      expect(b.x + b.width, at).toBeLessThanOrEqual(width);
+      middles.push(b.y + b.height / 2);
+    }
+    for (const m of middles) {
+      expect(
+        Math.abs(m - (middles[0] ?? 0)),
+        `logo, badge and Sign in share a row ${at}`,
+      ).toBeLessThan(4);
+    }
+    expect(await sidewaysOverflow(page), at).toBeLessThanOrEqual(0);
+
+    await button.click();
+    const panel = popover(page);
+    await expect(panel, at).toBeFocused();
+    const onTop = await panel.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return Boolean(hit && el.contains(hit));
+    });
+    expect(onTop, `the popover is drawn over the page ${at}`).toBe(true);
+  });
+}
+
 test("nothing scrolls sideways at 200% text size on the main screens", async ({ page }) => {
   await page.goto("/");
   await doubleTextSize(page);

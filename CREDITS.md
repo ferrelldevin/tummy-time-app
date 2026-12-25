@@ -14,6 +14,7 @@ Planning, documents and code in this repo are produced with AI assistance (Anthr
 - OWASP Application Security Verification Standard, OWASP Top 10, OWASP Cheat Sheet Series.
 - NIST SP 800-63B, Digital Identity Guidelines.
 - W3C Web Content Accessibility Guidelines (WCAG) 2.2.
+- Large text in the header and tab bar (docs/walkthrough/55-large-text-bars.md) follows: Apple, WWDC 2019 session 261, "Large Content Viewer: Ensuring Readability for Everyone" (https://developer.apple.com/videos/play/wwdc2019/261/) and App Store Connect Help, "Larger Text evaluation criteria" (https://developer.apple.com/help/app-store-connect/manage-app-accessibility/larger-text-evaluation-criteria); Android Developers, "Navigation bar" (https://developer.android.com/develop/ui/compose/components/navigation-bar) and Material Design, "Bottom navigation" (https://m1.material.io/components/bottom-navigation.html); W3C Understanding WCAG 2.2, 1.4.10 Reflow (https://www.w3.org/WAI/WCAG22/Understanding/reflow) and 1.4.4 Resize Text (https://www.w3.org/WAI/WCAG22/Understanding/resize-text), and technique C34 (https://www.w3.org/WAI/WCAG21/Techniques/css/C34). Guidance only; no text or images copied.
 - W3C Web Application Manifest (how relative addresses and `id` are read), used in scripts/demo-manifest.mjs.
 - Michael Nygard's Architecture Decision Record format (docs/adr).
 - STRIDE threat modeling (Microsoft), used in docs/threat-model.md.
