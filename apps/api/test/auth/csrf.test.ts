@@ -20,15 +20,28 @@ import {
 
 let t: AuthTestApp;
 let acct: SignedUp;
+/**
+ * Every route the app itself registers, collected as it is added, so a route added later is
+ * covered here without anyone having to remember to list it.
+ */
+const registered: { method: string; url: string }[] = [];
 beforeAll(async () => {
-  t = await authTestApp();
+  t = await authTestApp({
+    // This file sends every state-changing route several times; the general limit (300 a minute)
+    // is not what it tests, and the real limits have their own tests.
+    app: { rateLimit: { max: 100_000, timeWindowMs: 60_000 } },
+  });
+  // Routes are added when the app first starts (the first request), so the hook sees them all.
+  t.app.addHook("onRoute", (route) => {
+    for (const method of [route.method].flat()) registered.push({ method, url: route.url });
+  });
   acct = await signUp(t);
 });
 afterAll(async () => {
   await t.close();
 });
 
-const routes = (pin: string, code: string) =>
+const listed = (pin: string, code: string) =>
   [
     { method: "POST", url: "/api/auth/sign-up/start" },
     { method: "POST", url: "/api/auth/sign-up/finish", payload: { pin: "593082" } },
@@ -45,6 +58,54 @@ const routes = (pin: string, code: string) =>
     { method: "POST", url: "/api/nothing-here", payload: { a: 1 } },
     { method: "PUT", url: "/api/me", payload: { a: 1 } },
   ] as const;
+
+/** A made-up value for each path parameter, so the address matches the route. */
+function fillParams(url: string): string {
+  return url
+    .replace(":provider", "google")
+    .replace(/:[A-Za-z]+/g, "00000000-0000-4000-8000-000000000000");
+}
+
+/**
+ * The listed routes (with real-looking bodies), then every other state-changing route the app
+ * registered, sent with no body: the check runs before the body is read, so none is needed.
+ */
+function routes(pin: string, code: string): { method: string; url: string; payload?: object }[] {
+  const all: { method: string; url: string; payload?: object }[] = [...listed(pin, code)];
+  const seen = new Set(all.map((r) => `${r.method} ${r.url}`));
+  for (const { method, url } of registered) {
+    if (SAFE_METHODS.includes(method)) continue;
+    const filled = fillParams(url);
+    if (seen.has(`${method} ${filled}`)) continue;
+    seen.add(`${method} ${filled}`);
+    all.push({ method, url: filled });
+  }
+  return all;
+}
+const SAFE_METHODS = ["GET", "HEAD", "OPTIONS"];
+
+describe("the list of routes is taken from the app itself", () => {
+  it("holds every state-changing route, from sign-in to logs, caregivers, family and study", () => {
+    const sent = routes(acct.pin, acct.familyCode).map((r) => `${r.method} ${r.url}`);
+    for (const expected of [
+      "POST /api/auth/owner/sign-up",
+      "POST /api/auth/owner/sign-in",
+      "POST /api/auth/owner/add",
+      "POST /api/auth/password/forgot",
+      "POST /api/auth/password/reset",
+      "POST /api/auth/providers/google/link",
+      "POST /api/me/password",
+      "POST /api/family/pin",
+      "POST /api/family/code/rotate",
+      "PUT /api/logs/00000000-0000-4000-8000-000000000000",
+      "POST /api/caregivers",
+      "POST /api/study/events",
+    ]) {
+      expect(sent, expected).toContain(expected);
+    }
+    expect(sent.every((r) => !/^(GET|HEAD|OPTIONS) /.test(r))).toBe(true);
+  });
+});
 
 const badHeaders: [string, Record<string, string>][] = [
   ["a foreign Origin", { origin: "https://evil.example", "x-tummy-request": "1" }],
@@ -72,10 +133,10 @@ describe("cross-site requests are refused before any work", () => {
 
       for (const route of routes(acct.pin, acct.familyCode)) {
         const res = await t.app.inject({
-          method: route.method,
+          method: route.method as "POST",
           url: route.url,
           headers: { ...headers, ...cookieHeader(acct.token) },
-          ...("payload" in route ? { payload: route.payload } : {}),
+          ...(route.payload === undefined ? {} : { payload: route.payload }),
         });
         expect(res.statusCode, `${route.method} ${route.url}`).toBe(403);
         expect(apiErrorSchema.parse(res.json()).error.code).toBe("forbidden");

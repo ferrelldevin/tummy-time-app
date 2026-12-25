@@ -332,8 +332,15 @@ export function registerOwnerRoutes(app: FastifyInstance, deps: AuthDeps): void 
       if (isWeakPassword(body.password)) {
         throw new ApiError(400, "weak_password");
       }
+      // The link is checked before the new password is hashed, so a made-up or dead link costs
+      // one indexed lookup, not a full Argon2id hash (audit L1). useReset() checks it again under
+      // the login's lock, which is what makes the link work only once.
+      const tokenHash = sha256Hex(body.token);
+      if (!(await store.isResetUsable(tokenHash, deps.clock.now()))) {
+        throw new ApiError(400, "invalid_link");
+      }
       const passwordHash = await deps.hasher.hash(body.password);
-      const used = await store.useReset(sha256Hex(body.token), passwordHash, deps.clock.now());
+      const used = await store.useReset(tokenHash, passwordHash, deps.clock.now());
       if (used === null) {
         throw new ApiError(400, "invalid_link");
       }
