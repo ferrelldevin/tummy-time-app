@@ -3,6 +3,7 @@ import { syncActivity } from "../log/local-data";
 import { timer } from "../log/timer";
 import { activityCount, noteActivity, watchActivity } from "./activity";
 import { isStepFlow, type UpdateSafety } from "./can-update";
+import { watchTaps } from "./tap";
 import { hasTypedText, hasUnsavedPicks, watchTypedText } from "./typed-text";
 import { createUpdater, type Updater, type UpdateView } from "./updater";
 import {
@@ -15,6 +16,10 @@ import { loadNoted, rememberScreen, saveNoted, sessionStore, takeScreen } from "
 
 /** The one updater for this page, or null where there is no service worker (unit tests too). */
 let updater: Updater | null = null;
+/** The router's navigate, set by AppShell: makes a held tap's move when its link is gone. */
+let routerMove: ((target: string) => void) | null = null;
+/** Stops hearing taps (tap.ts). */
+let stopTaps: (() => void) | null = null;
 /** Demo build only: the version check that stands in for the updater (demo-version.ts). */
 let demoCheck: DemoVersionCheck | null = null;
 /** Demo build only: the screen on show (MemoryRouter keeps it out of the address bar). */
@@ -23,8 +28,11 @@ let demoScreen: string | null = null;
 const NONE: UpdateView = { ready: false, heldByTimer: false, updating: false };
 const noSubscribe = () => () => undefined;
 
-/** Everything canUpdateNow() needs to know, read fresh each time it is asked. */
-export function safetyNow(): UpdateSafety {
+/**
+ * Everything canUpdateNow() needs to know, read fresh each time it is asked. Given a screen (a
+ * tapped link's target, before the move), the step-by-step rule is answered for that screen.
+ */
+export function safetyNow(screen?: string): UpdateSafety {
   const sync = syncActivity();
   return {
     timerRunning: timer.isRunning(),
@@ -32,7 +40,7 @@ export function safetyNow(): UpdateSafety {
     unsent: sync?.pending ?? 0,
     canSend: navigator.onLine && sync?.status !== "unreachable",
     typedText: hasTypedText() || hasUnsavedPicks(),
-    inStepFlow: isStepFlow(screenOnShow()),
+    inStepFlow: isStepFlow(screen ?? screenOnShow()),
   };
 }
 
@@ -59,6 +67,8 @@ export function startUpdates(): void {
     doc: document,
   });
   updater = created;
+  // A tapped in-app link asks for the switch before the address changes (ADR 0025).
+  stopTaps = watchTaps(document, () => window.location, created.tapped, moveWithRouter);
   // After load, so the worker's first download does not slow the first screen.
   const begin = () => void created.start();
   if (document.readyState === "complete") begin();
@@ -126,7 +136,24 @@ export function demoStartEntries(): string[] {
 
 /** For tests: put a stand-in updater in place (or none). */
 export function setUpdater(next: Updater | null): void {
+  stopTaps?.();
+  stopTaps = null;
   updater = next;
+}
+
+/** AppShell gives the router's navigate here (null when it goes away). See tap.ts. */
+export function setRouterMove(next: ((target: string) => void) | null): void {
+  routerMove = next;
+}
+
+/**
+ * A held tap's move when its link is gone: with the router AppShell gave. Answers whether there
+ * was one to make it (none once AppShell is gone).
+ */
+export function moveWithRouter(target: string): boolean {
+  if (routerMove === null) return false;
+  routerMove(target);
+  return true;
 }
 
 export function useUpdateView(): UpdateView {

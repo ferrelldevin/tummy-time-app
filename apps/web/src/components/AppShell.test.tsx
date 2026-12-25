@@ -5,6 +5,7 @@ import { App } from "../App";
 import { en } from "../strings/en";
 import { stubApi } from "../test/api-stub";
 import { axeViolations } from "../test/axe";
+import { moveWithRouter } from "../update/updates";
 
 function renderAt(path: string) {
   return render(
@@ -47,5 +48,23 @@ describe("the offline notice in the app shell", () => {
     await screen.findByRole("heading", { level: 1 });
     act(goOffline);
     expect(await axeViolations(container)).toEqual([]);
+  });
+});
+
+describe("the router move for a held update tap (ADR 0025)", () => {
+  it("AppShell hands the router's navigate to the updater, and takes it back when it goes", async () => {
+    stubApi();
+    const { unmount } = renderAt("/");
+    await screen.findByRole("heading", { level: 1 });
+    // A held tap whose link left the screen is moved with this (update/tap.ts).
+    let moved = false;
+    act(() => {
+      moved = moveWithRouter("/lessons");
+    });
+    expect(moved).toBe(true);
+    expect(await screen.findByRole("heading", { level: 1, name: "Lessons" })).toBeTruthy();
+    unmount();
+    // Gone with AppShell: no router to move with.
+    expect(moveWithRouter("/log")).toBe(false);
   });
 });
