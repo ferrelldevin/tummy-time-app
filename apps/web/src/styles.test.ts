@@ -191,9 +191,13 @@ describe("slim buttons keep a full tap target", () => {
 // icon buttons. Buttons and the lesson-done bar take its control corner, 0.75 x the 21 px card
 // corner = 16 px (--radius-1); small labels take 8 px (--radius-0). See docs/design/README.md.
 describe("corners follow the design studio: capsules only where the studio keeps them", () => {
+  // Every top-level rule for the selector that sets a corner, so a later duplicate is seen too.
   const radiusOf = (selector: string): string => {
-    const rule = all.find((r) => r.prelude === selector && r.within.length === 0);
-    return /(?:^|;)\s*border-radius:\s*([^;]+)/.exec(rule?.body ?? "")?.[1]?.trim() ?? "";
+    const values = all
+      .filter((r) => r.prelude === selector && r.within.length === 0)
+      .map((r) => /(?:^|;)\s*border-radius:\s*([^;]+)/.exec(r.body)?.[1]?.trim())
+      .filter((v): v is string => v !== undefined);
+    return [...new Set(values)].join(" | ");
   };
 
   it.each([".btn", ".app-header .app-header__link", ".done-toast", ".install-tabs"])(

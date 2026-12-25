@@ -18,7 +18,7 @@ Buttons, the header's Sign in link, the "Lesson done" bar and the install page's
 
 ### The problem
 
-The design check (run on Dec 24, internal report) compared every screen with the picks Devin saved in the design studio. Colors, font, card corners, spacing and Home's order matched. The biggest difference on screen was shape. The studio draws buttons as rounded rectangles: its code sets a button's corner to 0.75 times the card corner, and Devin's card corner is 21 px, so 16 px. Its "Basis" notes say capsules are kept for the floating tab bar, the current lesson dot and round icon buttons. The app used `--radius-pill` for all buttons and labels too.
+The design check compared every screen with the picks Devin saved in the design studio. Colors, font, card corners, spacing and Home's order matched. The biggest difference on screen was shape. The studio draws buttons as rounded rectangles: its code sets a button's corner to 0.75 times the card corner, and Devin's card corner is 21 px, so 16 px. Its "Basis" notes say capsules are kept for the floating tab bar, the current lesson dot and round icon buttons. The app used `--radius-pill` for all buttons and labels too.
 
 ### Why tokens, not new numbers
 
