@@ -133,6 +133,31 @@ describe("before lesson 1a is done", () => {
   });
 });
 
+describe("How to log, in the short start for a new helper", () => {
+  it("before lesson 1a, its first step is that lesson, ahead of Start tummy time", async () => {
+    stubApi({ signedIn: true });
+    const { container } = renderAt("/new-caregiver/how-to-log");
+    await screen.findByRole("heading", { level: 1, name: en.caregivers.howToLog.title });
+    const steps = screen.getAllByRole("listitem").map((li) => li.textContent);
+    expect(steps[0]).toBe(en.caregivers.howToLog.firstLesson);
+    expect(steps[1]).toBe(en.caregivers.howToLog.steps[0]);
+    // The same lesson title as the locked timer names.
+    expect(en.caregivers.howToLog.firstLesson).toContain("What Is Tummy Time?");
+    expect(en.timerLock.body).toContain("What Is Tummy Time?");
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("after lesson 1a, the steps start with Start tummy time, as before", async () => {
+    planStore.markDone(TIMER_OPENS_AFTER);
+    stubApi({ signedIn: true });
+    renderAt("/new-caregiver/how-to-log");
+    await screen.findByRole("heading", { level: 1, name: en.caregivers.howToLog.title });
+    expect(screen.queryByText(en.caregivers.howToLog.firstLesson)).toBeNull();
+    const steps = screen.getAllByRole("listitem").map((li) => li.textContent);
+    expect(steps[0]).toBe(en.caregivers.howToLog.steps[0]);
+  });
+});
+
 describe("after lesson 1a is done", () => {
   it("Home shows Start tummy time again, going to the timer", async () => {
     planStore.markDone(TIMER_OPENS_AFTER);

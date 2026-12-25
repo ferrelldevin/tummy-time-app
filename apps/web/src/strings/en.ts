@@ -439,6 +439,9 @@ export const en = {
     howToLog: {
       eyebrow: "Step 2 of 2",
       title: "How to log tummy time",
+      // Shown first, only while the timer is still closed on this phone (ADR 0024), so the first
+      // step never sends a new helper to a locked timer. The same lesson title as timerLock.body.
+      firstLesson: 'First, finish the lesson "What Is Tummy Time?". That opens the timer.',
       steps: [
         "Tap Start tummy time when your baby starts.",
         "Tap Stop and save when you are done.",
