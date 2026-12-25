@@ -770,3 +770,40 @@ describe("pulling", () => {
     expect(s.engine.getState().entries.map((e) => e.id)).toEqual([early.id]);
   });
 });
+
+describe("a copy of the log that cannot open (web correctness audit, M5)", () => {
+  it("says so after the first failed open, keeps trying, and clears it once the copy opens", async () => {
+    const timers = fakeTimers();
+    const events = { window: new EventTarget(), document: new EventTarget() as Document };
+    Object.defineProperty(events.document, "visibilityState", {
+      value: "visible",
+      configurable: true,
+    });
+    let refuse = true;
+    const engine = createLogSync({
+      onUnauthorized: () => undefined,
+      call: fakeServer().call,
+      setTimer: timers.setTimer,
+      clearTimer: timers.clearTimer,
+      random: () => 0.5,
+      isOnline: () => true,
+      // Storage blocked, a full disk, or a private window that has no IndexedDB.
+      openStore: (onClosed) =>
+        refuse
+          ? Promise.reject(new DOMException("Storage is blocked.", "InvalidStateError"))
+          : openLogStore(onClosed),
+      events,
+    });
+    engines.push(engine);
+    engine.start();
+    await settle();
+    // Not "still loading" for ever: the screens can say it failed.
+    expect(engine.getState()).toMatchObject({ ready: false, storeFailed: true });
+    // It still tries again on the usual wait.
+    expect(timers.pending).toHaveLength(1);
+    refuse = false;
+    timers.fire();
+    await settle();
+    expect(engine.getState()).toMatchObject({ ready: true, storeFailed: false });
+  });
+});

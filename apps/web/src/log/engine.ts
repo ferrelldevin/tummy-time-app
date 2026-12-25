@@ -27,6 +27,12 @@ export type SyncStatus = "saved" | "local" | "unreachable";
 export interface SyncState {
   /** False until this phone's copy has been read from IndexedDB. */
   ready: boolean;
+  /**
+   * True when this phone's copy could not be opened (storage blocked, a full disk, a private
+   * window with no IndexedDB), so the screens show an error in place of "Loading" for ever. The
+   * engine keeps trying on its usual waits; this goes back to false once the copy opens.
+   */
+  storeFailed: boolean;
   /** Entries to show: not deleted, newest start time first. */
   entries: LocalEntry[];
   /** Changes waiting to be sent. */
@@ -121,7 +127,13 @@ export function createLogSync(deps: SyncDeps): LogSync {
   let store: LogStore | null = null;
   let opening: Promise<LogStore> | null = null;
   let stopped = false;
-  let state: SyncState = { ready: false, entries: [], pending: 0, status: "saved" };
+  let state: SyncState = {
+    ready: false,
+    storeFailed: false,
+    entries: [],
+    pending: 0,
+    status: "saved",
+  };
   const listeners = new Set<() => void>();
   /** stop() can run while a request is out, so this is read again after every wait. */
   const isStopped = () => stopped;
@@ -149,7 +161,13 @@ export function createLogSync(deps: SyncDeps): LogSync {
     if (store === null || stopped) return;
     const [all, pending] = await Promise.all([store.allEntries(), store.pendingCount()]);
     if (isStopped()) return;
-    emit({ ready: true, entries: visible(all), pending, status: statusNow(pending) });
+    emit({
+      ready: true,
+      storeFailed: false,
+      entries: visible(all),
+      pending,
+      status: statusNow(pending),
+    });
   }
 
   function getStore(): Promise<LogStore> {
@@ -163,8 +181,10 @@ export function createLogSync(deps: SyncDeps): LogSync {
         return s;
       },
       (error: unknown) => {
-        // IndexedDB could not open (for example, storage is blocked). Try again next time.
+        // IndexedDB could not open (for example, storage is blocked). Say so, so the screens
+        // stop showing "Loading", and try again next time.
         opening = null;
+        if (!stopped && !state.storeFailed) emit({ ...state, storeFailed: true });
         throw error;
       },
     );

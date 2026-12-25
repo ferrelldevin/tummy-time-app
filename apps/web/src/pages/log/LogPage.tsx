@@ -92,7 +92,14 @@ export function LogPage() {
 
   async function remove(entry: LocalEntry) {
     if (sync === null) return;
-    const removed = await sync.remove(entry.id);
+    let removed: LocalEntry | undefined;
+    try {
+      removed = await sync.remove(entry.id);
+    } catch {
+      // This phone's copy could not save it (sync stopped, or storage failed): say so.
+      setNotice(t.deleteFailed);
+      return;
+    }
     if (removed === undefined) return;
     setUndo(removed);
     setNotice(
@@ -103,7 +110,13 @@ export function LogPage() {
   async function putBack() {
     if (sync === null || undo === null) return;
     const entry = undo;
-    await sync.restore(entry);
+    try {
+      await sync.restore(entry);
+    } catch {
+      // Not put back. Undo stays, so the person can try again.
+      setNotice(t.putBackFailed);
+      return;
+    }
     setUndo(null);
     setFocusId(entry.id);
     setNotice(
