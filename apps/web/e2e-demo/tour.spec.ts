@@ -182,6 +182,16 @@ for (const theme of ["light", "dark"] as const) {
     await visit("/start-tummy-time", "timer-signed-in", "Start tummy time");
     await visit("/account", "account", "Your account");
     await visit("/account/who-is-logging", "who-is-logging", "Who is logging");
+    // Each caregiver's card is the list item: the list draws no bullet of its own beside the
+    // cards (it did, with no style for the list), and the cards do not touch.
+    const cards = page.locator(".caregiver-list > li");
+    await expect(cards.first()).toHaveCSS("list-style-type", "none");
+    const [first, second] = await Promise.all([
+      cards.nth(0).boundingBox(),
+      cards.nth(1).boundingBox(),
+    ]);
+    if (!first || !second) throw new Error("Who is logging shows fewer than two caregivers");
+    expect(second.y - (first.y + first.height)).toBeGreaterThan(0);
     await page.locator(".caregiver-card__name a").first().click();
     await shoot("person-times", /^Times logged by /);
     await tap("/account");
