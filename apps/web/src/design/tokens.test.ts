@@ -197,7 +197,7 @@ describe.each(["day", "night"] as const)("the Draft badge and its popover, %s th
     ).toBeGreaterThanOrEqual(4.5);
   });
 
-  it("the badge's tint is not the page color, so the pill shape is seen", () => {
+  it("the badge's tint is not the page color, so the badge shape is seen", () => {
     expect(colors()[tokenOf(".draft-badge", "background")]).not.toBe(colors()["--color-bg"]);
   });
 
