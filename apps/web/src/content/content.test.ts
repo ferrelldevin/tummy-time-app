@@ -234,6 +234,9 @@ const SHORT_SCREEN_LESSONS = [
   "tubes-and-oxygen",
   // 4d waits for nothing in the client's map, so it is open from the start: same limit.
   "feeling-confident",
+  // 5b waits for 5a, which is not written yet, so it opens after the written lesson 3b (ADR 0017's
+  // path rule): same limit.
+  "small-wins",
 ];
 const MAX_SENTENCES_PER_SCREEN = 4;
 const UNSPLIT: Record<string, { where: string; sentences: number; why: string }[]> = {
