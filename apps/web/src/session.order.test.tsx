@@ -1,6 +1,6 @@
 import { act, cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { wipeLocalData } from "./log/local-data";
+import { startLogSync, wipeLocalData } from "./log/local-data";
 import { REQUEST_TIMEOUT_MS } from "./log/retry";
 import { SessionProvider, useSession } from "./session";
 
@@ -257,16 +257,24 @@ describe("answers from /api/me", () => {
 
   /**
    * A server whose /api/me answers are given one by one: "yes", "no", "error" (a 500), "offline"
-   * (no answer at all) or "hold" (answered later, through `held`). Every sync request gets a 401.
-   * `asked()` counts the /api/me asks.
+   * (no answer at all) or "hold" (answered later, through `held`). The first `refusedSyncs` sync
+   * requests get a 401: all of them, unless a test says fewer. `asked()` counts the /api/me asks,
+   * `syncs()` the sync requests.
    */
-  function serverAnswers(answers: ("yes" | "no" | "error" | "offline" | "hold")[]) {
+  function serverAnswers(
+    answers: ("yes" | "no" | "error" | "offline" | "hold")[],
+    refusedSyncs = Infinity,
+  ) {
     let asked = 0;
+    let syncs = 0;
     const held = new Map<number, (r: Response) => void>();
     vi.stubGlobal(
       "fetch",
       vi.fn((url: string) => {
-        if (!url.startsWith("/api/me")) return Promise.resolve(unauthorized());
+        if (!url.startsWith("/api/me")) {
+          syncs += 1;
+          return Promise.resolve(syncs <= refusedSyncs ? unauthorized() : emptyLog());
+        }
         asked += 1;
         const mine = asked;
         const answer = answers[mine - 1] ?? "no";
@@ -279,7 +287,7 @@ describe("answers from /api/me", () => {
         });
       }),
     );
-    return { asked: () => asked, held };
+    return { asked: () => asked, syncs: () => syncs, held };
   }
 
   it("an old check that ends late does not clear the check that took its place", async () => {
@@ -312,7 +320,17 @@ describe("answers from /api/me", () => {
       await new Promise((r) => setTimeout(r, 30));
     });
     expect(current().status).toBe("signedIn");
-    // so a refresh() that replaces it, and is told no, says that the session ended.
+    // so another sync 401 (a screen started sync again) does not send a third check,
+    const before = server.syncs();
+    await act(async () => {
+      await startLogSync();
+      await waitFor(() => {
+        expect(server.syncs()).toBeGreaterThan(before);
+      });
+      await new Promise((r) => setTimeout(r, 30));
+    });
+    expect(server.asked()).toBe(4);
+    // and a refresh() that replaces it, and is told no, says that the session ended.
     await act(async () => {
       await current().refresh();
     });
@@ -370,6 +388,80 @@ describe("answers from /api/me", () => {
     expect(server.asked()).toBe(4);
     expect(current().status).toBe("signedOut");
     expect(current().signedOutReason).toBe("ended");
+  });
+
+  it("the timer does not cut short an ask the person made", async () => {
+    const server = serverAnswers(["yes", "hold", "error", "hold", "no"]);
+    render(
+      <SessionProvider>
+        <Probe />
+      </SessionProvider>,
+    );
+    await waitFor(() => {
+      expect(server.asked()).toBe(2);
+    });
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    // The error screen, with the timer set. Then the person taps Try again on a slow line.
+    await act(async () => {
+      await current().refresh();
+    });
+    let tapped: Promise<void> = Promise.resolve();
+    act(() => {
+      tapped = current().refresh();
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(8001);
+    });
+    // Still the person's ask, and its answer is used.
+    expect(server.asked()).toBe(4);
+    await act(async () => {
+      server.held.get(4)?.(unauthorized());
+      await tapped;
+    });
+    expect(current().status).toBe("signedOut");
+    expect(current().signedOutReason).toBe("ended");
+  });
+
+  it("a yes settles a sync 401: a later 401 with nothing in between is not read as ended", async () => {
+    const server = serverAnswers(["yes", "yes", "no"], 1);
+    render(
+      <SessionProvider>
+        <Probe />
+      </SessionProvider>,
+    );
+    // The sync 401 was only a replaced cookie: the check said yes, and sync works again.
+    await waitFor(() => {
+      expect(server.syncs()).toBe(2);
+    });
+    expect(server.asked()).toBe(2);
+    await act(async () => {
+      await current().refresh();
+    });
+    expect(current().status).toBe("signedOut");
+    expect(current().signedOutReason).toBe(null);
+  });
+
+  it("with no copy left on the phone, a sync 401 is dropped", async () => {
+    const server = serverAnswers(["yes", "hold", "offline", "no"]);
+    render(
+      <SessionProvider>
+        <Probe />
+      </SessionProvider>,
+    );
+    await waitFor(() => {
+      expect(server.asked()).toBe(2);
+    });
+    // Another tab signed out and deleted the copy; then this one asks, with no signal.
+    await wipeLocalData();
+    await act(async () => {
+      await current().refresh();
+    });
+    expect(current().status).toBe("signedOut");
+    await act(async () => {
+      await current().refresh();
+    });
+    expect(server.asked()).toBe(4);
+    expect(current().signedOutReason).toBe(null);
   });
 
   it("a check replaced by an ask that gets no signal does not block the next check", async () => {
