@@ -158,6 +158,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const latestAsk = useRef(0);
   /** The check of a sync 401 that is under way, so several asks at once send only one. */
   const checking = useRef<Promise<void> | null>(null);
+  /**
+   * The last word was "signed in" (from the server, or from the phone's copy with no signal), so
+   * a sync 401 is worth checking. After a sign-out it is not: that 401 is about the old session.
+   */
+  const signedIn = useRef(false);
 
   const stopTimers = useCallback(() => {
     if (recheckTimer.current !== null) clearTimeout(recheckTimer.current);
@@ -175,6 +180,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       // A check of a sync 401 still on its way is out of date too; forget it, so a later 401
       // is not read as "ended" in place of the reason given here.
       checking.current = null;
+      signedIn.current = false;
       stopTimers();
       unconfirmed.current = { count: 0, lastAt: 0 };
       signedInLocally.current = false;
@@ -207,6 +213,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const signedInFromServer = useCallback(
     (data: MeResponse, syncAfterMs = 0) => {
       stopTimers();
+      // A check of a sync 401 that is still out was sent before this answer, so its own will not
+      // be used. Forget it, so that the next sync 401 gets a check of its own.
+      checking.current = null;
+      signedIn.current = true;
       unreachable.current = false;
       signedInLocally.current = false;
       setPhones(data.phonesSignedIn);
@@ -246,6 +256,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         markSignedOut("ended");
         return;
       }
+      signedIn.current = false;
       stopTimers();
       setConfirmed(false);
       setMe(null);
@@ -258,6 +269,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       const hasLocalCopy = await localDataExists();
       if (ask !== latestAsk.current) return;
       signedInLocally.current = hasLocalCopy;
+      signedIn.current = hasLocalCopy;
       setConfirmed(false);
       setMe(null);
       setStatus(hasLocalCopy ? "signedIn" : "signedOut");
@@ -277,7 +289,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
    * after the 401 itself, then by the timer while the answer is "could not tell".
    */
   const checkAfter401 = useCallback(() => {
-    checking.current ??= (async () => {
+    if (checking.current !== null) return;
+    const check: Promise<void> = (async () => {
       const ask = ++latestAsk.current;
       const result = await askMe();
       if (!active.current || ask !== latestAsk.current) return;
@@ -304,15 +317,21 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         }
       }
     })().finally(() => {
-      checking.current = null;
+      // Only its own place: a sign-out or a newer answer may have let another check take it.
+      if (checking.current === check) checking.current = null;
     });
+    checking.current = check;
   }, [markSignedOut, signedInFromServer]);
   useEffect(() => {
     checkAfter401Ref.current = checkAfter401;
   }, [checkAfter401]);
 
-  /** A sync request got 401: count it in the current run, then ask /api/me. */
+  /**
+   * A sync request got 401: count it in the current run, then ask /api/me. Not after a sign-out:
+   * the answer could only be 401, and would put "ended" in place of the reason the person chose.
+   */
   const confirmSyncUnauthorized = useCallback(() => {
+    if (!signedIn.current) return;
     const now = Date.now();
     const run = unconfirmed.current;
     run.count = now - run.lastAt > UNCONFIRMED_RUN_MS ? 1 : run.count + 1;

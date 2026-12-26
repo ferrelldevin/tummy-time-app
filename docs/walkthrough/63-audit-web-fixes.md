@@ -2,7 +2,7 @@
 
 A read-only review of the web app (the "web correctness audit") listed bugs, each with a short throwaway test that showed it. This chapter fixes the ones the audit marked safe to fix in code with no decision needed. Each fix starts with a test that fails on the old code, then the change that makes it pass.
 
-**Where this stands.** A branch for review. Five changes in the web app, new tests next to the code, three new lines in the string catalog. No new stored data, no new library, no server change. Checked with the unit tests (with axe), types, lint, the build and the size check. Not checked in browser tests or on a real phone.
+**Where this stands.** A branch for review. Five changes in the web app, new tests next to the code, three new lines in the string catalog. No new stored data, no new library, no server change. Checked with the unit tests (with axe), types, lint, the build, the size check and the browser tests in CI. Not checked on a real phone.
 
 ## 1. What was built
 
@@ -24,6 +24,12 @@ Two requests sent one after the other can come back in either order. The fix is 
 The "no signal" path has a second `await` (it looks for the phone's copy of the log), so the check runs again after it.
 
 Two more places had to join in, found in review. A sign-out (`markSignedOut`) also bumps the counter: it is the newest word on the session, so a "Try again" answer that was already on its way cannot sign the phone back in. It also forgets any check of a sync 401 still on its way. And when `refresh()` replaces the check of a sync 401 and gets a 401 itself, it now does what that check would have done: it says the session ended and stops the recheck timer. Whether it replaced a check is noted when the ask is sent, not when the answer comes, because the check was sent first and usually answers (and clears itself) first.
+
+The third review round found two more gaps, and closing them turned up a third. All three are about one small slot, `checking`, which holds the check of a sync 401 that is under way so that several 401s at once send only one ask.
+
+- **An old check could empty a slot that was no longer its own.** Sign out while a check is out, sign in again, and get another sync 401: a new check is now in the slot. When the old check ended it set the slot to `null` anyway. The next sync 401 then sent a second, needless ask, and a `refresh()` that was told "no" did not know it had replaced a check, so it lost the "ended" reason. Now a check empties the slot only if the slot still holds that same check.
+- **A newer "yes" left the old check in the slot.** The old check's answer will not be used, but its place was still taken, so the next sync 401 sent no check at all and sync stayed stopped until the app was opened again. Now a "yes" from the server empties the slot, as a sign-out already did.
+- **A sync 401 could land together with a sign-out.** Signing out stops the sync engine one step later, not at once. A 401 that arrived in that one step started a check, and its "no" put "ended" in place of the reason the person chose. Now the session layer remembers whether its last word was "signed in" (`signedIn`, a `ref`, in memory only) and does not check a sync 401 after a sign-out. This one is very narrow: the test tries 13 moments and only one of them went wrong.
 
 Throwing an answer away is safe because the newer ask always finishes. That is true only because of M2: before it, the newer ask could hang for minutes too.
 
@@ -64,6 +70,7 @@ The lesson activities in the same file were already checked one field at a time 
 9. `pages/account/create-wipe-fails.test.tsx` (new). Create a family and Make an account with a delete that fails. Run on the old code: both fail, with an unhandled rejection.
 10. `CreateFamily.tsx`, `CreateAccount.tsx`. Old: `await wipeLocalData()` and `void wipeLocalData().then(refresh)`. New: `.catch(() => undefined)` before going on. Run: both pass.
 11. Review fixes in `session.tsx`, with two more tests in `session.order.test.tsx`: an answer that arrives after a sign-out (old: the phone shows signed in again), and a 401 to `refresh()` while a sync-401 check is out (old: signed out with no "ended" reason and the timer left running). A second review round added two more: the same 401 when the replaced check answers first, and a 401 after a sign-out while a check is still out (it must keep the reason the person chose). All four fail on the code before the fix and pass after.
+12. The slot fixes in `session.tsx`, with three more tests in `session.order.test.tsx` and a browser test, `e2e/session-order.spec.ts`, that plays the first gap at 360, 390 and 1280 px with the server's answers held back by the test. The tests went in first, on their own commit, and CI showed all of them failing (in the browser: 5 asks where there should be 4). Old: `checking.current ??= (...).finally(() => { checking.current = null; })`. New: `const check = (...).finally(() => { if (checking.current === check) checking.current = null; })`, `checking.current = null` in `signedInFromServer()`, and `if (!signedIn.current) return;` at the top of `confirmSyncUnauthorized()`.
 
 ## 4. Build it yourself, and run it
 
@@ -90,8 +97,7 @@ pnpm check:size
 
 - **Sign in and owner sign-in (L1).** `SignIn.tsx` and `OwnerSignIn.tsx` have the same unguarded delete as Create a family. Another open pull request changes those screens, so the same one-line fix waits until it is merged.
 - **Items the audit says need Devin's call:** signing in while already signed in (H1), sync that dies after another tab deletes the database (M3), one failing change blocking every later one (M4), who an offline entry is tagged with (M6), the timer's wall clock and limits (L3, L4), and the plan answers kept after a session ends (L9).
-- **Open review findings on the latest-answer rule (M1 follow-ups), escalated.** The repo rule is two tries per step, then escalate. The third review round found two more races, both in the window of one `/api/me` ask (at most 20 s), and both from the fixes in step 11: (1) an old check's `finally` clears `checking` even after a newer check took the slot, so a duplicate check can start and a `refresh()` 401 can miss "ended"; suggested fix, clear only if `checking.current` is still that same promise. (2) A sync 401 that arrives just after a sign-out starts a fresh check whose 401 replaces "thisPhone" or "everywhere" with "ended"; suggested fix, `checkAfter401` does nothing unless the phone is signed in. Neither loses data; both can show the wrong sign-out reason or send one extra ask. They need a fresh reviewer or Devin's call before this merges.
-- **Not tried in a browser.** No browser test or real phone was used for these changes.
+- **Not tried on a real phone or in Safari.** The browser tests run in Chromium only.
 
 ## Credits
 
