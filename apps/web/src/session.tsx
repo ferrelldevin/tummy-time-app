@@ -48,8 +48,10 @@ import {
  *   new sync engine starts only after a wait that grows the same way, so the phone can never
  *   ask the server in a tight loop.
  *
- * OPENED WITH NO SIGNAL (Block 7). If /api/me cannot reach the server at all (not a 401, not an
- * error answer), the phone's copy of the log decides, and nothing new is stored to decide it:
+ * OPENED WITH NO SIGNAL (Block 7). If /api/me cannot reach the server at all, or gets no answer
+ * within 20 s (not a 401, not an error answer), the phone's copy of the log decides, and nothing
+ * new is stored to decide it. (If the headers arrive in time but the body then stalls, the abort
+ * reads as an error answer: the error screen with Try again, not this path.) This works because
  * that copy exists only while this phone is signed in, because every way of signing out deletes
  * it. So:
  * - the copy exists: signed in, not confirmed yet (`confirmed: false`). The log works from the
@@ -111,6 +113,24 @@ const UNCONFIRMED_RUN_MS = 2 * MAX_RETRY_MS;
 
 type TimerHandle = ReturnType<typeof setTimeout>;
 
+/**
+ * GET /api/me, given up after REQUEST_TIMEOUT_MS like every other request the phone makes. A
+ * request that gives up answers "network", so a stalled line (online, but nothing comes back)
+ * runs the no-signal path instead of showing "checking" until the browser gives up, which can
+ * take minutes.
+ */
+async function askMe() {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => {
+    controller.abort();
+  }, REQUEST_TIMEOUT_MS);
+  try {
+    return await apiCall("/api/me", meResponseSchema, { signal: controller.signal });
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<SessionStatus>("checking");
   const [confirmed, setConfirmed] = useState(false);
@@ -130,6 +150,23 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const restartTimer = useRef<TimerHandle | null>(null);
   /** The current run of unconfirmed sync 401s (see UNCONFIRMED_RUN_MS). */
   const unconfirmed = useRef({ count: 0, lastAt: 0 });
+  /**
+   * Each ask of /api/me (refresh() and checkAfter401()) takes the next number. Answers can
+   * arrive in any order, so only the answer to the latest ask is used: an older one is out of
+   * date, and a late 401 must never sign out a phone a newer answer said is signed in.
+   */
+  const latestAsk = useRef(0);
+  /**
+   * The check of a sync 401 that is under way, so several asks at once send only one. Emptied as
+   * soon as a newer ask or a sign-out makes that check's answer out of date.
+   */
+  const checking = useRef<Promise<void> | null>(null);
+  /**
+   * A sync request got 401, and nothing has settled it since: a yes or no from /api/me, a
+   * sign-out, or finding no copy of the log on this phone. Until then a 401 to any ask means
+   * "ended", and an ask that could not tell is asked again on the timer.
+   */
+  const unsettled = useRef(false);
 
   const stopTimers = useCallback(() => {
     if (recheckTimer.current !== null) clearTimeout(recheckTimer.current);
@@ -141,6 +178,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const markSignedOut = useCallback(
     (reason: SignedOutReason) => {
+      // A sign-out is the newest word on the session: an /api/me answer still on its way from
+      // before it is out of date and must not sign this phone back in.
+      latestAsk.current += 1;
+      // A check of a sync 401 still on its way is out of date too, and that 401 is settled: a
+      // later one is not read as "ended" in place of the reason given here.
+      checking.current = null;
+      unsettled.current = false;
       stopTimers();
       unconfirmed.current = { count: 0, lastAt: 0 };
       signedInLocally.current = false;
@@ -150,7 +194,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setMe(null);
       setConfirmed(false);
       setStatus("signedOut");
-      void wipeLocalData();
+      // A failed delete (some private modes, a storage fault) must not become an unhandled
+      // rejection. The next sign-in deletes the copy again before it starts.
+      void wipeLocalData().catch(() => undefined);
       // A person chose to sign out or delete the account: the "Getting started" answers and
       // lesson progress go too, so the next person on a shared phone starts clean
       // (docs/data-map.md). Not on "ended", which the person did not choose.
@@ -171,6 +217,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const signedInFromServer = useCallback(
     (data: MeResponse, syncAfterMs = 0) => {
       stopTimers();
+      unsettled.current = false;
       unreachable.current = false;
       signedInLocally.current = false;
       setPhones(data.phonesSignedIn);
@@ -193,26 +240,61 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     [stopTimers],
   );
 
+  /** The timer calls the latest checkAfter401 through this (set just below it). */
+  const checkAfter401Ref = useRef<() => void>(() => undefined);
+  /**
+   * A sync 401 is not settled and the last ask could not tell (no network, no answer in time, or
+   * an error). Keep everything, and ask again on the timer, or sooner if the phone comes back
+   * online or to the front; a 401 then means "ended" (refresh() below).
+   */
+  const askAgainLater = useCallback(() => {
+    if (!active.current) return;
+    unreachable.current = true;
+    signedInLocally.current = true;
+    if (recheckTimer.current !== null) return;
+    recheckAttempts.current += 1;
+    recheckTimer.current = setTimeout(() => {
+      recheckTimer.current = null;
+      checkAfter401Ref.current();
+    }, waitBefore(recheckAttempts.current));
+  }, []);
+
   const refresh = useCallback(async () => {
-    const result = await apiCall("/api/me", meResponseSchema);
+    const ask = ++latestAsk.current;
+    // A check still on its way is now out of date: the next sync 401 gets a check of its own.
+    checking.current = null;
+    // So is a recheck waiting on the timer: it must not cut this ask short. If this one cannot
+    // tell either, askAgainLater() sets the timer again.
+    if (recheckTimer.current !== null) {
+      clearTimeout(recheckTimer.current);
+      recheckTimer.current = null;
+      // It never ran, so it does not make the next wait longer.
+      recheckAttempts.current -= 1;
+    }
+    const result = await askMe();
+    // A newer ask is under way or has answered: this answer is out of date.
+    if (ask !== latestAsk.current) return;
     if (result.ok) {
       signedInFromServer(result.data);
     } else if (result.error === "unauthorized") {
       unreachable.current = false;
-      if (signedInLocally.current) {
-        // It looked signed in from the phone's copy; the server says it is not any more.
+      // It looked signed in from the phone's copy, or a sync 401 was still not settled: the
+      // server says the session is not there any more.
+      if (signedInLocally.current || unsettled.current) {
         markSignedOut("ended");
         return;
       }
+      stopTimers();
       setConfirmed(false);
       setMe(null);
       setStatus("signedOut");
       // Whatever an earlier session left on this phone (for example, signed out everywhere
       // from another phone while this one was closed) is deleted now.
-      void wipeLocalData();
+      void wipeLocalData().catch(() => undefined);
     } else if (result.error === "network") {
       unreachable.current = true;
       const hasLocalCopy = await localDataExists();
+      if (ask !== latestAsk.current) return;
       signedInLocally.current = hasLocalCopy;
       setConfirmed(false);
       setMe(null);
@@ -220,32 +302,28 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       if (hasLocalCopy) {
         // The log screens work from the phone's copy; changes wait in the outbox.
         startLogSync().catch(() => undefined);
+        if (unsettled.current) askAgainLater();
+      } else {
+        // Signed out, with nothing on the phone to protect: there is no sync 401 left to settle.
+        unsettled.current = false;
+        stopTimers();
       }
     } else {
       setStatus("error");
+      if (unsettled.current) askAgainLater();
     }
-  }, [markSignedOut, signedInFromServer]);
+  }, [askAgainLater, markSignedOut, signedInFromServer, stopTimers]);
 
-  /** The check of a sync 401 that is under way, so several asks at once send only one. */
-  const checking = useRef<Promise<void> | null>(null);
-  /** The timer calls the latest checkAfter401 through this (set just below it). */
-  const checkAfter401Ref = useRef<() => void>(() => undefined);
   /**
    * Asks /api/me whether a sync 401 meant the session ended (see the top of this file). Run
    * after the 401 itself, then by the timer while the answer is "could not tell".
    */
   const checkAfter401 = useCallback(() => {
-    checking.current ??= (async () => {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => {
-        controller.abort();
-      }, REQUEST_TIMEOUT_MS);
-      const result = await apiCall("/api/me", meResponseSchema, {
-        signal: controller.signal,
-      }).finally(() => {
-        clearTimeout(timeout);
-      });
-      if (!active.current) return;
+    if (checking.current !== null) return;
+    const check: Promise<void> = (async () => {
+      const ask = ++latestAsk.current;
+      const result = await askMe();
+      if (!active.current || ask !== latestAsk.current) return;
       if (result.ok) {
         // Signed in. If this 401 came soon after another unconfirmed one, wait before the new
         // engine sends again.
@@ -254,30 +332,22 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       } else if (result.error === "unauthorized") {
         markSignedOut("ended");
       } else {
-        // Could not tell (no network, no answer in time, or an error). Keep everything, and ask
-        // again on the timer, or sooner if the phone comes back online or to the front; a 401
-        // then means "ended" (refresh() above).
-        unreachable.current = true;
-        signedInLocally.current = true;
         setConfirmed(false);
-        if (recheckTimer.current === null) {
-          recheckAttempts.current += 1;
-          recheckTimer.current = setTimeout(() => {
-            recheckTimer.current = null;
-            checkAfter401Ref.current();
-          }, waitBefore(recheckAttempts.current));
-        }
+        askAgainLater();
       }
     })().finally(() => {
-      checking.current = null;
+      // Only its own place: a sign-out or a newer ask may have let another check take it.
+      if (checking.current === check) checking.current = null;
     });
-  }, [markSignedOut, signedInFromServer]);
+    checking.current = check;
+  }, [askAgainLater, markSignedOut, signedInFromServer]);
   useEffect(() => {
     checkAfter401Ref.current = checkAfter401;
   }, [checkAfter401]);
 
   /** A sync request got 401: count it in the current run, then ask /api/me. */
   const confirmSyncUnauthorized = useCallback(() => {
+    unsettled.current = true;
     const now = Date.now();
     const run = unconfirmed.current;
     run.count = now - run.lastAt > UNCONFIRMED_RUN_MS ? 1 : run.count + 1;

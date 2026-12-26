@@ -14,9 +14,16 @@ import { EntryDetail } from "./WhoIsLogging";
  */
 
 const ENTRY_ID = "0d3e5a10-0000-4000-8000-e00000000001";
-const NOT_READY: SyncState = { ready: false, entries: [], pending: 0, status: "saved" };
+const NOT_READY: SyncState = {
+  ready: false,
+  storeFailed: false,
+  entries: [],
+  pending: 0,
+  status: "saved",
+};
 const READY: SyncState = {
   ready: true,
+  storeFailed: false,
   entries: [
     {
       id: ENTRY_ID,

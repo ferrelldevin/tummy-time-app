@@ -61,13 +61,15 @@ export function startLogSync(): Promise<LogSync> {
     (m) => {
       const engine = m.createLogSync({
         onUnauthorized: () => {
+          // Signed out (or closing) already: wipeLocalData() and stopLogSync() forget the engine
+          // at once and stop it a step later. A 401 in that step is about the session that is
+          // gone, and must not put "ended" in place of the reason the person chose.
+          if (running !== starting) return;
           // The engine has stopped itself and will not start again. Forget it, so that once
           // the session layer has checked that this phone is still signed in, startLogSync()
           // starts a new one. Nothing is deleted here: only the session layer decides that.
-          if (running === starting) {
-            running = null;
-            loaded = null;
-          }
+          running = null;
+          loaded = null;
           onUnauthorized();
         },
         currentCaregiverId: () => caregiverId,

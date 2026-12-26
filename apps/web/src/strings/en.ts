@@ -53,6 +53,8 @@ export const en = {
     // {sessions} is a count such as "2 sessions", {time} a length such as "5 minutes".
     todayMinutes: "{sessions} of tummy time today, {time} in all",
     todayNone: "No tummy time logged yet today.",
+    // This phone could not open its copy of the log (storage blocked, or a full phone).
+    todayFailed: "We could not open your tummy times on this phone. Please reload the app.",
     todaySignedOut: "Sign in to keep a log of tummy time.",
     todaySignInLink: "Sign in or make an account",
     weekLink: "See your week",
@@ -351,6 +353,9 @@ export const en = {
     deleted: "Deleted {entry}.",
     undo: "Undo",
     putBack: "Put back {entry}.",
+    // Delete or Undo could not be saved on this phone.
+    deleteFailed: "We could not delete that time. Please try again.",
+    putBackFailed: "We could not put that time back. Please try again.",
     notSaved: "This time could not be saved. Delete it, then use Add a time to put it back.",
     savedFlash: "Saved. Every minute counts.",
     // Lengths. {n} is a number of 2 or more.

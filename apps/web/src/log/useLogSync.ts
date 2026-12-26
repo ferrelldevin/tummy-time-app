@@ -2,10 +2,20 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import type { LogSync, SyncState } from "./engine";
 import { onNewLogSync, startLogSync } from "./local-data";
 
-const NOT_READY: SyncState = { ready: false, entries: [], pending: 0, status: "saved" };
+const NOT_READY: SyncState = {
+  ready: false,
+  storeFailed: false,
+  entries: [],
+  pending: 0,
+  status: "saved",
+};
 const noSubscribe = () => () => undefined;
 
-/** The running sync engine and its state, for the log screens. */
+/**
+ * The running sync engine and its state, for the log screens. `failed`: the log code could not
+ * load, or this phone's copy of the log could not open. Either way the screens show an error in
+ * place of "Loading".
+ */
 export function useLogSync(): { sync: LogSync | null; state: SyncState; failed: boolean } {
   const [sync, setSync] = useState<LogSync | null>(null);
   const [failed, setFailed] = useState(false);
@@ -33,5 +43,5 @@ export function useLogSync(): { sync: LogSync | null; state: SyncState; failed: 
   const state = useSyncExternalStore(sync ? sync.subscribe : noSubscribe, () =>
     sync ? sync.getState() : NOT_READY,
   );
-  return { sync, state, failed };
+  return { sync, state, failed: failed || state.storeFailed };
 }
