@@ -262,6 +262,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const ask = ++latestAsk.current;
     // A check still on its way is now out of date: the next sync 401 gets a check of its own.
     checking.current = null;
+    // So is a recheck waiting on the timer: it must not cut this ask short. If this one cannot
+    // tell either, askAgainLater() sets the timer again.
+    if (recheckTimer.current !== null) clearTimeout(recheckTimer.current);
+    recheckTimer.current = null;
     const result = await askMe();
     // A newer ask is under way or has answered: this answer is out of date.
     if (ask !== latestAsk.current) return;
@@ -294,6 +298,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         // The log screens work from the phone's copy; changes wait in the outbox.
         startLogSync().catch(() => undefined);
         if (unsettled.current) askAgainLater();
+      } else {
+        // Signed out, with nothing on the phone to protect: there is no sync 401 left to settle.
+        unsettled.current = false;
+        stopTimers();
       }
     } else {
       setStatus("error");

@@ -32,7 +32,7 @@ Later review rounds found more gaps, all with one cause. The code kept one fact,
 
 One gap was next door, in `log/local-data.ts`. Signing out forgets the sync engine at once but stops it one step later. A 401 that arrived in that one step started a check, whose "no" put "ended" in place of the reason the person chose. Now a 401 from an engine that is already forgotten is ignored. This one is very narrow: the test tries many moments and only one of them went wrong.
 
-Throwing an answer away is safe because a newer ask is always out, that ask always finishes (only because of M2: before it, an ask could hang for minutes), and if it cannot tell, the timer asks again.
+Throwing an answer away is safe because either the phone was just signed out (nothing is left to ask), or a newer ask is out. That ask always finishes (only because of M2: before it, an ask could hang for minutes), and if it cannot tell while a sync 401 is not settled, the timer asks again. An ask the person makes stops that timer first, so the timer can never cut a "Try again" short.
 
 ### M2: a time limit on the first ask
 
@@ -71,7 +71,7 @@ The lesson activities in the same file were already checked one field at a time 
 9. `pages/account/create-wipe-fails.test.tsx` (new). Create a family and Make an account with a delete that fails. Run on the old code: both fail, with an unhandled rejection.
 10. `CreateFamily.tsx`, `CreateAccount.tsx`. Old: `await wipeLocalData()` and `void wipeLocalData().then(refresh)`. New: `.catch(() => undefined)` before going on. Run: both pass.
 11. Review fixes in `session.tsx`, with two more tests in `session.order.test.tsx`: an answer that arrives after a sign-out (old: the phone shows signed in again), and a 401 to `refresh()` while a sync-401 check is out (old: signed out with no "ended" reason and the timer left running). A second review round added two more: the same 401 when the replaced check answers first, and a 401 after a sign-out while a check is still out (it must keep the reason the person chose). All four fail on the code before the fix and pass after.
-12. The two refs, with six more tests in `session.order.test.tsx` and a browser test, `e2e/session-order.spec.ts`, that plays the first gap at 360, 390 and 1280 px with the server's answers held back by the test. Each group of tests went in on its own commit first, and CI showed it failing (in the browser: 5 asks where there should be 4). `session.tsx`, old: `checking.current ??= (...).finally(() => { checking.current = null; })`, and `replacedCheck` noted inside `refresh()`. New: `const check = (...).finally(() => { if (checking.current === check) checking.current = null; })`, `checking.current = null` when `refresh()` sends its ask, `unsettled` in place of `replacedCheck`, and `askAgainLater()`, the old timer code in a function that both places call. `log/local-data.ts`, old: a 401 always reached the session layer. New: `if (running !== starting) return;` first.
+12. The two refs, with nine more tests in `session.order.test.tsx` and a browser test, `e2e/session-order.spec.ts`, that plays the first gap at 360, 390 and 1280 px with the server's answers held back by the test. The tests for each gap went in on their own commit first, and CI showed them failing (in the browser: 5 asks where there should be 4). `session.tsx`, old: `checking.current ??= (...).finally(() => { checking.current = null; })`, and `replacedCheck` noted inside `refresh()`. New: `const check = (...).finally(() => { if (checking.current === check) checking.current = null; })`, `checking.current = null` when `refresh()` sends its ask, `unsettled` in place of `replacedCheck`, and `askAgainLater()`, the old timer code in a function that both places call. `log/local-data.ts`, old: a 401 always reached the session layer. New: `if (running !== starting) return;` first.
 
 ## 4. Build it yourself, and run it
 
@@ -98,6 +98,7 @@ pnpm check:size
 
 - **Sign in and owner sign-in (L1).** `SignIn.tsx` and `OwnerSignIn.tsx` have the same unguarded delete as Create a family. Another open pull request changes those screens, so the same one-line fix waits until it is merged.
 - **Items the audit says need Devin's call:** signing in while already signed in (H1), sync that dies after another tab deletes the database (M3), one failing change blocking every later one (M4), who an offline entry is tagged with (M6), the timer's wall clock and limits (L3, L4), and the plan answers kept after a session ends (L9).
+- **A replaced `refresh()` returns early.** If the app was opened with no signal and no copy, and the person leaves the app and comes back in the moment that Sign in is asking the server, the newer ask replaces that one. Sign in then opens the Log a moment too soon and lands on Welcome, though the sign-in worked. Very narrow, nothing is lost; found by reading, not seen happen.
 - **Not tried on a real phone or in Safari.** The browser tests run in Chromium only.
 
 ## Credits
