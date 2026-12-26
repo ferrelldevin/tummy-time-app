@@ -256,10 +256,11 @@ describe("answers from /api/me", () => {
   });
 
   /**
-   * A server whose /api/me answers are given one by one: "yes", "no" or "hold" (answered later,
-   * through `held`). Every sync request gets a 401. `asked()` counts the /api/me asks.
+   * A server whose /api/me answers are given one by one: "yes", "no", "error" (a 500), "offline"
+   * (no answer at all) or "hold" (answered later, through `held`). Every sync request gets a 401.
+   * `asked()` counts the /api/me asks.
    */
-  function serverAnswers(answers: ("yes" | "no" | "hold")[]) {
+  function serverAnswers(answers: ("yes" | "no" | "error" | "offline" | "hold")[]) {
     let asked = 0;
     const held = new Map<number, (r: Response) => void>();
     vi.stubGlobal(
@@ -271,6 +272,8 @@ describe("answers from /api/me", () => {
         const answer = answers[mine - 1] ?? "no";
         if (answer === "yes") return Promise.resolve(json(200, me));
         if (answer === "no") return Promise.resolve(unauthorized());
+        if (answer === "error") return Promise.resolve(json(500, {}));
+        if (answer === "offline") return Promise.reject(new TypeError("Failed to fetch"));
         return new Promise<Response>((resolve) => {
           held.set(mine, resolve);
         });
@@ -329,7 +332,7 @@ describe("answers from /api/me", () => {
       expect(server.asked()).toBe(2);
     });
     // A newer ask (ask 3) is told yes, so sync starts again, and gets another 401. The old check's
-    // answer will not be used any more, so waiting for it would leave sync stopped for good.
+    // answer will not be used any more, so waiting for it would leave this 401 with no check at all.
     await act(async () => {
       await current().refresh();
     });
@@ -342,11 +345,90 @@ describe("answers from /api/me", () => {
     expect(current().signedOutReason).toBe("ended");
   });
 
+  it("a check replaced by an ask that gets an error is asked again on the timer", async () => {
+    const server = serverAnswers(["yes", "hold", "error", "no"]);
+    render(
+      <SessionProvider>
+        <Probe />
+      </SessionProvider>,
+    );
+    await waitFor(() => {
+      expect(server.asked()).toBe(2);
+    });
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    // A newer ask replaces the check, and cannot tell. Then the check says no: out of date.
+    await act(async () => {
+      await current().refresh();
+      server.held.get(2)?.(unauthorized());
+    });
+    expect(current().status).toBe("error");
+    // The sync 401 is still not settled, so it is asked again by itself (the first wait is at
+    // most 8 s). The session did end: signed out, and the copy of the log is deleted.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(8001);
+    });
+    expect(server.asked()).toBe(4);
+    expect(current().status).toBe("signedOut");
+    expect(current().signedOutReason).toBe("ended");
+  });
+
+  it("a check replaced by an ask that gets no signal does not block the next check", async () => {
+    const server = serverAnswers(["yes", "hold", "offline", "no"]);
+    render(
+      <SessionProvider>
+        <Probe />
+      </SessionProvider>,
+    );
+    await waitFor(() => {
+      expect(server.asked()).toBe(2);
+    });
+    // The newer ask gets no answer, so sync runs from the phone's copy, and gets another 401.
+    // The old check is still out, and its answer will not be used.
+    await act(async () => {
+      await current().refresh();
+    });
+    await waitFor(() => {
+      expect(server.asked()).toBe(4);
+    });
+    await waitFor(() => {
+      expect(current().signedOutReason).toBe("ended");
+    });
+  });
+
+  it("a 401 says the session ended, however many asks came between it and the check", async () => {
+    const server = serverAnswers(["yes", "hold", "hold", "no"]);
+    render(
+      <SessionProvider>
+        <Probe />
+      </SessionProvider>,
+    );
+    await waitFor(() => {
+      expect(server.asked()).toBe(2);
+    });
+    let between: Promise<void> = Promise.resolve();
+    act(() => {
+      between = current().refresh();
+    });
+    // The check ends first, out of date; then a third ask replaces the second.
+    await act(async () => {
+      server.held.get(2)?.(unauthorized());
+      await new Promise((r) => setTimeout(r, 30));
+      await current().refresh();
+    });
+    expect(current().status).toBe("signedOut");
+    expect(current().signedOutReason).toBe("ended");
+    await act(async () => {
+      server.held.get(3)?.(json(200, me));
+      await between;
+    });
+    expect(current().status).toBe("signedOut");
+  });
+
   it("a sync 401 that lands together with a sign-out keeps the reason the person chose", async () => {
     // The sign-out is made 0, 1, 2 ... steps of the browser's promise queue after the 401 arrives,
     // so it falls before, between and after every step the 401 takes through the sync code.
     const wrong: number[] = [];
-    for (let steps = 0; steps <= 12; steps += 1) {
+    for (let steps = 0; steps <= 24; steps += 1) {
       let asked = 0;
       let refuseSync: (() => void) | null = null;
       vi.stubGlobal(
