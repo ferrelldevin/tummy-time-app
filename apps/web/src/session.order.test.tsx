@@ -255,6 +255,136 @@ describe("answers from /api/me", () => {
     expect(current().signedOutReason).toBe("thisPhone");
   });
 
+  /**
+   * A server whose /api/me answers are given one by one: "yes", "no" or "hold" (answered later,
+   * through `held`). Every sync request gets a 401. `asked()` counts the /api/me asks.
+   */
+  function serverAnswers(answers: ("yes" | "no" | "hold")[]) {
+    let asked = 0;
+    const held = new Map<number, (r: Response) => void>();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) => {
+        if (!url.startsWith("/api/me")) return Promise.resolve(unauthorized());
+        asked += 1;
+        const mine = asked;
+        const answer = answers[mine - 1] ?? "no";
+        if (answer === "yes") return Promise.resolve(json(200, me));
+        if (answer === "no") return Promise.resolve(unauthorized());
+        return new Promise<Response>((resolve) => {
+          held.set(mine, resolve);
+        });
+      }),
+    );
+    return { asked: () => asked, held };
+  }
+
+  it("an old check that ends late does not clear the check that took its place", async () => {
+    const server = serverAnswers(["yes", "hold", "yes", "hold", "no"]);
+    render(
+      <SessionProvider>
+        <Probe />
+      </SessionProvider>,
+    );
+    // Signed in, then a sync 401: its check (ask 2) is slow.
+    await waitFor(() => {
+      expect(server.asked()).toBe(2);
+    });
+    // The person signs out and in again (ask 3) while that check is still out.
+    act(() => {
+      current().markSignedOut("thisPhone");
+    });
+    await wipeLocalData();
+    await act(async () => {
+      await current().refresh();
+    });
+    expect(current().status).toBe("signedIn");
+    // The new session gets a sync 401 too: a second check (ask 4) takes the place.
+    await waitFor(() => {
+      expect(server.asked()).toBe(4);
+    });
+    // Now the old check ends. The second one is still out, and must still count as out:
+    await act(async () => {
+      server.held.get(2)?.(unauthorized());
+      await new Promise((r) => setTimeout(r, 30));
+    });
+    expect(current().status).toBe("signedIn");
+    // so a refresh() that replaces it, and is told no, says that the session ended.
+    await act(async () => {
+      await current().refresh();
+    });
+    expect(server.asked()).toBe(5);
+    expect(current().status).toBe("signedOut");
+    expect(current().signedOutReason).toBe("ended");
+  });
+
+  it("a sync 401 after a newer yes gets its own check, though an old check is still out", async () => {
+    const server = serverAnswers(["yes", "hold", "yes", "no"]);
+    render(
+      <SessionProvider>
+        <Probe />
+      </SessionProvider>,
+    );
+    await waitFor(() => {
+      expect(server.asked()).toBe(2);
+    });
+    // A newer ask (ask 3) is told yes, so sync starts again, and gets another 401. The old check's
+    // answer will not be used any more, so waiting for it would leave sync stopped for good.
+    await act(async () => {
+      await current().refresh();
+    });
+    await waitFor(() => {
+      expect(server.asked()).toBe(4);
+    });
+    await waitFor(() => {
+      expect(current().status).toBe("signedOut");
+    });
+    expect(current().signedOutReason).toBe("ended");
+  });
+
+  it("a sync 401 that lands together with a sign-out keeps the reason the person chose", async () => {
+    // The sign-out is made 0, 1, 2 ... steps of the browser's promise queue after the 401 arrives,
+    // so it falls before, between and after every step the 401 takes through the sync code.
+    const wrong: number[] = [];
+    for (let steps = 0; steps <= 12; steps += 1) {
+      let asked = 0;
+      let refuseSync: (() => void) | null = null;
+      vi.stubGlobal(
+        "fetch",
+        vi.fn((url: string) => {
+          if (url.startsWith("/api/me")) {
+            asked += 1;
+            return Promise.resolve(asked === 1 ? json(200, me) : unauthorized());
+          }
+          return new Promise<Response>((resolve) => {
+            refuseSync = () => {
+              resolve(unauthorized());
+            };
+          });
+        }),
+      );
+      const view = render(
+        <SessionProvider>
+          <Probe />
+        </SessionProvider>,
+      );
+      const refuse = await waitFor(() => {
+        if (refuseSync === null) throw new Error("Sync has not asked yet.");
+        return refuseSync;
+      });
+      await act(async () => {
+        refuse();
+        for (let i = 0; i < steps; i += 1) await Promise.resolve();
+        current().markSignedOut("thisPhone");
+        await new Promise((r) => setTimeout(r, 30));
+      });
+      if (current().signedOutReason !== "thisPhone") wrong.push(steps);
+      view.unmount();
+      await wipeLocalData();
+    }
+    expect(wrong).toEqual([]);
+  });
+
   it("the first ask gives up after REQUEST_TIMEOUT_MS, so the no-signal path runs (M2)", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     vi.stubGlobal(
