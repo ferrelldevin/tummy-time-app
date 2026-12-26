@@ -162,8 +162,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
    */
   const checking = useRef<Promise<void> | null>(null);
   /**
-   * A sync request got 401, and no answer from /api/me has said yes or no since. Until one does,
-   * a 401 to any ask means "ended", and an ask that could not tell is asked again on the timer.
+   * A sync request got 401, and nothing has settled it since: a yes or no from /api/me, a
+   * sign-out, or finding no copy of the log on this phone. Until then a 401 to any ask means
+   * "ended", and an ask that could not tell is asked again on the timer.
    */
   const unsettled = useRef(false);
 
@@ -264,8 +265,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     checking.current = null;
     // So is a recheck waiting on the timer: it must not cut this ask short. If this one cannot
     // tell either, askAgainLater() sets the timer again.
-    if (recheckTimer.current !== null) clearTimeout(recheckTimer.current);
-    recheckTimer.current = null;
+    if (recheckTimer.current !== null) {
+      clearTimeout(recheckTimer.current);
+      recheckTimer.current = null;
+      // It never ran, so it does not make the next wait longer.
+      recheckAttempts.current -= 1;
+    }
     const result = await askMe();
     // A newer ask is under way or has answered: this answer is out of date.
     if (ask !== latestAsk.current) return;

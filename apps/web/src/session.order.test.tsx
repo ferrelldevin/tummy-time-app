@@ -422,6 +422,29 @@ describe("answers from /api/me", () => {
     expect(current().signedOutReason).toBe("ended");
   });
 
+  it("failed tries by the person do not push the timer's next ask further away", async () => {
+    const server = serverAnswers(["yes", "hold", "error", "error", "error", "no"]);
+    render(
+      <SessionProvider>
+        <Probe />
+      </SessionProvider>,
+    );
+    await waitFor(() => {
+      expect(server.asked()).toBe(2);
+    });
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    await act(async () => {
+      for (let i = 0; i < 3; i += 1) await current().refresh();
+    });
+    expect(server.asked()).toBe(5);
+    // Still the first wait, at most 8 s.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(8001);
+    });
+    expect(server.asked()).toBe(6);
+    expect(current().signedOutReason).toBe("ended");
+  });
+
   it("a yes settles a sync 401: a later 401 with nothing in between is not read as ended", async () => {
     const server = serverAnswers(["yes", "yes", "no"], 1);
     render(
