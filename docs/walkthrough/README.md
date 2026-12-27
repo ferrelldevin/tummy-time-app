@@ -67,6 +67,7 @@ A study guide for the project, written for a CS student. One chapter per build b
 | Review follow-ups | [Badge focus after a scroll, side-stripe guard gaps, a note on the Home class guard](56-review-follow-ups.md) | Written. Branch for review; one focus fix, guard and comment changes; unit tests with axe, lint, types, build, size check; not tried on a real phone. Three guard gaps left for a decision |
 | Demo polish | [Corners that match the design studio: buttons and labels off the pill](59-studio-corners.md) | Offer (draft PR). Styles and one test; unit tests and lint; browser tests, screenshots and the preview link in CI |
 | Lessons | [Lesson 4d: when you do not feel confident](60-lesson-4d-feeling-confident.md) | Written. Branch for review; placeholder lesson, one care-team gap, points to other lessons for safety steps; content, reading level and unit tests, lint on changed files, types; not tried on a real phone |
+| Audit follow-ups | [The reset link is checked before the hash, and tests for no-owner families and every cross-site route](62-audit-api-fixes.md) | Written. Branch for review; one route reordered and tests added; API unit tests on a real database, lint, types; not tried on a real server. The per-address sign-in limit is left for a decision |
 
 ## Open the project on your own computer
 

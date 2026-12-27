@@ -420,6 +420,27 @@ export function credentialStore(db: Queryable) {
     },
 
     /**
+     * A cheap look, before any Argon2id work: is this link known, unused and in time? It changes
+     * nothing and takes no lock. useReset() checks all of it again under the lock, so a link used
+     * or replaced between the two is still refused there. The link is found by its SHA-256 hash,
+     * the same way useReset() finds it, so the token itself is never compared.
+     */
+    async isResetUsable(tokenHash: string, now: Date): Promise<boolean> {
+      const rows = await db
+        .select({ id: passwordResets.id })
+        .from(passwordResets)
+        .where(
+          and(
+            eq(passwordResets.tokenHash, tokenHash),
+            isNull(passwordResets.usedAt),
+            gt(passwordResets.expiresAt, now),
+          ),
+        )
+        .limit(1);
+      return rows.length > 0;
+    },
+
+    /**
      * Uses a reset link once: sets the new password, clears the lockout, ends every session
      * that login started, and removes the login's other reset links, all in one transaction.
      * Returns null when the link is unknown, used or out of time; nothing changes then.
