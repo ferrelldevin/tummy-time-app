@@ -267,6 +267,36 @@ describe("sharing the family code", () => {
     expect(await auditTypes(t.raw, owner.accountId)).toContain("pin_set");
   });
 
+  it("a phone of a family with no owner (family code only) is refused by every owner-only route", async () => {
+    // ADR 0014 and threat row 7f: each owner-only route is tested as owner, helper and no-owner
+    // family. A "family" session must never count as an owner, even though no owner exists.
+    const family = await signUp(t);
+    expect((await meOf(family.token)).role).toBe("family");
+    const auditBefore = await auditTypes(t.raw, family.accountId);
+
+    const refused = [
+      await get("/api/family/code", family.token),
+      await post("/api/family/pin", { pin: okPin() }, family.token),
+      await post("/api/family/pin", { pin: okPin(), password: PASSWORD }, family.token),
+      await post("/api/family/code/rotate", {}, family.token),
+      await post("/api/family/code/rotate", { password: PASSWORD }, family.token),
+      await post(
+        "/api/me/password",
+        { currentPassword: PASSWORD, newPassword: OTHER_PASSWORD },
+        family.token,
+      ),
+    ];
+    for (const res of refused) {
+      expect(res.statusCode, res.body).toBe(403);
+      expect(errorCode(res)).toBe("forbidden");
+    }
+
+    // Nothing changed: the same code and PIN still sign in, and no event was written.
+    expect(await auditTypes(t.raw, family.accountId)).toEqual(auditBefore);
+    expect((await signIn(t, family.familyCode, family.pin)).statusCode).toBe(200);
+    expect((await me(t, family.token)).statusCode).toBe(200);
+  });
+
   it("a new code signs every helper out; the old code stops working", async () => {
     const owner = await ownerSignUp();
     const pin = await setPin(owner);
@@ -751,6 +781,41 @@ describe("forgot password and reset", () => {
     const strayUse = await post("/api/auth/password/reset", { token: stray, password: PASSWORD });
     expect(strayUse.statusCode).toBe(400);
     expect(errorCode(strayUse)).toBe("invalid_link");
+  });
+
+  it("checks the link before it hashes the new password: a made-up link costs no Argon2id work", async () => {
+    // Audit L1: hashing first let anyone with no link make the server do a full Argon2id hash.
+    const before = t.hasher.counts.hash;
+    const madeUp = await post("/api/auth/password/reset", {
+      token: "A".repeat(43),
+      password: OTHER_PASSWORD,
+    });
+    expect(madeUp.statusCode).toBe(400);
+    expect(errorCode(madeUp)).toBe("invalid_link");
+    expect(t.hasher.counts.hash).toBe(before);
+
+    // A used link and a link out of time are refused the same way, with no hash either.
+    const owner = await ownerSignUp();
+    await forgot(owner.email);
+    const token = lastLink(owner.email);
+    t.clock.advance(30 * 60 * 1000 + 1000);
+    const late = t.hasher.counts.hash;
+    const expired = await post("/api/auth/password/reset", { token, password: OTHER_PASSWORD });
+    expect(errorCode(expired)).toBe("invalid_link");
+    expect(t.hasher.counts.hash).toBe(late);
+
+    await forgot(owner.email);
+    const fresh = lastLink(owner.email);
+    const good = t.hasher.counts.hash;
+    expect(
+      (await post("/api/auth/password/reset", { token: fresh, password: OTHER_PASSWORD }))
+        .statusCode,
+    ).toBe(200);
+    expect(t.hasher.counts.hash).toBe(good + 1);
+    const used = t.hasher.counts.hash;
+    const again = await post("/api/auth/password/reset", { token: fresh, password: PASSWORD });
+    expect(errorCode(again)).toBe("invalid_link");
+    expect(t.hasher.counts.hash).toBe(used);
   });
 
   it("refuses a weak new password before it uses the link", async () => {
