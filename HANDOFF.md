@@ -7,7 +7,7 @@ A few words used below: **the studio design** is the look Devin picked in a desi
 ## Where things stand
 
 - **Live now:** the public demo runs `main` at `99f25aa`, published Dec 26 (ET) on Devin's "Push it" as `gh-pages` `76a116f`. On top of what was live before (the studio design, one-row Home 114, install card 109, update on open 99, fuller sample family 113, clearer week chart 115) it adds the four Dec 24 fixes: 130 (live check waits for the first open), 131 (no stray bullets by the caregiver cards), 133 (Draft badge focus, stricter guards) and 139 (README and runbook). The automatic live check passed on the first try (12 of 12), and `demo-verified` now points to `76a116f`.
-- **Not live yet:** Devin merged 132 (sign-in and Log race), 134 (timer opens after Lesson 1a) and 140 (studio corners on buttons and labels) on Dec 26 (ET), after the build above was made. They go live at the next publish, only when Devin asks.
+- **Not live yet:** Devin merged 132 (sign-in and Log race), 134 (timer opens after Lesson 1a) and 140 (studio corners on buttons and labels) on Dec 26 (ET); they came after `99f25aa`, so the published build does not have them. They go live at the next publish, only when Devin asks.
 - **Sample family (demo only, made up):** sign in with a family code; the code and PIN are on About (Draft badge, then About this app). Pick a caregiver when asked: four weeks with Jordan, Nana and Alex.
 - **Public demo:** https://ferrelldevin.github.io/tummy-time-app/ (the root of the `gh-pages` branch). About shows "Version:" and the `main` commit it was built from.
 - **Restore points:** `restore/demo-live-2026-12-26` (the demo built from `d084a48`, live until the Dec 26 publish), `restore/demo-live-2026-12-15` (the demo before this rebuild) and `demo-verified` (the newest version that passed the live check).
@@ -39,7 +39,7 @@ Each was checked by CI and reviewed by a reviewer that did not write it; the rev
 | 139 | README and runbook fixes from a new-student setup dry run (issue 21 still needs a person). Merged Dec 24 (ET) on Devin's "merge what is safe" |
 | 136 | HANDOFF update for the Dec 24 merges |
 | 132 | Issue 110: tapping Log during sign-in ends on Who is using this phone. Merged by Devin, Dec 26 (ET) |
-| 134 | The timer opens after Lesson 1a, "What Is Tummy Time?" (ADR 0024). Merged by Devin, Dec 26 (ET) |
+| 134 | The timer opens after Lesson 1a, "What Is Tummy Time?" (ADR 0024, still marked Proposed; its five PR questions are not closed out). Merged by Devin, Dec 26 (ET) |
 | 140 | Buttons and labels take the design studio's corners (16 px and 8 px), not pills. Merged by Devin, Dec 26 (ET) |
 
 Closed without merging (Devin's call): 35, 37, 44, 83 and 86 (Node, `@types/node` and PostgreSQL majors; these will be a planned upgrade with its own ADR) and 52 (`main` already lets written lessons open past planned ones, ADR 0017). The CodeQL bumps 84 and 85 should be replaced by one grouped Dependabot PR on its next run.
@@ -53,6 +53,11 @@ Closed without merging (Devin's call): 35, 37, 44, 83 and 86 (Node, `@types/node
 | 100 | `claude/argos-visual-review` | Review board (Argos) | Owned by the review-board work; rebases once main is final |
 | 80 | `claude/project-thread-0gg8at` | Oat and sage palette, fewer capsule shapes | Draft; looks replaced by the studio design now on `main`. Ask Devin before closing |
 | 135 | `claude/large-text-bars` | Draft offer: one-row header and two-row tab bar at 200% text | Draft; Devin's design call |
+| 141 | `claude/lesson-4d-feeling-confident` | Lesson 4d "When You Do Not Feel Confident" as a placeholder guided lesson | Ready for review |
+| 142 | `claude/lesson-5b-small-wins` | Lesson 5b "Celebrating Small Wins" as a placeholder guided lesson | Draft |
+| 144 | `claude/audit-web-fixes` | Audit fixes: latest sign-in answer wins, time limit on the first check, say when the log cannot open | Draft |
+| 129 | `claude/project-thread-ei4bhe` | Docs: HANDOFF, decision records and team plan update (overlaps this file) | Open |
+| 58 | `claude/claude-code-review` | Advisory Claude code review on pull requests | Draft; waits on "Merge 58" |
 | 138 | `claude/update-switch-before-tap` | Draft offer for issue 137: ask for the switch to a new version before a tapped move, so the swap is not stalled (ADR 0025, Proposed; threat model 17) | Draft; reviewed clean on the second round; Devin's call |
 
 ## Team on GitHub
@@ -67,7 +72,7 @@ Open questions are kept outside this repo (see `CLAUDE.md`): they live in the op
 
 ## Next steps, in order
 
-1. Confirm CI, size check included, is green on `main` after 113's merge. New merges need checks green and an independent review (Devin's standing OK for this rebuild; anything else waits for his approval).
+1. Done: CI, size check included, is green on `main` at `3b64118` (after 132, 134 and 140). New merges need checks green and an independent review (Devin's standing OK for this rebuild; anything else waits for his approval).
 2. Done: `main` at `99f25aa` published as `gh-pages` `76a116f` (Dec 26, ET); the live check passed on the first try and `demo-verified` moved. Checked by hand on the live link: Home at phone (500 px) and desktop (1400 px) width in day mode, and About shows `Version: 99f25aa`. Night mode was covered only by the live check (phone, iPhone WebKit and desktop), not by eye. Earlier publish: `d084a48` as `c5b2181`, Dec 15.
 3. Done (PR 130): live check first-try failures. The Dec 26 publish passed the live check on its first try (12 of 12, no retries). The run history shows no Pages build running when the files failed; the "no service worker" test reloaded the page while its first open was still loading, and the browser counts each stopped file as a failed load (no HTTP error was ever recorded). The fix waits for the first open to finish before reloading. Once it failed both tries, so the check took a good demo (`18693a3`) down and put the older verified version (`35a3f4e`) back. Waiting for Pages to finish deploying was not built; see walkthrough chapter 51.
 4. Sample family owner sign-in: ask Devin whether to add a second made-up family that signs in with an email, or keep the one family (its "Add your own sign-in" flow is part of the demo).
