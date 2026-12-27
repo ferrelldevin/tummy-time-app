@@ -189,6 +189,63 @@ test("two phones on one account: sign out on one leaves the other; sign out ever
   }
 });
 
+// Issue #110: a person can press Sign in and tap Log before the app moves there by itself. Each
+// case holds back one answer the sign-in waits for (the sign-in itself, then the session check
+// after it), taps Log while it is held, then lets it through. The phone must end on "Who is
+// using this phone?" either way.
+for (const [held, pin] of [
+  ["/api/auth/sign-in/finish", "615273"],
+  ["/api/me", "937164"],
+] as const) {
+  test(`tapping Log while the sign-in is finishing still ends on Who is using this phone (${held})`, async ({
+    browser,
+  }) => {
+    const owner = await browser.newContext();
+    const helper = await browser.newContext();
+    try {
+      const code = await signUpWithKeyboard(await owner.newPage(), pin);
+      const page = await helper.newPage();
+      await page.goto("/sign-in/family-code");
+      await checkScreen(page, "Sign in with a family code");
+
+      let release: () => void = () => undefined;
+      const released = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      let holding = false;
+      await page.route(`**${held}`, async (route) => {
+        if (holding) await released;
+        await route.continue();
+      });
+      // Only answers sent after Sign in are held: the first /api/me has already come back.
+      holding = true;
+      const heldRequest = page.waitForRequest((r) => new URL(r.url()).pathname === held);
+      await page.getByLabel("Family code", { exact: true }).fill(code);
+      await page.getByLabel("PIN", { exact: true }).fill(pin);
+      await page.getByRole("button", { name: "Sign in" }).click();
+      await heldRequest;
+
+      await page
+        .getByRole("navigation", { name: "Main" })
+        .getByRole("link", { name: "Log" })
+        .click();
+      // Still signed out: the Log shows Welcome in its own place and stays at /log. (Before the
+      // fix the phone was sent on to /welcome here, so these fail on the old code every time.)
+      await expect(page.getByRole("heading", { level: 1, name: "Welcome" })).toBeVisible();
+      await expect(page).toHaveURL(/\/log$/);
+      release();
+      await expect(
+        page.getByRole("heading", { level: 1, name: "Who is using this phone?" }),
+      ).toBeVisible();
+      await expect(page).toHaveURL(/\/log$/);
+      await sayWhoIAm(page);
+    } finally {
+      await owner.close();
+      await helper.close();
+    }
+  });
+}
+
 test("errors are shown in words, announced, tied to the fields, and take focus", async ({
   page,
 }) => {
