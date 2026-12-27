@@ -1,3 +1,6 @@
+// This file imports zod and nothing else on purpose. `pnpm db:migrate` loads it (through
+// src/db/config.ts), and CI runs that before @tummy/shared is built: an import that reaches
+// @tummy/shared would stop the migration with a missing-module error. Guarded by a test.
 import { z } from "zod";
 
 const envSchema = z.object({
@@ -11,6 +14,15 @@ const envSchema = z.object({
    * The rate limiter uses the address this yields, in memory only.
    */
   API_TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
+  /**
+   * Test only: how many sign-ups one address may make per hour (production: 20, set in
+   * src/http/security.ts). The browser tests sign up many families from 127.0.0.1 and need more.
+   * authRateLimits() in src/http/security.ts refuses it unless NODE_ENV is test. Blank means not set.
+   */
+  AUTH_SIGN_UP_MAX: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z.coerce.number().int().positive().optional(),
+  ),
 });
 
 export type Env = z.infer<typeof envSchema>;

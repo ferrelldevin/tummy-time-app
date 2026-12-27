@@ -5,6 +5,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../App";
 import { planStore, type Profile } from "../../plan/store";
+import { TIMER_OPENS_AFTER } from "../../plan/timer-lock";
 import { en } from "../../strings/en";
 import { stubApi } from "../../test/api-stub";
 import { axeViolations } from "../../test/axe";
@@ -168,6 +169,9 @@ function checkHome(drawn: [string, HTMLElement][], hasPlan: boolean) {
 beforeEach(() => {
   localStorage.clear();
   planStore.clear();
+  // These tests are about Home's order once the timer is open, that is after the first lesson
+  // (ADR 0024). Home before that lesson is in pages/timer-lock.test.tsx.
+  planStore.markDone(TIMER_OPENS_AFTER);
 });
 afterEach(() => {
   cleanup();

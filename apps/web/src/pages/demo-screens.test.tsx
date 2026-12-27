@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../App";
 import { timer } from "../log/timer";
 import { planStore } from "../plan/store";
+import { TIMER_OPENS_AFTER } from "../plan/timer-lock";
 import { en } from "../strings/en";
 import { stubApi } from "../test/api-stub";
 import { axeViolations } from "../test/axe";
@@ -161,6 +162,9 @@ describe("Baby crying? coach", () => {
   });
 
   it("with no timer running, ends on 'Start the timer' and offers no way back to one", async () => {
+    // With the timer open, after the first lesson (ADR 0024). Before it, the coach's end offers
+    // that lesson instead: pages/timer-lock.test.tsx.
+    planStore.markDone(TIMER_OPENS_AFTER);
     vi.useFakeTimers();
     renderAt("/baby-crying");
     expect(screen.queryByRole("link", { name: en.babyCrying.backToTimer })).toBeNull();

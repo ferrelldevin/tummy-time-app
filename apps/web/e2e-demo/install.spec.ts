@@ -51,14 +51,19 @@ async function openGuide(page: Page) {
 }
 
 /**
- * A made-up plan with one lesson done on an earlier visit, stored before the app opens. It must
- * NOT bring the card: only something done during this visit does.
+ * A made-up plan with lessons done on an earlier visit, stored before the app opens. It must
+ * NOT bring the card: only something done during this visit does. The first lesson is among them,
+ * so the timer is open (ADR 0024) and timeATummyTime can time one.
  */
 async function doneOnAnEarlierVisit(page: Page) {
   await page.addInitScript(() => {
     localStorage.setItem(
       "tummy-plan",
-      JSON.stringify({ profile: null, done: ["sample-lesson"], activities: {} }),
+      JSON.stringify({
+        profile: null,
+        done: ["sample-lesson", "what-counts-as-tummy-time"],
+        activities: {},
+      }),
     );
   });
 }
@@ -229,6 +234,8 @@ for (const theme of THEMES) {
 
   test(`Escape closes the card and focus stays in the page, ${theme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: theme });
+    // Opens the timer (ADR 0024); done on an earlier visit, it does not bring the card itself.
+    await doneOnAnEarlierVisit(page);
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1, name: "TeleTummy" })).toBeVisible();
     await offerInstall(page, "accepted");

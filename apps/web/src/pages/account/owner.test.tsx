@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter, useLocation } from "react-router";
+import { MemoryRouter, useLocation, useNavigate } from "react-router";
 import type { MeResponse } from "@tummy/shared";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../App";
@@ -286,6 +286,38 @@ describe("Sign in (owner)", () => {
     fireEvent.change(field(a.ownerSignIn.passwordLabel), { target: { value: GOOD_PASSWORD } });
     fireEvent.click(screen.getByRole("button", { name: a.ownerSignIn.submit }));
     expect(await heading(en.log.title)).toBeDefined();
+  });
+
+  it("after signing in, Back skips the finished sign-in form (one history entry, issue #110)", async () => {
+    stubApi({
+      me: ownerMe,
+      replies: { "POST /api/auth/owner/sign-in": [{ status: 200, body: { signedIn: true } }] },
+    });
+    function Back() {
+      const navigate = useNavigate();
+      return (
+        <button type="button" data-testid="back" onClick={() => void navigate(-1)}>
+          back
+        </button>
+      );
+    }
+    render(
+      <MemoryRouter initialEntries={["/", "/sign-in"]} initialIndex={1}>
+        <App />
+        <WhereAmI />
+        <Back />
+      </MemoryRouter>,
+    );
+    await heading(a.ownerSignIn.title);
+    fireEvent.change(field(a.ownerSignIn.emailLabel), { target: { value: "sam@example.test" } });
+    fireEvent.change(field(a.ownerSignIn.passwordLabel), { target: { value: GOOD_PASSWORD } });
+    fireEvent.click(screen.getByRole("button", { name: a.ownerSignIn.submit }));
+    expect(await heading(en.log.title)).toBeDefined();
+    // The Log took the sign-in form's place, so Back goes to where the person came from.
+    fireEvent.click(screen.getByTestId("back"));
+    await waitFor(() => {
+      expect(screen.getByTestId("where").textContent).toBe("/");
+    });
   });
 
   it("offers each configured provider", async () => {
