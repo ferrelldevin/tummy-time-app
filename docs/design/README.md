@@ -75,7 +75,7 @@ Copy `ex/package/files/nunito-latin-wght-normal.woff2` and `ex/package/LICENSE` 
 | Scale | Tokens | Values |
 |---|---|---|
 | Space | `--space-1` to `--space-7` | 3, 6, 9, 12, 18, 24, 36 px (compact) |
-| Radius | `--radius-0`, `-1`, `-2`, `-3`, `-pill` | 8 (small parts), 16 (controls), 21 (cards), 28 (hero art), pill (buttons) |
+| Radius | `--radius-0`, `-1`, `-2`, `-3`, `-pill` | 8 (small parts and labels), 16 (controls and buttons), 21 (cards), 28 (hero art), pill (tab bar, current lesson dot, round icon buttons only) |
 | Elevation | `--shadow-1`, `-2`, `-3` | Soft depth: rests on the page; lifted (main action, next lesson, timer); floating (dialog, tab bar) |
 | Tap target | `--target-min` | 45 px, one more than the 44 px minimum |
 | Button height | `--control-height`, `--control-height-large` | 40 px drawn, with an invisible tap layer (`.btn::after`) that keeps the target at 45 px; 48 px for a large button (a screen's main action), a full target on its own. A rule that gives one button its own height (the timer's Start, the Home hero) wins over these |
@@ -97,7 +97,7 @@ Every animation and transition sits inside `@media (prefers-reduced-motion: no-p
 
 | Component | Notes |
 |---|---|
-| Button / Link | Primary (sage fill) and secondary (white with sage edge), pill shaped. Home's two quick actions are `home-tile`s: "Start tummy time" (filled) and "Baby crying? Try this" (lilac), side by side under the lesson card, icon over words; at large text they stack. A link that goes somewhere is a link, even when it looks like a button |
+| Button / Link | Primary (sage fill) and secondary (white with sage edge), with the studio's 16 px control corner (0.75 x the 21 px card corner), not a pill. Home's two quick actions are `home-tile`s: "Start tummy time" (filled) and "Baby crying? Try this" (lilac), side by side under the lesson card, icon over words; at large text they stack. A link that goes somewhere is a link, even when it looks like a button |
 | Card, soft-card | White card with soft shadow, or a tinted card without shadow |
 | Alert | Quiet inline notice: a soft tint (sage for notes and done, soft red for problems) on the resting shadow, a small Phosphor icon and a bold word ("Note", "Done", "Problem"). No coloured side stripe on either side, anywhere (`no-side-stripes.test.ts` fails on one); as wide as its words, up to the column |
 | TextField, PinField | Visible label, hint above, error in words below |

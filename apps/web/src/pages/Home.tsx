@@ -6,6 +6,7 @@ import { Link } from "../components/Link";
 import { Page } from "../components/Page";
 import { correctedAgeText } from "../plan/format";
 import { usePlan } from "../plan/store";
+import { TIMER_OPENS_AFTER, useTimerOpen } from "../plan/timer-lock";
 import { useServerStatus } from "../health-status";
 import { useSession } from "../session";
 import { en } from "../strings/en";
@@ -39,6 +40,10 @@ export function Home() {
   const server = useServerStatus();
   const online = useOnline();
   const age = profile ? correctedAgeText(profile).short : null;
+  // The timer opens after the first lesson (ADR 0024). Until then Home offers that lesson in the
+  // timer's place, and the play button on Today is not drawn: it would lead to the same closed
+  // timer. "Baby crying?" and "When to call" never wait for a lesson.
+  const timerOpen = useTimerOpen();
 
   // Each studio section is built once here; HOME_ORDER (the studio's saved order) says where it
   // goes. The keys mean what they mean in the studio (studio-picks.json, "homeSections").
@@ -68,13 +73,15 @@ export function Home() {
           <h2 id="today-title">{en.home.todayTitle}</h2>
           {/* The studio's round play button: tummy time starts from Today too. It goes where the
               lead's "Start tummy time" goes, so it has the same name: one place, one name. */}
-          <RouterLink
-            to="/start-tummy-time"
-            className="today-go"
-            aria-label={en.home.startTummyTime}
-          >
-            <Icon name="play" filled />
-          </RouterLink>
+          {timerOpen ? (
+            <RouterLink
+              to="/start-tummy-time"
+              className="today-go"
+              aria-label={en.home.startTummyTime}
+            >
+              <Icon name="play" filled />
+            </RouterLink>
+          ) : null}
         </div>
         {status === "signedIn" ? (
           <Suspense fallback={<p className="today-line">{en.states.loading}</p>}>
@@ -112,10 +119,22 @@ export function Home() {
   // name is unchanged. With large text the row cannot fit two, so the tiles stack (styles.css).
   const lead = (
     <div className="home-lead" data-home-lead="">
-      <Link to="/start-tummy-time" appearance="primary" className="home-tile">
-        <Icon name="clock" />
-        <span className="home-tile__label">{en.home.startTummyTime}</span>
-      </Link>
+      {timerOpen ? (
+        <Link to="/start-tummy-time" appearance="primary" className="home-tile">
+          <Icon name="clock" />
+          <span className="home-tile__label">{en.home.startTummyTime}</span>
+        </Link>
+      ) : (
+        // Before the first lesson: the same filled tile, in the same place, but it says the timer
+        // opens after that lesson and goes to it. The hint is for screen readers only, after the
+        // words on the tile, so the link's name starts with what is seen (WCAG 2.5.3).
+        <Link to={`/lessons/${TIMER_OPENS_AFTER}`} appearance="primary" className="home-tile">
+          <Icon name="lock" />
+          <span className="home-tile__label">{en.timerLock.tile}</span>
+          {/* The full stop ends the tile's words, so the two are heard as two sentences. */}
+          <span className="visually-hidden">. {en.timerLock.tileHint}</span>
+        </Link>
+      )}
       <RouterLink to="/baby-crying" className="home-tile home-tile--crying">
         <Icon name="heart" />
         <span className="home-tile__label">{en.home.babyCrying}</span>

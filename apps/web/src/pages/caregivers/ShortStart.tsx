@@ -6,6 +6,7 @@ import { Card } from "../../components/Card";
 import { Link } from "../../components/Link";
 import { Page } from "../../components/Page";
 import { markBasicsDone } from "../../caregivers/caregivers";
+import { useTimerOpen } from "../../plan/timer-lock";
 import { useSession } from "../../session";
 import { en } from "../../strings/en";
 import { safeFrom, type StartState } from "./WhoIsUsing";
@@ -63,7 +64,8 @@ export function Basics() {
 }
 
 /**
- * Step 2: how to log a session, so every time this person logs is saved the same way. Done marks
+ * Step 2: how to log a session, so every time this person logs is saved the same way. While the
+ * timer is still closed on this phone (ADR 0024), the first lesson is the first step. Done marks
  * the short start finished on the server; Skip leaves it open, and the log offers it again.
  */
 export function HowToLog() {
@@ -71,6 +73,9 @@ export function HowToLog() {
   const location = useLocation();
   const navigate = useNavigate();
   const from = safeFrom(location.state);
+  // Until the first lesson is done on this phone, "Tap Start tummy time" would lead to the
+  // locked timer, so the lesson comes first in the list.
+  const timerOpen = useTimerOpen();
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
   const failedRef = useRef<HTMLDivElement>(null);
@@ -92,6 +97,7 @@ export function HowToLog() {
   return (
     <Page title={t.howToLog.title} eyebrow={t.howToLog.eyebrow}>
       <ol className="short-start__steps">
+        {timerOpen ? null : <li>{t.howToLog.firstLesson}</li>}
         {t.howToLog.steps.map((step) => (
           <li key={step}>{step}</li>
         ))}

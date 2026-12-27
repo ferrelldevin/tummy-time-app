@@ -105,6 +105,21 @@ export const en = {
     tooShortSignedOut: "That was very short. Try again when your baby is ready.",
     signInToSave: "Sign in to keep a log",
   },
+  // The timer opens after the first lesson (ADR 0024). Shown on the timer screen and on Home's
+  // "Start tummy time" tile until that lesson is done. Nothing medical is said here.
+  // The lesson title must match content/lessons/what-counts-as-tummy-time.md (a test checks it).
+  timerLock: {
+    // The timer screen: its heading, why it is closed, and the one way on.
+    heading: "First, a short lesson",
+    body: 'Finish the lesson "What Is Tummy Time?" to open the timer.',
+    // The same words as the crying coach's link to this lesson (babyCrying.firstLesson).
+    go: "Start the first lesson",
+    // Home's tile, in place of "Start tummy time". The hint is read by screen readers only,
+    // after the words on the tile and a full stop, so the link's name starts with what is seen
+    // (WCAG 2.5.3).
+    tile: "Timer opens after the first lesson",
+    tileHint: 'Go to the lesson "What Is Tummy Time?"',
+  },
   babyCrying: {
     title: "Baby crying? Try this",
     intro: "Fussing is normal at first. Let's take it one step at a time.",
@@ -136,6 +151,9 @@ export const en = {
     goodBody: "You and your baby worked through it together.",
     backHome: "Go to Home",
     startTimer: "Start the timer",
+    // Shown instead of "Start the timer" while the timer waits for the first lesson (ADR 0024).
+    // Goes to that lesson, so the end of the coach never leads to a closed screen.
+    firstLesson: "Start the first lesson",
     // Shown instead of "Start the timer" when a timer is already running (opened from the timer).
     backToTimer: "Back to the timer",
     again: "Try another idea",
@@ -421,6 +439,9 @@ export const en = {
     howToLog: {
       eyebrow: "Step 2 of 2",
       title: "How to log tummy time",
+      // Shown first, only while the timer is still closed on this phone (ADR 0024), so the first
+      // step never sends a new helper to a locked timer. The same lesson title as timerLock.body.
+      firstLesson: 'First, finish the lesson "What Is Tummy Time?" to open the timer.',
       steps: [
         "Tap Start tummy time when your baby starts.",
         "Tap Stop and save when you are done.",
