@@ -111,7 +111,8 @@
   --space-6: 1.5rem;
   --space-7: 2.25rem;
 
-  /* Radius: one scale. 8 small parts, 16 controls, 21 cards, 28 hero art, pill buttons. */
+  /* Radius: one scale. 8 small parts and labels, 16 controls and buttons, 21 cards, 28 hero art;
+     pill only for the tab bar, the current lesson dot and round icon buttons (design studio). */
   --radius-0: 0.5rem;
   --radius-1: 1rem;
   --radius-2: 1.3125rem;
