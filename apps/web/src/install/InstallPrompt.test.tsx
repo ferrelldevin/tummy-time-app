@@ -3,6 +3,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../App";
 import { planStore } from "../plan/store";
+import { TIMER_OPENS_AFTER } from "../plan/timer-lock";
 import { en } from "../strings/en";
 import { stubApi } from "../test/api-stub";
 import { axeViolations } from "../test/axe";
@@ -295,6 +296,9 @@ describe("Add TeleTummy to your home screen: the card on Home", () => {
   });
 
   it("opening the timer is not enough; timing a tummy time during this visit is", async () => {
+    // The first lesson, done on an earlier visit, so the timer is open (ADR 0024). Done before
+    // this visit, it is not itself the moment.
+    planStore.markDone(TIMER_OPENS_AFTER);
     stubApi({ signedIn: false });
     renderAt("/start-tummy-time");
     await screen.findByRole("heading", { level: 1, name: en.startTummyTime.title });

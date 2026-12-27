@@ -1,9 +1,11 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../App";
 import { LOCAL_DB_NAME, startLogSync, wipeLocalData } from "../../log/local-data";
 import { timer } from "../../log/timer";
+import { planStore } from "../../plan/store";
+import { TIMER_OPENS_AFTER } from "../../plan/timer-lock";
 import { en } from "../../strings/en";
 import { stubApi } from "../../test/api-stub";
 import { axeViolations } from "../../test/axe";
@@ -24,6 +26,7 @@ function renderAt(path: string) {
 afterEach(async () => {
   cleanup();
   timer.stop(Date.now());
+  planStore.clear();
   await wipeLocalData();
   vi.unstubAllGlobals();
   vi.useRealTimers();
@@ -52,12 +55,19 @@ async function addEntry(minutesAgo: number, durationSeconds: number) {
 }
 
 describe("Start tummy time", () => {
+  // The timer opens after the first lesson (ADR 0024; locked and unlocked are tested in
+  // pages/timer-lock.test.tsx). These tests are about the timer itself, so it is open here.
+  beforeEach(() => {
+    planStore.markDone(TIMER_OPENS_AFTER);
+  });
+
   // Home's big button must never lead to a sign-in wall. Signed out, the timer works and saves
   // nothing: no log, no IndexedDB, no localStorage.
   it("works signed out, says it saves nothing, offers sign-in, and has no axe violations", async () => {
     stubApi({ signedIn: false });
     const now = vi.spyOn(Date, "now");
     now.mockReturnValue(1_800_000_000_000);
+    const storedBefore = localStorage.getItem("tummy-plan");
     const { container } = renderAt("/start-tummy-time");
     await screen.findByRole("heading", { level: 1, name: en.startTummyTime.title });
     expect(screen.getByText(en.startTummyTime.notSignedIn)).toBeDefined();
@@ -76,7 +86,10 @@ describe("Start tummy time", () => {
     ).toBeDefined();
     now.mockRestore();
     expect(await databaseNames()).not.toContain(LOCAL_DB_NAME);
-    expect(localStorage.length).toBe(0);
+    // The only thing in localStorage is the lesson progress this test set up (to open the
+    // timer), exactly as it was before: the timer wrote nothing.
+    expect(Object.keys(localStorage)).toEqual(["tummy-plan"]);
+    expect(localStorage.getItem("tummy-plan")).toBe(storedBefore);
   });
 
   // Block 13: the coach is reachable from a running timer, and the timer keeps going while it is open.

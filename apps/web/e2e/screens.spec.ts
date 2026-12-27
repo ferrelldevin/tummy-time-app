@@ -4,6 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { axeViolations } from "./axe";
 import { doubleTextSize, sidewaysOverflow, tapBox } from "./layout";
 import { draftBoxes, expectDraftTag } from "./draft-tag";
+import { openTheTimer } from "./timer-helpers";
 
 // draft: "label" for a safety screen that keeps its own draft label, "tag" for a lesson screen,
 // which shows no draft box (the Draft badge in the header says it) but marks each draft lesson with the
@@ -57,6 +58,8 @@ for (const { path, title, draft } of screens) {
 
 test("Home action buttons lead to their screens", async ({ page }) => {
   await page.goto("/");
+  // After the first lesson the timer is open (ADR 0024); before it, see timer-lock.test.tsx.
+  await openTheTimer(page);
   // Signed out, Start tummy time opens the timer, not a sign-in wall. It saves nothing.
   // The lead pill: Today's play button has the same name, so the locator looks in the lead.
   await page.locator(".home-lead").getByRole("link", { name: "Start tummy time" }).click();
