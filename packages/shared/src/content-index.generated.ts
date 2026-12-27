@@ -320,11 +320,17 @@ export const studyContentIndex: StudyContentIndex = {
       },
     },
     "small-wins": {
-      version: 1,
+      version: 2,
       versions: {
         "1": {
           screens: 0,
           checks: [],
+          pictures: 0,
+          groups: 0,
+        },
+        "2": {
+          screens: 11,
+          checks: [2],
           pictures: 0,
           groups: 0,
         },
