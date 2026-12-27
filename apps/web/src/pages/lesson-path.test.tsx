@@ -65,7 +65,7 @@ describe("the lesson path from the client's map", () => {
     expect(rows[0]).toContain("1a");
     expect(screen.queryByRole("link", { name: /When Should Tummy Time Begin/ })).toBeNull();
     // Written lessons only: planned ones are not counted yet.
-    expect(screen.getByText("0 of 8 lessons done")).toBeDefined();
+    expect(screen.getByText("0 of 9 lessons done")).toBeDefined();
     expect(await axeViolations(container)).toEqual([]);
   });
 
@@ -88,7 +88,7 @@ describe("the lesson path from the client's map", () => {
     renderAt("/lessons");
     const after = await planRows();
     expect(after[3]).not.toContain("Opens after");
-    expect(screen.getByText("2 of 8 lessons done")).toBeDefined();
+    expect(screen.getByText("2 of 9 lessons done")).toBeDefined();
   });
 
   it("the crying lesson names only written lessons it waits for, and Home suggests an open one", async () => {

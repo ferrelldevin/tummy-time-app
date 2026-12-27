@@ -232,6 +232,8 @@ const SHORT_SCREEN_LESSONS = [
   "positions-to-try",
   "when-baby-cries",
   "tubes-and-oxygen",
+  // 4d waits for nothing in the client's map, so it is open from the start: same limit.
+  "feeling-confident",
 ];
 const MAX_SENTENCES_PER_SCREEN = 4;
 const UNSPLIT: Record<string, { where: string; sentences: number; why: string }[]> = {

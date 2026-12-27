@@ -107,7 +107,7 @@ export const studyContentIndex: StudyContentIndex = {
       },
     },
     "feeling-confident": {
-      version: 2,
+      version: 3,
       versions: {
         "1": {
           screens: 0,
@@ -118,6 +118,12 @@ export const studyContentIndex: StudyContentIndex = {
         "2": {
           screens: 0,
           checks: [],
+          pictures: 0,
+          groups: 0,
+        },
+        "3": {
+          screens: 10,
+          checks: [2],
           pictures: 0,
           groups: 0,
         },
