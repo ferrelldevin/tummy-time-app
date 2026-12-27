@@ -41,10 +41,10 @@ Each was checked by CI and reviewed by a reviewer that did not write it; the rev
 | 132 | Issue 110: tapping Log during sign-in ends on Who is using this phone. Merged by Devin, Dec 26 (ET) |
 | 134 | The timer opens after Lesson 1a, "What Is Tummy Time?" (ADR 0024, still marked Proposed; its five PR questions are not closed out). Merged by Devin, Dec 26 (ET) |
 | 140 | Buttons and labels take the design studio's corners (16 px and 8 px), not pills. Merged by Devin, Dec 26 (ET) |
+| 143 | Server audit fixes: a bad reset link fails before the password hash; owner-only and cross-site tests cover every route (walkthrough 62; the sign-in limit scope question stays open there). Merged by Devin, Dec 26 (ET) |
 | 145 | HANDOFF update for the Dec 26 publish |
-| 143 | Server audit fixes: check the reset link before hashing; owner-only and cross-site tests on every route. Merged by Devin, Dec 26 (ET) |
-| 141 | Lesson 4d "When You Do Not Feel Confident" as a placeholder guided lesson. Merged by Devin, Dec 26 (ET) |
-| 142 | Lesson 5b "Celebrating Small Wins" as a placeholder guided lesson. Merged by Devin, Dec 26 (ET) |
+| 141 | Lesson 4d "When You Do Not Feel Confident", placeholder for the clinician's review (walkthrough 60). Merged by Devin, Dec 26 (ET) |
+| 142 | Lesson 5b "Celebrating Small Wins", placeholder for the clinician's review (walkthrough 61). 4d and 5b end on the same line; worth varying one before that review. Merged by Devin, Dec 26 (ET) |
 
 Closed without merging (Devin's call): 35, 37, 44, 83 and 86 (Node, `@types/node` and PostgreSQL majors; these will be a planned upgrade with its own ADR) and 52 (`main` already lets written lessons open past planned ones, ADR 0017). The CodeQL bumps 84 and 85 should be replaced by one grouped Dependabot PR on its next run.
 
@@ -56,11 +56,12 @@ Closed without merging (Devin's call): 35, 37, 44, 83 and 86 (Node, `@types/node
 | 105 | `claude/call-911-button` | Call 911 change | On hold |
 | 100 | `claude/argos-visual-review` | Review board (Argos) | Owned by the review-board work; rebases once main is final |
 | 80 | `claude/project-thread-0gg8at` | Oat and sage palette, fewer capsule shapes | Draft; looks replaced by the studio design now on `main`. Ask Devin before closing |
-| 135 | `claude/large-text-bars` | Draft offer: one-row header and two-row tab bar at 200% text | Draft; Devin's design call |
-| 144 | `claude/audit-web-fixes` | Audit fixes: latest sign-in answer wins, time limit on the first check, say when the log cannot open | Draft |
+| 135 | `claude/large-text-bars` | Draft offer: one-row header and two-row tab bar at 200% text | Draft; second review: merge after one tap on the Draft badge at 200% text on a real iPhone |
+| 144 | `claude/audit-web-fixes` | Audit fixes: latest sign-in answer wins, time limit on the first check, say when the log cannot open | Draft; two review findings open (PR body), not merged on purpose |
 | 129 | `claude/project-thread-ei4bhe` | Docs: HANDOFF, decision records and team plan update (overlaps this file) | Open |
 | 58 | `claude/claude-code-review` | Advisory Claude code review on pull requests | Draft; waits on "Merge 58" |
-| 138 | `claude/update-switch-before-tap` | Draft offer for issue 137: ask for the switch to a new version before a tapped move, so the swap is not stalled (ADR 0025, Proposed; threat model 17) | Draft; reviewed clean on the second round; Devin's call |
+| 146 | `claude/handoff-merges-dec26` | Earlier HANDOFF update for 141, 142 and 143 | Its content is folded into this file; close as replaced |
+| 138 | `claude/update-switch-before-tap` | Draft offer for issue 137: ask for the switch to a new version before a tapped move, so the swap is not stalled (ADR 0025, Proposed; threat model 17) | Draft; second review: merge only after an update check on a real iPhone and Android phone |
 
 ## Team on GitHub
 
