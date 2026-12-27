@@ -5,7 +5,11 @@ import { en } from "../../strings/en";
 
 const t = en.account.signedOut;
 
-export function SignedOut() {
+/**
+ * `focusHeading`: shown in place of the screen the person signed out from (RequireSignIn), with
+ * no navigation, so focus is moved to the heading here and a screen reader announces it.
+ */
+export function SignedOut({ focusHeading = false }: { focusHeading?: boolean }) {
   const { signedOutReason } = useSession();
   const message =
     signedOutReason === "thisPhone"
@@ -16,7 +20,7 @@ export function SignedOut() {
           ? t.deleted
           : t.plain;
   return (
-    <Page title={t.title}>
+    <Page title={t.title} focusHeading={focusHeading}>
       <p role="status">{message}</p>
       <Link to="/sign-in" appearance="primary" block large>
         {t.signIn}

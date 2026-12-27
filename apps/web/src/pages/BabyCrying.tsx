@@ -8,6 +8,7 @@ import { Page } from "../components/Page";
 import { Alert } from "../components/Alert";
 import { timer } from "../log/timer";
 import { fill } from "../plan/format";
+import { TIMER_OPENS_AFTER, useTimerOpen } from "../plan/timer-lock";
 import { wordListApproved } from "../content/word-list-signoffs";
 import { en } from "../strings/en";
 
@@ -28,6 +29,9 @@ const HALF_MS = 4000;
 export function BabyCrying() {
   const [step, setStep] = useState<Step>("breathe");
   const timing = useSyncExternalStore(timer.subscribe, timer.isRunning);
+  // The coach itself never waits for a lesson. Only its last link changes: before the first
+  // lesson the timer is closed (ADR 0024), so it offers that lesson instead of the timer.
+  const timerOpen = useTimerOpen();
   const [picked, setPicked] = useState<number | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const first = useRef(true);
@@ -132,9 +136,15 @@ export function BabyCrying() {
               {t.goodTitle}
             </h2>
             <p>{t.goodBody}</p>
-            <Link to="/start-tummy-time" appearance="primary" block>
-              {timing ? t.backToTimer : t.startTimer}
-            </Link>
+            {timerOpen ? (
+              <Link to="/start-tummy-time" appearance="primary" block>
+                {timing ? t.backToTimer : t.startTimer}
+              </Link>
+            ) : (
+              <Link to={`/lessons/${TIMER_OPENS_AFTER}`} appearance="primary" block>
+                {t.firstLesson}
+              </Link>
+            )}
           </div>
         ) : null}
         {step === "stop" ? (

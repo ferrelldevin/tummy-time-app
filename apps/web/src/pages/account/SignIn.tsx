@@ -86,7 +86,10 @@ export function SignIn() {
       await wipeLocalData();
       await refresh();
       setSubmitting(false);
-      void navigate("/log");
+      // Replace, not push: if Log was tapped while this ran, the phone is already on /log and a
+      // push would add a second /log to the history (issue #110). Otherwise this takes the
+      // sign-in form's place, so Back does not reopen a form that is already done.
+      void navigate("/log", { replace: true });
       return;
     }
     setSubmitting(false);

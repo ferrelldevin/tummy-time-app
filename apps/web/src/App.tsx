@@ -21,6 +21,7 @@ import { NotFound } from "./pages/NotFound";
 import { About } from "./pages/About";
 import { PrivacyNotice } from "./pages/PrivacyNotice";
 import { BabyCrying } from "./pages/BabyCrying";
+import { TimerGate } from "./pages/TimerLocked";
 import { SessionProvider, useSession } from "./session";
 
 // The style guide exists only in development. In a production build this is `null`, the
@@ -143,9 +144,12 @@ function AppRoutes() {
         <Route
           path="start-tummy-time"
           element={
-            <SignedInOr signedOut={<TryTummyTimeRoute />}>
-              <StartTummyTimeRoute />
-            </SignedInOr>
+            // Closed until the first lesson is done (ADR 0024), signed in or not.
+            <TimerGate>
+              <SignedInOr signedOut={<TryTummyTimeRoute />}>
+                <StartTummyTimeRoute />
+              </SignedInOr>
+            </TimerGate>
           }
         />
         <Route path="baby-crying" element={<BabyCrying />} />

@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { axeViolations } from "./axe";
 import { draftBoxes, expectDraftTag } from "./draft-tag";
+import { openTheTimer } from "./timer-helpers";
 
 test("home page works on a phone and has no accessibility violations", async ({ page }) => {
   // Home asks the server once on load. Wait for that answer, so the check below means "the
@@ -58,6 +59,8 @@ test("Home, then When to call, then back (tap)", async ({ page }) => {
 
 test("keyboard only: Home, then When to call, then back", async ({ page }) => {
   await page.goto("/");
+  // The timer is open (ADR 0024), so the lead's first tile is "Start tummy time" (checked below).
+  await openTheTimer(page);
   // React draws the page after load: wait for it, or the first Tab can land before the skip
   // link exists (a race in the test, not in the app). Home's h1 is screen-reader only, so wait
   // for it to be in the page, not drawn.

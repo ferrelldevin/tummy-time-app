@@ -8,6 +8,7 @@ import { doubleTextSize, sidewaysOverflow } from "../e2e/layout";
 import { rootAddresses } from "../../../scripts/demo-manifest.mjs";
 import { shortCommit } from "../src/buildCommit";
 import { buildLabel, gitHead } from "../tooling/build-commit.ts";
+import { openTheTimer } from "../e2e/timer-helpers";
 
 /**
  * The night page color as the browser reports it, read from tokens.css so a new palette does not
@@ -505,6 +506,8 @@ test("nothing sticks out at 200% text size on a lesson, the timer and the signed
   page,
 }) => {
   await page.goto("/");
+  // The timer is open once the first lesson is done (ADR 0024); this test measures the timer.
+  await openTheTimer(page);
   await doubleTextSize(page);
   const h1 = page.getByRole("heading", { level: 1 });
   const fits = async (name: string) => {

@@ -223,6 +223,7 @@ function coachSection(
     line("Label under the ideas", t.ideasDraft),
     line("Button", t.startTimer),
     line("Button, when a timer is already running", t.backToTimer),
+    line("Button, before the first lesson opens the timer", t.firstLesson),
     line("Step: how is it going", t.howTitle),
     line("Button", t.better),
     line("Button", t.stillCrying),
