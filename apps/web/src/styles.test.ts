@@ -200,6 +200,18 @@ describe("corners follow the design studio: capsules only where the studio keeps
     return [...new Set(values)].join(" | ");
   };
 
+  // The studio has no 28 px corner: cards are 21 px (--radius-2) and the tab bar is a capsule.
+  it("no rule uses the old 28 px corner (--radius-3)", () => {
+    expect(css).not.toMatch(/var\(--radius-3\)/);
+  });
+
+  it.each([".bottom-bar ul", ".bar-item"])(
+    "%s is a capsule, as the studio's tab bar",
+    (selector) => {
+      expect(radiusOf(selector)).toBe("var(--radius-pill)");
+    },
+  );
+
   it.each([".btn", ".app-header .app-header__link", ".done-toast", ".install-tabs"])(
     "%s uses the 16 px control corner",
     (selector) => {

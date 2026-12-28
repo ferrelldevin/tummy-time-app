@@ -69,7 +69,7 @@ A study guide for the project, written for a CS student. One chapter per build b
 | Lessons | [Lesson 4d: when you do not feel confident](60-lesson-4d-feeling-confident.md) | Written. Branch for review; placeholder lesson, one care-team gap, points to other lessons for safety steps; content, reading level and unit tests, lint on changed files, types; not tried on a real phone |
 | Lessons | [Lesson 5b: celebrating small wins and setting the next step](61-lesson-5b-small-wins.md) | Written. Branch for review; placeholder lesson, one care-team gap, praises effort and points to the care team for anything about the baby's growth; content, reading level and unit tests, lint on changed files, types; not tried on a real phone |
 | Audit follow-ups | [The reset link is checked before the hash, and tests for no-owner families and every cross-site route](62-audit-api-fixes.md) | Written. Branch for review; one route reordered and tests added; API unit tests on a real database, lint, types; not tried on a real server. The per-address sign-in limit is left for a decision |
-| Demo polish | [Every screen against the design studio: the small style gaps](63-studio-match.md) | Offer (draft PR). Styles only; unit tests, types, lint, build and size check; browser tests, screenshots and the preview link in CI. Layout and wording gaps listed for Devin |
+| Demo polish | [Every screen against the design studio: the small style gaps](63-studio-match.md) | Written. Draft pull request; styles and one test; unit tests, types, lint, build and size check; browser tests, screenshots and the preview link in CI. Layout and wording gaps listed for Devin |
 
 ## Open the project on your own computer
 

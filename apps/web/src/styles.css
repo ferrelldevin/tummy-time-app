@@ -1115,6 +1115,11 @@ strong {
   margin: 0;
   font-size: var(--font-size-h3);
 }
+/* A heading sits closer to its own content than to the part above it (9 px between parts). */
+.section-head + *,
+.stack > h2:first-child + * {
+  margin-top: var(--space-2);
+}
 .section-head__meta {
   margin: 0;
   color: var(--color-text-muted);
@@ -2456,8 +2461,11 @@ strong {
    all but the red chip of "When to call", which moves beside its word so it adds no height. The
    minimum height is in px so a tab stays a 44 px target without doubling with the text. */
 @container bottom-bar (max-width: 18rem) {
+  /* Wrapped onto several rows, a capsule's round ends would cut into the corner tabs: use the card
+     corner instead, and the control corner for the tabs. */
   .bottom-bar ul {
     flex-wrap: wrap;
+    border-radius: var(--radius-2);
   }
   .bottom-bar li {
     flex: 1 1 4rem;
@@ -2466,6 +2474,7 @@ strong {
     min-height: 45px;
     min-width: 45px;
     padding: var(--space-1);
+    border-radius: var(--radius-1);
   }
   .bar-item__icon {
     display: none;
@@ -2535,6 +2544,7 @@ strong {
 }
 @media (prefers-reduced-motion: no-preference) {
   .done-toast {
+    transform-origin: 50% 100%;
     animation: done-toast 3.1s cubic-bezier(0.2, 0, 0, 1) both;
   }
 }
@@ -2548,11 +2558,13 @@ strong {
   background: var(--color-primary);
   color: var(--color-on-primary);
 }
-/* The studio's motion: slides up from below in 0.35 s, stays about 2.4 s, then fades. */
+/* The studio's timing (in over 0.35 s, about 2.4 s shown), but it fades in and grows from its own
+   bottom edge instead of sliding up from below: a slide would start on the tab bar, which the bar
+   must never be covered by (the install card's entrance does the same). */
 @keyframes done-toast {
   0% {
-    opacity: 1;
-    transform: translate(-50%, 140%);
+    opacity: 0;
+    transform: translate(-50%, 0) scale(0.96);
   }
   11%,
   89% {
