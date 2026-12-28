@@ -22,7 +22,7 @@ export function DoneToast() {
   return (
     <div className="done-toast" aria-hidden="true">
       <span className="done-toast__icon">
-        <Icon name="check" size={20} />
+        <Icon name="check" size={16} />
       </span>
       {en.lessons.doneToast}
     </div>
