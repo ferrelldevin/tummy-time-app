@@ -97,7 +97,7 @@ export function Home() {
     call: (
       <RouterLink to="/when-to-call" className="calm-card call-card">
         <span className="calm-card__icon call-card__icon" aria-hidden="true">
-          <Icon name="phone" />
+          <Icon name="phone" filled />
         </span>
         <span className="calm-card__text">
           <span className="calm-card__title">{en.whenToCall.title}</span>

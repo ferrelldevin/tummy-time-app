@@ -82,7 +82,7 @@
   --color-ill-leaf: #9db58c;
   --color-ill-light: #ffffff;
   /* Week chart bars: at least 3:1 on the card, the page and the sunken rail, so each bar is seen (WCAG 1.4.11). */
-  --color-chart-bar: #57836d;
+  --color-chart-bar: #3d6b54;
 
   /* Type. Nunito, a rounded sans with open, friendly letters, sets every word, headings in its
      heavier weights. One variable file ships with the app (design/fonts), never from another
@@ -116,6 +116,8 @@
   --radius-0: 0.5rem;
   --radius-1: 1rem;
   --radius-2: 1.3125rem;
+  /* Kept only for the style guide swatch: the studio has no 28 px corner, and no rule uses it
+     (styles.test.ts checks). */
   --radius-3: 1.75rem;
   --radius-pill: 999rem;
 
@@ -198,7 +200,7 @@
     --color-ill-cloth-2: #8d7fb3;
     --color-ill-leaf: #78906a;
     --color-ill-light: #c4ccc6;
-    --color-chart-bar: #6a9580;
+    --color-chart-bar: #8cc4a5;
 
     --shadow-1: 0 1px 1px rgb(0 0 0 / 30%), 0 2px 8px rgb(0 0 0 / 24%);
     --shadow-2: 0 1px 2px rgb(0 0 0 / 34%), 0 8px 24px rgb(0 0 0 / 36%);

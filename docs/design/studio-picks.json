@@ -1,5 +1,6 @@
 {
   "source": "TeleTummy design studio (Devin's artifact), saved state 'studio/state', version 170. The 'studio' block copies the saved picks with the studio's own field names and values; nothing in it is renamed or reinterpreted. 'homeSections' copies what each Home key means in the studio's own code (its SECTIONS list and the screen each key draws). Where the app knowingly differs, 'departures' says what, why and who decided. docs/walkthrough/34-home-order.md records how this file was made.",
+  "lastChecked": "Saved state version 182 (last saved Dec 18) has the same picks as above; only the studio's preview mode (light or dark) differs, and the app draws both. Screen-by-screen check: docs/walkthrough/63-studio-match.md.",
   "studio": {
     "preset": "sage",
     "mode": "light",
@@ -14,8 +15,16 @@
     "icons": "ph",
     "hero": "stacked",
     "header": "large",
-    "order": ["hero", "today", "call", "journey"],
-    "shortlist": ["embrace", "lift"]
+    "order": [
+      "hero",
+      "today",
+      "call",
+      "journey"
+    ],
+    "shortlist": [
+      "embrace",
+      "lift"
+    ]
   },
   "homeSections": {
     "hero": "Next lesson",
@@ -40,8 +49,20 @@
     "header": "Large screen titles",
     "shortlist": "Logo shortlist: Embrace and First lift ('lift'); First lift is in use"
   },
-  "studioTabs": ["home", "learn", "timer", "log", "family"],
-  "tabs": ["home", "lessons", "timer", "log", "whenToCall"],
+  "studioTabs": [
+    "home",
+    "learn",
+    "timer",
+    "log",
+    "family"
+  ],
+  "tabs": [
+    "home",
+    "lessons",
+    "timer",
+    "log",
+    "whenToCall"
+  ],
   "tabsStatus": "Matches the app. The five-tab bar (PR 93) is merged: Home, Lessons, Timer in the middle, Log, When to call. apps/web/src/design/studio-picks.test.tsx fails the build if the bar drifts from 'tabs'.",
   "departures": [
     {

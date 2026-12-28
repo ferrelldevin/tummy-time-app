@@ -288,9 +288,9 @@ strong {
 .stack > * + * {
   margin-top: var(--space-4);
 }
-/* A screen breathes more between its parts than inside them. */
+/* Between a screen's parts: the studio's compact 9 px. */
 .page > * + * {
-  margin-top: var(--space-5);
+  margin-top: var(--space-3);
 }
 .page > .eyebrow + .page-heading {
   margin-top: var(--space-1);
@@ -323,9 +323,9 @@ strong {
   list-style: none;
   max-width: calc(var(--measure) + 2 * var(--space-4));
   margin: 0 auto;
-  padding: 5px;
+  padding: 6px;
   background: var(--color-surface);
-  border-radius: var(--radius-3);
+  border-radius: var(--radius-pill);
   box-shadow:
     var(--shadow-3),
     0 0 0 1px var(--color-hairline);
@@ -346,10 +346,11 @@ strong {
   text-align: center;
   /* break-word, not anywhere: a word never breaks inside itself to make a tab narrower. */
   overflow-wrap: break-word;
-  min-height: var(--target-min);
+  /* The studio's tab: at least 48 px tall, a capsule. */
+  min-height: max(3rem, var(--target-min));
   min-width: var(--target-min);
   padding: var(--space-2) var(--space-1);
-  border-radius: var(--radius-2);
+  border-radius: var(--radius-pill);
   color: var(--color-text-muted);
   text-decoration: none;
   font-weight: 700;
@@ -688,7 +689,7 @@ strong {
   width: 100%;
   padding: var(--space-5);
   border: 1px solid var(--color-card-edge);
-  border-radius: var(--radius-3);
+  border-radius: var(--radius-2);
   background: var(--color-surface);
   color: var(--color-text);
   box-shadow: var(--shadow-3);
@@ -838,8 +839,8 @@ strong {
   padding: var(--space-6) var(--space-4) var(--space-4);
   background: var(--color-surface);
   border: 1px solid var(--color-card-edge);
-  border-radius: var(--radius-3);
-  box-shadow: var(--shadow-2);
+  border-radius: var(--radius-2);
+  box-shadow: var(--shadow-1);
   text-align: center;
 }
 .timer-panel__label {
@@ -849,7 +850,7 @@ strong {
 }
 .timer-panel__time {
   font-size: 3.5rem;
-  font-weight: 700;
+  font-weight: 800;
   line-height: 1.05;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
@@ -895,7 +896,7 @@ strong {
 .log-day > h2 {
   margin: var(--space-5) 0 var(--space-1);
   font-size: var(--font-size-h3);
-  font-weight: 600;
+  font-weight: 800;
   letter-spacing: 0;
 }
 .log-day__total {
@@ -1040,7 +1041,7 @@ strong {
   object-position: 55% 60%;
 }
 .hero-art {
-  border-radius: var(--radius-3);
+  border-radius: var(--radius-2);
   aspect-ratio: 16 / 9;
 }
 
@@ -1049,7 +1050,7 @@ strong {
   position: relative;
   margin: 0;
   overflow: hidden;
-  border-radius: var(--radius-3);
+  border-radius: var(--radius-2);
   background: var(--color-surface-sunk);
   aspect-ratio: 16 / 9;
 }
@@ -1112,6 +1113,12 @@ strong {
 }
 .section-head > h2 {
   margin: 0;
+  font-size: var(--font-size-h3);
+}
+/* A heading sits closer to its own content than to the part above it (9 px between parts). */
+.section-head + *,
+.stack > h2:first-child + * {
+  margin-top: var(--space-2);
 }
 .section-head__meta {
   margin: 0;
@@ -1342,7 +1349,7 @@ strong {
   overflow: hidden;
   border-radius: var(--radius-2);
   background: var(--color-surface);
-  box-shadow: var(--shadow-2);
+  box-shadow: var(--shadow-1);
   border: var(--border-width) solid var(--color-card-edge);
 }
 .next-card--lesson > .illustration {
@@ -1358,13 +1365,13 @@ strong {
   padding: var(--space-4) var(--space-4) var(--space-5);
   overflow-wrap: anywhere;
 }
-/* "Your next lesson · 3 min": the studio's small clay kicker over the title. */
+/* "Your next lesson · 3 min": the studio's small sage kicker over the title. */
 .next-card__kicker {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0 var(--space-2);
-  color: var(--color-accent);
+  color: var(--color-link);
   font-weight: 800;
 }
 .next-card__kicker > h2 {
@@ -1619,7 +1626,8 @@ strong {
 }
 .choice--on {
   border-color: var(--color-primary);
-  background: var(--color-teal-soft);
+  /* The studio's picked answer: a 9% sage wash on the card. */
+  background: color-mix(in srgb, var(--color-primary) 9%, var(--color-surface));
   box-shadow: inset 0 0 0 1px var(--color-primary);
 }
 /* The real input stays in the page for keyboards and screen readers; the box is drawn. */
@@ -1668,8 +1676,9 @@ strong {
 .lesson-hero {
   margin: 0;
   position: relative;
-  border-radius: var(--radius-3);
+  border-radius: var(--radius-2);
   overflow: hidden;
+  box-shadow: var(--shadow-1);
 }
 .lesson-hero .illustration {
   aspect-ratio: 16 / 9;
@@ -2135,16 +2144,13 @@ strong {
   border-radius: var(--radius-0);
   background: var(--color-chart-bar);
 }
-/* Today in clay: the chart's one small mark. The bold label says "today" too. */
-.week-chart__day--today .week-chart__bar {
-  background: var(--color-accent);
-}
+/* Today: the same sage bar as the other days (the studio's chart); its bold sage label marks it. */
 .week-chart__label {
   color: var(--color-text-muted);
   font-size: var(--font-size-small);
 }
 .week-chart__day--today .week-chart__label {
-  color: var(--color-text);
+  color: var(--color-link);
   font-weight: 800;
 }
 /* How many sessions that day, under the weekday: "2×". */
@@ -2294,8 +2300,9 @@ strong {
 }
 .guided__screen > .illustration,
 .sort__picture {
-  border-radius: var(--radius-3);
+  border-radius: var(--radius-2);
   aspect-ratio: 16 / 10;
+  box-shadow: var(--shadow-1);
 }
 /* A client photo on a guided screen (ADR 0017): same shape as the drawing it replaces. */
 .screen-photo {
@@ -2454,8 +2461,11 @@ strong {
    all but the red chip of "When to call", which moves beside its word so it adds no height. The
    minimum height is in px so a tab stays a 44 px target without doubling with the text. */
 @container bottom-bar (max-width: 18rem) {
+  /* Wrapped onto several rows, a capsule's round ends would cut into the corner tabs: use the card
+     corner instead, and the control corner for the tabs. */
   .bottom-bar ul {
     flex-wrap: wrap;
+    border-radius: var(--radius-2);
   }
   .bottom-bar li {
     flex: 1 1 4rem;
@@ -2464,6 +2474,7 @@ strong {
     min-height: 45px;
     min-width: 45px;
     padding: var(--space-1);
+    border-radius: var(--radius-1);
   }
   .bar-item__icon {
     display: none;
@@ -2506,7 +2517,7 @@ strong {
 .dots__dot--on {
   width: 1.625rem;
   background: var(--color-accent-fill);
-  box-shadow: inset 0 0 0 1.5px var(--color-accent);
+  box-shadow: none;
 }
 
 /* The "lesson done" bar (components/DoneToast.tsx): slides up above the tab bar, then goes. */
@@ -2520,38 +2531,43 @@ strong {
   transform: translateX(-50%);
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  max-width: min(24rem, calc(100vw - 2 * var(--space-4)));
-  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-2);
+  gap: var(--space-4);
+  /* The studio's bar: the width of the screen less 12 px each side, up to the reading width. */
+  width: min(var(--measure), calc(100vw - 24px));
+  padding: var(--space-4) 14px;
   border-radius: var(--radius-1);
   background: var(--color-text);
   color: var(--color-bg);
-  font-weight: 800;
-  box-shadow: var(--shadow-3);
+  font-weight: 700;
+  box-shadow: 0 10px 30px -12px rgb(0 0 0 / 50%);
   pointer-events: none;
 }
 @media (prefers-reduced-motion: no-preference) {
   .done-toast {
-    animation: done-toast 3.5s ease both;
+    transform-origin: 50% 100%;
+    animation: done-toast 3.1s cubic-bezier(0.2, 0, 0, 1) both;
   }
 }
 .done-toast__icon {
   display: grid;
   place-items: center;
   flex: none;
-  width: 2rem;
-  height: 2rem;
+  width: 1.75rem;
+  height: 1.75rem;
   border-radius: 50%;
   background: var(--color-primary);
   color: var(--color-on-primary);
 }
+/* The studio's timing (in over 0.35 s, about 2.4 s shown), but it fades in and grows from its own
+   bottom edge instead of sliding up from below: a slide would start on the tab bar, which the bar
+   must never be covered by (the install card's entrance does the same). */
 @keyframes done-toast {
   0% {
     opacity: 0;
-    transform: translate(-50%, 1rem);
+    transform: translate(-50%, 0) scale(0.96);
   }
-  10%,
-  85% {
+  11%,
+  89% {
     opacity: 1;
     transform: translate(-50%, 0);
   }
@@ -2563,10 +2579,12 @@ strong {
 
 /* Home's "When to call" card: the urgent red marks it, as it marks the tab, and nothing else. */
 .call-card {
-  background: var(--color-surface);
-  box-shadow: var(--shadow-1);
+  background: var(--color-danger-bg);
+  box-shadow: none;
 }
+/* The studio's call tile: a rounded square, not a circle. */
 .call-card__icon {
+  border-radius: 12px;
   background: var(--color-urgent);
   color: var(--color-on-urgent);
   box-shadow: none;
