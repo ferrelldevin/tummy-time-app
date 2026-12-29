@@ -123,6 +123,7 @@ describe("owner sign-up", () => {
       role: "owner",
       codePhones: 0,
       pinSet: false,
+      recoveryCode: false,
       ownerSignIn: { email: true, providers: [] },
       caregiver: null,
     });

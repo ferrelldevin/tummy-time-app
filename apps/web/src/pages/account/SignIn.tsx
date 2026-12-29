@@ -145,6 +145,9 @@ export function SignIn() {
         </Button>
       </form>
       <p>
+        {t.lostIt} <Link to="/sign-in/recover">{t.recover}</Link>
+      </p>
+      <p>
         {t.noAccount} <Link to="/welcome">{t.createInstead}</Link>
       </p>
     </Page>

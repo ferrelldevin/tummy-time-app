@@ -138,6 +138,11 @@ export const meResponseSchema = z.strictObject({
   codePhones: z.number().int().min(0),
   /** Whether a PIN is set, so the family code opens anything. */
   pinSet: z.boolean(),
+  /**
+   * Whether this family has a recovery code that works (ADR 0025). Only families with no owner
+   * have one; it is false for owners and helpers.
+   */
+  recoveryCode: z.boolean(),
   /** The owner's own ways in. Only sent to the owner; null for everyone else. */
   ownerSignIn: z
     .strictObject({

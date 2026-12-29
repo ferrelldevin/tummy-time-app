@@ -144,6 +144,7 @@ describe("two phones, sign-out and sign-out everywhere", () => {
       role: "family",
       codePhones: 2,
       pinSet: true,
+      recoveryCode: true,
       ownerSignIn: null,
       caregiver: null,
     });
@@ -170,6 +171,7 @@ describe("two phones, sign-out and sign-out everywhere", () => {
       role: "family",
       codePhones: 1,
       pinSet: true,
+      recoveryCode: true,
       ownerSignIn: null,
       caregiver: null,
     });

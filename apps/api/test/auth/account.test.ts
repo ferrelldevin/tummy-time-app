@@ -66,6 +66,7 @@ describe("GET /api/me", () => {
       role: "family",
       codePhones: 1,
       pinSet: true,
+      recoveryCode: true,
       ownerSignIn: null,
       caregiver: null,
     });
@@ -165,6 +166,7 @@ describe("one account cannot read or change another's data", () => {
       role: "family",
       codePhones: 2,
       pinSet: true,
+      recoveryCode: true,
       ownerSignIn: null,
       caregiver: null,
     });
@@ -174,6 +176,7 @@ describe("one account cannot read or change another's data", () => {
       role: "family",
       codePhones: 1,
       pinSet: true,
+      recoveryCode: true,
       ownerSignIn: null,
       caregiver: null,
     });

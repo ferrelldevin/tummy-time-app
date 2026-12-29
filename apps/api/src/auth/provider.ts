@@ -28,7 +28,14 @@ export interface StartResult {
 
 export type SignUpResult =
   /** The family code is shown once, then forgotten. It is never stored or logged. */
-  { outcome: "created"; accountId: AccountId; familyCode: string } | { outcome: "weak_pin" };
+  | {
+      outcome: "created";
+      accountId: AccountId;
+      familyCode: string;
+      /** family-code-pin only (ADR 0025): shown once, never stored in a readable form. */
+      recoveryCode?: string;
+    }
+  | { outcome: "weak_pin" };
 
 export type SignInResult =
   | { outcome: "signed_in"; accountId: AccountId }

@@ -4,7 +4,8 @@ import { forAccount } from "../db/account-scope.js";
 import type { Db } from "../db/client.js";
 import { credentialStore } from "./credential-store.js";
 import { codeLookup, generateFamilyCode, readFamilyCode } from "./family-code.js";
-import { encryptCode, type DerivedKeys } from "./keys.js";
+import { encryptCode, recoveryLookup, type DerivedKeys } from "./keys.js";
+import { generateRecoveryCode } from "./recovery-code.js";
 import type { PinHasher } from "./pin-hash.js";
 import type { CheckPin } from "./pin-check.js";
 import { isCommonPin } from "./pin-rules.js";
@@ -37,17 +38,28 @@ export async function createAccountWithPin(
     return { outcome: "weak_pin" };
   }
   const pinHash = await deps.hasher.hash(pin);
+  // The family's way back in if the code or PIN is lost (ADR 0025). Shown once, with the code.
+  const recovery = generateRecoveryCode();
   for (let i = 0; i < CREATE_TRIES; i += 1) {
     const code = generateFamilyCode();
     const id = randomUUID();
     const accountId = await credentialStore(deps.db).createAccount(
       codeLookup(deps.secret, code),
       pinHash,
-      { id, codeEncrypted: encryptCode(deps.keys, id, code) },
+      {
+        id,
+        codeEncrypted: encryptCode(deps.keys, id, code),
+        recoveryLookup: recoveryLookup(deps.keys, recovery.normalized),
+      },
     );
     if (accountId !== null) {
       await forAccount(deps.db, accountId).audit.record("sign_up");
-      return { outcome: "created", accountId, familyCode: formatFamilyCode(code) };
+      return {
+        outcome: "created",
+        accountId,
+        familyCode: formatFamilyCode(code),
+        recoveryCode: recovery.shown,
+      };
     }
   }
   throw new Error("Could not make a unique family code.");

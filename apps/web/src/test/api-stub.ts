@@ -17,6 +17,7 @@ export const ownerMe: Partial<MeResponse> = {
   role: "owner",
   codePhones: 0,
   pinSet: false,
+  recoveryCode: false,
   ownerSignIn: { email: true, providers: [] },
 };
 
@@ -24,6 +25,7 @@ export const ownerMe: Partial<MeResponse> = {
 export const helperMe: Partial<MeResponse> = {
   role: "helper",
   pinSet: true,
+  recoveryCode: false,
   ownerSignIn: null,
 };
 
@@ -46,6 +48,7 @@ const signInUrls = new Set([
   "/api/auth/sign-up/finish",
   "/api/auth/owner/sign-in",
   "/api/auth/owner/sign-up",
+  "/api/auth/recover",
 ]);
 
 /**
@@ -98,6 +101,7 @@ export function stubApi(
               role: "family",
               codePhones: options.phones ?? 1,
               pinSet: true,
+              recoveryCode: true,
               ownerSignIn: null,
               ...options.me,
               caregiver:

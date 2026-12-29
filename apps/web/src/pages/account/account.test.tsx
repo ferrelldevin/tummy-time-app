@@ -336,7 +336,7 @@ describe("Create account and Your family code", () => {
     expect(screen.getByTestId("family-code").textContent).toBe("ABCD EFGH JKMN");
     expect(screen.getByText(/A B C D, E F G H, J K M N/)).toBeDefined();
     expect(screen.getByText(a.familyCode.saveIt)).toBeDefined();
-    expect(screen.getByText(a.familyCode.noRecovery)).toBeDefined();
+    expect(screen.getByText(a.familyCode.next)).toBeDefined();
     expect(await axeViolations(container)).toEqual([]);
 
     expect(localStorage.length).toBe(0);

@@ -508,14 +508,44 @@ export function forAccount(db: Queryable, accountId: AccountId) {
      * owner set its PIN at sign-up and its code cannot be shown again.
      */
     family: {
-      async state(): Promise<{ pinSet: boolean; codeEncrypted: string | null } | undefined> {
+      async state(): Promise<
+        { pinSet: boolean; codeEncrypted: string | null; recoveryCode: boolean } | undefined
+      > {
         const rows = await db
-          .select({ pinHash: accounts.pinHash, codeEncrypted: accounts.codeEncrypted })
+          .select({
+            pinHash: accounts.pinHash,
+            codeEncrypted: accounts.codeEncrypted,
+            recoveryLookup: accounts.recoveryLookup,
+          })
           .from(accounts)
           .where(eq(accounts.id, accountId))
           .limit(1);
         const row = rows[0];
-        return row ? { pinSet: row.pinHash !== null, codeEncrypted: row.codeEncrypted } : undefined;
+        return row
+          ? {
+              pinSet: row.pinHash !== null,
+              codeEncrypted: row.codeEncrypted,
+              recoveryCode: row.recoveryLookup !== null,
+            }
+          : undefined;
+      },
+
+      /**
+       * A new recovery code for a family with no owner (ADR 0025): the old one stops working.
+       * Returns false, and changes nothing, when the family has an owner.
+       */
+      async setRecoveryLookup(recoveryLookup: string): Promise<boolean> {
+        const rows = await db
+          .update(accounts)
+          .set({ recoveryLookup })
+          .where(
+            and(
+              eq(accounts.id, accountId),
+              sql`NOT EXISTS (SELECT 1 FROM ${logins} WHERE ${logins.accountId} = ${accounts.id})`,
+            ),
+          )
+          .returning({ id: accounts.id });
+        return rows.length > 0;
       },
 
       /** The PIN hash, for checking a PIN this account's own session typed. */
@@ -580,7 +610,10 @@ export function forAccount(db: Queryable, accountId: AccountId) {
             .insert(logins)
             .values({ accountId, ...values })
             .returning({ id: logins.id });
-          return row ? { result: "added", loginId: row.id } : { result: "already_owned" };
+          if (!row) return { result: "already_owned" };
+          // The owner resets with the email from now on (ADR 0025): the recovery code stops working.
+          await db.update(accounts).set({ recoveryLookup: null }).where(eq(accounts.id, accountId));
+          return { result: "added", loginId: row.id };
         } catch (error) {
           const constraint = uniqueViolation(error);
           if (constraint === "logins_account_id_key") return { result: "already_owned" };

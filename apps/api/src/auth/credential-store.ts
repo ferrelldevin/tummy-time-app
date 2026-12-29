@@ -140,7 +140,7 @@ export function credentialStore(db: Queryable) {
     async createAccount(
       codeLookup: string,
       pinHash: string,
-      extra?: { id: string; codeEncrypted: string },
+      extra?: { id: string; codeEncrypted: string; recoveryLookup?: string },
     ): Promise<AccountId | null> {
       const rows = await db
         .insert(accounts)
@@ -149,6 +149,33 @@ export function credentialStore(db: Queryable) {
         .returning({ id: accounts.id });
       const id = rows[0]?.id;
       return id === undefined ? null : toAccountId(id);
+    },
+
+    /**
+     * Uses a family's one-time recovery code (ADR 0025), in one UPDATE: the row whose
+     * recovery_lookup matches gets the new PIN hash and the NEXT code's lookup in its place, and
+     * its wrong-PIN count and lock are cleared. Because the match and the swap are one statement,
+     * two phones sending the same code at once cannot both win: the second finds no row. A family
+     * with an owner never matches (the owner resets with the email instead), even if a lookup was
+     * somehow left behind. Returns null when nothing matched.
+     */
+    async useRecoveryCode(
+      lookup: string,
+      nextLookup: string,
+      pinHash: string,
+    ): Promise<{ accountId: AccountId; codeEncrypted: string | null } | null> {
+      const rows = await db
+        .update(accounts)
+        .set({ recoveryLookup: nextLookup, pinHash, failedAttempts: 0, lockedUntil: null })
+        .where(
+          and(
+            eq(accounts.recoveryLookup, lookup),
+            sql`NOT EXISTS (SELECT 1 FROM ${logins} WHERE ${logins.accountId} = ${accounts.id})`,
+          ),
+        )
+        .returning({ id: accounts.id, codeEncrypted: accounts.codeEncrypted });
+      const row = rows[0];
+      return row ? { accountId: toAccountId(row.id), codeEncrypted: row.codeEncrypted } : null;
     },
 
     /** The account a family code belongs to, without counting an attempt (dev-fake only). */

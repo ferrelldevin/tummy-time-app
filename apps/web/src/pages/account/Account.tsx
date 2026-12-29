@@ -227,6 +227,14 @@ export function Account() {
         />
       ) : null}
       {role === "family" ? (
+        <Card title={t.recoveryTitle}>
+          <p>{t.recoveryBody}</p>
+          <Link to="/account/recovery-code" appearance="secondary" block>
+            {t.recoveryLink}
+          </Link>
+        </Card>
+      ) : null}
+      {role === "family" ? (
         <Card title={t.deleteTitle}>
           <p>{t.deleteWarning}</p>
           <form
