@@ -115,11 +115,14 @@ export function Recover() {
       setPin("");
       setConfirm("");
       setCode("");
-      // As at every sign-in: a fresh, empty copy of the log on this phone (see SignIn.tsx).
-      await wipeLocalData();
-      await refresh();
       setSubmitting(false);
+      // The codes first: the recovery code is now spent, and these are the only copies. Nothing
+      // on this phone may stand in the way of showing them.
       setDone(result.data);
+      // Then, as at every sign-in, a fresh, empty copy of the log on this phone (see SignIn.tsx).
+      void wipeLocalData()
+        .catch(() => undefined)
+        .then(refresh);
       return;
     }
     setSubmitting(false);

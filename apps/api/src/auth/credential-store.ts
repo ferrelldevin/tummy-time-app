@@ -285,6 +285,11 @@ export function credentialStore(db: Queryable) {
     },
 
     /** A failed sign-in for a family code that matches no account: there is no account to name. */
+    /** A recovery code that opened nothing (ADR 0025): kept apart from family code guesses. */
+    async recordFailedRecovery(): Promise<void> {
+      await db.insert(auditEvents).values({ type: "recovery_failed", accountId: null });
+    },
+
     async recordUnknownCodeAttempt(): Promise<void> {
       await db.insert(auditEvents).values({ type: "sign_in_failed", accountId: null });
     },

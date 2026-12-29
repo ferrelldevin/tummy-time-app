@@ -79,6 +79,8 @@ export interface SessionState {
   codePhones: number;
   /** Whether the family has a PIN, so the family code opens anything. */
   pinSet: boolean;
+  /** Whether this family (no owner) has a recovery code that works (ADR 0025). */
+  recoveryCode: boolean;
   /** The owner's own ways in. Null for everyone but the owner. */
   ownerSignIn: MeResponse["ownerSignIn"];
   /**
@@ -313,6 +315,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       role: me?.role ?? null,
       codePhones: me?.codePhones ?? 0,
       pinSet: me?.pinSet ?? false,
+      recoveryCode: me?.recoveryCode ?? false,
       ownerSignIn: me?.ownerSignIn ?? null,
       caregiver: me?.caregiver ?? null,
       signedOutReason,

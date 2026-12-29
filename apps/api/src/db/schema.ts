@@ -55,6 +55,7 @@ export const auditEventTypes = [
   // ADR 0025: the one-time recovery code for a family with no owner.
   "recovery_used",
   "recovery_code_made",
+  "recovery_failed",
 ] as const;
 export type AuditEventType = (typeof auditEventTypes)[number];
 export const auditEventType = pgEnum("audit_event_type", auditEventTypes);

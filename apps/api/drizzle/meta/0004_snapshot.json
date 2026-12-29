@@ -1,5 +1,5 @@
 {
-  "id": "f8b2aec2-9f87-4474-8a4b-17a75d8f2fcc",
+  "id": "bcb3ff27-4625-49ee-be86-2db44e0f25f8",
   "prevId": "e9dbbe2e-ad6d-405c-96b1-ab981b5dcb64",
   "version": "7",
   "dialect": "postgresql",
@@ -1190,7 +1190,8 @@
         "pin_set",
         "identity_linked",
         "recovery_used",
-        "recovery_code_made"
+        "recovery_code_made",
+        "recovery_failed"
       ]
     }
   },

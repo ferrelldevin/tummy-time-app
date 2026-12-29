@@ -48,6 +48,10 @@ PostgreSQL locks the row while it updates it. If two requests send the same code
 
 It is treated like a password reset (ADR 0014): every phone of the family is signed out, then this phone signs in. A lost or taken phone loses its way in, and each phone shows that something changed. The family code comes back from `code_encrypted`. Families made before that field existed get a new family code instead.
 
+### All or nothing
+
+The first version swapped the code in one statement and then did the rest (a new family code for old families, signing out every phone, the audit row) as separate steps. The independent review found the root problem: if any later step failed, the old code was already spent and the family never saw the new one. A family that had also lost its family code would be locked out for good. The fix is one transaction around all of it, the same way `owner/add` and the password reset already work, with the new session started after the commit. The screen was changed the same way: it now shows the codes the moment the server answers, and clears the phone's copy of the log afterwards, so a slow or failing clean-up can never hide them.
+
 ### Guessing
 
 Three things keep the answer from telling anything: the new PIN is hashed with Argon2id before the lookup, every time, so a wrong code takes as long as a right one; a code that matches nothing, a used code and a family with an owner all answer 401 `sign_in_failed`; and the route has the sign-in rate limit.
@@ -106,6 +110,21 @@ The family code is for sharing with helpers. The recovery code is private. On on
 
 8. `apps/api/src/auth/routes.ts`: new `POST /api/auth/recover` (hash the PIN, look up, swap, sign every phone out, sign this one in, answer the codes) and `POST /api/auth/recovery-code` (role `family` only, PIN checked with the lockout, new code).
 
+8a. After the review, `routes.ts` again. Old: `useRecoveryCode()`, then the other steps one by one. New:
+
+   ```ts
+   const outcome = await deps.db.transaction(async (tx) => {
+     const used = await credentialStore(tx).useRecoveryCode(...);
+     if (used === null) return null;
+     const familyCode = await familyCodeAfterRecovery(deps, forAccount(tx, used.accountId), used);
+     await scope.sessions.deleteAll();
+     await scope.audit.record("recovery_used");
+     return { accountId: used.accountId, familyCode };
+   });
+   ```
+
+   And a miss is now audited as `recovery_failed`, and `recoveryCode` joined the log redaction list in `src/logging.ts`.
+
 9. `apps/api/src/db/account-scope.ts`, `owner.add()`. Old: insert the login. New: insert the login, then `recovery_lookup = NULL` for the family, in the same transaction the route already opens.
 
 10. `apps/api/test/auth/recovery.test.ts` (new), and `recoveryCode` added to the `/api/me` answers the older tests compare.
@@ -136,6 +155,8 @@ To try it in the demo: `pnpm build:demo`, open it, choose "Start without an emai
 
 - **The new stored field.** `accounts.recovery_lookup` needs Devin's OK before merge (the data-map rule).
 - **Other phones signed out after recovery.** Chosen to match the password reset. If helpers being signed out is too disruptive, it can change.
+- **A lost answer.** If the connection drops after the server saved a recovery, the old code is spent and the new one unseen. A short replay window would fix it but needs another stored field.
+- **Telling the family a new code was made.** Anyone with the code and PIN can make one. Showing who and when needs another stored field.
 - **Sign-in limit per route.** The two new routes get their own 10-a-minute count per address, like every other route with the sign-in limit. Chapter 62 already left "one shared count per address" for a decision; these two routes would join that list.
 
 ## Credits

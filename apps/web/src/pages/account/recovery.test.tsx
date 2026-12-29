@@ -81,8 +81,21 @@ describe("sign-up without an email", () => {
     expect(screen.queryByTestId("recovery-code")).toBeNull();
   });
 
-  it("says so when the phone will not copy", async () => {
-    stubClipboard(() => Promise.reject(new Error("no")));
+  it.each([
+    [
+      "refuses",
+      () => {
+        stubClipboard(() => Promise.reject(new Error("no")));
+      },
+    ],
+    [
+      "has no clipboard",
+      () => {
+        Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true });
+      },
+    ],
+  ])("says so when the phone %s", async (_how, setUp) => {
+    setUp();
     stubApi({
       replies: {
         "POST /api/auth/sign-up/finish": [
@@ -209,6 +222,16 @@ describe("Account > Make a new recovery code", () => {
       });
       cleanup();
     }
+  });
+
+  it("asks a family with no code yet to make one", async () => {
+    stubApi({ signedIn: true, me: { recoveryCode: false } });
+    renderAt("/account");
+    await screen.findByRole("heading", { level: 1, name: a.manage.title });
+    expect(await screen.findByText(a.manage.recoveryNone)).toBeDefined();
+    expect(screen.getByRole("link", { name: a.manage.recoveryFirst }).getAttribute("href")).toBe(
+      "/account/recovery-code",
+    );
   });
 
   it("asks for the PIN, shows the new code once, and goes back to the account", async () => {

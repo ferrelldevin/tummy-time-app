@@ -67,7 +67,7 @@ A security record of account events.
 | Field | What it is | Why we need it | Personal? |
 |---|---|---|---|
 | id | Random ID | Key | No |
-| type | One of: sign_up, sign_in, sign_in_failed, lockout, sign_out, account_deleted, owner_added, password_changed, password_reset, code_rotated, pin_set, identity_linked, recovery_used, recovery_code_made | Spot attacks, answer "what happened" | No |
+| type | One of: sign_up, sign_in, sign_in_failed, lockout, sign_out, account_deleted, owner_added, password_changed, password_reset, code_rotated, pin_set, identity_linked, recovery_used, recovery_code_made, recovery_failed | Spot attacks, answer "what happened" | No |
 | account_id | Which account, if known | Same | No |
 | created_at | When | Same | No |
 

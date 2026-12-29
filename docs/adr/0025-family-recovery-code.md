@@ -20,7 +20,10 @@ Status: Proposed. The project lead said yes to the approach on a call on 29 Dec 
 - **Guessing:** the same rate limit as sign-in (10 a minute per network address), an Argon2id hash of the new PIN made before the lookup every time so a wrong code costs the same as a right one, and one answer (401 `sign_in_failed`) for a code that matches nothing, a used code and a family with an owner. Common PINs are refused first, without spending the code.
 - **Making a new one (`POST /api/auth/recovery-code`, Account > "Make a new recovery code"):** only for a family with no owner, only with the PIN (it shares the PIN lockout). The old code stops working at once.
 - **Families with an owner have none.** Adding an owner clears the recovery code, and the recover route never matches a family with an owner, even if a code were left behind.
-- Two new audit types: `recovery_used`, `recovery_code_made`.
+- Three new audit types: `recovery_used`, `recovery_code_made`, and `recovery_failed` for a code that opened nothing (kept apart from wrong family codes, so probing recovery codes can be seen on its own).
+- **All or nothing:** the swap, a new family code when one is needed, signing out every phone and the audit row run in one database transaction. If any step fails, the old recovery code still works. The new session starts only after the commit.
+- **The codes come first on the phone:** the screen shows the family code and the new recovery code as soon as the server answers, before it clears the phone's copy of the log.
+- The code is on the log redaction list (`recoveryCode`), with the redaction test probing it.
 
 ## Options not taken
 - **Ten codes, as GitHub and Google give.** One code, replaced each time it is used, is easier for a tired parent to keep track of. Ten is right when codes are spent at every sign-in on a new device; this one is for losing the code or PIN, which should be rare.
@@ -33,6 +36,9 @@ Status: Proposed. The project lead said yes to the approach on a call on 29 Dec 
 - Families made before this change have no code until they make one on the Account page (with the PIN).
 - A family that loses the recovery code and the PIN, or the code and the family code, while no phone is signed in, is still locked out. The recover screen says to ask the TeleTummy team.
 - Anyone who has the recovery code can set a new PIN and sign out the family's phones. The screens say to keep it private; it opens nothing more than the code and PIN together already did.
+- **If the answer never reaches the phone** (the connection drops after the server saved the change), the old code no longer works and the new one was not seen. A family that still knows its family code signs in with it and the new PIN they just chose, then makes a new recovery code on Account. A family that lost its family code too is locked out. A short "replay" window would close this, but it needs another stored field; left for a decision.
+- **In a family with no owner, everyone with the code and PIN can make a new recovery code**, which quietly ends the one the parents saved. This is the same trust the code and PIN already carry (they can also add an owner or delete the family). The Account card says whether the family has a code, but not who made it or when; telling the family when a new one is made would need another stored field.
+- A sign-in that checked the old PIN a moment before a recovery can still finish and start a session (the same narrow window exists when an owner changes the PIN).
 
 ## Reopen if
 - Mail is set up: an optional email for code-only families may be simpler.

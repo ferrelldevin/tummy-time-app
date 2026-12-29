@@ -683,7 +683,9 @@ export const en = {
       submit: "Get back in",
       submitting: "Checking...",
       failed: "That recovery code did not work. Check it and try again. Each code works only once.",
-      noCode: "No recovery code? Ask the TeleTummy team for help.",
+      // ADR 0025: there is no way for the team to open a family's log, so this promises none.
+      noCode:
+        "No recovery code? If a phone is still signed in to your family and you know the PIN, you can make a new one on its Account page.",
       needsConnection: "You need a connection to do this. Try again when you are back online.",
       backToSignIn: "Back to sign in",
     },
@@ -748,6 +750,10 @@ export const en = {
       recoveryBody:
         "Your recovery code gets you back in if you lose your family code or PIN. Lost it? Make a new one. The old one stops working.",
       recoveryLink: "Make a new recovery code",
+      // A family made before recovery codes existed, or one whose code was cleared.
+      recoveryNone:
+        "You do not have a recovery code yet. Make one so you can get back in if you lose your family code or PIN.",
+      recoveryFirst: "Make a recovery code",
       deleteTitle: "Delete account",
       deleteWarning: "This deletes your account and your log forever. It cannot be undone.",
       deletePinLabel: "Your PIN",

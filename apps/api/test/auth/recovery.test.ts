@@ -137,6 +137,20 @@ describe("POST /api/auth/recover", () => {
     expect(results.map((r) => r.statusCode).sort()).toEqual([200, 401]);
   });
 
+  it("does the same Argon2id work for a code that matches nothing, and records the miss apart", async () => {
+    const before = t.hasher.counts.hash;
+    const res = await recover("2345-6789-ABCD-EFGH-JKMN-PQRS", okPin());
+    expect(res.statusCode).toBe(401);
+    expect(t.hasher.counts.hash).toBe(before + 1);
+    const bad = await recover("nope", okPin());
+    expect(bad.statusCode).toBe(401);
+    expect(t.hasher.counts.hash).toBe(before + 2);
+    const { rows } = await t.raw.query<{ n: string }>(
+      "SELECT count(*) AS n FROM audit_events WHERE type = 'recovery_failed' AND account_id IS NULL",
+    );
+    expect(Number(rows[0]?.n)).toBeGreaterThanOrEqual(2);
+  });
+
   it("answers an unknown, a badly typed and a used code all the same way", async () => {
     const family = await signUp(t);
     await recover(family.recoveryCode, otherPin(family.pin));
@@ -238,6 +252,36 @@ describe("POST /api/auth/recovery-code", () => {
     expect(await recoveryLookupOf(family.accountId)).toBe(
       recoveryLookup(keys, normalizeRecoveryCode(family.recoveryCode)),
     );
+  });
+
+  it("is refused to an owner and to a helper", async () => {
+    const family = await signUp(t);
+    const added = await t.app.inject({
+      method: "POST",
+      url: "/api/auth/owner/add",
+      headers: { ...SAME_SITE, ...cookieHeader(family.token) },
+      payload: {
+        email: `recovery-roles-${String(Date.now())}@example.test`,
+        password: "quiet harbor lantern ninety",
+        pin: family.pin,
+      },
+    });
+    const ownerToken = sessionToken(added) ?? "";
+    const helperToken = sessionToken(await signIn(t, family.familyCode, family.pin)) ?? "";
+    expect((await newCode(ownerToken, family.pin)).statusCode).toBe(403);
+    expect((await newCode(helperToken, family.pin)).statusCode).toBe(403);
+    expect(await recoveryLookupOf(family.accountId)).toBeNull();
+  });
+
+  it("answers 429 once the PIN is locked, even with the right PIN", async () => {
+    const family = await signUp(t);
+    const wrong = family.pin === "730518" ? "482916" : "730518";
+    for (let i = 0; i < MAX_FAILED_ATTEMPTS; i += 1) {
+      await newCode(family.token, wrong);
+    }
+    const res = await newCode(family.token, family.pin);
+    expect(res.statusCode).toBe(429);
+    expect(res.json()).toMatchObject({ error: { code: "account_locked" } });
   });
 
   it("is not for a phone that is not signed in", async () => {

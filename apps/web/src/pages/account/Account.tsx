@@ -46,7 +46,8 @@ const t = en.account.manage;
  * The server checks every request itself; this only decides what to show.
  */
 export function Account() {
-  const { phonesSignedIn, confirmed, markSignedOut, role, ownerSignIn } = useSession();
+  const { phonesSignedIn, confirmed, markSignedOut, role, ownerSignIn, recoveryCode } =
+    useSession();
   const result = useSignInResult();
   const online = useOnline();
   const offlineRef = useRef<HTMLDivElement>(null);
@@ -228,9 +229,13 @@ export function Account() {
       ) : null}
       {role === "family" ? (
         <Card title={t.recoveryTitle}>
-          <p>{t.recoveryBody}</p>
-          <Link to="/account/recovery-code" appearance="secondary" block>
-            {t.recoveryLink}
+          <p>{recoveryCode ? t.recoveryBody : t.recoveryNone}</p>
+          <Link
+            to="/account/recovery-code"
+            appearance={recoveryCode ? "secondary" : "primary"}
+            block
+          >
+            {recoveryCode ? t.recoveryLink : t.recoveryFirst}
           </Link>
         </Card>
       ) : null}

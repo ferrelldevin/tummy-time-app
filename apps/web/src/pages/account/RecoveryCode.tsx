@@ -47,7 +47,13 @@ export function CopyCodeButton({ code }: { code: string }) {
         variant="secondary"
         block
         onClick={() => {
-          navigator.clipboard.writeText(code).then(
+          // Some browsers and in-app web views have no clipboard at all.
+          const clipboard = navigator.clipboard as Clipboard | undefined;
+          if (!clipboard) {
+            setState("failed");
+            return;
+          }
+          clipboard.writeText(code).then(
             () => {
               setState("copied");
             },

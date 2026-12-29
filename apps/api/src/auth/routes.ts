@@ -96,6 +96,36 @@ export async function startSession(
   void reply.setCookie(SESSION_COOKIE, token, SESSION_COOKIE_OPTIONS);
 }
 
+/**
+ * The family code to show after a recovery (ADR 0025). Read back when it was kept encrypted
+ * (ADR 0014). A family made before that has none to read, so it gets a new code; helpers then
+ * need the new one. A value that is there but does not open (damaged, or another key) is a
+ * server fault: it throws, the transaction rolls back, and the recovery code still works.
+ *
+ * Runs inside the recovery's transaction. A new code that collides with another family's (about
+ * 1 in 2^59) also ends the transaction in PostgreSQL, so there is no retry here: it throws, the
+ * whole recovery rolls back, and the family can simply try again with the same recovery code.
+ */
+async function familyCodeAfterRecovery(
+  deps: AuthDeps,
+  scope: ReturnType<typeof forAccount>,
+  used: { accountId: AccountId; codeEncrypted: string | null },
+): Promise<string> {
+  if (used.codeEncrypted !== null) {
+    const code = decryptCode(deps.keys, used.accountId, used.codeEncrypted);
+    if (code === null) throw new Error("The family code is kept but does not open.");
+    return code;
+  }
+  const fresh = generateFamilyCode();
+  const saved = await scope.family.replaceCode(
+    codeLookup(deps.secret, fresh),
+    encryptCode(deps.keys, used.accountId, fresh),
+  );
+  if (!saved) throw new Error("The new family code was already taken.");
+  await scope.audit.record("code_rotated");
+  return fresh;
+}
+
 export function registerAuthRoutes(app: FastifyInstance, deps: AuthDeps): void {
   const { provider } = deps;
   const guard = { db: deps.db, sessions: deps.sessions };
@@ -177,46 +207,35 @@ export function registerAuthRoutes(app: FastifyInstance, deps: AuthDeps): void {
       const pinHash = await deps.hasher.hash(body.pin);
       const code = readRecoveryCode(body.recoveryCode);
       const next = generateRecoveryCode();
-      const store = credentialStore(deps.db);
-      const used =
-        code === null
-          ? null
-          : await store.useRecoveryCode(
-              recoveryLookup(deps.keys, code),
-              recoveryLookup(deps.keys, next.normalized),
-              pinHash,
-            );
-      if (used === null) {
-        await store.recordUnknownCodeAttempt();
+      // One transaction: the swap, a new family code if one is needed, signing out every phone
+      // and the audit row all happen, or none do. A failure part way then leaves the old code
+      // working, never a family with a new PIN and no code it was shown.
+      const outcome = await deps.db.transaction(async (tx) => {
+        const used =
+          code === null
+            ? null
+            : await credentialStore(tx).useRecoveryCode(
+                recoveryLookup(deps.keys, code),
+                recoveryLookup(deps.keys, next.normalized),
+                pinHash,
+              );
+        if (used === null) return null;
+        const scope = forAccount(tx, used.accountId);
+        const familyCode = await familyCodeAfterRecovery(deps, scope, used);
+        // Like a password reset: every phone is signed out, so a lost or taken phone loses its
+        // way in, and the family sees on each phone that something changed.
+        await scope.sessions.deleteAll();
+        await scope.audit.record("recovery_used");
+        return { accountId: used.accountId, familyCode };
+      });
+      if (outcome === null) {
+        await credentialStore(deps.db).recordFailedRecovery();
         throw new ApiError(401, "sign_in_failed");
       }
-      const scope = forAccount(deps.db, used.accountId);
-      // The family code: read it back if it was kept encrypted, else (a family made before
-      // ADR 0014) make a new one, since the old one cannot be shown.
-      let familyCode =
-        used.codeEncrypted === null
-          ? null
-          : decryptCode(deps.keys, used.accountId, used.codeEncrypted);
-      while (familyCode === null) {
-        const fresh = generateFamilyCode();
-        if (
-          await scope.family.replaceCode(
-            codeLookup(deps.secret, fresh),
-            encryptCode(deps.keys, used.accountId, fresh),
-          )
-        ) {
-          familyCode = fresh;
-          await scope.audit.record("code_rotated");
-        }
-      }
-      // Like a password reset: every phone is signed out, so a lost or taken phone loses its
-      // way in, and the family sees on each phone that something changed. Then this phone starts
-      // a session of its own.
-      await scope.sessions.deleteAll();
-      await scope.audit.record("recovery_used");
-      await startSession(deps, request, reply, used.accountId);
-      await deps.sessions.recordSignIn(used.accountId);
-      return { familyCode: formatFamilyCode(familyCode), recoveryCode: next.shown };
+      // After the commit, as at every sign-in: a new token for this phone.
+      await startSession(deps, request, reply, outcome.accountId);
+      await deps.sessions.recordSignIn(outcome.accountId);
+      return { familyCode: formatFamilyCode(outcome.familyCode), recoveryCode: next.shown };
     },
   });
 
