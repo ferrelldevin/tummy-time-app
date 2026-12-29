@@ -114,6 +114,7 @@ test("no screen breaks the policy, signed out or signed in", async ({ page }) =>
   await page.getByLabel("Type the PIN again", { exact: true }).fill("385016");
   await page.getByRole("button", { name: "Make my family code" }).click();
   await page.getByRole("button", { name: "I saved my code" }).click();
+  await page.getByRole("button", { name: "I saved my recovery code" }).click();
   await sayWhoIAm(page);
   await openTheTimer(page);
   await page.goto("/start-tummy-time");

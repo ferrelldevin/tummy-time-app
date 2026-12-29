@@ -46,6 +46,7 @@ async function signUp(page: Page, pin: string): Promise<string> {
   await page.getByRole("button", { name: "Make my family code" }).click();
   const code = (await page.getByTestId("family-code").innerText()).trim();
   await page.getByRole("button", { name: "I saved my code" }).click();
+  await page.getByRole("button", { name: "I saved my recovery code" }).click();
   await sayWhoIAm(page);
   return code;
 }
