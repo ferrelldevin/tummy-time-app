@@ -221,7 +221,9 @@ for (const theme of ["light", "dark"] as const) {
     // A new family without an email: the family code, then the recovery code, each once.
     await page.getByRole("button", { name: "Sign out on this phone" }).click();
     await expect(h1).toHaveText("Signed out");
-    await tap("/log");
+    // Signed out, the Log shows the Signed out screen; Home's link opens Welcome.
+    await tap("/");
+    await tap("/welcome");
     await visit("/create-account", "create-account-again", "Start without an email");
     await page.getByLabel("PIN", { exact: true }).fill("593082");
     await page.getByLabel("Type the PIN again", { exact: true }).fill("593082");
@@ -237,7 +239,9 @@ for (const theme of ["light", "dark"] as const) {
     await tap("/account");
     await page.getByRole("button", { name: "Sign out on this phone" }).click();
     await expect(h1).toHaveText("Signed out");
-    await tap("/log");
+    // Signed out, the Log shows the Signed out screen; Home's link opens Welcome.
+    await tap("/");
+    await tap("/welcome");
     await tap("/sign-in/family-code");
     await visit("/sign-in/recover", "recover-again", "Get back into your family");
     await page.getByLabel("Recovery code", { exact: true }).fill("ABCD EFGH");
