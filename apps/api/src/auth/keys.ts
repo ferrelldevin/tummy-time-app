@@ -19,6 +19,8 @@ export interface DerivedKeys {
   code: Buffer;
   /** HMAC key that signs the short-lived "sign in with" cookie (src/auth/oidc.ts). */
   oidcCookie: Buffer;
+  /** HMAC key for accounts.recovery_lookup (ADR 0025). */
+  recovery: Buffer;
 }
 
 function derive(secret: Buffer, label: string): Buffer {
@@ -31,6 +33,7 @@ export function deriveKeys(secret: Buffer): DerivedKeys {
     subject: derive(secret, "tummy-time/provider-subject-lookup/v1"),
     code: derive(secret, "tummy-time/family-code-encryption/v1"),
     oidcCookie: derive(secret, "tummy-time/oidc-cookie/v1"),
+    recovery: derive(secret, "tummy-time/recovery-code-lookup/v1"),
   };
 }
 
@@ -50,6 +53,16 @@ function hmacHex(key: Buffer, value: string): string {
 /** logins.email_lookup. The address itself is never stored. */
 export function emailLookup(keys: DerivedKeys, email: string): string {
   return hmacHex(keys.email, normalizeEmail(email));
+}
+
+/**
+ * accounts.recovery_lookup (ADR 0025): the keyed hash of a normalized recovery code. The code has
+ * about 119 bits, more than the 112 NIST SP 800-63B-4 asks before a look-up secret may be kept as
+ * a plain approved hash, so the same code always gives the same value and the family can be found
+ * from the code alone. The key means a stolen database does not let anyone test guesses either.
+ */
+export function recoveryLookup(keys: DerivedKeys, normalizedCode: string): string {
+  return hmacHex(keys.recovery, normalizedCode);
 }
 
 /**

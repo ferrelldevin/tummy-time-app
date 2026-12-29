@@ -153,6 +153,8 @@ export async function accountIdFor(raw: pg.Pool, familyCode: string): Promise<st
 
 export interface SignedUp {
   familyCode: string;
+  /** The one-time recovery code shown at sign-up (ADR 0025). */
+  recoveryCode: string;
   token: string;
   accountId: string;
   pin: string;
@@ -176,14 +178,17 @@ export async function signUp(t: AuthTestApp, pin = okPin()): Promise<SignedUp> {
   if (res.statusCode !== 201) {
     throw new Error(`sign-up failed: ${String(res.statusCode)} ${res.body}`);
   }
-  const familyCode = res.json<{ familyCode: string }>().familyCode;
+  const { familyCode, recoveryCode = "" } = res.json<{
+    familyCode: string;
+    recoveryCode?: string;
+  }>();
   const token = sessionToken(res);
   const accountId = await accountIdFor(t.raw, familyCode);
   if (token === undefined || accountId === undefined) {
     throw new Error("sign-up set no session or made no account");
   }
   t.made.push(accountId);
-  return { familyCode, token, accountId, pin };
+  return { familyCode, recoveryCode, token, accountId, pin };
 }
 
 export function signIn(

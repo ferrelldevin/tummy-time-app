@@ -282,6 +282,7 @@ describe("demo server: the owner sign-in and family sharing (ADR 0014)", () => {
       role: "owner",
       codePhones: 0,
       pinSet: false,
+      recoveryCode: false,
       ownerSignIn: { email: true, providers: [] },
       caregiver: null,
     });
@@ -800,5 +801,63 @@ describe("demo server: who is using the family (ADR 0015)", () => {
     expect(retired?.deletedAt).not.toBeNull();
     expect(retired?.rev).toBeGreaterThan(flat.length);
     expect(upgradeSampleFamily(up, now)).toBe(up);
+  });
+});
+
+describe("demo server: the recovery code (ADR 0025)", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    resetDemoServer();
+  });
+
+  it("gives a code at sign-up that sets a new PIN once, then is replaced", async () => {
+    const made = await call("POST", "/api/auth/sign-up/finish", { pin: "482916" });
+    const code = made.body.familyCode as string;
+    const first = made.body.recoveryCode as string;
+    expect(first).toMatch(/^([2-9A-HJKMNP-Z]{4}-){5}[2-9A-HJKMNP-Z]{4}$/);
+    expect((await call("GET", "/api/me")).body).toMatchObject({ recoveryCode: true });
+    await call("POST", "/api/auth/sign-out");
+
+    const back = await call("POST", "/api/auth/recover", { recoveryCode: first, pin: "730518" });
+    expect(back.status).toBe(200);
+    expect(back.body.familyCode).toBe(code.replace(/(.{4})(?=.)/g, "$1 "));
+    expect(back.body.recoveryCode).not.toBe(first);
+    expect((await call("GET", "/api/me")).status).toBe(200);
+    await call("POST", "/api/auth/sign-out");
+    expect(
+      (await call("POST", "/api/auth/sign-in/finish", { familyCode: code, pin: "730518" })).status,
+    ).toBe(200);
+    expect(
+      (await call("POST", "/api/auth/recover", { recoveryCode: first, pin: "261947" })).status,
+    ).toBe(401);
+  });
+
+  it("makes a new code with the PIN, and none for a family with an owner", async () => {
+    const made = await call("POST", "/api/auth/sign-up/finish", { pin: "482916" });
+    expect((await call("POST", "/api/auth/recovery-code", { pin: "111111" })).status).toBe(401);
+    const fresh = await call("POST", "/api/auth/recovery-code", { pin: "482916" });
+    expect(fresh.status).toBe(200);
+    expect(
+      (
+        await call("POST", "/api/auth/recover", {
+          recoveryCode: made.body.recoveryCode,
+          pin: "730518",
+        })
+      ).status,
+    ).toBe(401);
+    await call("POST", "/api/auth/owner/add", {
+      email: "sam@example.test",
+      password: "green boats sing at noon",
+      pin: "482916",
+    });
+    expect((await call("GET", "/api/me")).body).toMatchObject({ recoveryCode: false });
+    expect(
+      (
+        await call("POST", "/api/auth/recover", {
+          recoveryCode: fresh.body.recoveryCode,
+          pin: "730518",
+        })
+      ).status,
+    ).toBe(401);
   });
 });

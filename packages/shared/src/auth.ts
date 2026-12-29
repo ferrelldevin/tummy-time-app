@@ -1,5 +1,6 @@
 import { z } from "./zod.js";
 import { FAMILY_CODE_INPUT_MAX, PIN_PATTERN } from "./family-code.js";
+import { RECOVERY_CODE_INPUT_MAX } from "./recovery-code.js";
 
 /**
  * Request and answer shapes for sign-in, sign-up and the account (Block 4). The API checks every
@@ -23,9 +24,33 @@ export const signInFinishBodySchema = z.strictObject({ familyCode, pin });
 /** dev-fake (development and test only): sign in with the family code alone. */
 export const devFakeSignInFinishBodySchema = z.strictObject({ familyCode });
 
-/** Sent once, right after sign-up. Formatted as three groups of four. Never stored or logged. */
-export const signUpFinishResponseSchema = z.strictObject({ familyCode: z.string() });
+/**
+ * Sent once, right after sign-up. The family code is three groups of four; the recovery code
+ * (ADR 0025) is six groups of four, and only the family-code-pin method makes one. Neither is
+ * stored in a readable form or logged.
+ */
+export const signUpFinishResponseSchema = z.strictObject({
+  familyCode: z.string(),
+  recoveryCode: z.string().optional(),
+});
 export const signInFinishResponseSchema = z.strictObject({ signedIn: z.literal(true) });
 export const signedOutResponseSchema = z.strictObject({ signedOut: z.literal(true) });
+
+const recoveryCode = z.string().min(1).max(RECOVERY_CODE_INPUT_MAX);
+
+/**
+ * POST /api/auth/recover (ADR 0025): the recovery code and a new PIN. Works only for a family
+ * with no owner. On success the family is signed in on this phone, every other phone is signed
+ * out, and the answer carries the family code and a new recovery code. The old one stops working.
+ */
+export const recoverBodySchema = z.strictObject({ recoveryCode, pin });
+export const recoverResponseSchema = z.strictObject({
+  familyCode: z.string(),
+  recoveryCode: z.string(),
+});
+
+/** POST /api/auth/recovery-code: a signed-in family makes a new code. The PIN says it is them. */
+export const newRecoveryCodeBodySchema = z.strictObject({ pin });
+export const newRecoveryCodeResponseSchema = z.strictObject({ recoveryCode: z.string() });
 
 /** GET /api/me and DELETE /api/me moved to owner.ts with ADR 0014. */

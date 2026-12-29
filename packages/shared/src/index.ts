@@ -39,9 +39,21 @@ export {
   normalizeFamilyCode,
 } from "./family-code.js";
 export {
+  RECOVERY_CODE_GROUP,
+  RECOVERY_CODE_INPUT_MAX,
+  RECOVERY_CODE_LENGTH,
+  formatRecoveryCode,
+  isWellFormedRecoveryCode,
+  normalizeRecoveryCode,
+} from "./recovery-code.js";
+export {
   authMethods,
   authStartResponseSchema,
   devFakeSignInFinishBodySchema,
+  newRecoveryCodeBodySchema,
+  newRecoveryCodeResponseSchema,
+  recoverBodySchema,
+  recoverResponseSchema,
   signInFinishBodySchema,
   signInFinishResponseSchema,
   signUpFinishBodySchema,

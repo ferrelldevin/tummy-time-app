@@ -11,11 +11,14 @@ import {
   addCaregiverBodySchema,
   caregiverParamsSchema,
   formatFamilyCode,
+  formatRecoveryCode,
   isAllowedStartTime,
   logIdSchema,
   logsQuerySchema,
   normalizeFamilyCode,
+  normalizeRecoveryCode,
   passwordLength,
+  RECOVERY_CODE_LENGTH,
   putLogBodySchema,
 } from "@tummy/shared";
 import type {
@@ -55,6 +58,11 @@ interface DemoAccount {
   owner?: { email: string } | null;
   /** Who uses the family (ADR 0015). Missing in demo data saved before caregivers existed. */
   caregivers?: DemoCaregiver[];
+  /**
+   * The family's one-time recovery code (ADR 0025), normalized, in plain text: the pretend server
+   * keeps made-up data only. Null or missing for a family with an owner or none made yet.
+   */
+  recovery?: string | null;
 }
 
 /** A caregiver as the demo keeps it: the same fields the API sends (made-up names only). */
@@ -338,16 +346,25 @@ function fail(code: string, status: number, message: string): Response {
  * the largest multiple of the alphabet's length is thrown away and drawn again, so `% length`
  * makes no character likelier (the same thing Node's crypto.randomInt does for the real API).
  */
-function newFamilyCode(): string {
+function randomCode(length: number): string {
   const n = FAMILY_CODE_ALPHABET.length;
   const limit = 256 - (256 % n);
   let code = "";
-  while (code.length < FAMILY_CODE_LENGTH) {
-    for (const b of crypto.getRandomValues(new Uint8Array(FAMILY_CODE_LENGTH))) {
-      if (b < limit && code.length < FAMILY_CODE_LENGTH) code += FAMILY_CODE_ALPHABET.charAt(b % n);
+  while (code.length < length) {
+    for (const b of crypto.getRandomValues(new Uint8Array(length))) {
+      if (b < limit && code.length < length) code += FAMILY_CODE_ALPHABET.charAt(b % n);
     }
   }
   return code;
+}
+
+function newFamilyCode(): string {
+  return randomCode(FAMILY_CODE_LENGTH);
+}
+
+/** A new recovery code (ADR 0025), normalized: 24 characters from the family code alphabet. */
+function newRecoveryCode(): string {
+  return randomCode(RECOVERY_CODE_LENGTH);
 }
 
 function readBody(init: RequestInit | undefined): unknown {
@@ -449,9 +466,29 @@ export function handle(method: string, url: URL, init?: RequestInit): Response {
       return fail("weak_pin", 400, "Pick a different PIN.");
     }
     const code = newFamilyCode();
-    state.accounts[code] = { pin, rev: 0, entries: [], owner: null };
+    const recovery = newRecoveryCode();
+    state.accounts[code] = { pin, rev: 0, entries: [], owner: null, recovery };
     signIn(code, false);
-    return json({ familyCode: code });
+    return json({ familyCode: code, recoveryCode: formatRecoveryCode(recovery) });
+  }
+  // The one-time recovery code (ADR 0025), as the API: a new PIN, the code back, a new recovery
+  // code, and the same "not right" for a code that matches nothing or a family with an owner.
+  if (path === "/api/auth/recover" && method === "POST") {
+    const b = body as { recoveryCode?: unknown; pin?: unknown } | undefined;
+    if (typeof b?.pin !== "string" || !PIN_PATTERN.test(b.pin)) {
+      return fail("weak_pin", 400, "Pick a different PIN.");
+    }
+    const typed = typeof b.recoveryCode === "string" ? normalizeRecoveryCode(b.recoveryCode) : "";
+    const found = Object.entries(state.accounts).find(
+      ([, a]) => typed !== "" && !a.owner && a.recovery === typed,
+    );
+    if (!found) return fail("sign_in_failed", 401, "That recovery code is not right.");
+    const [code, recovered] = found;
+    const next = newRecoveryCode();
+    recovered.pin = b.pin;
+    recovered.recovery = next;
+    signIn(code, false);
+    return json({ familyCode: formatFamilyCode(code), recoveryCode: formatRecoveryCode(next) });
   }
   if (path === "/api/auth/sign-in/finish" && method === "POST") {
     const b = body as { familyCode?: unknown; pin?: unknown } | undefined;
@@ -550,6 +587,7 @@ export function handle(method: string, url: URL, init?: RequestInit): Response {
       role,
       codePhones: role === "owner" ? 0 : 1,
       pinSet: account.pin !== null,
+      recoveryCode: role === "family" && !!account.recovery,
       ownerSignIn: role === "owner" ? { email: true, providers: [] } : null,
       caregiver: (() => {
         const me = currentCaregiver(account);
@@ -558,6 +596,16 @@ export function handle(method: string, url: URL, init?: RequestInit): Response {
     });
   }
 
+  if (path === "/api/auth/recovery-code" && method === "POST") {
+    if (!account) return fail("unauthorized", 401, "Please sign in.");
+    if (roleOf(account) !== "family") return fail("forbidden", 403, "This family has an owner.");
+    const pin = (body as { pin?: unknown } | undefined)?.pin;
+    if (pin !== account.pin) return fail("sign_in_failed", 401, "That PIN is not right.");
+    const next = newRecoveryCode();
+    account.recovery = next;
+    save();
+    return json({ recoveryCode: formatRecoveryCode(next) });
+  }
   if (path === "/api/auth/owner/add" && method === "POST") {
     if (!account) return fail("unauthorized", 401, "Please sign in.");
     if (roleOf(account) !== "family") return fail("forbidden", 403, "This family has an owner.");
@@ -571,6 +619,8 @@ export function handle(method: string, url: URL, init?: RequestInit): Response {
     if (!passwordOk(b.password, email)) return fail("weak_password", 400, "Pick another password.");
     if (emailTaken(email)) return fail("email_taken", 409, "That email already has a sign-in.");
     account.owner = { email };
+    // The owner resets with the email from now on (ADR 0025): the recovery code stops working.
+    account.recovery = null;
     passwords.set(email, b.password);
     // The person who added the sign-in is its owner from now on, on this phone too, and the
     // caregiver this phone picked becomes the owner's caregiver (as the API's handCaregiverToOwner).

@@ -20,6 +20,7 @@ import {
   useFocusAfterSubmit,
 } from "./forms";
 import { YourFamilyCode } from "./YourFamilyCode";
+import { YourRecoveryCode } from "./RecoveryCode";
 
 const t = en.account.create;
 
@@ -32,8 +33,10 @@ export function CreateAccount() {
   const [errors, setErrors] = useState<{ pin?: string; confirm?: string }>({});
   const [serverError, setServerError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  // Memory only, for this one screen. Never stored anywhere.
+  // Memory only, for these screens. Never stored anywhere.
   const [familyCode, setFamilyCode] = useState<string | null>(null);
+  const [recoveryCode, setRecoveryCode] = useState<string | null>(null);
+  const [codeSaved, setCodeSaved] = useState(false);
   const pinRef = useRef<HTMLInputElement>(null);
   const confirmRef = useRef<HTMLInputElement>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
@@ -42,10 +45,25 @@ export function CreateAccount() {
   const submitOnce = useSubmitOnce();
   const online = useOnline();
 
-  if (familyCode !== null) {
+  // First the family code, then (ADR 0025) the recovery code, each once.
+  if (familyCode !== null && !(codeSaved && recoveryCode !== null)) {
     return (
       <YourFamilyCode
         code={familyCode}
+        onDone={() => {
+          if (recoveryCode === null) {
+            void navigate("/log");
+            return;
+          }
+          setCodeSaved(true);
+        }}
+      />
+    );
+  }
+  if (recoveryCode !== null && codeSaved) {
+    return (
+      <YourRecoveryCode
+        code={recoveryCode}
         onDone={() => {
           void navigate("/log");
         }}
@@ -84,6 +102,7 @@ export function CreateAccount() {
       setPin("");
       setConfirm("");
       setFamilyCode(result.data.familyCode);
+      setRecoveryCode(result.data.recoveryCode ?? null);
       // A new account starts with an empty copy of the log on this phone (see SignIn.tsx).
       void wipeLocalData().then(refresh);
       return;

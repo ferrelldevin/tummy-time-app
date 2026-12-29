@@ -41,6 +41,9 @@ export const REDACT_PATHS: readonly string[] = [
   "*.code",
   "familyCode",
   "*.familyCode",
+  // ADR 0025: the one-time recovery code.
+  "recoveryCode",
+  "*.recoveryCode",
   "family_code",
   "*.family_code",
   "token",

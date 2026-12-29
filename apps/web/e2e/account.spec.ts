@@ -78,7 +78,7 @@ test("keyboard only: create an account, see the code once, sign out, sign in aga
     page.getByText("You will only see it this one time.", { exact: false }),
   ).toBeVisible();
   await expect(
-    page.getByText("We cannot get this code back for you yet.", { exact: false }),
+    page.getByText("Next you will get a recovery code.", { exact: false }),
   ).toBeVisible();
   await checkScreen(page, "Your family code");
 
@@ -106,6 +106,11 @@ test("keyboard only: create an account, see the code once, sign out, sign in aga
   expect(stored.history).not.toContain(code.slice(0, 4));
 
   await tabTo(page, "button", "I saved my code");
+  await page.keyboard.press("Enter");
+  // ADR 0025: the recovery code next, on its own screen, still nothing stored.
+  await checkScreen(page, "Your recovery code");
+  expect(await page.evaluate(() => localStorage.length + sessionStorage.length)).toBe(0);
+  await tabTo(page, "button", "I saved my recovery code");
   await page.keyboard.press("Enter");
   // First time on this phone: say who is using it, then the log.
   await sayWhoIAmWithKeyboard(page);
@@ -153,6 +158,7 @@ test("two phones on one account: sign out on one leaves the other; sign out ever
   try {
     const code = await signUpWithKeyboard(a, "730518");
     await a.getByRole("button", { name: "I saved my code" }).click();
+    await a.getByRole("button", { name: "I saved my recovery code" }).click();
     await sayWhoIAm(a);
 
     await signInWithKeyboard(b, code, "730518");
@@ -336,6 +342,8 @@ test("the family code and account screens hold at 320 px with no violations", as
   await signUpWithKeyboard(page, "261947");
   await checkScreen(page, "Your family code");
   await page.getByRole("button", { name: "I saved my code" }).click();
+  await checkScreen(page, "Your recovery code");
+  await page.getByRole("button", { name: "I saved my recovery code" }).click();
   await page.goto("/account");
   await checkScreen(page, "Your account");
   // Delete with a wrong PIN is announced; with the right one the account is gone.
@@ -364,4 +372,43 @@ test("the API refuses a state-changing request from another origin, through the 
     data: { pin: "593082" },
   });
   expect(noHeader.status()).toBe(403);
+});
+
+test("recovery code (ADR 0025): lost PIN, back in with the code, the old code then fails", async ({
+  page,
+}) => {
+  await signUpWithKeyboard(page, "593082");
+  const familyCode = (await page.getByTestId("family-code").innerText()).trim();
+  await page.getByRole("button", { name: "I saved my code" }).click();
+  const recoveryCode = (await page.getByTestId("recovery-code").innerText()).replace(/\s/g, "");
+  expect(recoveryCode).toMatch(/^[2-9A-HJKMNP-Z]{24}$/);
+  await page.getByRole("button", { name: "I saved my recovery code" }).click();
+  await sayWhoIAm(page);
+
+  await page.goto("/account");
+  await page.getByRole("button", { name: "Sign out on this phone" }).click();
+  await page.goto("/sign-in/family-code");
+  await page.getByRole("link", { name: "Use your recovery code" }).click();
+  await checkScreen(page, "Get back into your family");
+  await page.getByLabel("Recovery code", { exact: true }).fill(recoveryCode.toLowerCase());
+  await page.getByLabel("New PIN", { exact: true }).fill("847361");
+  await page.getByLabel("Type the new PIN again", { exact: true }).fill("847361");
+  await page.getByRole("button", { name: "Get back in" }).click();
+
+  await checkScreen(page, "You are back in");
+  expect((await page.getByTestId("family-code").innerText()).trim()).toBe(familyCode);
+  const next = (await page.getByTestId("recovery-code").innerText()).replace(/\s/g, "");
+  expect(next).not.toBe(recoveryCode);
+  await page.getByRole("button", { name: "I saved them. Go to the log" }).click();
+  await sayWhoIAm(page);
+
+  // The used code is spent.
+  await page.goto("/account");
+  await page.getByRole("button", { name: "Sign out on this phone" }).click();
+  await page.goto("/sign-in/recover");
+  await page.getByLabel("Recovery code", { exact: true }).fill(recoveryCode);
+  await page.getByLabel("New PIN", { exact: true }).fill("315790");
+  await page.getByLabel("Type the new PIN again", { exact: true }).fill("315790");
+  await page.getByRole("button", { name: "Get back in" }).click();
+  await expect(page.getByRole("alert")).toContainText("That recovery code did not work.");
 });

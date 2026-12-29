@@ -52,6 +52,10 @@ export const auditEventTypes = [
   "code_rotated",
   "pin_set",
   "identity_linked",
+  // ADR 0025: the one-time recovery code for a family with no owner.
+  "recovery_used",
+  "recovery_code_made",
+  "recovery_failed",
 ] as const;
 export type AuditEventType = (typeof auditEventTypes)[number];
 export const auditEventType = pgEnum("audit_event_type", auditEventTypes);
@@ -73,10 +77,16 @@ export const accounts = pgTable(
     codeEncrypted: text("code_encrypted"),
     failedAttempts: integer("failed_attempts").notNull().default(0),
     lockedUntil: timestamptz("locked_until"),
+    // Keyed hash of the family's one-time recovery code (ADR 0025, src/auth/keys.ts). Empty for a
+    // family with an owner, and for a family that has not made one yet.
+    recoveryLookup: text("recovery_lookup"),
     createdAt: timestamptz("created_at").notNull().defaultNow(),
   },
   (t) => [
     uniqueIndex("accounts_code_lookup_key").on(t.codeLookup),
+    uniqueIndex("accounts_recovery_lookup_key").on(t.recoveryLookup),
+    // 64 hex characters, so a readable 24-character recovery code cannot be stored here.
+    check("accounts_recovery_lookup_is_hex_sha256", sql`${t.recoveryLookup} ~ ${HEX_SHA256}`),
     // A keyed hash is 64 hex characters, so a raw 12-character family code cannot be stored here.
     check("accounts_code_lookup_is_hex_sha256", sql`${t.codeLookup} ~ ${HEX_SHA256}`),
     // Only an Argon2id hash fits, so a raw 6-digit PIN cannot be stored here by mistake.

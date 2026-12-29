@@ -31,8 +31,9 @@ export function FamilyCodeDisplay({ code }: { code: string }) {
 }
 
 /**
- * Shown once, right after sign-up. The code lives only in the memory of the screen that made
- * the account; it is gone when this screen closes or the page reloads.
+ * Shown once, right after sign-up, before the recovery code (ADR 0025). The code lives only in
+ * the memory of the screen that made the account; it is gone when this screen closes or the page
+ * reloads.
  */
 export function YourFamilyCode({ code, onDone }: { code: string; onDone: () => void }) {
   return (
@@ -44,7 +45,7 @@ export function YourFamilyCode({ code, onDone }: { code: string; onDone: () => v
       </p>
       <p>{t.why}</p>
       <p>{t.shared}</p>
-      <p>{t.noRecovery}</p>
+      <p>{t.next}</p>
       <Button block large onClick={onDone}>
         {t.done}
       </Button>

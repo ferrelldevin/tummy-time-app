@@ -652,10 +652,60 @@ export const en = {
       saveIt: "Write it down or take a screenshot now. You will only see it this one time.",
       why: "You need this code and your PIN to sign in on another phone.",
       shared: "Anyone with your code and PIN can see and change your log.",
-      noRecovery:
-        "We cannot get this code back for you yet. If you lose it, you cannot get back into this account.",
+      // ADR 0025: the recovery code comes on the next screen.
+      next: "Next you will get a recovery code. It gets you back in if you lose this code or your PIN.",
       done: "I saved my code",
       spelledOut: "Family code, one letter or number at a time:",
+    },
+    // ADR 0025: the one-time recovery code, shown once after sign-up and after each use.
+    recoveryCode: {
+      title: "Your recovery code",
+      lead: "Keep this code to yourself. It gets you back in if you lose your family code or your PIN.",
+      saveIt:
+        "Write it down, or copy it to a safe place like a password app. You will only see it this one time.",
+      private: "Do not share it. People who help with your baby only need the family code and PIN.",
+      once: "It works one time. When you use it, you get a new one.",
+      copy: "Copy the code",
+      copied: "Copied. Paste it somewhere safe.",
+      copyFailed: "Could not copy. Please write it down.",
+      done: "I saved my recovery code",
+      spelledOut: "Recovery code, one letter or number at a time:",
+    },
+    recover: {
+      title: "Get back into your family",
+      intro:
+        "Use your recovery code and choose a new PIN. You got the recovery code when you started your family.",
+      codeLabel: "Recovery code",
+      codeHint: "24 letters and numbers. Spaces and dashes are fine.",
+      pinLabel: "New PIN",
+      pinHint: "6 numbers. Pick one that is hard to guess.",
+      confirmLabel: "Type the new PIN again",
+      submit: "Get back in",
+      submitting: "Checking...",
+      failed: "That recovery code did not work. Check it and try again. Each code works only once.",
+      // ADR 0025: there is no way for the team to open a family's log, so this promises none.
+      noCode:
+        "No recovery code? If a phone is still signed in to your family and you know the PIN, you can make a new one on its Account page.",
+      needsConnection: "You need a connection to do this. Try again when you are back online.",
+      backToSignIn: "Back to sign in",
+    },
+    recovered: {
+      title: "You are back in",
+      lead: "Your new PIN is set. Every other phone was signed out. They can sign in again with the family code and your new PIN.",
+      codeTitle: "Your family code",
+      newTitle: "Your new recovery code",
+      newBody:
+        "Your old recovery code does not work anymore. Save this new one and keep it to yourself.",
+      done: "I saved them. Go to the log",
+    },
+    newRecoveryCode: {
+      title: "Make a new recovery code",
+      intro: "Type your PIN. We will show you a new recovery code. Your old one stops working.",
+      pinLabel: "Your PIN",
+      submit: "Make a new code",
+      submitting: "Making a new code...",
+      needsConnection: "You need a connection to do this. Try again when you are back online.",
+      done: "Back to your account",
     },
     signIn: {
       title: "Sign in with a family code",
@@ -669,6 +719,8 @@ export const en = {
       needsConnection: "You need a connection to sign in. Try again when you are back online.",
       noAccount: "No family code?",
       createInstead: "See other ways to start",
+      lostIt: "Lost your family code or PIN?",
+      recover: "Use your recovery code",
     },
     signedOut: {
       title: "Signed out",
@@ -693,6 +745,15 @@ export const en = {
       signOut: "Sign out on this phone",
       signOutEverywhere: "Sign out on all phones",
       everywhereHint: "Use this if a phone is lost or someone should no longer see your log.",
+      // ADR 0025: a family with no owner can make a new recovery code.
+      recoveryTitle: "Recovery code",
+      recoveryBody:
+        "Your recovery code gets you back in if you lose your family code or PIN. Lost it? Make a new one. The old one stops working.",
+      recoveryLink: "Make a new recovery code",
+      // A family made before recovery codes existed, or one whose code was cleared.
+      recoveryNone:
+        "You do not have a recovery code yet. Make one so you can get back in if you lose your family code or PIN.",
+      recoveryFirst: "Make a recovery code",
       deleteTitle: "Delete account",
       deleteWarning: "This deletes your account and your log forever. It cannot be undone.",
       deletePinLabel: "Your PIN",
@@ -839,6 +900,8 @@ export const en = {
       summary: "Please fix these:",
       codeMissing: "Type your family code.",
       codeShape: "A family code has 12 letters and numbers.",
+      recoveryMissing: "Type your recovery code.",
+      recoveryShape: "A recovery code has 24 letters and numbers.",
       pinMissing: "Type your PIN. It is 6 numbers.",
       pinShape: "A PIN is exactly 6 numbers.",
       pinMismatch: "The two PINs are not the same.",

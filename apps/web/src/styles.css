@@ -801,6 +801,19 @@ strong {
   overflow-wrap: anywhere;
 }
 
+/* The recovery code (ADR 0025): 24 characters, so a little smaller, and a line only ever breaks
+   between groups of four, never inside one. */
+.recovery-code {
+  font-size: 1.5rem;
+  overflow-wrap: normal;
+}
+
+.recovery-code__group {
+  display: inline-block;
+  white-space: nowrap;
+  margin-inline-end: 0.5em;
+}
+
 /* Show PIN, under the PIN field. */
 .field__toggle {
   margin-top: var(--space-2);

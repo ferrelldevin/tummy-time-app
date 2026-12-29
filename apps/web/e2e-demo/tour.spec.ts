@@ -162,6 +162,9 @@ for (const theme of ["light", "dark"] as const) {
     await visit("/forgot-password", "forgot-password", "Forgot your password?");
     await tap("/log");
     await visit("/sign-in/family-code", "sign-in-code", "Sign in with a family code");
+    // ADR 0025: the way back in with a recovery code, then back to the family code sign-in.
+    await visit("/sign-in/recover", "recover", "Get back into your family");
+    await tap("/sign-in/family-code");
 
     // Signed in as the sample family, with its made-up week.
     await page.getByRole("textbox", { name: "Family code", exact: true }).fill("DEMQ 2345 TEST");
@@ -205,6 +208,50 @@ for (const theme of ["light", "dark"] as const) {
     // Share with a caregiver is for the family's owner; the sample family code signs in a helper.
     await tap("/account");
     await visit("/account/add-sign-in", "add-sign-in", "Add your own sign-in");
+
+    // ADR 0025: the sample family has no recovery code yet; make one with its PIN.
+    await tap("/account");
+    await visit("/account/recovery-code", "new-recovery-code", "Make a new recovery code");
+    await page.getByLabel("Your PIN", { exact: true }).fill("246810");
+    await page.getByRole("button", { name: "Make a new code" }).click();
+    await shoot("new-recovery-code-shown", "Your recovery code");
+    await page.getByRole("button", { name: "Back to your account" }).click();
+    await shoot("account-with-recovery-code", "Your account");
+
+    // A new family without an email: the family code, then the recovery code, each once.
+    await page.getByRole("button", { name: "Sign out on this phone" }).click();
+    await expect(h1).toHaveText("Signed out");
+    // Signed out, the Log shows the Signed out screen; Home's link opens Welcome.
+    await tap("/");
+    await tap("/welcome");
+    await visit("/create-account", "create-account-again", "Start without an email");
+    await page.getByLabel("PIN", { exact: true }).fill("593082");
+    await page.getByLabel("Type the PIN again", { exact: true }).fill("593082");
+    await page.getByRole("button", { name: "Make my family code" }).click();
+    await shoot("your-family-code", "Your family code");
+    await page.getByRole("button", { name: "I saved my code" }).click();
+    await shoot("your-recovery-code", "Your recovery code");
+    const recoveryCode = (await page.getByTestId("recovery-code").innerText()).replace(/\s/g, "");
+    await page.getByRole("button", { name: "I saved my recovery code" }).click();
+    await expect(h1).toHaveText("Who is using this phone?");
+
+    // Lost the PIN: back in with the recovery code.
+    await tap("/account");
+    await page.getByRole("button", { name: "Sign out on this phone" }).click();
+    await expect(h1).toHaveText("Signed out");
+    // Signed out, the Log shows the Signed out screen; Home's link opens Welcome.
+    await tap("/");
+    await tap("/welcome");
+    await tap("/sign-in/family-code");
+    await visit("/sign-in/recover", "recover-again", "Get back into your family");
+    await page.getByLabel("Recovery code", { exact: true }).fill("ABCD EFGH");
+    await page.getByRole("button", { name: "Get back in" }).click();
+    await shoot("recover-error", "Get back into your family");
+    await page.getByLabel("Recovery code", { exact: true }).fill(recoveryCode);
+    await page.getByLabel("New PIN", { exact: true }).fill("847361");
+    await page.getByLabel("Type the new PIN again", { exact: true }).fill("847361");
+    await page.getByRole("button", { name: "Get back in" }).click();
+    await shoot("back-in", "You are back in");
 
     writeFileSync(resolve(OUT, `${prefix}-small-targets.json`), JSON.stringify(small, null, 2));
     expect(problems).toEqual([]);

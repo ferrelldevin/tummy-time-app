@@ -3,7 +3,12 @@ import {
   authStartResponseSchema,
   deleteMeBodySchema,
   deleteMeResponseSchema,
+  formatFamilyCode,
   meResponseSchema,
+  newRecoveryCodeBodySchema,
+  newRecoveryCodeResponseSchema,
+  recoverBodySchema,
+  recoverResponseSchema,
   signedOutResponseSchema,
   signInFinishResponseSchema,
   signUpFinishResponseSchema,
@@ -15,14 +20,19 @@ import type { OidcService } from "./oidc.js";
 import { registerOwnerRoutes } from "./owner-routes.js";
 import type { CheckPassword } from "./password-check.js";
 import type { PinHasher } from "./pin-hash.js";
-import type { AccountId } from "../db/account-scope.js";
+import { forAccount, type AccountId } from "../db/account-scope.js";
 import type { Db } from "../db/client.js";
 import { currentCaregiver, toWireCaregiver } from "../caregivers/routes.js";
 import { ApiError, defineRoute } from "../http/api-rules.js";
 import type { AuthRateLimits } from "../http/security.js";
 import type { Clock } from "./clock.js";
 import { defineAccountRoute } from "./guard.js";
+import { credentialStore } from "./credential-store.js";
+import { codeLookup, generateFamilyCode } from "./family-code.js";
+import { decryptCode, encryptCode, recoveryLookup } from "./keys.js";
 import type { CheckPin } from "./pin-check.js";
+import { isCommonPin } from "./pin-rules.js";
+import { generateRecoveryCode, readRecoveryCode } from "./recovery-code.js";
 import type { AuthProvider } from "./provider.js";
 import {
   SESSION_COOKIE,
@@ -86,6 +96,36 @@ export async function startSession(
   void reply.setCookie(SESSION_COOKIE, token, SESSION_COOKIE_OPTIONS);
 }
 
+/**
+ * The family code to show after a recovery (ADR 0025). Read back when it was kept encrypted
+ * (ADR 0014). A family made before that has none to read, so it gets a new code; helpers then
+ * need the new one. A value that is there but does not open (damaged, or another key) is a
+ * server fault: it throws, the transaction rolls back, and the recovery code still works.
+ *
+ * Runs inside the recovery's transaction. A new code that collides with another family's (about
+ * 1 in 2^59) also ends the transaction in PostgreSQL, so there is no retry here: it throws, the
+ * whole recovery rolls back, and the family can simply try again with the same recovery code.
+ */
+async function familyCodeAfterRecovery(
+  deps: AuthDeps,
+  scope: ReturnType<typeof forAccount>,
+  used: { accountId: AccountId; codeEncrypted: string | null },
+): Promise<string> {
+  if (used.codeEncrypted !== null) {
+    const code = decryptCode(deps.keys, used.accountId, used.codeEncrypted);
+    if (code === null) throw new Error("The family code is kept but does not open.");
+    return code;
+  }
+  const fresh = generateFamilyCode();
+  const saved = await scope.family.replaceCode(
+    codeLookup(deps.secret, fresh),
+    encryptCode(deps.keys, used.accountId, fresh),
+  );
+  if (!saved) throw new Error("The new family code was already taken.");
+  await scope.audit.record("code_rotated");
+  return fresh;
+}
+
 export function registerAuthRoutes(app: FastifyInstance, deps: AuthDeps): void {
   const { provider } = deps;
   const guard = { db: deps.db, sessions: deps.sessions };
@@ -112,7 +152,10 @@ export function registerAuthRoutes(app: FastifyInstance, deps: AuthDeps): void {
         throw new ApiError(400, "weak_pin");
       }
       await startSession(deps, request, reply, result.accountId);
-      return { familyCode: result.familyCode };
+      return {
+        familyCode: result.familyCode,
+        ...(result.recoveryCode === undefined ? {} : { recoveryCode: result.recoveryCode }),
+      };
     },
   });
 
@@ -142,6 +185,81 @@ export function registerAuthRoutes(app: FastifyInstance, deps: AuthDeps): void {
       await startSession(deps, request, reply, result.accountId);
       await deps.sessions.recordSignIn(result.accountId);
       return { signedIn: true as const };
+    },
+  });
+
+  // The one-time recovery code (ADR 0025): a family with no owner that lost its family code or
+  // PIN gets back in with the code and a new PIN. Same rate limit as sign-in, and the same "those
+  // details are not right" for a code that matches nothing, a family with an owner, or a code
+  // that was already used, so the answer says nothing about which.
+  defineRoute(app, {
+    method: "POST",
+    url: "/api/auth/recover",
+    body: recoverBodySchema,
+    response: recoverResponseSchema,
+    rateLimit: deps.rateLimits.signIn,
+    handler: async ({ body, request, reply }) => {
+      if (isCommonPin(body.pin)) {
+        throw new ApiError(400, "weak_pin");
+      }
+      // The Argon2id hash is made before the lookup, every time, so a code that matches nothing
+      // costs the same as one that matches.
+      const pinHash = await deps.hasher.hash(body.pin);
+      const code = readRecoveryCode(body.recoveryCode);
+      const next = generateRecoveryCode();
+      // One transaction: the swap, a new family code if one is needed, signing out every phone
+      // and the audit row all happen, or none do. A failure part way then leaves the old code
+      // working, never a family with a new PIN and no code it was shown.
+      const outcome = await deps.db.transaction(async (tx) => {
+        const used =
+          code === null
+            ? null
+            : await credentialStore(tx).useRecoveryCode(
+                recoveryLookup(deps.keys, code),
+                recoveryLookup(deps.keys, next.normalized),
+                pinHash,
+              );
+        if (used === null) return null;
+        const scope = forAccount(tx, used.accountId);
+        const familyCode = await familyCodeAfterRecovery(deps, scope, used);
+        // Like a password reset: every phone is signed out, so a lost or taken phone loses its
+        // way in, and the family sees on each phone that something changed.
+        await scope.sessions.deleteAll();
+        await scope.audit.record("recovery_used");
+        return { accountId: used.accountId, familyCode };
+      });
+      if (outcome === null) {
+        await credentialStore(deps.db).recordFailedRecovery();
+        throw new ApiError(401, "sign_in_failed");
+      }
+      // After the commit, as at every sign-in: a new token for this phone.
+      await startSession(deps, request, reply, outcome.accountId);
+      await deps.sessions.recordSignIn(outcome.accountId);
+      return { familyCode: formatFamilyCode(outcome.familyCode), recoveryCode: next.shown };
+    },
+  });
+
+  // A signed-in family with no owner makes a new recovery code; the old one stops working. The
+  // PIN first, so a phone left unlocked cannot quietly take over the way back in.
+  defineAccountRoute(app, guard, {
+    method: "POST",
+    url: "/api/auth/recovery-code",
+    body: newRecoveryCodeBodySchema,
+    response: newRecoveryCodeResponseSchema,
+    rateLimit: deps.rateLimits.signIn,
+    handler: async ({ body, account, session }) => {
+      if ((await deps.sessions.role(session)) !== "family") {
+        throw new ApiError(403, "forbidden");
+      }
+      const check = await deps.checkPin({ accountId: account.accountId }, body.pin);
+      if (check.outcome === "locked") throw new ApiError(429, "account_locked");
+      if (check.outcome === "failed") throw new ApiError(401, "sign_in_failed");
+      const next = generateRecoveryCode();
+      if (!(await account.family.setRecoveryLookup(recoveryLookup(deps.keys, next.normalized)))) {
+        throw new ApiError(403, "forbidden");
+      }
+      await account.audit.record("recovery_code_made");
+      return { recoveryCode: next.shown };
     },
   });
 
@@ -191,6 +309,7 @@ export function registerAuthRoutes(app: FastifyInstance, deps: AuthDeps): void {
         role,
         codePhones: await deps.sessions.countCodePhones(session.accountId),
         pinSet: family?.pinSet ?? false,
+        recoveryCode: role === "family" && (family?.recoveryCode ?? false),
         ownerSignIn: owner ? { email: owner.hasPassword, providers: owner.providers } : null,
         caregiver: await currentCaregiver(account, session).then((row) =>
           row ? toWireCaregiver(row) : null,

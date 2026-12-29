@@ -19,6 +19,7 @@ import { SAME_SITE, TEST_ORIGIN } from "./same-site.js";
 const SECRETS = {
   pin: "PIN-482916",
   familyCode: "CODE-K7QX-M3PZ-W9RT",
+  recoveryCode: "RECOVERY-ABCD-EFGH-JKMN-PQRS",
   cookie: "COOKIE-sess-5f1e9a",
   authorization: "AUTH-bearer-77c2",
   setCookie: "SETCOOKIE-sess-0b3d",
@@ -45,8 +46,14 @@ function probeRoutes(scope: FastifyInstance): void {
           ip: request.ip,
           remoteAddress: request.ip,
           token: SECRETS.token,
+          recoveryCode: SECRETS.recoveryCode,
           reply: { headers: reply.getHeaders() },
-          nested: { pin: body.pin, cookie: request.headers.cookie, family_code: body.familyCode },
+          nested: {
+            pin: body.pin,
+            cookie: request.headers.cookie,
+            family_code: body.familyCode,
+            recoveryCode: SECRETS.recoveryCode,
+          },
         },
         "probe",
       );
@@ -185,6 +192,7 @@ describe("canary: the probe is real", () => {
     const output = lines.join("");
     expect(output).toContain(SECRETS.pin);
     expect(output).toContain(SECRETS.familyCode);
+    expect(output).toContain(SECRETS.recoveryCode);
     expect(output).toContain(SECRETS.cookie);
     expect(output).toContain(ADDRESS);
   });

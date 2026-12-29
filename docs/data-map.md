@@ -31,6 +31,7 @@ One row per family account.
 | code_encrypted | The family code, encrypted (AES-256-GCM, key derived from the server secret, the family ID bound in). Empty for families made before ADR 0014 | Let the owner see and share the code again. Only an owner session can read it | No: it opens nothing without the PIN |
 | failed_attempts | Count of wrong PINs in a row | Lockout | No |
 | locked_until | When a lockout ends | Lockout | No |
+| recovery_lookup | Keyed hash (HMAC-SHA-256, with its own key made from the server secret) of the family's one-time recovery code (ADR 0025). Empty for a family with an owner, and for a family that has not made one yet. **Pending Devin's approval (PR for ADR 0025).** | Find the family when it has lost its family code or PIN, so it can set a new PIN and see its code again. The code itself cannot be read back. Each code works once, then a new one takes its place | No: it opens nothing on its own, and the code is about 119 random bits |
 | created_at | When the account was made | Support and cleanup | No |
 
 ### sessions
@@ -66,7 +67,7 @@ A security record of account events.
 | Field | What it is | Why we need it | Personal? |
 |---|---|---|---|
 | id | Random ID | Key | No |
-| type | One of: sign_up, sign_in, sign_in_failed, lockout, sign_out, account_deleted, owner_added, password_changed, password_reset, code_rotated, pin_set, identity_linked | Spot attacks, answer "what happened" | No |
+| type | One of: sign_up, sign_in, sign_in_failed, lockout, sign_out, account_deleted, owner_added, password_changed, password_reset, code_rotated, pin_set, identity_linked, recovery_used, recovery_code_made, recovery_failed | Spot attacks, answer "what happened" | No |
 | account_id | Which account, if known | Same | No |
 | created_at | When | Same | No |
 
@@ -200,7 +201,7 @@ At most 20 helpers per family (a limit that stops a script from filling the tabl
 | localStorage `tummy-plan` | "Getting started" answers as ranges only: baby's age range (for example "2 to 4 months"), how many weeks of pregnancy at birth as a range (for example "28 to 33 weeks", or "not sure"), up to three topic flags (spit-up, tubes or wires, head turns), "how is it going" (one of four choices); the IDs of lessons marked done; and, for each lesson with a "Try it" activity, what happened to it: "done" or "saved for later", the "How did it go?" answer if one was given (one of four fixed choices: really well, okay, a little hard, we had to stop), and whether the later check-in was closed without an answer | Pick and order the lessons, show the corrected-age range, remind the caregiver once about an activity they saved for later |  "Start over on this phone" on About, signing out (here or everywhere), deleting the account, or clearing the browser. Kept when a session ends on its own, because nobody chose that |
 | localStorage `tummy-plan` | An optional display name for the caregiver and one for the baby, as typed (up to 40 characters each). Not built yet | Lets the app greet the family by name | The same as the rest of `tummy-plan`. Never sent to the server, never in an event, never in a log; a test fails the build if a name appears in any request |
 | IndexedDB `tummy-study` | Only while the study is on and this caregiver has consented: research events waiting to be sent (the fields in `study_events` above, minus `server_time`) | Keep events recorded offline until they can be sent | Each event once the server has answered for it; the whole store on sign-out, account deletion, or when the server says the study is off. Never created while the study is off: browser tests walk the guided and scrolling lessons, Getting started and saving a tummy time, and a unit test the check-in, and find no outbox and no request to `/api/study` |
-| localStorage `tummy-demo-server` | Demo build only (`docs/demo.md`): the pretend server's accounts, PINs in plain text, sessions and logs, all made up. With owner sign-in (ADR 0014), also an owner email as typed (the sign-up screens ask for a made-up one). Passwords are never saved; they stay in the page's memory | Lets the demo run with no server | "Reset the demo" on About, or clearing the browser. Never in the real build |
+| localStorage `tummy-demo-server` | Demo build only (`docs/demo.md`): the pretend server's accounts, PINs and recovery codes in plain text, sessions and logs, all made up. With owner sign-in (ADR 0014), also an owner email as typed (the sign-up screens ask for a made-up one). Passwords are never saved; they stay in the page's memory | Lets the demo run with no server | "Reset the demo" on About, or clearing the browser. Never in the real build |
 
 Nothing in the `tummy-plan` rows is sent to the server. Only the `tummy-study` row is ever sent, and only while the study is on and the caregiver has consented. Quick-check and picture-sort answers are not stored in `tummy-plan`. No birth date, no due date, no free text other than the optional display name, and no time stamps on activities. The activity answers are kept only so the app can follow up with this caregiver; they are not study data, and using them for research waits for the IRB.
 

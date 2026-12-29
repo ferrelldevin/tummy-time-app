@@ -86,6 +86,11 @@ const ForgotPassword = lazy(() =>
 const ResetPassword = lazy(() =>
   import("./pages/account/ResetPassword").then((m) => ({ default: m.ResetPassword })),
 );
+// ADR 0025: the recovery code's two screens open rarely, so they load only when opened.
+const Recover = lazy(() => import("./pages/account/Recover").then((m) => ({ default: m.Recover })));
+const NewRecoveryCode = lazy(() =>
+  import("./pages/account/NewRecoveryCode").then((m) => ({ default: m.NewRecoveryCode })),
+);
 const ShareWithCaregiver = lazy(() =>
   import("./pages/account/ShareWithCaregiver").then((m) => ({ default: m.ShareWithCaregiver })),
 );
@@ -260,6 +265,14 @@ function AppRoutes() {
         />
         {/* The family code: helpers, and families who want no email. */}
         <Route path="sign-in/family-code" element={<SignIn />} />
+        <Route
+          path="sign-in/recover"
+          element={
+            <Suspense fallback={<LoadingState />}>
+              <Recover />
+            </Suspense>
+          }
+        />
         <Route path="create-account" element={<CreateAccount />} />
         <Route path="signed-out" element={<SignedOut />} />
         <Route
@@ -307,6 +320,14 @@ function AppRoutes() {
           element={
             <SignedInLazy>
               <WhoIsUsingRoute changing />
+            </SignedInLazy>
+          }
+        />
+        <Route
+          path="account/recovery-code"
+          element={
+            <SignedInLazy>
+              <NewRecoveryCode />
             </SignedInLazy>
           }
         />
