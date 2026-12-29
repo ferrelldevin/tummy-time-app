@@ -50,6 +50,15 @@ describe("Drawing", () => {
     expect(others.filter((el) => el.getAttribute("fill") === bg)).toEqual([]);
   });
 
+  // Night mode (walkthrough chapter 65): the turtle has its own tint, so it is not a heavy brown
+  // box at night. The token's values are checked in design/tokens.test.ts.
+  it("the turtle guide paints its box with its own tint", () => {
+    const { container } = render(<Drawing scene="guide" />);
+    const svg = container.querySelector("svg");
+    if (!svg) throw new Error("no svg");
+    expect(background(svg)).toBe("var(--color-guide-bg)");
+  });
+
   it.each(["calm", "crib"] as const)(
     "%s draws its moon as one crescent path, with no cover circle",
     (scene) => {
