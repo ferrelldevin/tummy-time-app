@@ -306,3 +306,27 @@ describe("button heights", () => {
     expect(large).toBeLessThanOrEqual(52);
   });
 });
+
+// Night mode for the browser's own parts of a form (walkthrough chapter 65): the date and time
+// boxes draw their calendar and clock icons, and their pickers, from color-scheme. Only tokens.css
+// may set it: light by day, dark in the night block. A rule anywhere else that sets it would leave
+// those icons dark on the dark boxes. The browser check is in e2e/log.spec.ts.
+describe("color-scheme follows the theme", () => {
+  const styles = readFileSync(join(import.meta.dirname, "..", "styles.css"), "utf8");
+
+  it("is light by day and dark in the night block", () => {
+    expect(dayCss).toMatch(/:root\s*{[^}]*color-scheme:\s*light\s*;/);
+    expect(nightCss).toMatch(/:root\s*{[^}]*color-scheme:\s*dark\s*;/);
+  });
+
+  it("is set nowhere else, so every form box inherits it", () => {
+    expect(styles).not.toMatch(/(?<!prefers-)color-scheme\s*:/);
+  });
+
+  it("the turtle guide has its own tint at night, not the peach that turns brown", () => {
+    const night = { ...read(dayCss), ...read(nightCss) };
+    expect(night["--color-guide-bg"]).toBeDefined();
+    expect(night["--color-guide-bg"]).not.toBe(night["--color-sun-soft"]);
+    expect(read(dayCss)["--color-guide-bg"]).toBe(read(dayCss)["--color-sun-soft"]);
+  });
+});

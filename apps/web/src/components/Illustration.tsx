@@ -490,7 +490,8 @@ const scenes: Record<Scene, { bg: string; draw: (tone: number) => ReactNode }> =
   },
   guide: {
     // A friendly turtle guide. A stand-in until the client's own character art arrives.
-    bg: "var(--color-sun-soft)",
+    // Its own tint: peach by day, the card tone at night (see --color-guide-bg in tokens.css).
+    bg: "var(--color-guide-bg)",
     draw: () => (
       <>
         <ellipse cx={160} cy={176} rx={110} ry={14} fill="var(--color-ill-mat)" opacity={0.45} />

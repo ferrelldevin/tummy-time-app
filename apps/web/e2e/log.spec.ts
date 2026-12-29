@@ -252,6 +252,27 @@ test("the log screens: axe, 320 px with no sideways scroll, 44 px targets, When 
   await targetsAtLeast44(page, "/log with Undo");
 });
 
+test("night mode: the date and time boxes on Add a time take the night colors, icons included", async ({
+  page,
+}) => {
+  // The calendar and clock icons, and the pickers they open, are drawn by the browser from the
+  // box's color-scheme. If it stays "light" at night, they are dark on the dark box.
+  await signUp(page, "731826");
+  await openTheTimer(page);
+  await page.goto("/log/add");
+  await expect(page.getByRole("heading", { level: 1, name: "Add a time" })).toBeVisible();
+  const day = page.getByLabel("Day", { exact: true });
+  const time = page.getByLabel("Start time", { exact: true });
+  const scheme = (box: typeof day) => box.evaluate((el) => getComputedStyle(el).colorScheme);
+  await page.emulateMedia({ colorScheme: "dark" });
+  expect(await scheme(day)).toBe("dark");
+  expect(await scheme(time)).toBe("dark");
+  expect(await axeViolations(page)).toEqual([]);
+  await page.emulateMedia({ colorScheme: "light" });
+  expect(await scheme(day)).toBe("light");
+  expect(await scheme(time)).toBe("light");
+});
+
 test("the timer and the log hold at 200% text with no sideways scroll", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await signUp(page, "730518");
