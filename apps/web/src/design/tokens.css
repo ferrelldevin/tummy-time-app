@@ -34,6 +34,10 @@
   --color-sun-soft: #f9e6da;
   --color-sage-soft: #e8edde;
   --color-lilac-soft: #ede8f2;
+  /* Behind the turtle guide only. By day it is the warm peach of --color-sun-soft. At night the
+     peach turns a heavy brown box around the character, so the night block gives it the card tone
+     instead (walkthrough chapter 65). */
+  --color-guide-bg: #f9e6da;
 
   /* Color: text */
   --color-text: #1f2a24;
@@ -165,6 +169,8 @@
     --color-sun-soft: #3a2a20;
     --color-sage-soft: #23301f;
     --color-lilac-soft: #2a2638;
+    /* The card tone (--color-surface), so the turtle sits in a frame like the cards around it. */
+    --color-guide-bg: #1b231f;
 
     --color-text: #edf2ee;
     --color-text-muted: #a7b4ac;

@@ -306,3 +306,41 @@ describe("button heights", () => {
     expect(large).toBeLessThanOrEqual(52);
   });
 });
+
+// Night mode for the browser's own parts of a form (walkthrough chapter 65): the date and time
+// boxes draw their calendar and clock icons, and their pickers, from color-scheme. Only tokens.css
+// may set it: light by day, dark in the night block. A rule anywhere else that sets it would leave
+// those icons dark on the dark boxes. The browser check is in e2e/log.spec.ts.
+describe("color-scheme follows the theme", () => {
+  const src = join(import.meta.dirname, "..");
+  const cssFiles = readdirSync(src, { recursive: true, encoding: "utf8" }).filter(
+    (f) => f.endsWith(".css") && !f.endsWith("tokens.css"),
+  );
+
+  it("is light by day and dark in the night block", () => {
+    expect(dayCss).toMatch(/:root\s*{[^}]*color-scheme:\s*light\s*;/);
+    expect(nightCss).toMatch(/:root\s*{[^}]*color-scheme:\s*dark\s*;/);
+  });
+
+  it("is set nowhere else, so every form box inherits it", () => {
+    expect(cssFiles).toContain("styles.css");
+    // Each line that sets it, with its file and line number, so a failure names the rule.
+    const setters = cssFiles.flatMap((f) =>
+      readFileSync(join(src, f), "utf8")
+        .split("\n")
+        .flatMap((line, n) =>
+          /(?<!prefers-)color-scheme\s*:/.test(line)
+            ? [`${f}:${String(n + 1)}: ${line.trim()}`]
+            : [],
+        ),
+    );
+    expect(setters).toEqual([]);
+  });
+
+  it("the turtle guide has its own tint at night, not the peach that turns brown", () => {
+    const night = { ...read(dayCss), ...read(nightCss) };
+    expect(night["--color-guide-bg"]).toBeDefined();
+    expect(night["--color-guide-bg"]).not.toBe(night["--color-sun-soft"]);
+    expect(read(dayCss)["--color-guide-bg"]).toBe(read(dayCss)["--color-sun-soft"]);
+  });
+});

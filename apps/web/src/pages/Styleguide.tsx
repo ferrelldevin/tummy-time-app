@@ -24,7 +24,13 @@ const colorGroups = [
   ],
   [
     t.colorGroups.tints,
-    ["--color-teal-soft", "--color-sun-soft", "--color-sage-soft", "--color-lilac-soft"],
+    [
+      "--color-teal-soft",
+      "--color-sun-soft",
+      "--color-sage-soft",
+      "--color-lilac-soft",
+      "--color-guide-bg",
+    ],
   ],
   [
     t.colorGroups.text,
