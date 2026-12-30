@@ -323,7 +323,7 @@ export const en = {
     tryDid: "I did it",
     tryLater: "I'll do that later",
     howTitle: "How did it go?",
-    // Answer buttons, not sentences: no full stop, like every other button.
+    // Answer buttons, not sentences: no full stop.
     how: {
       "really-well": "It went really well",
       okay: "It went okay",

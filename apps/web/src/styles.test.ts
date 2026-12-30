@@ -230,7 +230,9 @@ describe("focus rings", () => {
     // No later rule draws the ring back on a heading or a legend.
     const back = all.filter(
       (r) =>
-        r.prelude.includes(":focus-visible") && /heading|title|\bh[1-3]\b|legend/.test(r.prelude),
+        r.prelude.includes(":focus") &&
+        /heading|title|\bh[1-3]\b|legend/.test(r.prelude) &&
+        /outline:(?!\s*none)/.test(r.body),
     );
     expect(back.map((r) => r.prelude)).toEqual([]);
     const ring = all.find((r) => r.prelude === ":focus-visible");
@@ -238,7 +240,11 @@ describe("focus rings", () => {
   });
 
   it("gives the first short line the same room as the gap between lines", () => {
-    const first = all.find((r) => r.prelude === ".guided__screen > * + .lesson-lines");
+    const first = all.find(
+      (r) =>
+        r.prelude.replace(/\s+/g, " ") ===
+        ".safety-line + .lesson-lines, .screen-photo + .lesson-lines",
+    );
     expect(first?.body).toContain("margin-top: var(--space-5)");
   });
 });

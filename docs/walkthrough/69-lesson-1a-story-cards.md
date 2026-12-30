@@ -201,13 +201,40 @@ Walking the lesson on the preview build showed two small things.
    The lesson's version went up, as for any change to its words.
 3. The step heading had a thick blue box in the check's pictures. The app moves focus to each new step's heading so a screen reader reads it. The check pressed buttons from a script, which Chrome counts as a keyboard, so it drew the focus ring. A test with real finger taps on the live demo showed no ring, and a test with Tab and Enter showed it. A heading cannot be pressed, so it now draws no ring at all; buttons, links, fields and answers keep theirs. In `apps/web/src/styles.css`, one rule right after `:focus-visible` replaces four per-screen rules (page headings, question legends, the coach heading, and Home's hidden heading, which used to appear when it had keyboard focus):
 
-   old:
+   old (four rules, now gone):
    ```css
    .page-heading:focus-visible {
      outline: var(--focus-width) solid var(--color-focus);
      outline-offset: 0.125rem;
    }
+   .question__title:focus-visible {
+     outline: var(--focus-width) solid var(--color-focus);
+   }
+   .coach h2:focus-visible {
+     outline: var(--focus-width) solid var(--color-focus);
+   }
+   .page-heading.visually-hidden:focus-visible {
+     position: static;
+     width: auto;
+     height: auto;
+     margin: 0;
+     overflow: visible;
+     clip-path: none;
+     white-space: normal;
+   }
    ```
+   and the Home gap rule no longer needs its exception:
+
+   old:
+   ```css
+   .page > .page-heading.visually-hidden:not(:focus-visible) + * {
+   ```
+   new:
+   ```css
+   .page > .page-heading.visually-hidden + * {
+   ```
+   The `:focus { outline: none }` lines for `.page-heading`, `.question__title` and `.coach h2` went too: the one new rule covers them.
+
    new:
    ```css
    :where(h1, h2, h3, p, legend)[tabindex="-1"]:focus {
@@ -223,8 +250,10 @@ Walking the lesson on the preview build showed two small things.
    ```
    new:
    ```css
-   .guided__screen > * + .lesson-lines {
+   .safety-line + .lesson-lines,
+   .screen-photo + .lesson-lines {
      margin-top: var(--space-5);
    }
    ```
+   After a heading or a drawing the usual stack gap stays, as for any paragraph.
    Two checks in `styles.test.ts` hold both rules in place.

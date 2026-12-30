@@ -2304,9 +2304,11 @@ strong {
   border-radius: var(--radius-3);
   aspect-ratio: 16 / 10;
 }
-/* Short lines start one line-gap plus the lead's leading below what sits over them (the safety
-   line's box, a photo's credit), so the first line looks as far from it as the lines are apart. */
-.guided__screen > * + .lesson-lines {
+/* Short lines start one line-gap plus the lead's leading below the safety line's box or a photo's
+   credit, so the first line looks as far from it as the lines are apart. After a heading or a
+   drawing, the stack's usual gap stays. */
+.safety-line + .lesson-lines,
+.screen-photo + .lesson-lines {
   margin-top: var(--space-5);
 }
 /* A client photo on a guided screen (ADR 0017): same shape as the drawing it replaces. */
