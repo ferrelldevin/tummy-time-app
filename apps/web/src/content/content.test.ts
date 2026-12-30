@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import {
   parseSafetyCardFile,
@@ -318,6 +318,19 @@ describe("lesson photos (ADR 0017)", () => {
         .map((p) => `${lesson.id}: ${p?.alt ?? ""}`),
     );
     expect(missing).toEqual([]);
+  });
+
+  it("every photo a lesson names is a file in public/, so it never falls back by accident", () => {
+    const publicDir = resolve(import.meta.dirname, "../../public");
+    const absent = lessonIndex.lessons.flatMap((lesson) =>
+      (lesson.screens ?? [])
+        .flatMap((s) =>
+          s.type === "remember" ? s.panels.map((p) => p.photo) : "photo" in s ? [s.photo] : [],
+        )
+        .filter((p) => p !== undefined && !existsSync(`${publicDir}${p.src}`))
+        .map((p) => `${lesson.id}: ${p?.src ?? ""}`),
+    );
+    expect(absent).toEqual([]);
   });
 });
 

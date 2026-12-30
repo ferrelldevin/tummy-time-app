@@ -289,6 +289,43 @@ export function ScreenPicture({
   );
 }
 
+/** A list item's text: the line without its "- " marker. */
+const listLine = /^\s*-\s+/;
+
+/**
+ * A screen's text, in the order written. A blank line starts a new paragraph. The basic safety
+ * line gets its check mark. A paragraph whose every line starts with "- " becomes a list of
+ * short lines, so a long paragraph can be cut into lines a tired reader can take in one at a time.
+ */
+function LessonText({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(/\n\s*\n/).map((paragraph, i) => {
+        const lines = paragraph.trim().split("\n");
+        if (lines.every((line) => listLine.test(line))) {
+          return (
+            <ul key={i} className="lesson-lines" role="list">
+              {lines.map((line, j) => (
+                <li key={j}>{line.replace(listLine, "").trim()}</li>
+              ))}
+            </ul>
+          );
+        }
+        return isSafetyBasics(paragraph) ? (
+          <p key={i} className="safety-line">
+            <Icon name="check" size={18} />
+            <span>{paragraph.trim()}</span>
+          </p>
+        ) : (
+          <p key={i} className="lead">
+            {paragraph.trim()}
+          </p>
+        );
+      })}
+    </>
+  );
+}
+
 function LearnScreen({
   screen,
   headingRef,
@@ -313,24 +350,13 @@ function LearnScreen({
           {screen.heading}
         </h2>
       ) : null}
-      {screen.text.split(/\n\s*\n/).map((paragraph, i) =>
-        isSafetyBasics(paragraph) ? (
-          <p key={i} className="safety-line">
-            <Icon name="check" size={18} />
-            <span>{paragraph.trim()}</span>
-          </p>
-        ) : (
-          <p key={i} className="lead">
-            {paragraph.trim()}
-          </p>
-        ),
-      )}
+      <LessonText text={screen.text} />
       <LessonVideo
         videoUrl={screen.videoUrl}
         captionsUrl={screen.captionsUrl}
         transcript={screen.transcript}
         videoPlanned={screen.videoPlanned}
-        scene="mat"
+        scene={screen.picture ?? "mat"}
         tone={tone}
         headingId={videoId}
         onMedia={onMedia}
@@ -536,7 +562,7 @@ function TryScreen({
       {screen.picture || screen.photo ? (
         <ScreenPicture scene={screen.picture ?? "welcome"} tone={tone} photo={screen.photo} />
       ) : null}
-      <p className="lead">{screen.text}</p>
+      <LessonText text={screen.text} />
       {screen.careTeam ? (
         <p className="steps__item steps__item--gap">
           <strong>{en.lessons.careTeamNote}:</strong> {screen.careTeam}

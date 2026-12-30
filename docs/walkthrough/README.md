@@ -71,6 +71,7 @@ A study guide for the project, written for a CS student. One chapter per build b
 | Audit follow-ups | [The reset link is checked before the hash, and tests for no-owner families and every cross-site route](62-audit-api-fixes.md) | Written. Branch for review; one route reordered and tests added; API unit tests on a real database, lint, types; not tried on a real server. The per-address sign-in limit is left for a decision |
 | Locked timer path | [From the locked timer, all the way to the timer](66-locked-timer-path.md) | Written. Draft for review; tests walk the whole path; not yet tried on a real phone |
 | Turtle out | [The turtle drawing comes out of the lessons](68-turtle-out.md) | Written. Draft for review; web tests pass; the photos are samples the client approves |
+| Lesson 1a story cards | [Lesson 1a as photo story cards](69-lesson-1a-story-cards.md) | Written. Draft for review; tests for the short lines and the photos; the photos are samples the client approves |
 
 ## Open the project on your own computer
 

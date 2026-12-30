@@ -349,8 +349,18 @@ export const en = {
   // What each lesson photo shows, for someone who cannot see it (ADR 0017). A lesson file names
   // its photo's entry here by key (`photo.alt`), so the words are reviewed and translated with
   // the rest. Empty until the client sends photos; a test checks that every key a lesson names
-  // is here, and a screen whose key is missing shows its drawing instead.
-  photoAlt: {} as Readonly<Record<string, string>>,
+  // is here, and a screen whose key is missing shows its drawing instead. The story-1a photos
+  // are AI-made samples for Lesson 1a; the client approves or replaces them.
+  photoAlt: {
+    "story-1a-floor":
+      "A father lies on the floor beside his baby. The baby is awake on their tummy on a play mat, head up.",
+    "story-1a-crib":
+      "A baby sleeps on their back in a sleep sack, alone in a crib with a bare sheet.",
+    "story-1a-chest":
+      "A grandmother leans back in an armchair. The baby lies tummy to tummy on her chest, awake, with her hand on the baby.",
+    "story-1a-close":
+      "A mother lies on the floor face to face with her baby. The baby is awake on their tummy on a mat, smiling.",
+  } as Readonly<Record<string, string>>,
   log: {
     title: "Log",
     start: "Start tummy time",

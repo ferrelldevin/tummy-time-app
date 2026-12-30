@@ -156,13 +156,16 @@ const introScreen = z.strictObject({
 
 /**
  * `heading` can be left out when the text has none of its own, such as text moved from a
- * scrolling lesson (ADR 0017). A blank line in `text` starts a new paragraph.
+ * scrolling lesson (ADR 0017). A blank line in `text` starts a new paragraph, and a paragraph
+ * whose every line starts with "- " is shown as a list of short lines. `picture` is the scene
+ * shown on the video's frame until the video is made (the mat when left out).
  */
 const learnScreen = z
   .strictObject({
     type: z.literal("learn"),
     heading: text.optional(),
     text,
+    picture: picture.optional(),
     videoUrl: sameOriginPath.optional(),
     captionsUrl: sameOriginPath.optional(),
     transcript: z.string().trim().optional(),

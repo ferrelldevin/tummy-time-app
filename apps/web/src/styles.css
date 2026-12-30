@@ -962,6 +962,37 @@ strong {
   font-size: var(--font-size-lead);
   line-height: 1.5;
 }
+/* A paragraph cut into short lines (GuidedLesson's LessonText): one idea per line, a small dot
+   in the primary color in front, the lead's size, and even space between the lines. */
+.lesson-lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  font-size: var(--font-size-lead);
+  line-height: 1.45;
+}
+.lesson-lines li {
+  position: relative;
+  padding-left: 1.25rem;
+}
+.lesson-lines li::before {
+  content: "";
+  position: absolute;
+  left: 0.125rem;
+  top: 0.6em;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--color-primary);
+}
+@media (forced-colors: active) {
+  .lesson-lines li::before {
+    background: CanvasText;
+  }
+}
 /* The safety basics on a learn screen: one checked line, so it reads as a reminder, not prose. */
 .safety-line {
   display: flex;
