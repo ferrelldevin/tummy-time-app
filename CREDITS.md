@@ -47,7 +47,7 @@ Runtime libraries
 
 Build and test tools
 - Vite and @vitejs/plugin-react (dev server and bundler). MIT.
-- vite-plugin-pwa 2.0.0 by Anthony Fu and others (writes the service worker at build time). MIT. It brings workbox-build 7.4.1 (Google, MIT), which builds the worker with Rollup and Babel, and workbox-window 7.4.1 (MIT), which this app does not load. Its dependencies debug, tinyglobby and pretty-bytes are MIT. `pnpm.overrides` in the root `package.json` moves workbox-build's glob to 14.0.9 and that glob's minimatch to 11.0.25, the fixed lines for their advisories (first GHSA-3g3m-2fjr-6pw4 and GHSA-g3hv-75wg-m249, then GHSA-hp5p-9wvv-f553, GHSA-2mvf-44v5-7m6v, GHSA-49wm-jrhm-7jr8, GHSA-p9q2-3w37-w9wr and GHSA-c2rc-mfgr-7g6v). Remove both overrides once workbox-build moves on. One low advisory stays open: deepmerge 4.3.1 (GHSA-gcqx-w48m-w2h4, no fixed version exists), used by Rollup's node-resolve plugin inside workbox-build, at build time only, on our own config.
+- vite-plugin-pwa 2.0.0 by Anthony Fu and others (writes the service worker at build time). MIT. It brings workbox-build 7.4.1 (Google, MIT), which builds the worker with Rollup and Babel, and workbox-window 7.4.1 (MIT), which this app does not load. Its dependencies debug, tinyglobby and pretty-bytes are MIT. `pnpm.overrides` in the root `package.json` moves workbox-build's glob to 15.0.16, past every known advisory for it and its minimatch (first GHSA-3g3m-2fjr-6pw4 and GHSA-g3hv-75wg-m249, then GHSA-hp5p-9wvv-f553, GHSA-2mvf-44v5-7m6v, GHSA-49wm-jrhm-7jr8, GHSA-p9q2-3w37-w9wr, GHSA-c2rc-mfgr-7g6v and GHSA-ph72-6qx5-m2gq). Remove the override once workbox-build moves on. One low advisory stays open: deepmerge 4.3.1 (GHSA-gcqx-w48m-w2h4, no fixed version exists), used by Rollup's node-resolve plugin inside workbox-build, at build time only, on our own config.
 - TypeScript (types). Apache-2.0.
 - tsx (runs the API in development). MIT.
 - drizzle-kit 0.31.11 (writes SQL migration files from the schema; never connects to a database). MIT. Its old helper pulls in esbuild 0.18, which has a moderate advisory for development servers (GHSA-67mh-4wv8-2f99); `pnpm.overrides` in the root `package.json` moves that one copy to esbuild 0.25.12, the fixed line. Remove the override once drizzle-kit drops the helper.
@@ -65,7 +65,7 @@ Build and test tools
   - lightningcss by Devon Govett (Vite's CSS minifier). MPL-2.0, used unchanged.
   - caniuse-lite (browser support data from caniuse.com, by Alexis Deveria and contributors). CC-BY-4.0.
   - argparse (via js-yaml, in the lint and test tools). Python-2.0.
-  - glob, minimatch, lru-cache, minipass, path-scurry and @isaacs/nonrecursive-glob-match by Isaac Z. Schlueter. BlueOak-1.0.0 (permissive).
+  - glob, minimatch, lru-cache, path-scurry and @isaacs/nonrecursive-glob-match by Isaac Z. Schlueter. BlueOak-1.0.0 (permissive).
 - @types/react, @types/react-dom, @types/node (type definitions). MIT.
 
 Code quality tools
