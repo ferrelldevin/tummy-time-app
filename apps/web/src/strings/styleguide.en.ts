@@ -58,8 +58,8 @@ export const styleguideText = {
   elevation: "Elevation",
   brand: "Brand mark",
   brandNote:
-    "First lift, picked from the design studio's shortlist for now. Not the client's logo. The name comes from the string catalog.",
-  brandAlt: "Embrace, the other shortlisted mark",
+    "First lift, redrawn, for sizes over 32 px. The browser tab uses a heavier small cut. It looks the same by day and night. Not the client's logo. The name comes from the string catalog.",
+  brandAlt: "Embrace, the other mark from the studio's shortlist",
   illustrations: "Illustrations",
   illustrationsNote:
     "Placeholders. Flat fills, no outlines, three skin tones, the same window light in every scene.",
