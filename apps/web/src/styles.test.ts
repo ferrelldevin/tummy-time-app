@@ -248,3 +248,12 @@ describe("focus rings", () => {
     expect(first?.body).toContain("margin-top: var(--space-5)");
   });
 });
+
+describe("the video poster", () => {
+  it("keeps the play mark in a corner, off the middle of the picture", () => {
+    const play = all.find((r) => r.prelude === ".video-slot__play");
+    expect(play?.body).toContain("left: var(--space-3)");
+    expect(play?.body).toContain("bottom: var(--space-3)");
+    expect(play?.body).not.toContain("inset: 0");
+  });
+});

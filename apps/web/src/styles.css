@@ -1736,10 +1736,12 @@ strong {
   aspect-ratio: 16 / 9;
   filter: saturate(0.6);
 }
+/* The play mark sits in the poster's lower left corner, not its middle, so it never covers the
+   person or baby a photo is centred on. */
 .video-slot__play {
   position: absolute;
-  inset: 0;
-  margin: auto;
+  left: var(--space-3);
+  bottom: var(--space-3);
   display: grid;
   place-items: center;
   width: 4rem;

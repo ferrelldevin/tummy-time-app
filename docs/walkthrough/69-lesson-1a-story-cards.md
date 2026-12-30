@@ -257,3 +257,19 @@ Walking the lesson on the preview build showed two small things.
    ```
    After a heading or a drawing the usual stack gap stays, as for any paragraph.
    Two checks in `styles.test.ts` hold both rules in place.
+5. On the learn screen the round play mark sat in the middle of the video poster, right on the baby in the photo. It now sits in the poster's lower left corner, so it covers no face in any lesson's poster. In `styles.css`:
+
+   old:
+   ```css
+   .video-slot__play {
+     position: absolute;
+     inset: 0;
+     margin: auto;
+   ```
+   new:
+   ```css
+   .video-slot__play {
+     position: absolute;
+     left: var(--space-3);
+     bottom: var(--space-3);
+   ```
