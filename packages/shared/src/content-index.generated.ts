@@ -413,7 +413,7 @@ export const studyContentIndex: StudyContentIndex = {
       },
     },
     "what-counts-as-tummy-time": {
-      version: 7,
+      version: 8,
       versions: {
         "1": {
           screens: 6,
@@ -452,6 +452,12 @@ export const studyContentIndex: StudyContentIndex = {
           groups: 3,
         },
         "7": {
+          screens: 6,
+          checks: [],
+          pictures: 3,
+          groups: 3,
+        },
+        "8": {
           screens: 6,
           checks: [],
           pictures: 3,

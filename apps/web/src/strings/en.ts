@@ -323,11 +323,12 @@ export const en = {
     tryDid: "I did it",
     tryLater: "I'll do that later",
     howTitle: "How did it go?",
+    // Answer buttons, not sentences: no full stop, like every other button.
     how: {
       "really-well": "It went really well",
-      okay: "It went okay.",
-      "a-little-hard": "It was a little hard.",
-      "had-to-stop": "We had to stop.",
+      okay: "It went okay",
+      "a-little-hard": "It was a little hard",
+      "had-to-stop": "We had to stop",
     },
     howSkip: "Skip this question",
     savedLater: "Saved. We'll ask you about it next time.",

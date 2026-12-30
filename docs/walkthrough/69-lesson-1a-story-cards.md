@@ -39,7 +39,7 @@ The two long paragraphs are now short lines. Step 2 keeps the safety line, then 
        photo:
          src: /media/lessons/what-counts-as-tummy-time/intro-floor.webp
          alt: story-1a-floor
-         credit: Sample photo made with AI for TeleTummy
+         credit: Sample made with AI for TeleTummy
    ```
 3. Cut the learn paragraph into lines:
 
@@ -168,3 +168,34 @@ cd apps/web && pnpm vitest run src/pages/GuidedLesson.test.tsx src/content/conte
 ## How do I open it and follow along?
 
 Run `pnpm --filter @tummy/web dev`, open Lessons, and start "What Is Tummy Time?". Step 1 shows the father on the mat, step 2 shows three short lines under the safety line, step 4's "Back to sleep" shows the crib photo, step 5 shows four lines and the armchair photo, and the last screen shows the mother and baby.
+
+## After the real-browser check
+
+Walking the lesson on the preview build showed two small things.
+
+1. The "How did it go?" answers mixed full stops: one had none, three did. They are buttons, so none get one. In `apps/web/src/strings/en.ts`:
+
+   old:
+   ```ts
+   okay: "It went okay.",
+   "a-little-hard": "It was a little hard.",
+   "had-to-stop": "We had to stop.",
+   ```
+   new:
+   ```ts
+   okay: "It went okay",
+   "a-little-hard": "It was a little hard",
+   "had-to-stop": "We had to stop",
+   ```
+   The end-to-end test that taps "It went okay" changed with it.
+2. Under each photo the app writes "Photo: " before the credit, so the credit read "Photo: Sample photo made with AI for TeleTummy". In the lesson file:
+
+   old:
+   ```yaml
+   credit: Sample photo made with AI for TeleTummy
+   ```
+   new:
+   ```yaml
+   credit: Sample made with AI for TeleTummy
+   ```
+   The lesson's version went up, as for any change to its words.

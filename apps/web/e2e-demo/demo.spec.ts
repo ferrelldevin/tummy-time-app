@@ -769,7 +769,7 @@ test("every guided lesson screen fits at 200% text and passes axe at night", asy
   await fits("try");
   await page.getByRole("button", { name: "I did it" }).click();
   await fits("how did it go");
-  await page.getByRole("button", { name: "It went okay." }).click();
+  await page.getByRole("button", { name: "It went okay" }).click();
   await fits("finish");
 });
 
