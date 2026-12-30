@@ -70,6 +70,7 @@ A study guide for the project, written for a CS student. One chapter per build b
 | Lessons | [Lesson 5b: celebrating small wins and setting the next step](61-lesson-5b-small-wins.md) | Written. Branch for review; placeholder lesson, one care-team gap, praises effort and points to the care team for anything about the baby's growth; content, reading level and unit tests, lint on changed files, types; not tried on a real phone |
 | Audit follow-ups | [The reset link is checked before the hash, and tests for no-owner families and every cross-site route](62-audit-api-fixes.md) | Written. Branch for review; one route reordered and tests added; API unit tests on a real database, lint, types; not tried on a real server. The per-address sign-in limit is left for a decision |
 | Locked timer path | [From the locked timer, all the way to the timer](66-locked-timer-path.md) | Written. Draft for review; tests walk the whole path; not yet tried on a real phone |
+| Turtle out | [The turtle drawing comes out of the lessons](68-turtle-out.md) | Written. Draft for review; web tests pass; the photos are samples the client approves |
 
 ## Open the project on your own computer
 
