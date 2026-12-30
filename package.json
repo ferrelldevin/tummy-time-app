@@ -61,7 +61,7 @@
       "@esbuild-kit/core-utils>esbuild": "0.25.12",
       "workbox-build>glob": "14.0.8",
       "glob@14.0.8>minimatch": "11.0.25",
-      "js-yaml@<4.3.3": "4.3.3",
+      "js-yaml@>=4 <4.3.3": "4.3.3",
       "cross-spawn@<7.1.0": "7.1.2",
       "terser@<5.51.3": "5.51.4"
     }
