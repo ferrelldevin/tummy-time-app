@@ -1,6 +1,6 @@
 ---
 id: fit-it-into-your-day
-version: 4
+version: 5
 title: Finding Time for Tummy Time in Daily Life
 goal: Make tummy time part of things you already do each day.
 status: placeholder
@@ -48,6 +48,6 @@ screens:
     text: Pick two times in your day for tummy time, like after a diaper change. Try them tomorrow. Log each one.
     careTeam: How much tummy time a day to aim for as your baby grows.
   - type: finish
-    picture: guide
+    picture: path
     text: You have a plan. Every minute counts.
 ---

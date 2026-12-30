@@ -1,18 +1,18 @@
 ---
 id: what-counts-as-tummy-time
-version: 4
+version: 5
 title: What Is Tummy Time?
 goal: Tell tummy time apart from sleep, and try a little with your baby.
 status: placeholder
 order: 1
 code: 1a
 minutes: 5
-illustration: guide
+illustration: mat
 pathways:
   - core
 screens:
   - type: intro
-    picture: guide
+    picture: welcome
     text: Tummy time and sleep can look alike. Let's learn how to tell them apart.
   - type: learn
     heading: Awake to play. Back to sleep.
@@ -55,6 +55,6 @@ screens:
     text: When your baby is awake and alert, lean back and lay your baby on your chest, tummy to tummy. Keep your hands on your baby. Talk or sing so your baby looks up at you. If you start to feel sleepy, lay your baby on their back in their sleep space.
     careTeam: How long to try it at first, and how often.
   - type: finish
-    picture: guide
+    picture: mat
     text: "Now you know what counts as tummy time. Remember: awake, on the tummy, and watched."
 ---

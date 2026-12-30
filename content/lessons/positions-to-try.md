@@ -1,6 +1,6 @@
 ---
 id: positions-to-try
-version: 4
+version: 5
 title: Different Ways to Do Tummy Time
 goal: Try tummy time on the floor and on your chest, and ask about your lap.
 status: placeholder
@@ -16,7 +16,7 @@ opensAfter:
   - safe-setup
 screens:
   - type: intro
-    picture: guide
+    picture: mat
     text: There is more than one way to do tummy time. Let's look at a few.
   - type: learn
     heading: On the floor
@@ -63,6 +63,6 @@ screens:
     text: Pick a position you have not tried yet, the floor or your chest. Try it when your baby is awake and alert, and stay right there.
     careTeam: Which positions fit your baby, and how to hold your baby safely in each one.
   - type: finish
-    picture: guide
+    picture: chest
     text: Now you have more ways to try. Mix them up and see what your baby likes.
 ---
