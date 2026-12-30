@@ -81,7 +81,7 @@ Open questions are kept outside this repo (see `CLAUDE.md`): they live in the op
 4. Sample family owner sign-in: ask Devin whether to add a second made-up family that signs in with an email, or keep the one family (its "Add your own sign-in" flow is part of the demo).
 5. PR 94: add the `update-visual-baselines` label on final `main`, let it regenerate pictures, review them, merge.
 6. Side-by-side check of every screen against the picks saved in the design studio page (ask in the internal project for its link).
-7. Review board: logo options, icon choice, photo and tour redo plans.
+7. Review board: icon choice, photo and tour redo plans.
 8. Done (PR 133 merged): follow-ups noted in PR review comments: badge focus, the side-stripe guard gaps, and the Home class-guard comment. Still open, each a design call (walkthrough 56, section 5): `border-image`, near-across gradient angles, and whether a `3px 2px 0` diagonal hard shadow counts as a stripe.
 
 ## How to run the checks
