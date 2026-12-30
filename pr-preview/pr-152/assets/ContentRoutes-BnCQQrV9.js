@@ -1,4 +1,4 @@
-import{$ as e,Et as t,Ot as n,Q as r,Tt as i,_n as a,_t as o,an as s,cn as c,d as l,dn as u,et as d,f,fn as p,ft as m,gt as h,hn as g,i as _,it as v,ln as y,mn as b,mt as x,n as S,nt as C,o as ee,on as te,pt as ne,q as re,r as ie,s as w,sn as ae,u as oe,un as se,ut as ce}from"./index-ByIqc7Y-.js";import{t as le}from"./pathways-D5LVGgQw.js";import{t as T}from"./recorder-yU7aaqgl.js";var E=a(g(),1),D=i();function ue(e){return e===`test`}function de(e){return e.some(e=>e.status===`placeholder`)}var fe=`a[href], button, input, select, textarea, summary, label, [contenteditable=""], [contenteditable="true"], [tabindex]:not([tabindex="-1"])`;function pe(e){let t=()=>{document.removeEventListener(`click`,r,!0),document.removeEventListener(`pointercancel`,i,!0),document.removeEventListener(`pointerdown`,t,!0),document.removeEventListener(`keydown`,t,!0)},n=()=>e.current?.focus({preventScroll:!0});function r(e){t(),(e.target instanceof Element?e.target:null)?.closest(fe)||n()}function i(){t(),n()}document.addEventListener(`click`,r,!0),document.addEventListener(`pointercancel`,i,!0),document.addEventListener(`pointerdown`,t,!0),document.addEventListener(`keydown`,t,!0)}function me({testSite:e=ue(`test`),draft:n}){let[r,i]=(0,E.useState)(!1),a=(0,E.useRef)(null),o=(0,E.useRef)(null),s=(0,E.useRef)(null),c=(0,E.useId)(),{key:l}=p(),u=(0,E.useRef)(l);if((0,E.useEffect)(()=>{l!==u.current&&(u.current=l,i(!1))},[l]),(0,E.useEffect)(()=>{if(!r)return;s.current?.focus();let e=e=>{i(!1),e&&o.current?.focus()},t=t=>{t.key===`Escape`&&(t.preventDefault(),e(!0))},n=t=>{if(a.current?.contains(t.target))return;let n=s.current?.contains(document.activeElement)??!1;e(!1),n&&pe(o)},c=t=>{a.current?.contains(t.target)||e(!1)};return document.addEventListener(`keydown`,t),document.addEventListener(`pointerdown`,n),document.addEventListener(`focusin`,c),()=>{document.removeEventListener(`keydown`,t),document.removeEventListener(`pointerdown`,n),document.removeEventListener(`focusin`,c)}},[r]),!e&&!n)return null;let d=t.draftBadge,f=n?d.label:d.testLabel;return(0,D.jsxs)(`div`,{className:`draft-badge-wrap`,ref:a,children:[(0,D.jsxs)(`button`,{ref:o,type:`button`,className:`draft-badge`,"aria-label":f,"aria-expanded":r,"aria-haspopup":`dialog`,"aria-controls":r?c:void 0,onClick:()=>{r&&o.current?.focus(),i(!r)},children:[(0,D.jsx)(C,{name:`info`,size:20}),(0,D.jsx)(`span`,{className:`draft-badge__word`,children:n?d.word:d.testWord})]}),r?(0,D.jsxs)(`div`,{ref:s,id:c,className:`draft-popover`,role:`dialog`,"aria-label":f,tabIndex:-1,children:[(0,D.jsx)(`button`,{type:`button`,className:`draft-popover__close`,"aria-label":d.close,onClick:()=>{i(!1),o.current?.focus()},children:(0,D.jsx)(C,{name:`close`,size:20})}),(0,D.jsxs)(`div`,{className:`draft-popover__text`,children:[e?(0,D.jsx)(`p`,{children:t.testSiteBanner}):null,n?(0,D.jsx)(`p`,{children:t.draftLabel}):null]}),(0,D.jsxs)(`ul`,{className:`draft-popover__links`,role:`list`,children:[(0,D.jsx)(`li`,{children:(0,D.jsx)(v,{to:`/about`,children:t.about.link})}),(0,D.jsx)(`li`,{children:(0,D.jsx)(v,{to:`/add-to-home-screen`,children:t.home.addToHomeScreen})})]})]}):null]})}var he=`---
+import{$ as e,Et as t,Ot as n,Q as r,Tt as i,_n as a,_t as o,an as s,cn as c,d as l,dn as u,et as d,f,fn as p,ft as m,gt as h,hn as g,i as _,it as v,ln as y,mn as b,mt as x,n as S,nt as C,o as ee,on as te,pt as ne,q as re,r as ie,s as w,sn as ae,u as oe,un as se,ut as ce}from"./index-CkqLsrOV.js";import{t as le}from"./pathways-D5LVGgQw.js";import{t as T}from"./recorder-DMZqlVSs.js";var E=a(g(),1),D=i();function ue(e){return e===`test`}function de(e){return e.some(e=>e.status===`placeholder`)}var fe=`a[href], button, input, select, textarea, summary, label, [contenteditable=""], [contenteditable="true"], [tabindex]:not([tabindex="-1"])`;function pe(e){let t=()=>{document.removeEventListener(`click`,r,!0),document.removeEventListener(`pointercancel`,i,!0),document.removeEventListener(`pointerdown`,t,!0),document.removeEventListener(`keydown`,t,!0)},n=()=>e.current?.focus({preventScroll:!0});function r(e){t(),(e.target instanceof Element?e.target:null)?.closest(fe)||n()}function i(){t(),n()}document.addEventListener(`click`,r,!0),document.addEventListener(`pointercancel`,i,!0),document.addEventListener(`pointerdown`,t,!0),document.addEventListener(`keydown`,t,!0)}function me({testSite:e=ue(`test`),draft:n}){let[r,i]=(0,E.useState)(!1),a=(0,E.useRef)(null),o=(0,E.useRef)(null),s=(0,E.useRef)(null),c=(0,E.useId)(),{key:l}=p(),u=(0,E.useRef)(l);if((0,E.useEffect)(()=>{l!==u.current&&(u.current=l,i(!1))},[l]),(0,E.useEffect)(()=>{if(!r)return;s.current?.focus();let e=e=>{i(!1),e&&o.current?.focus()},t=t=>{t.key===`Escape`&&(t.preventDefault(),e(!0))},n=t=>{if(a.current?.contains(t.target))return;let n=s.current?.contains(document.activeElement)??!1;e(!1),n&&pe(o)},c=t=>{a.current?.contains(t.target)||e(!1)};return document.addEventListener(`keydown`,t),document.addEventListener(`pointerdown`,n),document.addEventListener(`focusin`,c),()=>{document.removeEventListener(`keydown`,t),document.removeEventListener(`pointerdown`,n),document.removeEventListener(`focusin`,c)}},[r]),!e&&!n)return null;let d=t.draftBadge,f=n?d.label:d.testLabel;return(0,D.jsxs)(`div`,{className:`draft-badge-wrap`,ref:a,children:[(0,D.jsxs)(`button`,{ref:o,type:`button`,className:`draft-badge`,"aria-label":f,"aria-expanded":r,"aria-haspopup":`dialog`,"aria-controls":r?c:void 0,onClick:()=>{r&&o.current?.focus(),i(!r)},children:[(0,D.jsx)(C,{name:`info`,size:20}),(0,D.jsx)(`span`,{className:`draft-badge__word`,children:n?d.word:d.testWord})]}),r?(0,D.jsxs)(`div`,{ref:s,id:c,className:`draft-popover`,role:`dialog`,"aria-label":f,tabIndex:-1,children:[(0,D.jsx)(`button`,{type:`button`,className:`draft-popover__close`,"aria-label":d.close,onClick:()=>{i(!1),o.current?.focus()},children:(0,D.jsx)(C,{name:`close`,size:20})}),(0,D.jsxs)(`div`,{className:`draft-popover__text`,children:[e?(0,D.jsx)(`p`,{children:t.testSiteBanner}):null,n?(0,D.jsx)(`p`,{children:t.draftLabel}):null]}),(0,D.jsxs)(`ul`,{className:`draft-popover__links`,role:`list`,children:[(0,D.jsx)(`li`,{children:(0,D.jsx)(v,{to:`/about`,children:t.about.link})}),(0,D.jsx)(`li`,{children:(0,D.jsx)(v,{to:`/add-to-home-screen`,children:t.home.addToHomeScreen})})]})]}):null]})}var he=`---
 id: born-early-positioning
 version: 1
 title: Positions for Babies Born Early
@@ -646,7 +646,7 @@ screens:
 ---
 `,Ne=`---
 id: what-counts-as-tummy-time
-version: 7
+version: 8
 title: What Is Tummy Time?
 goal: Tell tummy time apart from sleep, and try a little with your baby.
 status: placeholder
@@ -662,7 +662,7 @@ screens:
     photo:
       src: /media/lessons/what-counts-as-tummy-time/intro-floor.webp
       alt: story-1a-floor
-      credit: Sample photo made with AI for TeleTummy
+      credit: Sample made with AI for TeleTummy
     text: Tummy time and sleep can look alike. Let's learn how to tell them apart.
   - type: learn
     heading: Awake to play. Back to sleep.
@@ -704,7 +704,7 @@ screens:
         photo:
           src: /media/lessons/what-counts-as-tummy-time/remember-crib.webp
           alt: story-1a-crib
-          credit: Sample photo made with AI for TeleTummy
+          credit: Sample made with AI for TeleTummy
     note: If your baby falls asleep during tummy time, lay your baby on their back in their sleep space.
   - type: try
     heading: Tummy to tummy
@@ -712,7 +712,7 @@ screens:
     photo:
       src: /media/lessons/what-counts-as-tummy-time/try-chest.webp
       alt: story-1a-chest
-      credit: Sample photo made with AI for TeleTummy
+      credit: Sample made with AI for TeleTummy
     text: |-
       - When your baby is awake and alert, lean back and lay your baby on your chest, tummy to tummy.
       - Keep your hands on your baby.
@@ -724,7 +724,7 @@ screens:
     photo:
       src: /media/lessons/what-counts-as-tummy-time/finish-close.webp
       alt: story-1a-close
-      credit: Sample photo made with AI for TeleTummy
+      credit: Sample made with AI for TeleTummy
     text: "Now you know what counts as tummy time. Remember: awake, on the tummy, and watched."
 ---
 `,Pe=`---
