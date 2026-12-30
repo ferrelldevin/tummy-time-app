@@ -221,3 +221,24 @@ describe("corners follow the design studio: capsules only where the studio keeps
     expect(radiusOf(".install-tabs__tab")).toBe("calc(var(--radius-1) - 0.25rem)");
   });
 });
+
+describe("focus rings", () => {
+  it("draws no ring on text the app moves focus to, and keeps one on everything that can be pressed", () => {
+    const noRing = all.find((r) => r.prelude.includes('[tabindex="-1"]:focus'));
+    expect(noRing?.prelude).toBe(':where(h1, h2, h3, p, legend)[tabindex="-1"]:focus');
+    expect(noRing?.body).toContain("outline: none");
+    // No later rule draws the ring back on a heading or a legend.
+    const back = all.filter(
+      (r) =>
+        r.prelude.includes(":focus-visible") && /heading|title|\bh[1-3]\b|legend/.test(r.prelude),
+    );
+    expect(back.map((r) => r.prelude)).toEqual([]);
+    const ring = all.find((r) => r.prelude === ":focus-visible");
+    expect(ring?.body).toContain("outline: var(--focus-width) solid var(--color-focus)");
+  });
+
+  it("gives the first short line the same room as the gap between lines", () => {
+    const first = all.find((r) => r.prelude === ".guided__screen > * + .lesson-lines");
+    expect(first?.body).toContain("margin-top: var(--space-5)");
+  });
+});

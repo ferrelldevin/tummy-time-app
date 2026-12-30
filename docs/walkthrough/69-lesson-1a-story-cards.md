@@ -199,3 +199,32 @@ Walking the lesson on the preview build showed two small things.
    credit: Sample made with AI for TeleTummy
    ```
    The lesson's version went up, as for any change to its words.
+3. The step heading had a thick blue box in the check's pictures. The app moves focus to each new step's heading so a screen reader reads it. The check pressed buttons from a script, which Chrome counts as a keyboard, so it drew the focus ring. A test with real finger taps on the live demo showed no ring, and a test with Tab and Enter showed it. A heading cannot be pressed, so it now draws no ring at all; buttons, links, fields and answers keep theirs. In `apps/web/src/styles.css`, one rule right after `:focus-visible` replaces four per-screen rules (page headings, question legends, the coach heading, and Home's hidden heading, which used to appear when it had keyboard focus):
+
+   old:
+   ```css
+   .page-heading:focus-visible {
+     outline: var(--focus-width) solid var(--color-focus);
+     outline-offset: 0.125rem;
+   }
+   ```
+   new:
+   ```css
+   :where(h1, h2, h3, p, legend)[tabindex="-1"]:focus {
+     outline: none;
+   }
+   ```
+   `:where()` adds nothing to the selector's weight, so the rule beats the general `:focus-visible` ring only by its `[tabindex="-1"]` part, and never a button's own ring. The Home end-to-end test now checks that the hidden heading takes focus and stays hidden with no ring.
+4. The first short line sat close to the box or photo credit above it, because the stack's gap is smaller than the gap between lines plus their leading. In `styles.css`:
+
+   old:
+   ```css
+   /* (no rule: the stack's 0.75rem gap) */
+   ```
+   new:
+   ```css
+   .guided__screen > * + .lesson-lines {
+     margin-top: var(--space-5);
+   }
+   ```
+   Two checks in `styles.test.ts` hold both rules in place.

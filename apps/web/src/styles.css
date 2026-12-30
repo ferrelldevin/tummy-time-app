@@ -63,6 +63,13 @@ strong {
   outline: var(--focus-width) solid var(--color-focus);
   outline-offset: 0.125rem;
 }
+/* Text the app moves focus to (a heading after a new screen or step, a question's legend, a
+   "done" sentence, the picture count) so a screen reader reads it: nobody can press it, so it
+   draws no focus ring, with a finger or a keyboard. Buttons, links, fields and answers keep the
+   ring above. */
+:where(h1, h2, h3, p, legend)[tabindex="-1"]:focus {
+  outline: none;
+}
 
 /* Page frame */
 /*
@@ -277,13 +284,8 @@ strong {
   width: 100%;
   margin: 0 auto;
 }
-.app-main:focus,
-.page-heading:focus {
+.app-main:focus {
   outline: none;
-}
-.page-heading:focus-visible {
-  outline: var(--focus-width) solid var(--color-focus);
-  outline-offset: 0.125rem;
 }
 .stack > * + * {
   margin-top: var(--space-4);
@@ -1208,22 +1210,8 @@ strong {
 /* Home */
 /* Home's h1 is for screen readers only (Page titleHidden), so the first thing seen in the main
    area, the next lesson card, sits at the top with no gap left over from the hidden title. */
-.page > .page-heading.visually-hidden:not(:focus-visible) + * {
+.page > .page-heading.visually-hidden + * {
   margin-top: 0;
-}
-/* Page moves focus to the h1 after a navigation, as on every screen. With the keyboard, every
-   other screen then shows its h1 with the focus ring (.page-heading:focus-visible). A hidden h1
-   would hold that ring out of sight, so a keyboard user could not see where they are. So when it
-   has keyboard focus, the hidden h1 is drawn like any other screen's, ring and all, and it hides
-   again when focus moves on. A tap or click never shows it: :focus-visible stays off then. */
-.page-heading.visually-hidden:focus-visible {
-  position: static;
-  width: auto;
-  height: auto;
-  margin: 0;
-  overflow: visible;
-  clip-path: none;
-  white-space: normal;
 }
 /* Home's two quick actions (Devin's decision): "Start tummy time" and "Baby crying?"
    side by side in one row under the next lesson card, each half the width, icon over words. On
@@ -1614,12 +1602,6 @@ strong {
   line-height: var(--line-height-heading);
   text-wrap: balance;
 }
-.question__title:focus {
-  outline: none;
-}
-.question__title:focus-visible {
-  outline: var(--focus-width) solid var(--color-focus);
-}
 .question__hint {
   clear: both;
   margin: 0;
@@ -1932,12 +1914,6 @@ strong {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
-}
-.coach h2:focus {
-  outline: none;
-}
-.coach h2:focus-visible {
-  outline: var(--focus-width) solid var(--color-focus);
 }
 /* The breathing guide (aria-hidden; the words are in the status line). A well (--color-teal-soft
    by day, --color-surface-sunk at night), a --color-surface circle with two soft sage halos, and
@@ -2327,6 +2303,11 @@ strong {
 .sort__picture {
   border-radius: var(--radius-3);
   aspect-ratio: 16 / 10;
+}
+/* Short lines start one line-gap plus the lead's leading below what sits over them (the safety
+   line's box, a photo's credit), so the first line looks as far from it as the lines are apart. */
+.guided__screen > * + .lesson-lines {
+  margin-top: var(--space-5);
 }
 /* A client photo on a guided screen (ADR 0017): same shape as the drawing it replaces. */
 .screen-photo {

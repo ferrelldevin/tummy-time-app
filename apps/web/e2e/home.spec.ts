@@ -105,15 +105,12 @@ test("keyboard only: Home, then When to call, then back", async ({ page }) => {
   await page.keyboard.press("Enter");
   const homeHeading = page.getByRole("heading", { level: 1, name: "TeleTummy" });
   await expect(homeHeading).toBeFocused();
-  // Home's h1 is hidden from sight, but with keyboard focus it is drawn with the same thick ring
-  // as every other screen's h1, so a keyboard user can see where they are (styles.css, Home).
-  const box = await homeHeading.boundingBox();
-  expect(box?.height ?? 0).toBeGreaterThan(1);
-  const ring = await homeHeading.evaluate((el) => getComputedStyle(el).outlineWidth);
-  expect(parseFloat(ring)).toBeGreaterThanOrEqual(3);
-  // It hides again once focus moves on: the next stop is the lesson card at the top of Home
-  // (before there is a plan, its "Get started"), then the lead's "Start tummy time" (Today's play
-  // button shares its name and comes later, so the locator looks in the lead).
+  // Home's h1 is for screen readers only. It takes focus, so a screen reader names the screen, but
+  // like every heading the app moves focus to it draws no ring and stays out of sight: nobody can
+  // press it (styles.css, after :focus-visible). The next Tab lands on the first thing to press.
+  expect((await homeHeading.boundingBox())?.height ?? 0).toBeLessThanOrEqual(1);
+  const ring = await homeHeading.evaluate((el) => getComputedStyle(el).outlineStyle);
+  expect(ring).toBe("none");
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Get started" })).toBeFocused();
   expect((await homeHeading.boundingBox())?.height ?? 0).toBeLessThanOrEqual(1);

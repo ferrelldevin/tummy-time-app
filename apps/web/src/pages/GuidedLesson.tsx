@@ -66,8 +66,8 @@ export function GuidedLesson({
 
   // A new screen inside the lesson: move focus to its heading, so a screen reader announces it
   // and a keyboard user starts at the top. Not on the first screen, where the Page h1 has focus.
-  // Back on the first screen, which has no heading of its own, focus goes to the lesson's
-  // visible h1 (a hidden heading would leave a sighted keyboard user with no focus ring).
+  // Back on the first screen, which has no heading of its own, focus goes to the lesson's h1.
+  // None of these headings draws a focus ring: nobody can press them (styles.css).
   useEffect(() => {
     if (!moved.current) return;
     const target = heading.current ?? document.querySelector<HTMLElement>("main h1");
