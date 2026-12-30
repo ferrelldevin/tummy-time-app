@@ -831,7 +831,8 @@ test("every screen of the other path lessons fits at 200% text and passes axe at
         `${title}, screen ${String(screen)}`,
       ).toBeLessThanOrEqual(0);
       await noViolations(page);
-      if (await page.getByRole("heading", { level: 2, name: "Nice work" }).isVisible()) break;
+      if (await page.getByRole("heading", { level: 2, name: "What you learned" }).isVisible())
+        break;
       if (await page.getByText(/^Picture \d+ of \d+$/).isVisible()) {
         await page.getByRole("radio").first().check();
         const more = page.getByRole("button", { name: "Next picture" });

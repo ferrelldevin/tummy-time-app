@@ -99,6 +99,17 @@ Now, once that lesson is marked done, its last screen shows **Start tummy time**
    savedDone: "Thanks for telling us you tried it.",
    ```
 
+9. The last screen said "Nice work" twice: in its heading and in the done note. The heading now names what follows it, a one-line summary of the lesson, and it reads right before Finish too:
+
+   old:
+   ```ts
+   finishTitle: "Nice work",
+   ```
+   new:
+   ```ts
+   finishTitle: "What you learned",
+   ```
+
 ## How would I build it myself?
 
 ```bash

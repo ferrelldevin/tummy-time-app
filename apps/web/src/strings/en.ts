@@ -333,7 +333,9 @@ export const en = {
     savedLater: "Saved. We'll ask you about it next time.",
     // Shown on the last screen after "I did it", so it says what they told us.
     savedDone: "Thanks for telling us you tried it.",
-    finishTitle: "Nice work",
+    // The last screen's heading. Not "Nice work": the done note under it already says that, and
+    // the heading shows before Finish too. The screen's line under it sums up the lesson.
+    finishTitle: "What you learned",
     stepsLeftLabel: "Lesson steps",
     checkInTitle: "Let's check in",
     checkInBody: 'Earlier you saved "{activity}" for later. Did you get a chance to try it?',
