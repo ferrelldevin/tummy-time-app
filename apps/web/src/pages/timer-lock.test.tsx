@@ -133,6 +133,49 @@ describe("before lesson 1a is done", () => {
   });
 });
 
+describe("the locked timer walks the family all the way to the timer", () => {
+  it("Timer tab, then lesson 1a, then its last screen's Start tummy time, then the open timer", async () => {
+    stubApi({ signedIn: false });
+
+    // 1. The Timer tab before the lesson: the locked screen, with its one link to lesson 1a.
+    const first = renderAt("/start-tummy-time");
+    await screen.findByRole("heading", { level: 2, name: en.timerLock.heading });
+    fireEvent.click(screen.getByRole("link", { name: en.timerLock.go }));
+    // The link opens lesson 1a itself.
+    await screen.findByRole("heading", { level: 1, name: "What Is Tummy Time?" });
+    first.unmount();
+
+    // 2. The lesson's last screen. Before Finish there is no way to the timer yet.
+    const { container } = renderAt(`${LESSON_HREF}?step=finish`);
+    await screen.findByRole("heading", { level: 2, name: en.guided.finishTitle });
+    expect(screen.queryByRole("link", { name: en.home.startTummyTime })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: en.guided.finish }));
+
+    // 3. Once it is done, Start tummy time is the main button, ahead of the next lesson.
+    const start = await screen.findByRole("link", { name: en.home.startTummyTime });
+    expect(start.getAttribute("href")).toBe("/start-tummy-time");
+    expect(start.className).toContain("btn--primary");
+    const next = screen.getByRole("link", { name: new RegExp(`^${en.lessons.next}:`) });
+    expect(next.className).toContain("btn--secondary");
+    expect(start.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(await axeViolations(container)).toEqual([]);
+
+    // 4. It opens the timer, no longer locked.
+    fireEvent.click(start);
+    await screen.findByRole("button", { name: en.startTummyTime.start });
+    expect(screen.queryByText(en.timerLock.body)).toBeNull();
+  });
+
+  it("other lessons keep the next lesson as their main button and add no timer button", async () => {
+    stubApi({ signedIn: false });
+    renderAt("/lessons/why-tummy-time?step=finish");
+    await screen.findByRole("heading", { level: 2, name: en.guided.finishTitle });
+    fireEvent.click(screen.getByRole("button", { name: en.guided.finish }));
+    await screen.findByText(en.lessons.markedDone);
+    expect(screen.queryByRole("link", { name: en.home.startTummyTime })).toBeNull();
+  });
+});
+
 describe("How to log, in the short start for a new helper", () => {
   it("before lesson 1a, its first step is that lesson, ahead of Start tummy time", async () => {
     stubApi({ signedIn: true });

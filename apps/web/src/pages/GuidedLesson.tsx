@@ -16,6 +16,7 @@ import { QuickCheck } from "../components/QuickCheck";
 import { StepList } from "../components/StepList";
 import { fill } from "../plan/format";
 import { howChoices, planStore, usePlan, type How } from "../plan/store";
+import { TIMER_OPENS_AFTER } from "../plan/timer-lock";
 import { en } from "../strings/en";
 import { lessonEvents } from "../study/events";
 import { DraftTag } from "../components/DraftTag";
@@ -631,6 +632,7 @@ function FinishScreen({
 }) {
   const { done, activities } = usePlan();
   const isDone = done.includes(lesson.id);
+  const opensTimer = lesson.id === TIMER_OPENS_AFTER;
   const [justDone, setJustDone] = useState(false);
   const doneNote = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
@@ -680,8 +682,21 @@ function FinishScreen({
             {en.guided.finish}
           </Button>
         )}
+        {/* The lesson that opens the timer (ADR 0024) leads straight on to it once it is done, so
+            a family sent here from the locked Timer tab is walked all the way back to the timer.
+            It is the main button; the next lesson comes second. Nothing new is stored. */}
+        {isDone && opensTimer ? (
+          <Link to="/start-tummy-time" appearance="primary" block large>
+            <Icon name="timer" />
+            {en.home.startTummyTime}
+          </Link>
+        ) : null}
         {next ? (
-          <Link to={`/lessons/${next.id}`} appearance={isDone ? "primary" : "secondary"} block>
+          <Link
+            to={`/lessons/${next.id}`}
+            appearance={isDone && !opensTimer ? "primary" : "secondary"}
+            block
+          >
             {en.lessons.next}: {next.title}
           </Link>
         ) : null}
