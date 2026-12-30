@@ -7,6 +7,7 @@ import { axeViolations } from "../test/axe";
 import { expectDraftTagsSayNotReviewed } from "../test/draft-tags";
 import { LessonView } from "./LessonView";
 import { Lessons } from "./Lessons";
+import { LessonRow } from "../components/LessonRow";
 
 afterEach(cleanup);
 
@@ -61,6 +62,28 @@ describe("Lessons list", () => {
     expectDraftTagsSayNotReviewed(document.body);
     const approvedRow = screen.getByRole("link", { name: /^Other lesson/ });
     expect(approvedRow.querySelector(".tag--draft")).toBeNull();
+  });
+
+  it("keeps the Draft tag on a done lesson, beside Done, until a clinician signs it off", async () => {
+    const { container } = wrap(
+      <>
+        <LessonRow lesson={base} state={{ kind: "done" }} />
+        <LessonRow
+          lesson={{ ...approved, id: "other", title: "Other lesson" }}
+          state={{ kind: "done" }}
+        />
+      </>,
+    );
+    const draftRow = screen.getByRole("link", { name: /^Sample lesson/ });
+    expect(draftRow.querySelector(".tag--done")?.textContent).toBe(en.lessons.doneTag);
+    expect(draftRow.querySelector(".tag--draft")?.textContent).toBe(en.draftLabel);
+    // Done comes first, then Draft, in the order they are read.
+    const tags = [...draftRow.querySelectorAll(".tag")].map((t) => t.className);
+    expect(tags).toEqual(["tag tag--done", "tag tag--draft"]);
+    const approvedRow = screen.getByRole("link", { name: /^Other lesson/ });
+    expect(approvedRow.querySelector(".tag--done")).not.toBeNull();
+    expect(approvedRow.querySelector(".tag--draft")).toBeNull();
+    expect(await axeViolations(container)).toEqual([]);
   });
 
   it("has no draft box of its own, even with drafts (the header's Draft badge says it for the whole app)", () => {
