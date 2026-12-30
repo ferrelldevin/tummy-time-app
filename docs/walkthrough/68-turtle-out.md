@@ -4,7 +4,7 @@
 
 Fifteen places in seven lessons showed the turtle "guide" drawing: a lesson's card picture, its first screen, its last screen and one Remember panel. They now show the app's sample photos instead, picked to fit each screen. A screen with no picture of its own now falls back to the "welcome" photo, not the turtle.
 
-The same change swaps one sample photo. The "chest" photo (tummy to tummy on a grown-up's chest) showed the adult reclined on a bed with loose bedding. An independent review flagged that against the lesson's own safe-setup rule. It is now a grandmother reclined in an armchair, with her hands on the awake baby and no bedding.
+The same change swaps one sample photo. The "chest" photo (tummy to tummy on a grown-up's chest) showed the adult reclined on a bed with loose bedding. An independent review flagged that against the lesson's own safe-setup rule. It is now a grandmother reclined in an armchair, with a hand on the awake baby and no bedding.
 
 ## Why this way?
 

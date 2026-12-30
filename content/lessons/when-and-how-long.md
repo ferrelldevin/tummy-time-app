@@ -44,6 +44,6 @@ screens:
     text: Pick a calm, awake moment today. Lay your baby on their tummy on a firm, flat surface, and stay right there. Stop before your baby gets upset.
     careTeam: How many minutes to start with, and how many times a day.
   - type: finish
-    picture: mat
+    picture: welcome
     text: Nice work. Short tries add up. Every minute counts.
 ---

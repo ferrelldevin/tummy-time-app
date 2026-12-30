@@ -50,6 +50,6 @@ screens:
     text: Take one slow breath. Then try one idea. If the crying keeps going, pick your baby up and try again later.
     careTeam: When crying during tummy time is a reason to call.
   - type: finish
-    picture: calm
+    picture: welcome
     text: Fussing is normal. You are helping your baby get stronger, one short try at a time.
 ---
