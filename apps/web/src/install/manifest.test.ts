@@ -81,16 +81,23 @@ describe("web app manifest", () => {
     });
   });
 
-  it("the placeholder icon is drawn only in token colors", () => {
-    const svg = readFileSync(join(webDir, "public/icons/icon.svg"), "utf8");
-    const used = new Set([...svg.matchAll(/fill="(#[0-9a-fA-F]{6})"/g)].map((m) => m[1]));
-    // The First lift mark: white art and a peach mat (--color-brand-accent) on the primary tile.
-    const allowed = new Set(
-      ["--color-primary", "--color-on-primary", "--color-brand-accent"].map((n) => token(n)),
-    );
-    expect(used.size).toBeGreaterThan(0);
-    for (const color of used) expect(allowed).toContain(color);
+  it("index.html uses the small cut of the logo for the browser tab", () => {
+    expect(html).toContain('<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml" />');
   });
+
+  it.each(["icon.svg", "icon-maskable.svg", "favicon.svg"])(
+    "%s is drawn only in the logo's token colors",
+    (file) => {
+      const svg = readFileSync(join(webDir, "public/icons", file), "utf8");
+      const used = new Set([...svg.matchAll(/fill="(#[0-9a-fA-F]{6})"/g)].map((m) => m[1]));
+      // The First lift mark: a white baby and a peach mat on a green tile.
+      const allowed = new Set(
+        ["--color-logo-tile", "--color-logo-figure", "--color-logo-mat"].map((n) => token(n)),
+      );
+      expect(used.size).toBeGreaterThan(0);
+      for (const color of used) expect(allowed).toContain(color);
+    },
+  );
 });
 
 describe("index.html at a night launch", () => {
