@@ -459,7 +459,7 @@ export const studyContentIndex: StudyContentIndex = {
       },
     },
     "when-and-how-long": {
-      version: 5,
+      version: 6,
       versions: {
         "1": {
           screens: 6,
@@ -491,10 +491,16 @@ export const studyContentIndex: StudyContentIndex = {
           pictures: 0,
           groups: 0,
         },
+        "6": {
+          screens: 7,
+          checks: [],
+          pictures: 0,
+          groups: 0,
+        },
       },
     },
     "when-baby-cries": {
-      version: 6,
+      version: 7,
       versions: {
         "1": {
           screens: 0,
@@ -527,6 +533,12 @@ export const studyContentIndex: StudyContentIndex = {
           groups: 0,
         },
         "6": {
+          screens: 9,
+          checks: [],
+          pictures: 0,
+          groups: 0,
+        },
+        "7": {
           screens: 9,
           checks: [],
           pictures: 0,

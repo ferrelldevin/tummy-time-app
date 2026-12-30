@@ -1,6 +1,6 @@
 ---
 id: when-and-how-long
-version: 5
+version: 6
 title: Choosing a Good Time for Tummy Time
 goal: Find good times for tummy time, and start with short tries.
 status: placeholder

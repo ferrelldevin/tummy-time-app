@@ -80,12 +80,12 @@
     "sha256": "1fb0f7e0362f92b19ad6f2e58cb79250363f6f5da934e1fa8aba65b46178329f"
   },
   "when-and-how-long.md": {
-    "version": 5,
-    "sha256": "ba51b2ae5419a22549f3cb59582fd52f50ce2563a96a1d5bc60852f64f842b58"
+    "version": 6,
+    "sha256": "b8370337959085c51995c6dca5c019466fa78a24a42f79db58743007e57c700c"
   },
   "when-baby-cries.md": {
-    "version": 6,
-    "sha256": "d8e5f8220dbb3c964464fc6c4ddef86de3e4f7f039382efd9ec7cbc943bcd933"
+    "version": 7,
+    "sha256": "a04cb9f22d6589c6861a7016fc26bd45fd5c1343d05efe6be3deab2ab04d4e8d"
   },
   "when-to-begin.md": {
     "version": 3,

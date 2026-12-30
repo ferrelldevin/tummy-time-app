@@ -1,6 +1,6 @@
 ---
 id: when-baby-cries
-version: 6
+version: 7
 title: When Your Baby Cries or Resists Tummy Time
 goal: Know what to try when your baby cries during tummy time.
 status: placeholder
