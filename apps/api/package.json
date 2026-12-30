@@ -20,7 +20,7 @@
     "db:cleanup": "tsx --env-file-if-exists=../../.env src/cli/cleanup.ts"
   },
   "dependencies": {
-    "@fastify/cookie": "11.1.3",
+    "@fastify/cookie": "11.1.6",
     "@fastify/helmet": "13.2.1",
     "@fastify/rate-limit": "11.2.1",
     "@tummy/shared": "workspace:*",
