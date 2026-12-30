@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { Lesson, LessonPhoto, LessonScreen } from "@tummy/shared";
-import { isSafetyBasics } from "@tummy/shared";
+import { isSafetyBasics, paragraphsOf, shortLines } from "@tummy/shared";
 import { Alert } from "../components/Alert";
 import { Button } from "../components/Button";
 import { DoneToast } from "../components/DoneToast";
@@ -289,24 +289,23 @@ export function ScreenPicture({
   );
 }
 
-/** A list item's text: the line without its "- " marker. */
-const listLine = /^\s*-\s+/;
-
 /**
- * A screen's text, in the order written. A blank line starts a new paragraph. The basic safety
- * line gets its check mark. A paragraph whose every line starts with "- " becomes a list of
- * short lines, so a long paragraph can be cut into lines a tired reader can take in one at a time.
+ * A screen's text, in the order written: a blank line starts a new paragraph, the basic safety
+ * line gets its check mark, and a paragraph whose every line starts with "- " becomes a list of
+ * short lines (shared short-lines.ts, the same rule the word checks use).
  */
 function LessonText({ text }: { text: string }) {
   return (
     <>
-      {text.split(/\n\s*\n/).map((paragraph, i) => {
-        const lines = paragraph.trim().split("\n");
-        if (lines.every((line) => listLine.test(line))) {
+      {paragraphsOf(text).map((paragraph, i) => {
+        const lines = shortLines(paragraph);
+        if (lines) {
           return (
+            // role="list" keeps it a list for VoiceOver in Safari, which drops it when the
+            // markers are hidden (list-semantics.test.ts).
             <ul key={i} className="lesson-lines" role="list">
               {lines.map((line, j) => (
-                <li key={j}>{line.replace(listLine, "").trim()}</li>
+                <li key={j}>{line}</li>
               ))}
             </ul>
           );
@@ -314,11 +313,11 @@ function LessonText({ text }: { text: string }) {
         return isSafetyBasics(paragraph) ? (
           <p key={i} className="safety-line">
             <Icon name="check" size={18} />
-            <span>{paragraph.trim()}</span>
+            <span>{paragraph}</span>
           </p>
         ) : (
           <p key={i} className="lead">
-            {paragraph.trim()}
+            {paragraph}
           </p>
         );
       })}

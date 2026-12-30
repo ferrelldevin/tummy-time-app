@@ -450,6 +450,7 @@ describe("short lines on a learn or try screen", () => {
     expect(screen.getByText("Sample lead.").className).toBe("lead");
     const list = screen.getByRole("list");
     expect(list.className).toBe("lesson-lines");
+    expect(list.getAttribute("role")).toBe("list");
     expect(
       within(list)
         .getAllByRole("listitem")

@@ -1,6 +1,6 @@
 ---
 id: what-counts-as-tummy-time
-version: 6
+version: 7
 title: What Is Tummy Time?
 goal: Tell tummy time apart from sleep, and try a little with your baby.
 status: placeholder
@@ -14,7 +14,7 @@ screens:
   - type: intro
     picture: welcome
     photo:
-      src: /media/lessons/what-counts-as-tummy-time/1-learn.webp
+      src: /media/lessons/what-counts-as-tummy-time/intro-floor.webp
       alt: story-1a-floor
       credit: Sample photo made with AI for TeleTummy
     text: Tummy time and sleep can look alike. Let's learn how to tell them apart.
@@ -56,7 +56,7 @@ screens:
         text: On the back, in their own sleep space, with nothing loose in it.
         picture: crib
         photo:
-          src: /media/lessons/what-counts-as-tummy-time/4-done.webp
+          src: /media/lessons/what-counts-as-tummy-time/remember-crib.webp
           alt: story-1a-crib
           credit: Sample photo made with AI for TeleTummy
     note: If your baby falls asleep during tummy time, lay your baby on their back in their sleep space.
@@ -64,7 +64,7 @@ screens:
     heading: Tummy to tummy
     picture: chest
     photo:
-      src: /media/lessons/what-counts-as-tummy-time/3-try.webp
+      src: /media/lessons/what-counts-as-tummy-time/try-chest.webp
       alt: story-1a-chest
       credit: Sample photo made with AI for TeleTummy
     text: |-
@@ -76,7 +76,7 @@ screens:
   - type: finish
     picture: mat
     photo:
-      src: /media/lessons/what-counts-as-tummy-time/2-practice.webp
+      src: /media/lessons/what-counts-as-tummy-time/finish-close.webp
       alt: story-1a-close
       credit: Sample photo made with AI for TeleTummy
     text: "Now you know what counts as tummy time. Remember: awake, on the tummy, and watched."

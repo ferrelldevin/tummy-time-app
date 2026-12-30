@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { asProse, paragraphsOf } from "../src/short-lines.js";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -41,12 +42,8 @@ function caregiverWords(source: string): string[] {
   const out: string[] = [];
   const walk = (value: unknown) => {
     if (typeof value === "string") {
-      out.push(
-        ...value
-          .split(/\n\s*\n/)
-          .map((s) => s.trim())
-          .filter(Boolean),
-      );
+      // A paragraph cut into short lines reads as the same sentences joined (short-lines.ts).
+      out.push(...paragraphsOf(value).map(asProse));
     } else if (Array.isArray(value)) {
       value.forEach(walk);
     } else if (value && typeof value === "object") {

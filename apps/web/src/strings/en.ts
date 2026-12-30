@@ -357,7 +357,7 @@ export const en = {
     "story-1a-crib":
       "A baby sleeps on their back in a sleep sack, alone in a crib with a bare sheet.",
     "story-1a-chest":
-      "A grandmother leans back in an armchair. The baby lies tummy to tummy on her chest, awake, with her hand on the baby.",
+      "A grandmother leans back in an armchair. The baby lies tummy to tummy on her chest, awake, with her hands on the baby.",
     "story-1a-close":
       "A mother lies on the floor face to face with her baby. The baby is awake on their tummy on a mat, smiling.",
   } as Readonly<Record<string, string>>,

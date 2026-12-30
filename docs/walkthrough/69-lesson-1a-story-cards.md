@@ -15,10 +15,11 @@ The two long paragraphs are now short lines. Step 2 keeps the safety line, then 
 
 ## Why this way?
 
-- Devin picked photos for Lesson 1a on the Dec 30 call, and asked for the picture set to be easy to swap for the soft painted one. All four photos live in one folder, `apps/web/public/media/lessons/what-counts-as-tummy-time/`, under plain names. Swapping is four files with the same names plus four descriptions in `en.ts`.
+- Devin picked photos for Lesson 1a on the Dec 30 call, and asked for the picture set to be easy to swap for the soft painted one. All four photos live in one folder, `apps/web/public/media/lessons/what-counts-as-tummy-time/`, named for the screen each is on (`intro-floor`, `remember-crib`, `try-chest`, `finish-close`). Swapping is four files with the same names plus four descriptions in `en.ts`.
 - They go in through the lesson file's `photo:` field (ADR 0017), the path built for the client's own photos. If a photo fails to load, the drawing shows with the photo's description, so nothing breaks.
 - Short lines came from Devin's note on the learn card, "there's sentences, but it's a paragraph". A paragraph whose every line starts with "- " now shows as a list. That is a general content rule, so any lesson can use it.
-- The lines keep the client's exact sentences. The content test allows at most four sentences in a block; splitting a sentence into two would have added sentences and changed the client's words.
+- The lines keep the client's exact sentences. Splitting a sentence in two would change the client's words and add sentences, and the short-screen tests cap how many sentences a screen may hold.
+- One rule, in one place: `packages/shared/src/short-lines.ts` says what a list paragraph is. The app uses it to draw the list, the word check (`lesson-words.test.ts`) uses it to read the lines as the same sentences joined, and the content schema uses it to refuse a paragraph that mixes plain and dashed lines.
 - The lesson style (story card, photo story or calm reading) is not decided yet. This change is only content and photos, so it holds whichever style Devin picks.
 
 ## What were the steps, in order?
@@ -36,7 +37,7 @@ The two long paragraphs are now short lines. Step 2 keeps the safety line, then 
      - type: intro
        picture: welcome
        photo:
-         src: /media/lessons/what-counts-as-tummy-time/1-learn.webp
+         src: /media/lessons/what-counts-as-tummy-time/intro-floor.webp
          alt: story-1a-floor
          credit: Sample photo made with AI for TeleTummy
    ```
@@ -66,11 +67,94 @@ The two long paragraphs are now short lines. Step 2 keeps the safety line, then 
        text,
        picture: picture.optional(),
    ```
-5. In `apps/web/src/pages/GuidedLesson.tsx`, a new `LessonText` component shows a screen's text: paragraphs, the checked safety line, and a `<ul class="lesson-lines" role="list">` for dashed lines. The learn and try screens use it, and the video frame uses `screen.picture ?? "mat"`. `role="list"` keeps it a list for VoiceOver in Safari, which drops list meaning when the bullets are hidden (a test checks this).
-6. Added `.lesson-lines` to `styles.css`: a small dot in the primary color, the lead text size, even gaps.
-7. Added the four descriptions to `photoAlt` in `apps/web/src/strings/en.ts`.
+5. Added `packages/shared/src/short-lines.ts` with `paragraphsOf`, `shortLines`, `mixesShortLines` and `asProse`. In `content.ts`, learn and try text use a refined `linesText`:
+
+   old:
+   ```ts
+       heading: text.optional(),
+       text,
+   ```
+   new:
+   ```ts
+       heading: text.optional(),
+       text: linesText,
+   ```
+   and in `packages/shared/test/lesson-words.test.ts` the word check reads list paragraphs as prose:
+
+   old:
+   ```ts
+         out.push(
+           ...value
+             .split(/\n\s*\n/)
+             .map((s) => s.trim())
+             .filter(Boolean),
+         );
+   ```
+   new:
+   ```ts
+         out.push(...paragraphsOf(value).map(asProse));
+   ```
+   so the lesson's recorded word fingerprint is unchanged.
+6. In `apps/web/src/pages/GuidedLesson.tsx`, the learn and try screens draw their text with a new `LessonText`, and the video frame takes the screen's picture:
+
+   old:
+   ```tsx
+         {screen.text.split(/\n\s*\n/).map((paragraph, i) =>
+           isSafetyBasics(paragraph) ? (
+             <p key={i} className="safety-line">...</p>
+           ) : (
+             <p key={i} className="lead">{paragraph.trim()}</p>
+           ),
+         )}
+         <LessonVideo ... scene="mat" />
+   ```
+   new:
+   ```tsx
+         <LessonText text={screen.text} />
+         <LessonVideo ... scene={screen.picture ?? "mat"} />
+   ```
+   and on the try screen:
+
+   old:
+   ```tsx
+         <p className="lead">{screen.text}</p>
+   ```
+   new:
+   ```tsx
+         <LessonText text={screen.text} />
+   ```
+   `LessonText` draws a list paragraph as `<ul className="lesson-lines" role="list">`. `role="list"` keeps it a list for VoiceOver in Safari, which drops list meaning when the bullets are hidden; `list-semantics.test.ts` and the new player test both check it.
+7. Added `.lesson-lines` to `apps/web/src/styles.css`:
+
+   old:
+   ```css
+   /* The safety basics on a learn screen: ... */
+   ```
+   new:
+   ```css
+   .lesson-lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); font-size: var(--font-size-lead); line-height: 1.45; }
+   .lesson-lines li { position: relative; padding-left: 1.25rem; }
+   .lesson-lines li::before { /* a small dot in the primary color */ }
+   /* The safety basics on a learn screen: ... */
+   ```
+   and the four photo descriptions to `photoAlt` in `apps/web/src/strings/en.ts`:
+
+   old:
+   ```ts
+   photoAlt: {} as Readonly<Record<string, string>>,
+   ```
+   new:
+   ```ts
+   photoAlt: {
+     "story-1a-floor": "A father lies on the floor beside his baby. ...",
+     "story-1a-crib": "A baby sleeps on their back in a sleep sack, ...",
+     "story-1a-chest": "A grandmother leans back in an armchair. ...",
+     "story-1a-close": "A mother lies on the floor face to face with her baby. ...",
+   } as Readonly<Record<string, string>>,
+   ```
+   The clinician's review pack now keeps line breaks (`.text{white-space:pre-line}` in `review-pack.ts`), so the lines read as lines there too.
 8. Raised the lesson's version and ran `pnpm content:versions`.
-9. Tests: a dashed paragraph shows as a list with no dashes, on learn and try screens, with axe clean; the video frame uses the screen's picture or the mat; every photo a lesson names exists as a file. The new player tests fail without the change.
+9. Tests: the shared rule and the schema's refusal of mixed paragraphs (`short-lines.test.ts`); a dashed paragraph shows as a list with no dashes, on learn and try screens, with axe clean; the video frame uses the screen's picture or the mat; every photo a lesson names exists as a file. The new player tests fail without the change.
 
 ## How would I build it myself?
 
