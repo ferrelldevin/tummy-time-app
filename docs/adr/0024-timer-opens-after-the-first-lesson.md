@@ -31,3 +31,7 @@ Status: Proposed (the project lead decided the behavior on the client's suggesti
 - The client or the project lead wants the lock to follow the family's account, not the phone (that needs lesson progress on the server, a data map change).
 - Adding a time by hand should wait for the lesson too.
 - Lesson 1a is renamed, renumbered or split: `TIMER_OPENS_AFTER` and the words in `en.timerLock` follow it (a test checks the title and code against the lesson file).
+
+## Amendment: the Home tile names the action
+
+After Devin's review of the redrawn screens, the Home tile says "Start the first lesson" (the same words as the timer screen's button) with a book icon, not a lock. A lock on the one button that opens the path read as "this is locked". The lock stays on the Timer tab and on the timer screen's second step. Screen readers hear 'The lesson is "What Is Tummy Time?". The timer opens after it.' after the visible words. Lesson 1a's last screen also leads to the timer once the lesson is done (walkthrough chapter 66). Nothing new is stored.

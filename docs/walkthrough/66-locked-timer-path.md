@@ -64,6 +64,30 @@ Now, once that lesson is marked done, its last screen shows **Start tummy time**
 5. Added two tests to `src/pages/timer-lock.test.tsx`. The first walks the path: the locked Timer screen, its link into lesson 1a, the last screen (no timer button before Finish), Finish, the new button as the main one ahead of the next lesson, an accessibility check, and the open timer. The second checks that another lesson gets no timer button.
 6. Checked that the first test fails without the change (it did), then ran the lesson tests, types and lint.
 
+7. An independent review of the screens found that Home's tile, the one button that opens the path, showed a lock and read as "locked". The tile now names the action with the timer screen's own words and a book icon. In `src/strings/en.ts`:
+
+   old:
+   ```ts
+   tile: "Timer opens after the first lesson",
+   tileHint: 'Go to the lesson "What Is Tummy Time?"',
+   ```
+   new:
+   ```ts
+   tile: "Start the first lesson",
+   tileHint: 'The lesson is "What Is Tummy Time?". The timer opens after it',
+   ```
+   and in `src/pages/Home.tsx`:
+
+   old:
+   ```tsx
+   <Icon name="lock" />
+   ```
+   new:
+   ```tsx
+   <Icon name="book" />
+   ```
+   The existing tests already check the tile by its words, so they cover the new label. ADR 0024 has an amendment saying why.
+
 ## How would I build it myself?
 
 ```bash
@@ -76,6 +100,6 @@ pnpm vitest run src/pages/timer-lock.test.tsx src/pages/GuidedLesson.test.tsx
 ## How do I open it and follow along?
 
 1. Start the app (`pnpm --filter @tummy/web dev`) on a fresh browser profile, so no lesson is done.
-2. Tap **Timer**. You see "First, a short lesson".
+2. On Home, the first tile says **Start the first lesson** with a book. Tap **Timer** instead. You see "First, a short lesson".
 3. Tap **Start the first lesson** and go through the lesson to the end. Tap **Finish**.
 4. **Start tummy time** is now the main button. Tap it: the timer opens.

@@ -125,11 +125,12 @@ export function Home() {
           <span className="home-tile__label">{en.home.startTummyTime}</span>
         </Link>
       ) : (
-        // Before the first lesson: the same filled tile, in the same place, but it says the timer
-        // opens after that lesson and goes to it. The hint is for screen readers only, after the
-        // words on the tile, so the link's name starts with what is seen (WCAG 2.5.3).
+        // Before the first lesson: the same filled tile, in the same place, but it goes to that
+        // lesson, with a book rather than a lock, since this tile is the way in (the lock stays on
+        // the Timer tab). The hint is for screen readers only, after the words on the tile, so
+        // the link's name starts with what is seen (WCAG 2.5.3).
         <Link to={`/lessons/${TIMER_OPENS_AFTER}`} appearance="primary" className="home-tile">
-          <Icon name="lock" />
+          <Icon name="book" />
           <span className="home-tile__label">{en.timerLock.tile}</span>
           {/* The full stop ends the tile's words, so the two are heard as two sentences. */}
           <span className="visually-hidden">. {en.timerLock.tileHint}</span>

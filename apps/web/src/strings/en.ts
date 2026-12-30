@@ -114,11 +114,12 @@ export const en = {
     body: 'Finish the lesson "What Is Tummy Time?" to open the timer.',
     // The same words as the crying coach's link to this lesson (babyCrying.firstLesson).
     go: "Start the first lesson",
-    // Home's tile, in place of "Start tummy time". The hint is read by screen readers only,
-    // after the words on the tile and a full stop, so the link's name starts with what is seen
-    // (WCAG 2.5.3).
-    tile: "Timer opens after the first lesson",
-    tileHint: 'Go to the lesson "What Is Tummy Time?"',
+    // Home's tile, in place of "Start tummy time". It names the action, with the same words as
+    // the timer screen's button, so it does not read as a locked button. The hint is read by
+    // screen readers only, after the words on the tile and a full stop, so the link's name
+    // starts with what is seen (WCAG 2.5.3).
+    tile: "Start the first lesson",
+    tileHint: 'The lesson is "What Is Tummy Time?". The timer opens after it',
   },
   babyCrying: {
     title: "Baby crying? Try this",
