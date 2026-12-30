@@ -155,7 +155,16 @@ describe.each(["day", "night"] as const)("design tokens: contrast, %s theme", (w
     expect(ratio("--color-urgent", "--color-danger-bg")).toBeGreaterThanOrEqual(3);
   });
 
-  // The logo's accent (the mat, Embrace's head) sits on the primary tile, so it needs 3:1 there.
+  // The logo keeps its own colors in both themes. Graphics on the tile need 3:1.
+  it("the logo's baby and mat are at least 3:1 on its tile, and the same by day and night", () => {
+    expect(ratio("--color-logo-figure", "--color-logo-tile")).toBeGreaterThanOrEqual(3);
+    expect(ratio("--color-logo-mat", "--color-logo-tile")).toBeGreaterThanOrEqual(3);
+    expect(read(nightCss)).not.toHaveProperty("--color-logo-tile");
+    expect(read(nightCss)).not.toHaveProperty("--color-logo-figure");
+    expect(read(nightCss)).not.toHaveProperty("--color-logo-mat");
+  });
+
+  // Embrace's accent (its head) sits on the primary tile, so it needs 3:1 there.
   it("--color-brand-accent on --color-primary is at least 3:1", () => {
     expect(ratio("--color-brand-accent", "--color-primary")).toBeGreaterThanOrEqual(3);
   });

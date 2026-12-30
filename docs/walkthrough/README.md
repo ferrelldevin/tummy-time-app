@@ -69,9 +69,10 @@ A study guide for the project, written for a CS student. One chapter per build b
 | Lessons | [Lesson 4d: when you do not feel confident](60-lesson-4d-feeling-confident.md) | Written. Branch for review; placeholder lesson, one care-team gap, points to other lessons for safety steps; content, reading level and unit tests, lint on changed files, types; not tried on a real phone |
 | Lessons | [Lesson 5b: celebrating small wins and setting the next step](61-lesson-5b-small-wins.md) | Written. Branch for review; placeholder lesson, one care-team gap, praises effort and points to the care team for anything about the baby's growth; content, reading level and unit tests, lint on changed files, types; not tried on a real phone |
 | Audit follow-ups | [The reset link is checked before the hash, and tests for no-owner families and every cross-site route](62-audit-api-fixes.md) | Written. Branch for review; one route reordered and tests added; API unit tests on a real database, lint, types; not tried on a real server. The per-address sign-in limit is left for a decision |
-| Locked timer path | [From the locked timer, all the way to the timer](66-locked-timer-path.md) | Written. Draft for review; tests walk the whole path; not yet tried on a real phone |
 | Turtle out | [The turtle drawing comes out of the lessons](68-turtle-out.md) | Written. Draft for review; web tests pass; the photos are samples the client approves |
 | Lesson 1a story cards | [Lesson 1a as photo story cards](69-lesson-1a-story-cards.md) | Written. Draft for review; tests for the short lines and the photos; the photos are samples the client approves |
+| Design | [The logo, redrawn: First lift as one shape](66-logo-redrawn.md) | Written. Logo files, three color tokens and tests; no other style changes; unit tests, lint, types, build, size check; day and night pictures of the header, install card and icons; not tried on a real phone |
+| Locked timer path | [From the locked timer, all the way to the timer](70-locked-timer-path.md) | Written. Draft for review; tests walk the whole path; not yet tried on a real phone |
 
 ## Open the project on your own computer
 
