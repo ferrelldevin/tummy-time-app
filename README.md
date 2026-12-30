@@ -64,7 +64,7 @@ Open http://127.0.0.1:5173 (that exact address, not `localhost`: sign-in is acce
 | Production build | `pnpm build` |
 | First-load size budget, no style guide in the build, and the service worker's caching rules (run after `pnpm build`) | `pnpm check:size` |
 | Every package's license is on the allowed list (`scripts/check-licenses.mjs`) | `pnpm check:licenses` |
-| Draw the app icons again from `apps/web/public/icons/icon.svg` (then commit the PNGs) | `pnpm icons` |
+| Draw the app icons again from `icon.svg` and `icon-maskable.svg` in `apps/web/public/icons/` (then commit the PNGs) | `pnpm icons` |
 
 The service worker (offline use and "Update available") exists only in the production build, never in `pnpm dev`. To try it, run `pnpm build`, then `pnpm --filter @tummy/web exec vite preview` with the API running, and open http://127.0.0.1:4173.
 

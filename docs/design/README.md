@@ -32,6 +32,7 @@ Every color is a token. Never type a hex value outside `tokens.css`. Write token
 | `--color-border` | grey | grey | Edges of controls (3:1 against the page) |
 | `--color-hairline` | warm line | dark line | Dividers and the bottom bar's top edge (decoration, not a control edge) |
 | `--color-card-edge` | transparent | transparent | The border of every card-like surface. Invisible, so cards rest on their shadow; drawn only in Windows high-contrast mode |
+| `--color-logo-tile`, `--color-logo-figure`, `--color-logo-mat` | green, white, peach | the same | The logo only. No night values, on purpose |
 | `--color-focus` | blue | light blue | The focus ring, always |
 | `--color-ill-*` | drawing colors | dimmed drawing colors | Illustrations only |
 
@@ -124,7 +125,15 @@ Every animation and transition sits inside `@media (prefers-reduced-motion: no-p
 
 ## Brand
 
-`BrandMark.tsx` draws "First lift": a baby on a mat lifting their head, white on a sage tile with a peach mat (`--color-brand-accent`, dark terracotta at night so it holds 3:1 on the light night tile). Devin picked it from the design studio's logo shortlist for now. The other shortlisted mark, "Embrace" (`BrandMarkEmbrace`), stays in the same file and shows on the style guide page, so a swap is one line. Both are drawn on a 64-unit grid and placed inside a 40-unit tile. `public/icons/icon.svg` is the same drawing, sized so the art stays inside the circle Android keeps of a maskable icon (the middle 80%); `pnpm icons` renders the PNG icons from it (needs Playwright's Chromium). The name comes from `en.appName` in the string catalog, so a new name changes in one place. The mark is a stand-in until the client sends a logo.
+`BrandMark.tsx` draws "First lift", redrawn: a baby on their tummy with their head up, on a mat. The baby is one shape. Devin picked this drawing from three compared options. The logo keeps its own colors, the same by day and night: a white baby (`--color-logo-figure`, 6.12:1) and a peach mat (`--color-logo-mat`, 3.28:1) on a green tile (`--color-logo-tile`).
+
+| Drawing | Use it for | File |
+|---|---|---|
+| Full | Over 32 px: the header, the install card, the home screen icon | `BrandMark.tsx`, `public/icons/icon.svg` |
+| Small cut, a little heavier | 32 px and under: the browser tab | `public/icons/favicon.svg` |
+| Maskable, the full drawing at 76% | Android home screens, which crop to a circle | `public/icons/icon-maskable.svg` |
+
+`pnpm icons` renders the PNG icons from `icon.svg` and `icon-maskable.svg` (needs Playwright's Chromium). Tests keep the app's drawing and the icon SVGs the same; run `pnpm icons` after changing an SVG, because no test looks inside the PNGs. The first drawing of First lift is kept in [logo-archive](logo-archive/README.md). The other mark from the design studio's shortlist, "Embrace" (`BrandMarkEmbrace`), stays in the code and shows on the style guide page. The name comes from `en.appName` in the string catalog, so a new name changes in one place. The mark is a stand-in until the client sends a logo.
 
 ## Do and don't
 

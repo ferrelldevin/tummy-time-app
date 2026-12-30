@@ -1,27 +1,16 @@
 /**
- * The app's mark: "First lift", a baby on their tummy with their head up, on a mat. Devin picked
- * it from the design studio's logo shortlist, for now. Drawn on a 64-unit grid (the studio's)
- * and placed on a 40-unit tile, inside the circle a maskable icon keeps, so the same drawing scales up
- * to the app icon (public/icons/icon.svg is this tile at 12.8 times, in the day colors).
+ * The app's mark: "First lift", redrawn. A baby on their tummy with their head up, on a mat.
+ * Devin picked this drawing from three compared options. Drawn on a 64-unit grid; the app icon
+ * (public/icons/icon.svg) is the same drawing, and BrandMark.test.tsx keeps the two the same.
  *
- * The other shortlisted mark, "Embrace", is kept below as BrandMarkEmbrace and shown on the
- * style guide page, so the choice can change in one place. Not the client's logo: none exists
- * yet. The name next to the mark comes from the string catalog (en.appName).
+ * This is the full drawing, for sizes over 32 px. The browser tab uses the heavier small cut in
+ * public/icons/favicon.svg. The logo keeps its own colors by day and night (--color-logo-*).
+ *
+ * "Embrace", the other mark from the design studio's shortlist, is kept below and shown on the
+ * style guide page. The first version of First lift is in docs/design/logo-archive. Not the
+ * client's logo: none exists yet. The name next to the mark comes from the string catalog
+ * (en.appName).
  */
-import type { ReactNode } from "react";
-
-/** The 64-unit drawing of "First lift". p is the main color, a the mat's accent. */
-function FirstLift({ p, a }: { p: string; a: string }) {
-  return (
-    <>
-      {/* The mat: a rounded bar. */}
-      <rect x="6.5" y="49.5" width="51" height="5" rx="2.5" fill={a} />
-      {/* The body, then the lifted head. */}
-      <path d="M9 46c0-6 6-10 14-10h9c6 0 10 3 12 10z" fill={p} />
-      <circle cx="45" cy="25" r="9" fill={p} />
-    </>
-  );
-}
 
 /** Half a heart wraps a small head: the second mark on the studio shortlist. */
 function Embrace({ p, a }: { p: string; a: string }) {
@@ -40,31 +29,28 @@ function Embrace({ p, a }: { p: string; a: string }) {
   );
 }
 
-/**
- * The tile: the action color, rounded, with the 64-unit drawing at half size. Each mark passes the
- * shift that puts its own art in the middle of the tile (First lift at 4, 2.4; Embrace at 2.4, 3).
- */
-function Tile({ children, at = "4 2.4" }: { children: ReactNode; at?: string }) {
+export function BrandMark() {
   return (
-    <svg className="brand__mark" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
-      <rect width="40" height="40" rx="11" fill="var(--color-primary)" />
-      <g transform={`translate(${at}) scale(0.5)`}>{children}</g>
+    <svg className="brand__mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+      <rect width="64" height="64" rx="15" fill="var(--color-logo-tile)" />
+      {/* The mat, then the baby in one shape: foot, body, lifted head, arm. */}
+      <rect x="7" y="48" width="50" height="8" rx="4" fill="var(--color-logo-mat)" />
+      <path
+        d="M10.59 45.3A4.14 4.14 0 1 1 12.7 37.6C14.11 38.17 14.99 37.2 16.05 35.36C18.51 31.04 21.68 28.93 26.08 28.93C29.42 28.93 31.89 30.34 35.58 29.11A10.74 10.74 0 1 1 46.85 34.74C47.2 36.85 48.26 37.91 50.19 38.35L53.45 39.14A3.12 3.12 0 0 1 52.83 45.3Z"
+        fill="var(--color-logo-figure)"
+      />
     </svg>
   );
 }
 
-export function BrandMark() {
-  return (
-    <Tile>
-      <FirstLift p="var(--color-on-primary)" a="var(--color-brand-accent)" />
-    </Tile>
-  );
-}
-
+/** The tile is the action color; the drawing sits on it at half size, shifted to its middle. */
 export function BrandMarkEmbrace() {
   return (
-    <Tile at="2.4 3">
-      <Embrace p="var(--color-on-primary)" a="var(--color-brand-accent)" />
-    </Tile>
+    <svg className="brand__mark" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+      <rect width="40" height="40" rx="11" fill="var(--color-primary)" />
+      <g transform="translate(2.4 3) scale(0.5)">
+        <Embrace p="var(--color-on-primary)" a="var(--color-brand-accent)" />
+      </g>
+    </svg>
   );
 }

@@ -1,6 +1,6 @@
-// Renders the app icons (PNG) from the one placeholder SVG, apps/web/public/icons/icon.svg,
-// with the Chromium that Playwright uses. Run it again after changing the SVG, then commit the
-// PNGs. Nothing from outside this repo is drawn: no fonts, no third-party art.
+// Renders the app icons (PNG) from the placeholder SVGs in apps/web/public/icons (icon.svg, and
+// icon-maskable.svg for Android), with the Chromium that Playwright uses. Run it again after
+// changing an SVG, then commit the PNGs. Nothing from outside this repo is drawn: no fonts, no third-party art.
 //
 // Runs in: a terminal, in the repo folder.
 //   node scripts/render-icons.mjs
@@ -14,25 +14,25 @@ const iconsDir = join(webDir, "public/icons");
 // @playwright/test is a dependency of apps/web, so load it from there.
 const { chromium } = createRequire(join(webDir, "package.json"))("@playwright/test");
 
-const svg = readFileSync(join(iconsDir, "icon.svg"));
-const src = `data:image/svg+xml;base64,${svg.toString("base64")}`;
+const load = (file) =>
+  `data:image/svg+xml;base64,${readFileSync(join(iconsDir, file)).toString("base64")}`;
 
-// The art sits inside the circle Android keeps of a maskable icon (the middle 80%), so one drawing serves every purpose, maskable included
+// The maskable drawing is smaller on its tile, so the art stays inside the circle Android keeps.
 const outputs = [
-  { file: "icon-192.png", size: 192 },
-  { file: "icon-512.png", size: 512 },
-  { file: "icon-maskable-512.png", size: 512 },
+  { file: "icon-192.png", from: "icon.svg", size: 192 },
+  { file: "icon-512.png", from: "icon.svg", size: 512 },
+  { file: "icon-maskable-512.png", from: "icon-maskable.svg", size: 512 },
   // iPhone home screen. iOS rounds the corners itself.
-  { file: "apple-touch-icon.png", size: 180 },
+  { file: "apple-touch-icon.png", from: "icon.svg", size: 180 },
 ];
 
 const executablePath = process.env.PW_CHROMIUM_PATH;
 const browser = await chromium.launch(executablePath ? { executablePath } : {});
 try {
-  for (const { file, size } of outputs) {
+  for (const { file, from, size } of outputs) {
     const page = await browser.newPage({ viewport: { width: size, height: size } });
     await page.setContent(
-      `<!doctype html><html><body style="margin:0"><img alt="" src="${src}" width="${String(size)}" height="${String(size)}" style="display:block"></body></html>`,
+      `<!doctype html><html><body style="margin:0"><img alt="" src="${load(from)}" width="${String(size)}" height="${String(size)}" style="display:block"></body></html>`,
     );
     await page.locator("img").evaluate((img) => img.decode());
     writeFileSync(join(iconsDir, file), await page.screenshot({ type: "png" }));
