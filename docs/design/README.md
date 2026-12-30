@@ -32,6 +32,7 @@ Every color is a token. Never type a hex value outside `tokens.css`. Write token
 | `--color-border` | grey | grey | Edges of controls (3:1 against the page) |
 | `--color-hairline` | warm line | dark line | Dividers and the bottom bar's top edge (decoration, not a control edge) |
 | `--color-card-edge` | transparent | transparent | The border of every card-like surface. Invisible, so cards rest on their shadow; drawn only in Windows high-contrast mode |
+| `--color-logo-tile`, `--color-logo-figure`, `--color-logo-mat` | green, white, peach | the same | The logo only. No night values, on purpose |
 | `--color-focus` | blue | light blue | The focus ring, always |
 | `--color-ill-*` | drawing colors | dimmed drawing colors | Illustrations only |
 
@@ -132,7 +133,7 @@ Every animation and transition sits inside `@media (prefers-reduced-motion: no-p
 | Small cut, a little heavier | 32 px and under: the browser tab | `public/icons/favicon.svg` |
 | Maskable, the full drawing at 76% | Android home screens, which crop to a circle | `public/icons/icon-maskable.svg` |
 
-`pnpm icons` renders the PNG icons from `icon.svg` and `icon-maskable.svg` (needs Playwright's Chromium). Tests keep the app's drawing and the icons the same. The first drawing of First lift is kept in [logo-archive](logo-archive/README.md). The other mark from the design studio's shortlist, "Embrace" (`BrandMarkEmbrace`), stays in the code and shows on the style guide page. The name comes from `en.appName` in the string catalog, so a new name changes in one place. The mark is a stand-in until the client sends a logo.
+`pnpm icons` renders the PNG icons from `icon.svg` and `icon-maskable.svg` (needs Playwright's Chromium). Tests keep the app's drawing and the icon SVGs the same; run `pnpm icons` after changing an SVG, because no test looks inside the PNGs. The first drawing of First lift is kept in [logo-archive](logo-archive/README.md). The other mark from the design studio's shortlist, "Embrace" (`BrandMarkEmbrace`), stays in the code and shows on the style guide page. The name comes from `en.appName` in the string catalog, so a new name changes in one place. The mark is a stand-in until the client sends a logo.
 
 ## Do and don't
 

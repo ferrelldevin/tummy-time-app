@@ -28,7 +28,7 @@ Devin asked for another pass on the logo, compared three options side by side an
 2. `BrandMark.tsx`: three loose shapes at half size -> the picked drawing on its own 64-unit tile.
 3. `public/icons/`: one source -> `icon.svg`, `icon-maskable.svg` and `favicon.svg`. `index.html` now links `favicon.svg`.
 4. `scripts/render-icons.mjs`: every PNG from `icon.svg` -> each PNG names its source.
-5. Tests: the baby in the header must be the same path as in both icon files; each SVG may use only the three logo colors; the baby and the mat must be at least 3:1 on the tile; the tokens must have no night value; the tab icon must be the small cut.
+5. Tests: the baby and the mat in the header must be the same shapes as in both icon files; the Android icon must fit the circle; the tab icon must be its own, heavier drawing; each SVG may use only the three logo colors; the baby and the mat must be at least 3:1 on the tile; the tokens must have no night value; the tab icon must be the small cut.
 
 ## 4. Build it yourself, and run it
 
@@ -40,7 +40,7 @@ pnpm dev
 ```
 
 - `pnpm icons` draws the four PNGs again from the two sources. It needs Playwright's Chromium.
-- The tests fail if the header and the icons ever drift apart.
+- The tests fail if the header and the icon SVGs ever drift apart. They do not look inside the PNGs, so run `pnpm icons` after any change to an SVG.
 - `pnpm dev` starts the app. Look at the header, then switch the phone or browser to dark mode: the logo stays the same.
 
 ## 5. To take it back
