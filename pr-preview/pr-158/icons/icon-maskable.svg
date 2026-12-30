@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- icon.svg with the art at 76%, so all of it sits inside the circle that Android keeps of a
+       maskable icon (the middle 80%). scripts/render-icons.mjs draws icon-maskable-512 from it. -->
+  <rect width="64" height="64" fill="#3d6b54"/>
+  <g transform="translate(32 32) scale(0.76) translate(-32 -33)">
+    <rect x="7" y="48" width="50" height="8" rx="4" fill="#eeb08f"/>
+    <path d="M10.59 45.3A4.14 4.14 0 1 1 12.7 37.6C14.11 38.17 14.99 37.2 16.05 35.36C18.51 31.04 21.68 28.93 26.08 28.93C29.42 28.93 31.89 30.34 35.58 29.11A10.74 10.74 0 1 1 46.85 34.74C47.2 36.85 48.26 37.91 50.19 38.35L53.45 39.14A3.12 3.12 0 0 1 52.83 45.3Z" fill="#ffffff"/>
+  </g>
+</svg>
