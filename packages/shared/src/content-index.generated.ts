@@ -107,7 +107,7 @@ export const studyContentIndex: StudyContentIndex = {
       },
     },
     "feeling-confident": {
-      version: 3,
+      version: 4,
       versions: {
         "1": {
           screens: 0,
@@ -122,6 +122,12 @@ export const studyContentIndex: StudyContentIndex = {
           groups: 0,
         },
         "3": {
+          screens: 10,
+          checks: [2],
+          pictures: 0,
+          groups: 0,
+        },
+        "4": {
           screens: 10,
           checks: [2],
           pictures: 0,
@@ -153,7 +159,7 @@ export const studyContentIndex: StudyContentIndex = {
       },
     },
     "fit-it-into-your-day": {
-      version: 4,
+      version: 5,
       versions: {
         "1": {
           screens: 7,
@@ -174,6 +180,12 @@ export const studyContentIndex: StudyContentIndex = {
           groups: 0,
         },
         "4": {
+          screens: 9,
+          checks: [],
+          pictures: 0,
+          groups: 0,
+        },
+        "5": {
           screens: 9,
           checks: [],
           pictures: 0,
@@ -262,7 +274,7 @@ export const studyContentIndex: StudyContentIndex = {
       },
     },
     "positions-to-try": {
-      version: 4,
+      version: 5,
       versions: {
         "1": {
           screens: 8,
@@ -283,6 +295,12 @@ export const studyContentIndex: StudyContentIndex = {
           groups: 2,
         },
         "4": {
+          screens: 8,
+          checks: [],
+          pictures: 3,
+          groups: 2,
+        },
+        "5": {
           screens: 8,
           checks: [],
           pictures: 3,
@@ -320,7 +338,7 @@ export const studyContentIndex: StudyContentIndex = {
       },
     },
     "small-wins": {
-      version: 2,
+      version: 3,
       versions: {
         "1": {
           screens: 0,
@@ -329,6 +347,12 @@ export const studyContentIndex: StudyContentIndex = {
           groups: 0,
         },
         "2": {
+          screens: 11,
+          checks: [2],
+          pictures: 0,
+          groups: 0,
+        },
+        "3": {
           screens: 11,
           checks: [2],
           pictures: 0,
@@ -389,7 +413,7 @@ export const studyContentIndex: StudyContentIndex = {
       },
     },
     "what-counts-as-tummy-time": {
-      version: 4,
+      version: 5,
       versions: {
         "1": {
           screens: 6,
@@ -415,6 +439,12 @@ export const studyContentIndex: StudyContentIndex = {
           pictures: 3,
           groups: 3,
         },
+        "5": {
+          screens: 6,
+          checks: [],
+          pictures: 3,
+          groups: 3,
+        },
       },
     },
     "what-progress-looks-like": {
@@ -429,7 +459,7 @@ export const studyContentIndex: StudyContentIndex = {
       },
     },
     "when-and-how-long": {
-      version: 4,
+      version: 5,
       versions: {
         "1": {
           screens: 6,
@@ -455,10 +485,16 @@ export const studyContentIndex: StudyContentIndex = {
           pictures: 0,
           groups: 0,
         },
+        "5": {
+          screens: 7,
+          checks: [],
+          pictures: 0,
+          groups: 0,
+        },
       },
     },
     "when-baby-cries": {
-      version: 5,
+      version: 6,
       versions: {
         "1": {
           screens: 0,
@@ -485,6 +521,12 @@ export const studyContentIndex: StudyContentIndex = {
           groups: 0,
         },
         "5": {
+          screens: 9,
+          checks: [],
+          pictures: 0,
+          groups: 0,
+        },
+        "6": {
           screens: 9,
           checks: [],
           pictures: 0,
