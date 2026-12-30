@@ -88,6 +88,17 @@ Now, once that lesson is marked done, its last screen shows **Start tummy time**
    ```
    The existing tests already check the tile by its words, so they cover the new label. ADR 0024 has an amendment saying why.
 
+8. The same review read "Thanks for telling us." on the last screen as stray, because the question it answers ("I did it") is two screens back. It now says what they told us:
+
+   old:
+   ```ts
+   savedDone: "Thanks for telling us.",
+   ```
+   new:
+   ```ts
+   savedDone: "Thanks for telling us you tried it.",
+   ```
+
 ## How would I build it myself?
 
 ```bash

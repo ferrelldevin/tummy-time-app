@@ -331,7 +331,8 @@ export const en = {
     },
     howSkip: "Skip this question",
     savedLater: "Saved. We'll ask you about it next time.",
-    savedDone: "Thanks for telling us.",
+    // Shown on the last screen after "I did it", so it says what they told us.
+    savedDone: "Thanks for telling us you tried it.",
     finishTitle: "Nice work",
     stepsLeftLabel: "Lesson steps",
     checkInTitle: "Let's check in",
