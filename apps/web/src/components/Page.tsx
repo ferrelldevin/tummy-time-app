@@ -13,8 +13,8 @@ export interface PageProps {
   /**
    * Keep the h1 for screen readers only. For Home, where the header already shows the app's name
    * and a second, visible "TeleTummy" only repeated it. The h1 still names the screen, sets the
-   * tab title and takes focus after a navigation, as on every other screen. With keyboard focus it
-   * is drawn, ring and all, so a keyboard user can see where focus is (styles.css, Home block).
+   * tab title and takes focus after a navigation, as on every other screen. Like every heading the
+   * app moves focus to, it draws no focus ring (styles.css, after :focus-visible).
    */
   titleHidden?: boolean;
   children?: ReactNode;

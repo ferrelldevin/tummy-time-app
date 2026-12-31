@@ -292,3 +292,39 @@ describe("the header row", () => {
     expect(round?.body).toContain("border-radius: 50%");
   });
 });
+
+describe("focus rings", () => {
+  it("draws no ring on text the app moves focus to, and keeps one on everything that can be pressed", () => {
+    const noRing = all.find((r) => r.prelude.includes('[tabindex="-1"]:focus'));
+    expect(noRing?.prelude).toBe(':where(h1, h2, h3, p, legend)[tabindex="-1"]:focus');
+    expect(noRing?.body).toContain("outline: none");
+    // No later rule draws the ring back on a heading or a legend.
+    const back = all.filter(
+      (r) =>
+        r.prelude.includes(":focus") &&
+        /heading|title|\bh[1-3]\b|legend/.test(r.prelude) &&
+        /outline:(?!\s*none)/.test(r.body),
+    );
+    expect(back.map((r) => r.prelude)).toEqual([]);
+    const ring = all.find((r) => r.prelude === ":focus-visible");
+    expect(ring?.body).toContain("outline: var(--focus-width) solid var(--color-focus)");
+  });
+
+  it("gives the first short line the same room as the gap between lines", () => {
+    const first = all.find(
+      (r) =>
+        r.prelude.replace(/\s+/g, " ") ===
+        ".safety-line + .lesson-lines, .screen-photo + .lesson-lines",
+    );
+    expect(first?.body).toContain("margin-top: var(--space-5)");
+  });
+});
+
+describe("the video poster", () => {
+  it("keeps the play mark in a corner, off the middle of the picture", () => {
+    const play = all.find((r) => r.prelude === ".video-slot__play");
+    expect(play?.body).toContain("left: var(--space-3)");
+    expect(play?.body).toContain("bottom: var(--space-3)");
+    expect(play?.body).not.toContain("inset: 0");
+  });
+});

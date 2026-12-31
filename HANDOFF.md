@@ -14,6 +14,39 @@ A few words used below: **the studio design** is the look Devin picked in a desi
 - **One-step revert:** GitHub, Actions, "Restore the demo", Run workflow, type `restore/demo-live-2026-12-27` to go back to the demo before the Dec 27 publish (or leave `demo-verified` for the newest checked one), Run workflow. Works from the GitHub phone app. Details: `docs/demo.md`, "Putting back a checked demo".
 - **Automatic live check:** each publish of `gh-pages` runs "Live demo check" (phone, iPhone WebKit and desktop, day and night). A pass moves `demo-verified`; a fail puts the last verified version back by itself.
 
+## Merge order for one yes (written Dec 31; nothing merged or published)
+
+Eleven draft PRs now sit in one line (159 and 161 start from `main` and join through later merges; every other PR sits on the one before it), so one yes from Devin can be carried out in one merge and undone in one step. Top of the line: PR 152 (`claude/lesson-1a-story-cards`), which holds all eleven. Checked together on PR 152's branch: web unit tests (1,661), types and lint; CI runs the rest on each PR.
+
+| Order | PR | What changes on screen |
+|---|---|---|
+| 1 | 158 | Lessons show sample photos where the turtle drawing was; a safer chest photo |
+| 2 | 159 | Top row: logo, "Worried?" and a round person button; bottom bar: Home, Timer, Lessons; the log moves inside Timer |
+| 3 | 160 | Home to Devin's Dec 30 pick (small photo cards, slim tiles, no play button); the Timer shows the log |
+| 4 | 161 | Nothing on screen: the database can hold a profile per baby (icon and color, no name) and the baby on each time |
+| 5 | 162 | Nothing on screen: the server routes for babies |
+| 6 | 163 | Nothing on screen: the phone keeps the babies, also offline |
+| 7 | 164 | The round button shows the picked baby and opens "Who is this for?"; add, switch and hide babies; per-baby totals |
+| 8 | 165 | Each baby has its own Getting started answers and corrected age; "Same age and just as early?" for twins |
+| 9 | 166 | A time's own screen in a card; the next lesson card laid out like Make it yours; 48 px taps; log rows and Who is logging as rows; Delete my account in soft red; no "Go to Home" on Baby crying; the Android "Start tummy time" shortcut; no focus box after a tap in Safari; the short "Lesson done" message slides down under the header instead of covering Next lesson; "Add TeleTummy to your home screen" is a normal card under Your lessons once the first lesson is done, instead of a box over Start lesson |
+| 10 | 155 | A finished draft lesson keeps its Draft tag beside Done |
+| 11 | 152 | Lesson 1a as four photo story cards with short lines; after Lesson 1a, "Start tummy time" first |
+
+**To carry out the yes (about 5 minutes, GitHub website or phone app):**
+
+1. Note `main`'s commit before you start (it was `7c76b89` when this was written).
+2. On PR 152, change the base to `main`, mark it ready for review, and merge it with **Create a merge commit**. That one merge brings all eleven.
+3. PRs 158, 159 and 161 (base `main`) show as merged by themselves. Close 160, 162 to 166 and 155 with a comment: "Merged into main through PR 152."
+4. Nothing publishes: the public demo changes only when "Publish the demo" is run, on its own yes.
+
+**To undo in one step:** the **Revert** button on PR 152, then merge the revert PR it opens (or, on a computer: `git revert -m 1 <the merge commit>` and push). `main` is then back to step 1's commit, with the history kept. The PRs' commits stay in `main`'s history, so merging the same branches again later brings nothing: to land them again, revert the revert.
+
+**Before merging, worth knowing:**
+
+- 161 to 163 add a database table and a migration (`apps/api/drizzle/0004_babies.sql`). It runs only through `pnpm db:migrate`, `pnpm db:reset`, `infra/deploy.sh` or the API tests' own setup, each against a database; the public demo is a static build with no server, and this repo deploys no API yet. A revert before any server runs it leaves nothing behind.
+- Still open on the review board and not settled by merging: the lessons list layout, the lesson screen style, the locked Timer, the sign-in design and the baby icon set (164 uses the "Solid animals" set until Devin picks).
+- Not tried on a real phone. The WebKit walk (`.github/workflows/webkit-walk.yml`) is Safari's engine at iPhone sizes, not an iPhone.
+
 ## Merged into main for this rebuild
 
 Each was checked by CI and reviewed by a reviewer that did not write it; the review summary is a comment on the PR.

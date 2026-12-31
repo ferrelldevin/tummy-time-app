@@ -1,4 +1,5 @@
 import { z } from "./zod.js";
+import { mixesShortLines, paragraphsOf } from "./short-lines.js";
 
 /**
  * Lesson and safety card files (ADR 0006). Everything in `content/` is checked against these
@@ -26,6 +27,11 @@ const sameOriginPath = z
   );
 
 const text = z.string().trim().min(1, "cannot be empty");
+/** Text that may hold short lines: no paragraph may mix "- " lines with plain ones. */
+const linesText = text.refine((value) => !paragraphsOf(value).some(mixesShortLines), {
+  error:
+    'a paragraph mixes lines that start with "- " and lines that do not: put a blank line between the plain text and the short lines',
+});
 
 const lessonId = z
   .string()
@@ -156,13 +162,16 @@ const introScreen = z.strictObject({
 
 /**
  * `heading` can be left out when the text has none of its own, such as text moved from a
- * scrolling lesson (ADR 0017). A blank line in `text` starts a new paragraph.
+ * scrolling lesson (ADR 0017). A blank line in `text` starts a new paragraph, and a paragraph
+ * whose every line starts with "- " is shown as a list of short lines. `picture` is the scene
+ * shown on the video's frame until the video is made (the mat when left out).
  */
 const learnScreen = z
   .strictObject({
     type: z.literal("learn"),
     heading: text.optional(),
-    text,
+    text: linesText,
+    picture: picture.optional(),
     videoUrl: sameOriginPath.optional(),
     captionsUrl: sameOriginPath.optional(),
     transcript: z.string().trim().optional(),
@@ -242,7 +251,7 @@ const rememberScreen = z.strictObject({
 const tryScreen = z.strictObject({
   type: z.literal("try"),
   heading: text,
-  text,
+  text: linesText,
   picture: picture.optional(),
   photo: photo.optional(),
   /** What the care team still has to say (for example, how long). Shown as a marked gap. */

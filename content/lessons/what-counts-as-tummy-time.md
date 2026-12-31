@@ -1,6 +1,6 @@
 ---
 id: what-counts-as-tummy-time
-version: 5
+version: 8
 title: What Is Tummy Time?
 goal: Tell tummy time apart from sleep, and try a little with your baby.
 status: placeholder
@@ -13,13 +13,20 @@ pathways:
 screens:
   - type: intro
     picture: welcome
+    photo:
+      src: /media/lessons/what-counts-as-tummy-time/intro-floor.webp
+      alt: story-1a-floor
+      credit: Sample made with AI for TeleTummy
     text: Tummy time and sleep can look alike. Let's learn how to tell them apart.
   - type: learn
     heading: Awake to play. Back to sleep.
+    picture: welcome
     text: |-
       Baby awake, always watched, on a firm, flat surface.
 
-      Tummy time is play on your baby's tummy while your baby is awake and you are watching. It can be on a firm, flat surface like a mat on the floor, or with your baby on your chest. When your baby gets sleepy, lay your baby on their back in their own safe sleep space.
+      - Tummy time is play on your baby's tummy while your baby is awake and you are watching.
+      - It can be on a firm, flat surface like a mat on the floor, or with your baby on your chest.
+      - When your baby gets sleepy, lay your baby on their back in their own safe sleep space.
     videoPlanned: About 30 seconds. Tummy time on the floor, then tummy to tummy on a caregiver's chest, then a sleepy baby laid on their back in a crib.
   - type: sort
     question: Is it tummy time, safe sleep, or neither?
@@ -48,13 +55,29 @@ screens:
       - heading: Back to sleep
         text: On the back, in their own sleep space, with nothing loose in it.
         picture: crib
+        photo:
+          src: /media/lessons/what-counts-as-tummy-time/remember-crib.webp
+          alt: story-1a-crib
+          credit: Sample made with AI for TeleTummy
     note: If your baby falls asleep during tummy time, lay your baby on their back in their sleep space.
   - type: try
     heading: Tummy to tummy
     picture: chest
-    text: When your baby is awake and alert, lean back and lay your baby on your chest, tummy to tummy. Keep your hands on your baby. Talk or sing so your baby looks up at you. If you start to feel sleepy, lay your baby on their back in their sleep space.
+    photo:
+      src: /media/lessons/what-counts-as-tummy-time/try-chest.webp
+      alt: story-1a-chest
+      credit: Sample made with AI for TeleTummy
+    text: |-
+      - When your baby is awake and alert, lean back and lay your baby on your chest, tummy to tummy.
+      - Keep your hands on your baby.
+      - Talk or sing so your baby looks up at you.
+      - If you start to feel sleepy, lay your baby on their back in their sleep space.
     careTeam: How long to try it at first, and how often.
   - type: finish
     picture: mat
+    photo:
+      src: /media/lessons/what-counts-as-tummy-time/finish-close.webp
+      alt: story-1a-close
+      credit: Sample made with AI for TeleTummy
     text: "Now you know what counts as tummy time. Remember: awake, on the tummy, and watched."
 ---

@@ -161,6 +161,7 @@ export {
 } from "./caregivers.js";
 
 export { isSafetyBasics } from "./safety-basics.js";
+export { asProse, mixesShortLines, paragraphsOf, shortLines } from "./short-lines.js";
 export {
   BABIES_MAX,
   BABIES_SHOWING_MAX,

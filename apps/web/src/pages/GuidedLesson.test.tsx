@@ -423,6 +423,89 @@ describe("safety basics on a learn screen", () => {
   });
 });
 
+describe("short lines on a learn or try screen", () => {
+  const listScreens: LessonScreen[] = [
+    { type: "intro", picture: "mat" },
+    {
+      type: "learn",
+      heading: "Sample learn",
+      picture: "welcome",
+      text: "Sample lead.\n\n- First short line.\n- Second short line.",
+      videoPlanned: "A sample planned video.",
+    },
+    {
+      type: "try",
+      heading: "Sample try",
+      text: "- Try line one.\n- Try line two.",
+    },
+    { type: "finish" },
+  ];
+  const listLesson: Lesson = { ...shortLesson, screens: listScreens };
+
+  it("shows a paragraph whose lines start with a dash as a list, in order, with no dashes", async () => {
+    const { container } = render(
+      <MemoryRouter>
+        <main>
+          <GuidedLesson lesson={listLesson} screens={listScreens} />
+        </main>
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: en.guided.start }));
+    expect(screen.getByText("Sample lead.").className).toBe("lead");
+    const list = screen.getByRole("list");
+    expect(list.className).toBe("lesson-lines");
+    expect(list.getAttribute("role")).toBe("list");
+    expect(
+      within(list)
+        .getAllByRole("listitem")
+        .map((li) => li.textContent),
+    ).toEqual(["First short line.", "Second short line."]);
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("uses the learn screen's picture on the video frame, and the mat when it names none", () => {
+    const { container } = render(
+      <MemoryRouter>
+        <GuidedLesson lesson={listLesson} screens={listScreens} />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: en.guided.start }));
+    expect(container.querySelector(".video-slot [data-scene]")?.getAttribute("data-scene")).toBe(
+      "welcome",
+    );
+    cleanup();
+    const noPicture = listScreens.map((s) =>
+      s.type === "learn"
+        ? { type: "learn" as const, heading: s.heading, text: s.text, videoPlanned: s.videoPlanned }
+        : s,
+    );
+    const again = render(
+      <MemoryRouter>
+        <GuidedLesson lesson={{ ...shortLesson, screens: noPicture }} screens={noPicture} />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: en.guided.start }));
+    expect(
+      again.container.querySelector(".video-slot [data-scene]")?.getAttribute("data-scene"),
+    ).toBe("mat");
+  });
+
+  it("shows the try screen's lines as a list too", () => {
+    render(
+      <MemoryRouter>
+        <GuidedLesson lesson={listLesson} screens={listScreens} />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: en.guided.start }));
+    fireEvent.click(screen.getByRole("button", { name: en.guided.next }));
+    expect(screen.getByRole("heading", { name: "Sample try" })).toBeDefined();
+    expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+      "Try line one.",
+      "Try line two.",
+    ]);
+  });
+});
+
 describe("photo-ready frames (ADR 0017)", () => {
   const words = en.photoAlt as Record<string, string>;
   afterEach(() => {

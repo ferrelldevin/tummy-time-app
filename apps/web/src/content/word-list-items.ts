@@ -10,7 +10,7 @@ import type { en as English } from "../strings/en";
  * the lesson frame shows around a lesson's own content, whatever the lesson: the help and
  * care-team lines, the video and photo notes, the line before the quiz, and the try-it activity's
  * buttons, its "how did it go" question with its answers and replies, and the later check-in that
- * asks about it again. Left out on purpose: screen headings ("Remember", "Nice work"), navigation
+ * asks about it again. Left out on purpose: screen headings ("Remember", "What you learned"), navigation
  * (Next, Back), progress and status marks ("Done. Nice work.", the "Draft" tag) and quiz
  * right/wrong feedback, which say nothing about care. The Draft tag and the draft label say what
  * is not signed off yet, and both go away once it is, so a sign-off cannot cover them (ADR 0019,

@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { Lesson, LessonPhoto, LessonScreen } from "@tummy/shared";
-import { isSafetyBasics } from "@tummy/shared";
+import { isSafetyBasics, paragraphsOf, shortLines } from "@tummy/shared";
 import { Alert } from "../components/Alert";
 import { Button } from "../components/Button";
 import { DoneToast } from "../components/DoneToast";
@@ -16,6 +16,7 @@ import { QuickCheck } from "../components/QuickCheck";
 import { StepList } from "../components/StepList";
 import { fill } from "../plan/format";
 import { howChoices, planStore, usePlan, type How } from "../plan/store";
+import { TIMER_OPENS_AFTER } from "../plan/timer-lock";
 import { en } from "../strings/en";
 import { lessonEvents } from "../study/events";
 import { DraftBadge } from "../components/DraftBadge";
@@ -67,8 +68,8 @@ export function GuidedLesson({
 
   // A new screen inside the lesson: move focus to its heading, so a screen reader announces it
   // and a keyboard user starts at the top. Not on the first screen, where the Page h1 has focus.
-  // Back on the first screen, which has no heading of its own, focus goes to the lesson's
-  // visible h1 (a hidden heading would leave a sighted keyboard user with no focus ring).
+  // Back on the first screen, which has no heading of its own, focus goes to the lesson's h1.
+  // None of these headings draws a focus ring: nobody can press them (styles.css).
   useEffect(() => {
     if (!moved.current) return;
     const target = heading.current ?? document.querySelector<HTMLElement>("main h1");
@@ -297,6 +298,42 @@ export function ScreenPicture({
   );
 }
 
+/**
+ * A screen's text, in the order written: a blank line starts a new paragraph, the basic safety
+ * line gets its check mark, and a paragraph whose every line starts with "- " becomes a list of
+ * short lines (shared short-lines.ts, the same rule the word checks use).
+ */
+function LessonText({ text }: { text: string }) {
+  return (
+    <>
+      {paragraphsOf(text).map((paragraph, i) => {
+        const lines = shortLines(paragraph);
+        if (lines) {
+          return (
+            // role="list" keeps it a list for VoiceOver in Safari, which drops it when the
+            // markers are hidden (list-semantics.test.ts).
+            <ul key={i} className="lesson-lines" role="list">
+              {lines.map((line, j) => (
+                <li key={j}>{line}</li>
+              ))}
+            </ul>
+          );
+        }
+        return isSafetyBasics(paragraph) ? (
+          <p key={i} className="safety-line">
+            <Icon name="check" size={18} />
+            <span>{paragraph}</span>
+          </p>
+        ) : (
+          <p key={i} className="lead">
+            {paragraph}
+          </p>
+        );
+      })}
+    </>
+  );
+}
+
 function LearnScreen({
   screen,
   headingRef,
@@ -321,24 +358,13 @@ function LearnScreen({
           {screen.heading}
         </h2>
       ) : null}
-      {screen.text.split(/\n\s*\n/).map((paragraph, i) =>
-        isSafetyBasics(paragraph) ? (
-          <p key={i} className="safety-line">
-            <Icon name="check" size={18} />
-            <span>{paragraph.trim()}</span>
-          </p>
-        ) : (
-          <p key={i} className="lead">
-            {paragraph.trim()}
-          </p>
-        ),
-      )}
+      <LessonText text={screen.text} />
       <LessonVideo
         videoUrl={screen.videoUrl}
         captionsUrl={screen.captionsUrl}
         transcript={screen.transcript}
         videoPlanned={screen.videoPlanned}
-        scene="mat"
+        scene={screen.picture ?? "mat"}
         tone={tone}
         headingId={videoId}
         onMedia={onMedia}
@@ -544,7 +570,7 @@ function TryScreen({
       {screen.picture || screen.photo ? (
         <ScreenPicture scene={screen.picture ?? "welcome"} tone={tone} photo={screen.photo} />
       ) : null}
-      <p className="lead">{screen.text}</p>
+      <LessonText text={screen.text} />
       {screen.careTeam ? (
         <p className="steps__item steps__item--gap">
           <strong>{en.lessons.careTeamNote}:</strong> {screen.careTeam}
@@ -640,6 +666,7 @@ function FinishScreen({
 }) {
   const { done, activities } = usePlan();
   const isDone = done.includes(lesson.id);
+  const opensTimer = lesson.id === TIMER_OPENS_AFTER;
   const [justDone, setJustDone] = useState(false);
   const doneNote = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
@@ -689,8 +716,21 @@ function FinishScreen({
             {en.guided.finish}
           </Button>
         )}
+        {/* The lesson that opens the timer (ADR 0024) leads straight on to it once it is done, so
+            a family sent here from the locked Timer tab is walked all the way back to the timer.
+            It is the main button; the next lesson comes second. Nothing new is stored. */}
+        {isDone && opensTimer ? (
+          <Link to="/start-tummy-time" appearance="primary" block large>
+            <Icon name="timer" />
+            {en.home.startTummyTime}
+          </Link>
+        ) : null}
         {next ? (
-          <Link to={`/lessons/${next.id}`} appearance={isDone ? "primary" : "secondary"} block>
+          <Link
+            to={`/lessons/${next.id}`}
+            appearance={isDone && !opensTimer ? "primary" : "secondary"}
+            block
+          >
             {en.lessons.next}: {next.title}
           </Link>
         ) : null}

@@ -63,6 +63,13 @@ strong {
   outline: var(--focus-width) solid var(--color-focus);
   outline-offset: 0.125rem;
 }
+/* Text the app moves focus to (a heading after a new screen or step, a question's legend, a
+   "done" sentence, the picture count) so a screen reader reads it: nobody can press it, so it
+   draws no focus ring, with a finger or a keyboard. Buttons, links, fields and answers keep the
+   ring above. */
+:where(h1, h2, h3, p, legend)[tabindex="-1"]:focus {
+  outline: none;
+}
 /* After a tap, no outline ring where the app moved the focus itself (src/input-modality.ts):
    Safari draws it then, because a tapped button never takes the focus. Any key brings it back.
    A field keeps its ring: it shows where the typing goes. */
@@ -328,13 +335,8 @@ strong {
   width: 100%;
   margin: 0 auto;
 }
-.app-main:focus,
-.page-heading:focus {
+.app-main:focus {
   outline: none;
-}
-.page-heading:focus-visible {
-  outline: var(--focus-width) solid var(--color-focus);
-  outline-offset: 0.125rem;
 }
 .stack > * + * {
   margin-top: var(--space-4);
@@ -1188,6 +1190,37 @@ strong {
   font-size: var(--font-size-lead);
   line-height: 1.5;
 }
+/* A paragraph cut into short lines (GuidedLesson's LessonText): one idea per line, a small dot
+   in the primary color in front, the lead's size, and even space between the lines. */
+.lesson-lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  font-size: var(--font-size-lead);
+  line-height: 1.45;
+}
+.lesson-lines li {
+  position: relative;
+  padding-left: 1.25rem;
+}
+.lesson-lines li::before {
+  content: "";
+  position: absolute;
+  left: 0.125rem;
+  top: 0.6em;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--color-primary);
+}
+@media (forced-colors: active) {
+  .lesson-lines li::before {
+    background: CanvasText;
+  }
+}
 /* The safety basics on a learn screen: one checked line, so it reads as a reminder, not prose. */
 .safety-line {
   display: flex;
@@ -1420,22 +1453,8 @@ strong {
 }
 /* Home's h1 is for screen readers only (Page titleHidden), so the first thing seen in the main
    area, the next lesson card, sits at the top with no gap left over from the hidden title. */
-.page > .page-heading.visually-hidden:not(:focus-visible) + * {
+.page > .page-heading.visually-hidden + * {
   margin-top: 0;
-}
-/* Page moves focus to the h1 after a navigation, as on every screen. With the keyboard, every
-   other screen then shows its h1 with the focus ring (.page-heading:focus-visible). A hidden h1
-   would hold that ring out of sight, so a keyboard user could not see where they are. So when it
-   has keyboard focus, the hidden h1 is drawn like any other screen's, ring and all, and it hides
-   again when focus moves on. A tap or click never shows it: :focus-visible stays off then. */
-.page-heading.visually-hidden:focus-visible {
-  position: static;
-  width: auto;
-  height: auto;
-  margin: 0;
-  overflow: visible;
-  clip-path: none;
-  white-space: normal;
 }
 /* Home's two quick actions (Devin's decision): "Start tummy time" and "Baby crying?"
    side by side in one row under the next lesson card, each half the width, icon over words. On
@@ -1851,12 +1870,6 @@ strong {
   line-height: var(--line-height-heading);
   text-wrap: balance;
 }
-.question__title:focus {
-  outline: none;
-}
-.question__title:focus-visible {
-  outline: var(--focus-width) solid var(--color-focus);
-}
 .question__hint {
   clear: both;
   margin: 0;
@@ -1991,10 +2004,12 @@ strong {
   aspect-ratio: 16 / 9;
   filter: saturate(0.6);
 }
+/* The play mark sits in the poster's lower left corner, not its middle, so it never covers the
+   person or baby a photo is centred on. */
 .video-slot__play {
   position: absolute;
-  inset: 0;
-  margin: auto;
+  left: var(--space-3);
+  bottom: var(--space-3);
   display: grid;
   place-items: center;
   width: 4rem;
@@ -2169,12 +2184,6 @@ strong {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
-}
-.coach h2:focus {
-  outline: none;
-}
-.coach h2:focus-visible {
-  outline: var(--focus-width) solid var(--color-focus);
 }
 /* The breathing guide (aria-hidden; the words are in the status line). A well (--color-teal-soft
    by day, --color-surface-sunk at night), a --color-surface circle with two soft sage halos, and
@@ -2568,6 +2577,13 @@ strong {
 .sort__picture {
   border-radius: var(--radius-3);
   aspect-ratio: 16 / 10;
+}
+/* Short lines start one line-gap plus the lead's leading below the safety line's box or a photo's
+   credit, so the first line looks as far from it as the lines are apart. After a heading or a
+   drawing, the stack's usual gap stays. */
+.safety-line + .lesson-lines,
+.screen-photo + .lesson-lines {
+  margin-top: var(--space-5);
 }
 /* A client photo on a guided screen (ADR 0017): same shape as the drawing it replaces. */
 .screen-photo {

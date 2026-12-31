@@ -363,16 +363,20 @@ export const en = {
     tryDid: "I did it",
     tryLater: "I'll do that later",
     howTitle: "How did it go?",
+    // Answer buttons, not sentences: no full stop.
     how: {
       "really-well": "It went really well",
-      okay: "It went okay.",
-      "a-little-hard": "It was a little hard.",
-      "had-to-stop": "We had to stop.",
+      okay: "It went okay",
+      "a-little-hard": "It was a little hard",
+      "had-to-stop": "We had to stop",
     },
     howSkip: "Skip this question",
     savedLater: "Saved. We'll ask you about it next time.",
-    savedDone: "Thanks for telling us.",
-    finishTitle: "Nice work",
+    // Shown on the last screen after "I did it", so it says what they told us.
+    savedDone: "Thanks for telling us you tried it.",
+    // The last screen's heading. Not "Nice work": the done note under it already says that, and
+    // the heading shows before Finish too. The screen's line under it sums up the lesson.
+    finishTitle: "What you learned",
     stepsLeftLabel: "Lesson steps",
     checkInTitle: "Let's check in",
     checkInBody: 'Earlier you saved "{activity}" for later. Did you get a chance to try it?',
@@ -386,8 +390,18 @@ export const en = {
   // What each lesson photo shows, for someone who cannot see it (ADR 0017). A lesson file names
   // its photo's entry here by key (`photo.alt`), so the words are reviewed and translated with
   // the rest. Empty until the client sends photos; a test checks that every key a lesson names
-  // is here, and a screen whose key is missing shows its drawing instead.
-  photoAlt: {} as Readonly<Record<string, string>>,
+  // is here, and a screen whose key is missing shows its drawing instead. The story-1a photos
+  // are AI-made samples for Lesson 1a; the client approves or replaces them.
+  photoAlt: {
+    "story-1a-floor":
+      "A father lies on the floor beside his baby. The baby is awake on their tummy on a play mat, head up.",
+    "story-1a-crib":
+      "A baby sleeps on their back in a sleep sack, alone in a crib with a bare sheet.",
+    "story-1a-chest":
+      "A grandmother leans back in an armchair. The baby lies tummy to tummy on her chest, awake, with her hands on the baby.",
+    "story-1a-close":
+      "A mother lies on the floor face to face with her baby. The baby is awake on their tummy on a mat, smiling.",
+  } as Readonly<Record<string, string>>,
   // Baby profiles (ADR 0026, Devin's yes on 30 Dec 2026): an icon and a color tell babies apart.
   // No names, ever. Babies stay in the order they were added and are never ranked or compared.
   babies: {
