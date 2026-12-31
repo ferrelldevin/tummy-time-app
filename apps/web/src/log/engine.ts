@@ -32,6 +32,14 @@ export interface SyncState {
   /** Changes waiting to be sent. */
   pending: number;
   status: SyncStatus;
+  /**
+   * True when a change had to wait on this phone (a send failed: offline, or the server could not
+   * be reached) and has now been taken by the server. The Log says "Saved" only then: a time that
+   * went straight through already has its own "Saved" message, and on an empty log there was no
+   * save to report. False again after a refusal, or once a later change goes straight through.
+   * Kept in memory only; never stored.
+   */
+  savedAfterWaiting: boolean;
 }
 
 export interface LogSync {
@@ -121,7 +129,20 @@ export function createLogSync(deps: SyncDeps): LogSync {
   let store: LogStore | null = null;
   let opening: Promise<LogStore> | null = null;
   let stopped = false;
-  let state: SyncState = { ready: false, entries: [], pending: 0, status: "saved" };
+  let state: SyncState = {
+    ready: false,
+    entries: [],
+    pending: 0,
+    status: "saved",
+    savedAfterWaiting: false,
+  };
+  /**
+   * `waited`: a send failed while changes were in the outbox, so they waited on this phone. Reset
+   * when the outbox is empty. `savedAfterWaiting`: set by a real success that follows a wait,
+   * never by the outbox emptying (a refused change also leaves it). In memory only.
+   */
+  let waited = false;
+  let savedAfterWaiting = false;
   const listeners = new Set<() => void>();
   /** stop() can run while a request is out, so this is read again after every wait. */
   const isStopped = () => stopped;
@@ -149,7 +170,16 @@ export function createLogSync(deps: SyncDeps): LogSync {
     if (store === null || stopped) return;
     const [all, pending] = await Promise.all([store.allEntries(), store.pendingCount()]);
     if (isStopped()) return;
-    emit({ ready: true, entries: visible(all), pending, status: statusNow(pending) });
+    // Changes already waiting when this phone's copy is first read were left from before (the app
+    // closed offline, or a sign-in check stopped the last sync): they have waited.
+    if (!state.ready && pending > 0) waited = true;
+    emit({
+      ready: true,
+      entries: visible(all),
+      pending,
+      status: statusNow(pending),
+      savedAfterWaiting,
+    });
   }
 
   function getStore(): Promise<LogStore> {
@@ -198,6 +228,8 @@ export function createLogSync(deps: SyncDeps): LogSync {
       return "stopped";
     }
     unreachable = true;
+    // Out of reach again: an earlier "Saved" is old news, and must not come back when it clears.
+    savedAfterWaiting = false;
     return "retry";
   }
 
@@ -205,14 +237,19 @@ export function createLogSync(deps: SyncDeps): LogSync {
     for (;;) {
       if (stopped) return "stopped";
       const change = await s.nextChange();
-      if (change === undefined) return "done";
+      if (change === undefined) {
+        waited = false;
+        return "done";
+      }
       const result = await send(change);
       if (isStopped()) return "stopped";
       if (result.ok) {
         await s.changeSent(change, result.data);
+        savedAfterWaiting = waited;
       } else if (change.op === "delete" && result.error === "not_found") {
         // Not on the server for this account: the delete has nothing left to do.
         await s.changeSent(change, null);
+        savedAfterWaiting = waited;
       } else if (
         change.op === "put" &&
         change.ifExists === true &&
@@ -222,10 +259,15 @@ export function createLogSync(deps: SyncDeps): LogSync {
         // delete wins: drop the edit and the entry here. Waiting for the pull is not enough: a
         // pull made while the edit was queued may already have passed that delete's rev.
         await s.changeSent(change, null);
+        savedAfterWaiting = false;
       } else if (isPermanent(result.error)) {
         await s.changeRefused(change);
+        savedAfterWaiting = false;
       } else {
-        return failed(result.error);
+        const step = failed(result.error);
+        // Only a send that failed makes a change wait; a failed pull with nothing to send does not.
+        if (step === "retry") waited = true;
+        return step;
       }
       unreachable = false;
       failures = 0;

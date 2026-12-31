@@ -23,8 +23,14 @@ export function TodayCard() {
             })
           : en.home.todayNone}
       </p>
-      <WeekChart days={days} />
-      <Link to="/log">{en.home.weekLink}</Link>
+      {/* No chart until the first time: seven empty bars filled half the screen and pushed
+          When to call and the lessons down (Dec 31 review). */}
+      {state.entries.length > 0 ? (
+        <>
+          <WeekChart days={days} />
+          <Link to="/log">{en.home.weekLink}</Link>
+        </>
+      ) : null}
     </div>
   );
 }

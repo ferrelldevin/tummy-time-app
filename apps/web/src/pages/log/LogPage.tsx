@@ -6,12 +6,10 @@ import { Page } from "../../components/Page";
 import { EmptyState, ErrorState, LoadingState } from "../../components/StateViews";
 import type { LocalEntry } from "../../log/store";
 import {
-  dayHeading,
   dayTotalText,
   entryText,
   fill,
   lengthText,
-  localDayKey,
   timeOfDayText,
   weekRangeText,
 } from "../../log/format";
@@ -20,32 +18,11 @@ import { loggedByName, useCaregivers } from "../../caregivers/caregivers";
 import { useSession } from "../../session";
 import { en } from "../../strings/en";
 import { loggedBefore, weekDays } from "../../log/week";
+import { byDay } from "./by-day";
 import { SyncStatusLine } from "./SyncStatusLine";
 import { WeekChart, weekTotalText } from "./WeekChart";
 
 const t = en.log;
-
-interface DayGroup {
-  key: string;
-  heading: string;
-  entries: LocalEntry[];
-}
-
-/** Entries are already newest first; this cuts them into days on this phone's own calendar. */
-function byDay(entries: LocalEntry[], now: Date): DayGroup[] {
-  const groups: DayGroup[] = [];
-  for (const entry of entries) {
-    const start = new Date(entry.startedAt);
-    const key = localDayKey(start);
-    const last = groups.at(-1);
-    if (last?.key === key) {
-      last.entries.push(entry);
-    } else {
-      groups.push({ key, heading: dayHeading(start, now), entries: [entry] });
-    }
-  }
-  return groups;
-}
 
 const deleteButtonId = (id: string) => `delete-${id}`;
 
@@ -187,17 +164,21 @@ export function LogPage() {
   return (
     <Page title={t.title}>
       <SyncStatusLine state={state} />
-      {caregiver && !caregiver.basicsDone ? (
-        <Link to="/new-caregiver/basics" state={{ from: "/log" }} appearance="secondary" block>
-          {en.caregivers.finishBasics}
-        </Link>
-      ) : null}
+      {/* Start tummy time first, the one filled button; the other ways in sit under it, quieter
+          (Dec 31 review: three full-width buttons, with "Finish the basics" above the main one). */}
       <Link to="/start-tummy-time" appearance="primary" block large>
         {t.start}
       </Link>
-      <Link to="/log/add" appearance="secondary" block>
-        {t.add}
-      </Link>
+      <div className="log-more">
+        <Link to="/log/add" appearance="secondary">
+          {t.add}
+        </Link>
+        {caregiver && !caregiver.basicsDone ? (
+          <Link to="/new-caregiver/basics" state={{ from: "/log" }}>
+            {en.caregivers.finishBasics}
+          </Link>
+        ) : null}
+      </div>
       <div className="log-notice">
         <p role="status">{notice}</p>
         {undo ? (

@@ -95,7 +95,7 @@ export function GuidedLesson({
       <div className="guided">
         {screen.type === "intro" ? (
           <section className="guided__screen stack">
-            <ScreenPicture scene={screen.picture ?? "guide"} tone={tone} photo={screen.photo} />
+            <ScreenPicture scene={screen.picture ?? "welcome"} tone={tone} photo={screen.photo} />
             {screen.text ? (
               <p className="lead">{screen.text}</p>
             ) : (
@@ -145,7 +145,7 @@ export function GuidedLesson({
                 <div key={i} className="remember__panel">
                   {panel.picture || panel.photo ? (
                     <ScreenPicture
-                      scene={panel.picture ?? "guide"}
+                      scene={panel.picture ?? "welcome"}
                       tone={tone + i}
                       photo={panel.photo}
                     />
@@ -542,7 +542,7 @@ function TryScreen({
         {screen.heading}
       </h2>
       {screen.picture || screen.photo ? (
-        <ScreenPicture scene={screen.picture ?? "guide"} tone={tone} photo={screen.photo} />
+        <ScreenPicture scene={screen.picture ?? "welcome"} tone={tone} photo={screen.photo} />
       ) : null}
       <p className="lead">{screen.text}</p>
       {screen.careTeam ? (
@@ -652,7 +652,7 @@ function FinishScreen({
       <h2 ref={headingRef} tabIndex={-1}>
         {en.guided.finishTitle}
       </h2>
-      <ScreenPicture scene={screen.picture ?? "guide"} tone={tone} photo={screen.photo} />
+      <ScreenPicture scene={screen.picture ?? "welcome"} tone={tone} photo={screen.photo} />
       {screen.text ? <p className="lead">{screen.text}</p> : null}
       {activity ? (
         <p className="fine-print">

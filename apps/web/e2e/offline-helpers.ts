@@ -128,12 +128,25 @@ export async function tapWorried(page: Page): Promise<void> {
 
 /**
  * Goes to the Log as a person would now that it lives inside the timer (no Log tab): the bar's
- * Timer, then the timer screen's "See your log". Two screen changes, no reload. Only for a
- * signed-in phone with the timer open (ADR 0024): signed out, the timer has no link to the log,
- * and before the first lesson the Timer tab opens the locked screen.
+ * Timer, then the timer screen's "See every day". Two screen changes, no reload. Only for a
+ * signed-in phone with the timer open (ADR 0024) and at least one time logged: signed out, or with
+ * no times yet, the timer has no link to the log, and before the first lesson the Timer tab opens
+ * the locked screen.
  */
 export async function tapToLog(page: Page): Promise<void> {
   await tapNav(page, "Timer");
   await expect(page.getByRole("heading", { level: 1, name: "Start tummy time" })).toBeVisible();
-  await page.getByRole("link", { name: "See your log" }).click();
+  await page.getByRole("link", { name: "See every day" }).click();
+}
+
+/**
+ * Waits until no change waits on this phone and none was refused: every time and delete has reached
+ * the server. A time
+ * that goes straight through gets no "Saved" line (its own message says so; "Saved" is only for a
+ * time that waited offline), so tests wait on the sync line's count instead.
+ */
+export async function nothingWaiting(page: Page): Promise<void> {
+  await expect(page.locator('.sync-status[data-pending="0"]').first()).toBeAttached();
+  // A change the server refused also leaves the outbox: make sure none was refused.
+  await expect(page.getByText(/could not be saved/)).toHaveCount(0);
 }

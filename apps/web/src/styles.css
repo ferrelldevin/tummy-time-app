@@ -936,6 +936,49 @@ strong {
   margin: 0;
   flex: 1 1 12rem;
 }
+/* The log's quieter ways in, under Start tummy time: Add a time and, for a new helper, Finish the
+   basics. One row where they fit. */
+.log-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+}
+/* The log inside the Timer: "Your log", then the latest day with clear room between the two
+   headings (Dec 30: "Your log" and "Yesterday" sat too tight), its times in one card, and
+   "See every day". */
+.recent-log {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+.recent-log__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--space-3);
+}
+.recent-log__head > h2 {
+  margin: 0;
+}
+/* Beside "Your log": no room held, since nothing below it moves when the words come. */
+.sync-status--inline {
+  min-height: 0;
+}
+.recent-log > p {
+  margin: 0;
+}
+.recent-log__day > h3 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--font-size-lead);
+}
+.recent-log__day > .log-day__total {
+  margin: 0;
+}
+.recent-log > .link {
+  justify-self: start;
+}
 .log-day > h2 {
   margin: var(--space-5) 0 var(--space-1);
   font-size: var(--font-size-h3);
@@ -957,10 +1000,12 @@ strong {
   border-radius: var(--radius-2);
   box-shadow: var(--shadow-1);
 }
+/* Baseline, so the time and "By Sam" sit on one line: the time is a link with a 45 px line box
+   for its tap target, and centring put its words lower than the plain text beside it. */
 .log-entry {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   gap: var(--space-2) var(--space-3);
   padding: var(--space-3) 0;
@@ -1262,20 +1307,28 @@ strong {
    The grid fits two tiles while each can be at least 9 rem wide. With large text (200%) a rem is
    twice as wide, so two no longer fit and the tiles stack, one full-width tile per row: words
    wrap inside a tile, never spill. */
+/* Two columns while each can have 9 rem, one under the other at large text. The columns are sized
+   to their words (minmax to auto, not equal halves), so the left one takes the width "Start tummy
+   time" needs and fits on one line at 360 px, as in Devin's Dec 30 drawing. Measured in Chrome at
+   360: "Start tummy time" tile 179 px, "Baby crying?" 141 px, 9 px gap, in a 336 px row. */
 .home-lead {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), auto));
   gap: var(--space-3);
 }
+/* Slim tiles (Devin's pick, Dec 30): icon beside the words, one line where it fits, 48 px tall,
+   so above the 44 px tap minimum. The icon is inline at the start of the label, so a long label
+   ("Start the first lesson") or big text wraps onto a second line beside it, not under it, and
+   every line stays centred in the tile. */
 .home-tile {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
   justify-content: center;
-  gap: var(--space-1);
+  gap: var(--space-2);
   min-width: 0;
-  min-height: 4.5rem;
-  padding: var(--space-3);
+  min-height: 3rem;
+  padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-2);
   font-weight: 800;
   line-height: 1.25;
@@ -1287,11 +1340,18 @@ strong {
    and hover, and gives it the tile's shape in place of the pill's. */
 .home-tile.btn {
   border-radius: var(--radius-2);
-  padding: var(--space-3);
+  padding: var(--space-2) var(--space-3);
   box-shadow: var(--shadow-2);
 }
 .home-tile__label {
   text-wrap: balance;
+}
+.home-tile__label > .icon {
+  display: inline-block;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-inline-end: var(--space-2);
+  vertical-align: -0.25em;
 }
 /* "Baby crying?": the quieter one. A lilac tint and no shadow. */
 .home-tile--crying {
@@ -1299,7 +1359,7 @@ strong {
   background: var(--color-lilac-soft);
 }
 /* Clay, not red: the urgent red belongs to "When to call" alone. Decorative; the words say it. */
-.home-tile--crying > .icon {
+.home-tile--crying .home-tile__label > .icon {
   color: var(--color-accent);
 }
 @media (hover: hover) {
@@ -1373,6 +1433,7 @@ strong {
 .next-card__goal {
   color: var(--color-text-muted);
 }
+/* The set-up card (Lessons, and Home's base): the photo on top, full width, the words under it. */
 .setup-card {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -1385,6 +1446,37 @@ strong {
 }
 .setup-card__art {
   aspect-ratio: 16 / 8;
+}
+/* Home's "Make it yours" (--compact): a small square photo beside the words (Devin's pick, Dec 30, "Small photo
+   beside the words"), about half the height of a photo on top. It wraps, photo above words, only
+   when the words would get less than 9 rem: never at 320 px, and at large text, where a rem is
+   wider, so the words never squeeze into a thin column. */
+.setup-card--compact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+}
+.setup-card--compact > .stack {
+  padding: 0;
+  flex: 1 1 9rem;
+  min-width: 0;
+  gap: var(--space-1);
+}
+.setup-card--compact > .stack h2 {
+  font-size: 1.15rem;
+}
+.setup-card--compact > .stack .btn {
+  align-self: flex-start;
+  margin-top: var(--space-1);
+}
+.setup-card--compact > .setup-card__art {
+  flex: 0 0 6.5rem;
+  width: 6.5rem;
+  aspect-ratio: 1 / 1;
+  border-radius: var(--radius-1);
+  overflow: hidden;
 }
 @media (hover: hover) {
   .lesson-row:hover {
@@ -1485,24 +1577,6 @@ strong {
 /* "See all lessons", at the end of the section's heading row. */
 .section-head__link {
   font-weight: 700;
-}
-/* Today's round play button (the studio's): starts tummy time. 48 px, above the 44 px floor. */
-.today-go {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 3rem;
-  height: 3rem;
-  margin-inline-start: auto;
-  border-radius: 50%;
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-  box-shadow: var(--shadow-1);
-}
-@media (hover: hover) {
-  .today-go:hover {
-    background: var(--color-primary-strong);
-  }
 }
 .today-line {
   margin: 0;
@@ -2645,15 +2719,22 @@ strong {
   }
 }
 
-/* Home's "When to call" card: the urgent red marks it, and nothing else. */
+/* Home's "When to call" card: a soft red tint and a "!" in the same red words as "Worried?"
+   (Devin, Dec 30: he likes the red-tinted card; the red phone circle read as an end-call
+   button). --color-danger on --color-danger-bg is 6.4 to 1 by day and 7.7 at night. */
 .call-card {
-  background: var(--color-surface);
-  box-shadow: var(--shadow-1);
+  background: var(--color-danger-bg);
 }
 .call-card__icon {
-  background: var(--color-urgent);
-  color: var(--color-on-urgent);
+  background: transparent;
+  color: var(--color-danger);
   box-shadow: none;
+  font-size: 1.5rem;
+  font-weight: 900;
+  line-height: 1;
+}
+.call-card > .icon {
+  color: var(--color-danger);
 }
 
 /* Windows high contrast drops shadows and backgrounds: give the pill and the dots real edges. */

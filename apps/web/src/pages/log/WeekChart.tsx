@@ -69,7 +69,11 @@ export function WeekChart({ days, nav }: { days: DayTotal[]; nav?: WeekNav }) {
                   : fill(en.week.barNone, { day: weekdayLong.format(d.date) })}
               </span>
               <span className="week-chart__value" aria-hidden="true">
-                {d.seconds > 0 ? String(Math.round(d.seconds / 60)) : ""}
+                {d.seconds <= 0
+                  ? ""
+                  : d.seconds < 60
+                    ? en.week.underOne
+                    : String(Math.round(d.seconds / 60))}
               </span>
               <span className="week-chart__track" aria-hidden="true">
                 <span

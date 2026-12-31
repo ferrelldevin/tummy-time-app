@@ -11,7 +11,7 @@ import { elapsedSeconds, timer } from "../../log/timer";
 import { useLogSync } from "../../log/useLogSync";
 import { useSession } from "../../session";
 import { en } from "../../strings/en";
-import { SyncStatusLine } from "./SyncStatusLine";
+import { RecentLog } from "./RecentLog";
 
 const t = en.startTummyTime;
 
@@ -55,7 +55,9 @@ function CoachLink({ running }: { running: boolean }) {
   return (
     <Link to="/baby-crying" appearance="secondary">
       <Icon name="heart" />
-      {en.babyCrying.title}
+      {en.home.babyCrying}
+      {/* "Try this" is heard, not shown, as on Home's tile (Dec 31 review). */}
+      <span className="visually-hidden">{` ${en.home.babyCryingTry}`}</span>
     </Link>
   );
 }
@@ -160,7 +162,8 @@ export function StartTummyTime() {
 
   return (
     <Page title={t.title}>
-      <SyncStatusLine state={state} />
+      {/* The sync line is beside "Your log" (RecentLog), not up here: the timer's own message
+          already says "Saved 5 minutes", and an empty line here left a hole above the timer. */}
       <TimerFace
         seconds={seconds}
         running={running}
@@ -177,10 +180,8 @@ export function StartTummyTime() {
             {t.addInstead}
           </Link>
         ) : null}
-        <Link to="/log" appearance="secondary">
-          {t.seeLog}
-        </Link>
       </div>
+      <RecentLog state={state} />
     </Page>
   );
 }

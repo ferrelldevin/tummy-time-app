@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { syncReady } from "../../test/sync-ready";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../App";
@@ -7,13 +8,22 @@ import { timer } from "../../log/timer";
 import { planStore } from "../../plan/store";
 import { TIMER_OPENS_AFTER } from "../../plan/timer-lock";
 import { en } from "../../strings/en";
-import { stubApi } from "../../test/api-stub";
+import { sampleCaregiver, stubApi } from "../../test/api-stub";
 import { axeViolations } from "../../test/axe";
 
 /**
  * The log screens in jsdom, with the API stubbed and a fresh in-memory IndexedDB per test.
  * The real API, a real browser and two phones are in e2e/log.spec.ts.
  */
+
+/**
+ * The timer's crying coach link: "Baby crying?" on screen, "Try this." for screen readers only
+ * (jsdom joins the two without the space a browser keeps, hence the \s*).
+ */
+const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const COACH_LINK = new RegExp(
+  `^${escape(en.home.babyCrying)}\\s*${escape(en.home.babyCryingTry)}$`,
+);
 
 function renderAt(path: string) {
   return render(
@@ -34,6 +44,22 @@ afterEach(async () => {
 
 async function databaseNames(): Promise<string[]> {
   return (await indexedDB.databases()).map((d) => d.name ?? "");
+}
+
+/** Wraps the stubbed fetch so the server takes every log write (the plain stub answers 404). */
+function logWritesSucceed(): void {
+  const inner = globalThis.fetch;
+  vi.stubGlobal("fetch", (input: RequestInfo | URL, init: RequestInit = {}) => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    if (url.startsWith("/api/logs/") && init.method === "PUT") {
+      const body = JSON.parse(typeof init.body === "string" ? init.body : "{}") as object;
+      const id = url.slice("/api/logs/".length);
+      return Promise.resolve(
+        Response.json({ id, ...body, rev: 1, deletedAt: null, caregiverId: null }),
+      );
+    }
+    return inner(input, init);
+  });
 }
 
 /** Wraps the stubbed fetch so log writes fail as if there were no network. */
@@ -99,9 +125,9 @@ describe("Start tummy time", () => {
       stubApi({ signedIn });
       const { container } = renderAt("/start-tummy-time");
       await screen.findByRole("heading", { level: 1, name: en.startTummyTime.title });
-      expect(screen.queryByRole("link", { name: en.babyCrying.title })).toBeNull();
+      expect(screen.queryByRole("link", { name: COACH_LINK })).toBeNull();
       fireEvent.click(screen.getByRole("button", { name: en.startTummyTime.start }));
-      const coach = screen.getByRole("link", { name: en.babyCrying.title });
+      const coach = screen.getByRole("link", { name: COACH_LINK });
       expect(coach.getAttribute("href")).toBe("/baby-crying");
       expect(await axeViolations(container)).toEqual([]);
       fireEvent.click(coach);
@@ -136,7 +162,7 @@ describe("Start tummy time", () => {
     fireEvent.click(retry);
     // One check at a time.
     expect(retry.getAttribute("aria-disabled")).toBe("true");
-    await screen.findByText(en.log.sync.saved);
+    await syncReady();
     expect(screen.getByRole("button", { name: en.startTummyTime.stop })).toBeDefined();
   });
 
@@ -157,7 +183,7 @@ describe("Start tummy time", () => {
     expect(timerRegion.getAttribute("aria-live")).toBe("off");
     expect(timerRegion.textContent).toContain("0 seconds");
     expect(screen.getByRole("button", { name: en.startTummyTime.start })).toBeDefined();
-    await screen.findByText(en.log.sync.saved);
+    await syncReady();
     expect(await axeViolations(container)).toEqual([]);
   });
 
@@ -166,7 +192,7 @@ describe("Start tummy time", () => {
     const now = vi.spyOn(Date, "now");
     now.mockReturnValue(1_800_000_000_000);
     renderAt("/start-tummy-time");
-    await screen.findByText(en.log.sync.saved);
+    await syncReady();
     fireEvent.click(screen.getByRole("button", { name: en.startTummyTime.start }));
     const status = screen.getByText(en.startTummyTime.started);
     expect(status.getAttribute("role")).toBe("status");
@@ -181,6 +207,8 @@ describe("Start tummy time", () => {
     expect(screen.getByText(en.startTummyTime.lastLabel)).toBeDefined();
     const button = screen.getByRole("button", { name: en.startTummyTime.start });
     expect(button.closest(".timer-panel")?.textContent).toContain("Saved 5 minutes");
+    // The timer's message is the one "saved": no "Saved" line repeats it on this screen.
+    expect(screen.queryByText(en.log.sync.saved)).toBeNull();
     now.mockRestore();
     const sync = await startLogSync();
     expect(sync.getState().entries.map((e) => e.durationSeconds)).toEqual([300]);
@@ -193,7 +221,7 @@ describe("Start tummy time", () => {
     Object.defineProperty(navigator, "wakeLock", { configurable: true, value: { request } });
     try {
       renderAt("/start-tummy-time");
-      await screen.findByText(en.log.sync.saved);
+      await syncReady();
       expect(request).not.toHaveBeenCalled();
       fireEvent.click(screen.getByRole("button", { name: en.startTummyTime.start }));
       await waitFor(() => {
@@ -218,7 +246,7 @@ describe("Start tummy time", () => {
     Object.defineProperty(navigator, "wakeLock", { configurable: true, value: { request } });
     try {
       renderAt("/start-tummy-time");
-      await screen.findByText(en.log.sync.saved);
+      await syncReady();
       fireEvent.click(screen.getByRole("button", { name: en.startTummyTime.start }));
       await waitFor(() => {
         expect(request).toHaveBeenCalledWith("screen");
@@ -226,7 +254,7 @@ describe("Start tummy time", () => {
       await act(async () => {
         await Promise.resolve();
       });
-      fireEvent.click(screen.getByRole("link", { name: en.babyCrying.title }));
+      fireEvent.click(screen.getByRole("link", { name: COACH_LINK }));
       await screen.findByRole("heading", { level: 1, name: en.babyCrying.title });
       expect(release).not.toHaveBeenCalled();
       fireEvent.click(screen.getByRole("link", { name: en.babyCrying.backToTimer }));
@@ -241,7 +269,7 @@ describe("Start tummy time", () => {
   it("does not save a tap that was too short", async () => {
     stubApi({ signedIn: true });
     renderAt("/start-tummy-time");
-    await screen.findByText(en.log.sync.saved);
+    await syncReady();
     fireEvent.click(screen.getByRole("button", { name: en.startTummyTime.start }));
     fireEvent.click(screen.getByRole("button", { name: en.startTummyTime.stop }));
     expect(await screen.findByText(en.startTummyTime.tooShort)).toBeDefined();
@@ -251,7 +279,7 @@ describe("Start tummy time", () => {
   it("if the save fails after the timer stops, it says the time and offers Add a time", async () => {
     stubApi({ signedIn: true });
     renderAt("/start-tummy-time");
-    await screen.findByText(en.log.sync.saved);
+    await syncReady();
     const sync = await startLogSync();
     const add = vi.spyOn(sync, "add").mockRejectedValueOnce(new Error("made-up failure"));
     const now = vi.spyOn(Date, "now");
@@ -280,6 +308,23 @@ describe("the log", () => {
     const { container } = renderAt("/log");
     expect(await screen.findByText(en.log.emptyTitle)).toBeDefined();
     expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("puts Start tummy time first, filled, and the other ways in quieter below it", async () => {
+    stubApi({ signedIn: true, me: { caregiver: { ...sampleCaregiver, basicsDone: false } } });
+    renderAt("/log");
+    await screen.findByText(en.log.emptyTitle);
+    const main = screen.getByRole("main");
+    const start = within(main).getByRole("link", { name: en.log.start });
+    const add = within(main).getByRole("link", { name: en.log.add });
+    const basics = await within(main).findByRole("link", { name: en.caregivers.finishBasics });
+    const actions: HTMLElement[] = [...main.querySelectorAll("a")];
+    expect(actions.indexOf(start)).toBeLessThan(actions.indexOf(add));
+    expect(start.className).toContain("btn--primary");
+    expect(add.className).not.toContain("btn--primary");
+    expect(add.className).not.toContain("btn--block");
+    expect(actions.indexOf(start)).toBeLessThan(actions.indexOf(basics));
+    expect(basics.className).not.toContain("btn--block");
   });
 
   it("groups entries by day, newest first, lengths in words", async () => {
@@ -329,6 +374,38 @@ describe("the log", () => {
     ).toBeDefined();
     expect(screen.getByText("3 sessions, 16 minutes 30 seconds in all")).toBeDefined();
     expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("Home shows no week chart until the first time, then shows it", async () => {
+    stubApi({ signedIn: true });
+    logWritesFail();
+    renderAt("/");
+    expect(await screen.findByText(en.home.todayNone)).toBeDefined();
+    // Seven empty bars took half the screen; they wait for a first time.
+    expect(screen.queryByRole("heading", { level: 2, name: en.week.title })).toBeNull();
+    expect(screen.queryByRole("link", { name: en.home.weekLink })).toBeNull();
+    await act(async () => {
+      await addEntry(10, 300);
+    });
+    expect(await screen.findByRole("heading", { level: 2, name: en.week.title })).toBeDefined();
+    expect(screen.getByRole("link", { name: en.home.weekLink })).toBeDefined();
+  });
+
+  it('the week chart says "<1" over a day with less than a minute, not "0"', async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 2, 15, 12, 0));
+    stubApi({ signedIn: true });
+    logWritesFail();
+    await addEntry(30, 40);
+    await addEntry(24 * 60, 150);
+    renderAt("/");
+    await screen.findByRole("heading", { level: 2, name: en.week.title });
+    const values = [...document.querySelectorAll(".week-chart__value")].map((v) => v.textContent);
+    // Yesterday 2 minutes 30 seconds rounds to 3; today 40 seconds is under one.
+    expect(values.slice(-2)).toEqual(["3", en.week.underOne]);
+    // Screen readers hear the real length, not the sign.
+    const lastBar = [...document.querySelectorAll(".week-chart__day")].at(-1);
+    expect(lastBar?.querySelector(".visually-hidden")?.textContent).toContain("40 seconds");
   });
 
   it("the week chart shows sessions per day and steps back and forth a week at a time", async () => {
@@ -423,6 +500,135 @@ describe("the log", () => {
     await addEntry(10, 300);
     renderAt("/log");
     expect(await screen.findByText(en.log.notSaved)).toBeDefined();
+  });
+});
+
+describe("the log inside the Timer", () => {
+  beforeEach(() => {
+    planStore.markDone(TIMER_OPENS_AFTER);
+  });
+
+  it("with no times: says so under Your log, offers Add a time, and claims no save", async () => {
+    stubApi({ signedIn: true });
+    const { container } = renderAt("/start-tummy-time");
+    await syncReady();
+    const section = within(
+      (await screen.findByRole("heading", { level: 2, name: en.startTummyTime.yourLog })).closest(
+        "section",
+      ) ?? document.body,
+    );
+    expect(section.getByText(en.startTummyTime.logEmpty)).toBeDefined();
+    expect(section.getByRole("link", { name: en.log.add }).getAttribute("href")).toBe("/log/add");
+    expect(section.queryByRole("link", { name: en.startTummyTime.seeEveryDay })).toBeNull();
+    // Nothing was saved on this screen, so no bare "Saved".
+    expect(screen.queryByText(en.log.sync.saved)).toBeNull();
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("with times: the latest day, its sessions and minutes, its newest three, and See every day", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 2, 15, 12, 0));
+    stubApi({ signedIn: true });
+    await addEntry(2 * 24 * 60, 600);
+    for (const [ago, length] of [
+      [80, 120],
+      [60, 180],
+      [30, 90],
+      [10, 300],
+    ] as const) {
+      await addEntry(ago, length);
+    }
+    const { container } = renderAt("/start-tummy-time");
+    const heading = await screen.findByRole("heading", {
+      level: 2,
+      name: en.startTummyTime.yourLog,
+    });
+    const section = within(heading.closest("section") ?? document.body);
+    expect(section.getByRole("heading", { level: 3, name: en.log.today })).toBeDefined();
+    expect(section.getByText("4 sessions, 11 minutes 30 seconds in all")).toBeDefined();
+    const items = section.getAllByRole("listitem");
+    expect(
+      items.map((li) => li.querySelector(".log-entry__text span:last-child")?.textContent),
+    ).toEqual(["5 minutes", "1 minute 30 seconds", "3 minutes"]);
+    // Older days, delete and the week chart are on the whole log, one tap away.
+    expect(section.queryByRole("button")).toBeNull();
+    // These writes were refused (the plain stub answers 404), so each shows a warning. Here it
+    // points to the whole log, since this short log has no Delete to do what the long one says.
+    await waitFor(() => {
+      expect(section.getAllByText(en.log.notSavedShort)).toHaveLength(3);
+    });
+    expect(section.queryByText(en.log.notSaved)).toBeNull();
+    expect(
+      section.getByRole("link", { name: en.startTummyTime.seeEveryDay }).getAttribute("href"),
+    ).toBe("/log");
+    expect(await axeViolations(container)).toEqual([]);
+  });
+});
+
+describe("the sync line", () => {
+  it('on the Timer, sits beside "Your log" and speaks only while a time waits here', async () => {
+    planStore.markDone(TIMER_OPENS_AFTER);
+    stubApi({ signedIn: true });
+    logWritesFail();
+    renderAt("/start-tummy-time");
+    await syncReady();
+    const head = (
+      await screen.findByRole("heading", { level: 2, name: en.startTummyTime.yourLog })
+    ).closest(".recent-log__head");
+    if (!head) throw new Error("no head on Your log");
+    await act(async () => {
+      await addEntry(5, 120);
+    });
+    expect(await within(head as HTMLElement).findByText(en.log.sync.unreachable)).toBeDefined();
+    // Not above the timer any more: the only sync line on the screen is this one.
+    expect(document.querySelectorAll(".sync-status")).toHaveLength(1);
+  });
+
+  it('on the Log, says "Saved" only for a time that waited and then went through', async () => {
+    stubApi({ signedIn: true });
+    logWritesSucceed();
+    const down = { now: false };
+    const inner = globalThis.fetch;
+    vi.stubGlobal("fetch", (input: RequestInfo | URL, init: RequestInit = {}) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      if (down.now && url.startsWith("/api/logs/")) {
+        return Promise.reject(new TypeError("Failed to fetch"));
+      }
+      return inner(input, init);
+    });
+    renderAt("/log");
+    await syncReady();
+    expect(screen.queryByText(en.log.sync.saved)).toBeNull();
+    // Straight through: no "Saved" line (Add a time's own message says it).
+    await act(async () => {
+      await addEntry(5, 120);
+    });
+    expect(await screen.findByText("2 minutes")).toBeDefined();
+    expect(screen.queryByText(en.log.sync.saved)).toBeNull();
+    // Waits while writes fail, then goes: "Saved" tells the parent it got there.
+    down.now = true;
+    await act(async () => {
+      await addEntry(3, 60);
+    });
+    expect(await screen.findByText(en.log.sync.unreachable)).toBeDefined();
+    down.now = false;
+    await act(async () => {
+      window.dispatchEvent(new Event("online"));
+      await Promise.resolve();
+    });
+    expect(await screen.findByText(en.log.sync.saved)).toBeDefined();
+  });
+
+  it('a change the server refuses for good never reads as "Saved"', async () => {
+    // The plain stub answers 404 to a log write: refused for good, so the time is marked.
+    stubApi({ signedIn: true });
+    renderAt("/log");
+    await syncReady();
+    await act(async () => {
+      await addEntry(5, 120);
+    });
+    expect(await screen.findByText(en.log.notSaved)).toBeDefined();
+    expect(screen.queryByText(en.log.sync.saved)).toBeNull();
   });
 });
 

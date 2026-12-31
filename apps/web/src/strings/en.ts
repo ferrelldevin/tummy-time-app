@@ -56,7 +56,9 @@ export const en = {
     // Home's h1, for screen readers only (the header already shows the name), and its tab title.
     title: "TeleTummy",
     startTummyTime: "Start tummy time",
-    babyCrying: "Baby crying? Try this",
+    // On the tile. "Try this" is read after it by screen readers only (Dec 30: one short line).
+    babyCrying: "Baby crying?",
+    babyCryingTry: "Try this.",
     babyCryingHint: "Quick, calm ideas, one step at a time.",
     addToHomeScreen: "Add TeleTummy to your home screen",
     todayTitle: "Today",
@@ -80,7 +82,8 @@ export const en = {
     // being written." was dropped: it was no longer true. No words were added.
     moreComing: "You finished every lesson that is open now.",
     setUpTitle: "Make it yours",
-    setUpBody: "Answer 4 quick questions. We will pick the lessons that fit your baby.",
+    // One line beside the small photo (Devin's pick, Dec 30: "Small photo beside the words").
+    setUpBody: "4 quick questions to pick your lessons.",
     setUpButton: "Get started",
     correctedChip: "Corrected age",
   },
@@ -103,7 +106,10 @@ export const en = {
     // {time} is a length such as "5 minutes".
     saveFailed: "We could not save that time ({time}). You can add it yourself.",
     addInstead: "Add a time yourself",
-    seeLog: "See your log",
+    // The log inside the Timer (Dec 30): its heading, the way to the whole log, and the empty line.
+    yourLog: "Your log",
+    seeEveryDay: "See every day",
+    logEmpty: "No tummy time logged yet.",
     // Signed out: the timer works, but nothing is saved.
     notSignedIn: "You are not signed in, so this time will not be saved.",
     // The sign-in check failed (server error). "Try again" re-checks; the timer keeps running.
@@ -124,11 +130,12 @@ export const en = {
     body: 'Finish the lesson "What Is Tummy Time?" to open the timer.',
     // The same words as the crying coach's link to this lesson (babyCrying.firstLesson).
     go: "Start the first lesson",
-    // Home's tile, in place of "Start tummy time". The hint is read by screen readers only,
-    // after the words on the tile and a full stop, so the link's name starts with what is seen
-    // (WCAG 2.5.3).
-    tile: "Timer opens after the first lesson",
-    tileHint: 'Go to the lesson "What Is Tummy Time?"',
+    // Home's tile, in place of "Start tummy time". It names the action, with the same words as
+    // the timer screen's button, so it does not read as a locked button. The hint is read by
+    // screen readers only, after the words on the tile and a full stop, so the link's name
+    // starts with what is seen (WCAG 2.5.3).
+    tile: "Start the first lesson",
+    tileHint: 'The lesson is "What Is Tummy Time?". The timer opens after it',
   },
   babyCrying: {
     title: "Baby crying? Try this",
@@ -171,6 +178,9 @@ export const en = {
   },
   whenToCall: {
     title: "When to call",
+    // The mark on Home's When to call card. Decorative (hidden from screen readers); the title
+    // says what the card is.
+    mark: "!",
     // Fixed text. The screen shows this constant, never the copy in the content file.
     emergencyLine: EMERGENCY_LINE,
     // GAP: the list heading is a stand-in. The real "when to call" wording, and the items under
@@ -380,6 +390,8 @@ export const en = {
     undo: "Undo",
     putBack: "Put back {entry}.",
     notSaved: "This time could not be saved. Delete it, then use Add a time to put it back.",
+    // The same warning in the Timer's short log, which has no Delete: it points to the whole log.
+    notSavedShort: "This time could not be saved. Open See every day to fix it.",
     savedFlash: "Saved. Every minute counts.",
     // Lengths. {n} is a number of 2 or more.
     minuteOne: "1 minute",
@@ -1008,6 +1020,9 @@ export const en = {
     // heading above already says which week, so this line does not repeat it. Sessions come
     // first, in the same words as each day's total on the Log list.
     total: "{sessions}, {time} in all",
+    // Over a day's bar, for a day with tummy time that came to less than a minute. "0" over a
+    // filled bar read as nothing; screen readers hear the real length from the bar's words.
+    underOne: "<1",
     // The same, for an earlier week. Kept as its own key in case a language needs other words.
     totalEarlier: "{sessions}, {time} in all",
     previous: "Previous week",

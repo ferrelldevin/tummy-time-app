@@ -14,7 +14,13 @@ import { EntryDetail } from "./WhoIsLogging";
  */
 
 const ENTRY_ID = "0d3e5a10-0000-4000-8000-e00000000001";
-const NOT_READY: SyncState = { ready: false, entries: [], pending: 0, status: "saved" };
+const NOT_READY: SyncState = {
+  ready: false,
+  entries: [],
+  pending: 0,
+  status: "saved",
+  savedAfterWaiting: false,
+};
 const READY: SyncState = {
   ready: true,
   entries: [
@@ -30,6 +36,7 @@ const READY: SyncState = {
   ],
   pending: 0,
   status: "saved",
+  savedAfterWaiting: false,
 };
 
 const held = vi.hoisted(() => ({ state: null as SyncState | null, failed: false }));
