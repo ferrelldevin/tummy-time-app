@@ -186,7 +186,7 @@ describe("slim buttons keep a full tap target", () => {
     );
     const stackGap = rem("target-min") - rem("control-height");
     const rowGap = (body: string): number => {
-      const raw = (value(body, "row-gap") || value(body, "gap").split(/\s+/)[0]) ?? "0";
+      const raw = value(body, "row-gap") || (value(body, "gap").split(/\s+/)[0] ?? "0");
       if (raw === "var(--button-stack-gap)") return stackGap;
       const space = /^var\(--(space-\d)\)$/.exec(raw);
       return space?.[1] ? rem(space[1]) : Number.NaN;
