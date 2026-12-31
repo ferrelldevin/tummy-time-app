@@ -26,11 +26,17 @@ async function checkScreen(page: Page, title: string): Promise<void> {
 }
 
 /** Presses Tab until `name` has focus. Fails if it never does. */
-async function tabTo(page: Page, role: "button" | "link" | "textbox", name: string): Promise<void> {
+async function tabTo(
+  page: Page,
+  role: "button" | "link" | "textbox",
+  name: string | RegExp,
+): Promise<void> {
   const target =
     role === "textbox"
       ? page.getByLabel(name, { exact: true })
-      : page.getByRole(role, { name, exact: true });
+      : typeof name === "string"
+        ? page.getByRole(role, { name, exact: true })
+        : page.getByRole(role, { name });
   for (let i = 0; i < 30; i += 1) {
     if (await target.evaluate((el) => el === document.activeElement)) return;
     await page.keyboard.press("Tab");
@@ -115,8 +121,11 @@ test("keyboard only: create an account, see the code once, sign out, sign in aga
   await expect(page.getByRole("heading", { level: 1, name: "Log" })).toBeVisible();
   expect(await page.content()).not.toContain(code);
 
-  // Account screen, then sign out on this phone with the keyboard.
-  await tabTo(page, "link", "Account");
+  // Account screen, then sign out on this phone with the keyboard. Signed in, the round button
+  // opens "Who is this for?" (Dec 30), and Your account is a row in it.
+  await tabTo(page, "button", /open your account/);
+  await page.keyboard.press("Enter");
+  await tabTo(page, "link", /^Your account/);
   await page.keyboard.press("Enter");
   await checkScreen(page, "Your account");
   await expect(page.getByText("Signed in on 1 phone.")).toBeVisible();
