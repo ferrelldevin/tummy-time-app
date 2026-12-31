@@ -360,10 +360,11 @@ async function check(
         `${screen} | ${b.text} | ${b.kind} | ${b.height.toFixed(1)} | ${b.press.height.toFixed(1)}`,
       );
     }
-    // Every button a finger can press is at least 44 by 44 px, and a press anywhere in that
-    // area, the layer above and below the pill included, lands on this button.
-    expect(b.press.height, `${at} tap height`).toBeGreaterThanOrEqual(44);
-    expect(b.press.width, `${at} tap width`).toBeGreaterThanOrEqual(44);
+    // Every button a finger can press is at least 48 by 48 px (--target-min, the store check),
+    // and a press anywhere in that area, the layer above and below the pill included, lands on
+    // this button. Half a pixel allows for a box on a fractional position.
+    expect(b.press.height, `${at} tap height`).toBeGreaterThanOrEqual(47.5);
+    expect(b.press.width, `${at} tap width`).toBeGreaterThanOrEqual(47.5);
     expect(b.missed, `${at} presses that missed`).toEqual([]);
     expect(b.overlaps, `${at} overlaps`).toEqual([]);
     expect(b.layerPaint, `${at} the tap layer is invisible`).toBe("");

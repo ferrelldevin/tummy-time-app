@@ -8,8 +8,8 @@ import { openTheTimer } from "../e2e/timer-helpers";
 /**
  * A screenshot of every screen, day and night, at each phone size in playwright.demo.config.ts,
  * for a person to look through (CI keeps them as the "screen-tour" artifact). Each screen must
- * also pass axe, not scroll sideways, and have no control smaller than 44 by 44 px other than a
- * link inside a sentence (WCAG 2.2 2.5.8 lets those be smaller; our own rule is 44 px).
+ * also pass axe, not scroll sideways, and have no control smaller than 48 by 48 px other than a
+ * link inside a sentence (WCAG 2.2 2.5.8 lets those be smaller; our own rule is 48 px, the store check).
  */
 
 const OUT = resolve(import.meta.dirname, "..", "tour-shots");
@@ -26,9 +26,9 @@ const CONTROLS =
   "a[href], button, select, textarea, input:not([type=hidden]), summary, [role=button], [role=tab]";
 
 /**
- * Controls a finger has to hit that are under 44 px either way. Links inside running text are
+ * Controls a finger has to hit that are under 48 px either way. Links inside running text are
  * left out. The size is the area that takes a press, a button's tap layer included, measured by
- * the same pressBox as every other 44 px check (../e2e/layout.ts), which proves each grown edge
+ * the same pressBox as every other tap-size check (../e2e/layout.ts), which proves each grown edge
  * with the browser's own hit test.
  */
 async function smallTargets(page: Page, screen: string): Promise<SmallTarget[]> {
@@ -61,7 +61,9 @@ async function smallTargets(page: Page, screen: string): Promise<SmallTarget[]> 
     if (box.width === 0 || box.height === 0) continue;
     // The skip link sits off screen until focused.
     if (box.bottom < 0 || box.right < 0) continue;
-    if (box.width < 44 || box.height < 44) {
+    // 48 px, the store check's floor (--target-min); half a pixel allows for a box that lands on
+    // a fractional position.
+    if (box.width < 47.5 || box.height < 47.5) {
       out.push({
         screen,
         text,
