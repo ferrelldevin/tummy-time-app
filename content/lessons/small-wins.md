@@ -1,20 +1,20 @@
 ---
 id: small-wins
-version: 2
+version: 3
 title: Celebrating Small Wins and Setting the Next Step
 goal: Celebrate what went well and pick one next step.
 status: placeholder
 order: 30
 code: 5b
 minutes: 3
-illustration: guide
+illustration: path
 pathways:
   - core
 opensAfter:
   - what-progress-looks-like
 screens:
   - type: intro
-    picture: guide
+    picture: path
     text: Look back at what went well. Then pick one small next step.
   - type: learn
     heading: Notice what went well
@@ -54,6 +54,6 @@ screens:
     picture: idea
     text: Think of one thing that went well. Then pick one small thing to try next. Write them both down on paper.
   - type: finish
-    picture: guide
+    picture: welcome
     text: You are learning, one try at a time. Every minute counts.
 ---

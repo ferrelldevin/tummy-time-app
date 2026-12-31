@@ -2,6 +2,9 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
 import type { CaregiverListItem } from "@tummy/shared";
 import { Alert } from "../../components/Alert";
+import { Button } from "../../components/Button";
+import { handOverDeleted, takeSaved } from "../../log/deleted-handoff";
+import { returnToLog } from "../../log/return-to-log";
 import { Card } from "../../components/Card";
 import { Link } from "../../components/Link";
 import { Page } from "../../components/Page";
@@ -17,6 +20,9 @@ import type { LocalEntry } from "../../log/store";
 import { useLogSync } from "../../log/useLogSync";
 import { useSession } from "../../session";
 import { en } from "../../strings/en";
+import type { BabyRead } from "@tummy/shared";
+import { BabyAvatar, babyWord } from "../../babies/BabyAvatar";
+import { babyFor } from "../../babies/rules";
 
 const t = en.caregivers;
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
@@ -211,14 +217,69 @@ export function TimesByPerson() {
  * it from the log; the owner also from "Who is logging". "Change this time" opens the same
  * fields as Add a time; after a save this screen comes back and says so in its status line.
  */
+function EntryBabyName({
+  entry,
+  babies,
+}: {
+  entry: { babyId?: string | null };
+  babies: BabyRead[];
+}) {
+  const baby = babyFor(entry, babies);
+  if (!baby) return <>{en.babies.noBaby}</>;
+  return (
+    <span className="entry-detail__baby">
+      <BabyAvatar baby={baby} size={24} />
+      {babyWord(baby)}
+    </span>
+  );
+}
+
 export function EntryDetail() {
   const { id } = useParams();
   const list = useCaregivers();
-  const { state, failed } = useLogSync();
+  const { sync, state, failed } = useLogSync();
   const location = useLocation();
   const navigate = useNavigate();
   const [notice, setNotice] = useState("");
-  const entry = state.ready ? state.entries.find((e) => e.id === id) : undefined;
+  const [deleting, setDeleting] = useState(false);
+  const [deleteFailed, setDeleteFailed] = useState(false);
+  // The time being deleted, kept on screen until the log appears: between the delete and the
+  // move, the entry has already left the log, and "not found" flashed with focus dropped.
+  const [leaving, setLeaving] = useState<LocalEntry | null>(null);
+  const entry = state.ready
+    ? (state.entries.find((e) => e.id === id) ?? (leaving?.id === id ? leaving : undefined))
+    : undefined;
+
+  // Delete lives here, not under every row of the log (Dec 31 sheet review: a button under each
+  // time made the list long). The log then says it was deleted and offers Undo, with focus on it.
+  // The log comes back as it was left (its "Show times for" choice, log/return-to-log.ts). When
+  // the log is one Back away, this screen goes back, so Back afterwards does not open a time that
+  // is gone; otherwise (after Change, or opened another way) the log replaces this screen. The
+  // deleted time goes to the log in memory only (log/deleted-handoff.ts), never in the history.
+  const back = returnToLog(location.state);
+  const backFrom = back?.from;
+  async function remove(target: LocalEntry) {
+    if (sync === null || deleting) return;
+    setDeleting(true);
+    setDeleteFailed(false);
+    try {
+      const removed = await sync.remove(target.id);
+      // Already gone (deleted on another phone): the screen shows "not found" by itself.
+      if (removed === undefined) {
+        setDeleting(false);
+        return;
+      }
+      handOverDeleted(removed);
+      // Stays "deleting" (no second tap, no Change) until the log replaces this screen.
+      setLeaving(target);
+      if (back?.direct) void navigate(-1);
+      else void navigate(back?.from ?? "/log", { replace: true });
+    } catch {
+      // This phone could not write the change (storage full or blocked). Nothing was deleted.
+      setDeleteFailed(true);
+      setDeleting(false);
+    }
+  }
   const found = entry !== undefined;
 
   // Back from "Change a time" after saving: say so in the live region, and forget it so a reload
@@ -226,13 +287,28 @@ export function EntryDetail() {
   // screen in every state (loading too), and the words go in only once the entry is showing, so
   // a screen reader hears them change rather than finding them already there. If the entry is
   // gone by then (deleted on another phone), there is no "saved" to say.
+  // Back from Change by one step (log/deleted-handoff.ts) or, opened another way, by its state.
+  const [savedHere, setSavedHere] = useState(false);
+  useEffect(() => {
+    if (id !== undefined && takeSaved(id)) setSavedHere(true);
+  }, [id]);
+  useEffect(() => {
+    if (savedHere && (state.ready || failed)) {
+      if (state.entries.some((e) => e.id === id)) setNotice(t.entry.saved);
+      setSavedHere(false);
+    }
+  }, [savedHere, state.ready, state.entries, failed, id]);
   const arrivedSaved = (location.state as { saved?: boolean } | null)?.saved === true;
   const settled = state.ready || failed;
   useEffect(() => {
     if (!arrivedSaved || !settled) return;
     if (found) setNotice(t.entry.saved);
-    void navigate(location.pathname, { replace: true, state: null });
-  }, [arrivedSaved, settled, found, navigate, location.pathname]);
+    // Keep where to go back to; this entry is no longer one Back from the log.
+    void navigate(location.pathname, {
+      replace: true,
+      state: backFrom ? { from: backFrom } : null,
+    });
+  }, [arrivedSaved, settled, found, navigate, location.pathname, backFrom]);
 
   // "Saved" is true only while the entry is still here. If the server then refuses the change
   // because another phone deleted the entry (ADR 0016), the entry leaves this phone and the line
@@ -281,14 +357,35 @@ export function EntryDetail() {
         <dd>
           {list.state === "loading" ? en.states.loading : loggedByName(list, entry.caregiverId)}
         </dd>
+        {/* Whose time it was (ADR 0026), once the family has a baby. */}
+        {state.babies.length > 0 ? (
+          <>
+            <dt>{en.babies.forLegend}</dt>
+            <dd>
+              <EntryBabyName entry={entry} babies={state.babies} />
+            </dd>
+          </>
+        ) : null}
       </dl>
       {entry.notSaved ? <p className="log-entry__warning">{en.log.notSaved}</p> : null}
-      <Link to={`/log/entries/${entry.id}/edit`} appearance="primary" block>
-        {t.entry.change}
-      </Link>
-      <Link to="/log" appearance="secondary" block>
+      {/* While the time is being deleted, it can no longer be changed. */}
+      {deleting || leaving ? null : (
+        <Link
+          to={`/log/entries/${entry.id}/edit`}
+          state={{ ...(back ? { from: back.from } : {}), fromEntry: true }}
+          appearance="primary"
+          block
+        >
+          {t.entry.change}
+        </Link>
+      )}
+      <Link to={back?.from ?? "/log"} appearance="secondary" block>
         {t.entry.back}
       </Link>
+      {deleteFailed ? <Alert kind="error">{t.entry.deleteFailed}</Alert> : null}
+      <Button variant="danger" block busy={deleting} onClick={() => void remove(entry)}>
+        {t.entry.delete}
+      </Button>
     </Page>
   );
 }

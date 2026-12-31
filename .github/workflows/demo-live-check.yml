@@ -8,7 +8,7 @@ name: Live demo check
 #         this run's artifacts
 # It checks a phone, an iPhone (WebKit) and a desktop screen, each in the day and the
 # night theme: every screen in the bottom bar opens, fits with no sideways scrolling, matches
-# the theme, loads every file, raises no errors and passes axe (apps/web/e2e-live).
+# the theme, loads every file, raises no errors and passes axe (apps/web/e2e-live). The header's links are opened too.
 # The version put back is not checked again by itself (a push made by a workflow starts no new
 # run); it is the version that passed last time.
 # Pull requests that change the check run it against a local copy of gh-pages; nothing is written.

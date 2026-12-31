@@ -14,13 +14,14 @@ import { fill } from "../plan/format";
 import { planStore, usePlan } from "../plan/store";
 import { en } from "../strings/en";
 import { lessonEvents } from "../study/events";
+import { DraftBadge } from "../components/DraftBadge";
 import { DraftTag } from "../components/DraftTag";
 
 /**
  * One lesson: a drawing, the goal, the video (or its empty slot until the client records it),
  * the steps, quick checks, then "Mark as done" and the next lesson. A draft shows the Draft tag
- * under the drawing; that the lessons are drafts is said by the Draft badge in the header
- * (components/DraftBadge.tsx).
+ * under the drawing, and the Draft badge at the foot of the screen opens the full sentence
+ * (components/DraftBadge.tsx), as on Home.
  * Every lesson ends with where to get help.
  */
 export function LessonView({ lesson, next }: { lesson: Lesson; next?: Lesson | undefined }) {
@@ -141,6 +142,13 @@ export function LessonView({ lesson, next }: { lesson: Lesson; next?: Lesson | u
         {en.nav.whenToCall}
       </Link>
       <Link to="/lessons">{en.lessons.backToList}</Link>
+      {/* The full draft sentence, one tap away for sighted people, as on Home: the badge left the
+          header (Dec 30), and the tag above shows only the word. */}
+      {lesson.status === "placeholder" ? (
+        <div className="page-draft">
+          <DraftBadge draft />
+        </div>
+      ) : null}
     </Page>
   );
 }

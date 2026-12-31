@@ -11,3 +11,5 @@ export { TodayCard } from "./TodayCard";
 export { WhoIsUsing } from "../caregivers/WhoIsUsing";
 export { Basics, HowToLog } from "../caregivers/ShortStart";
 export { EntryDetail, TimesByPerson, WhoIsLogging } from "../caregivers/WhoIsLogging";
+export { AddBaby, ChangeBaby } from "../babies/BabyLook";
+export { YourBabies } from "../babies/YourBabies";

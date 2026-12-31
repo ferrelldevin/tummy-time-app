@@ -69,6 +69,8 @@ export interface LogStore {
   /** The family's babies as last read from the server (ADR 0026). Empty before the first read. */
   babies(): Promise<BabyRead[]>;
   saveBabies(babies: BabyRead[]): Promise<void>;
+  /** Whether a babies list was ever kept here (read from the server at least once). */
+  babiesKnown(): Promise<boolean>;
   /**
    * Saves the entry and queues the change, replacing any older queued change for the same ID.
    * An edit (`ifExists`) that replaces a queued save WITHOUT the condition (the entry's first
@@ -138,6 +140,9 @@ export async function openLogStore(onClosed: () => void): Promise<LogStore> {
     },
     async saveBabies(babies) {
       await db.put("meta", babies, "babies");
+    },
+    async babiesKnown() {
+      return (await db.get("meta", "babies")) !== undefined;
     },
 
     async saveChange(entry, change) {

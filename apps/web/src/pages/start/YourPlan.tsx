@@ -1,6 +1,7 @@
 import type { Lesson } from "@tummy/shared";
 import { Navigate } from "react-router";
 import { Alert } from "../../components/Alert";
+import { DraftBadge, hasDraftLessons } from "../../components/DraftBadge";
 import { Illustration } from "../../components/Illustration";
 import { LessonRow } from "../../components/LessonRow";
 import { Link } from "../../components/Link";
@@ -51,6 +52,13 @@ export function YourPlan({ lessons }: { lessons: readonly Lesson[] }) {
         </Link>
       ) : null}
       <Link to="/getting-started">{en.plan.change}</Link>
+      {/* The full draft sentence, one tap away for sighted people, as on Lessons: each card's tag
+          shows only the word. */}
+      {hasDraftLessons(plan) ? (
+        <div className="page-draft">
+          <DraftBadge draft />
+        </div>
+      ) : null}
     </Page>
   );
 }

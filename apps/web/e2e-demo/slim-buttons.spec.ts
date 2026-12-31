@@ -60,7 +60,7 @@ interface Measured {
 
 /**
  * Buttons with their own height rule, owned elsewhere: Home's "Start tummy time" tile
- * (.home-tile, 72 px, icon over words) and the timer's Start and Stop (96 px).
+ * (.home-tile, 48 px since the Dec 30 pick, icon beside the words) and the timer's Start and Stop (96 px).
  */
 const OWN = ["home-tile", "timer-panel__button"];
 
@@ -255,8 +255,12 @@ async function titled(page: Page, heading: string | RegExp): Promise<void> {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
 }
 
-/** Opens a tab of the bottom bar. */
-async function tab(page: Page, name: string, heading: string | RegExp): Promise<void> {
+/** Opens a tab of the bottom bar: Home, Timer or Lessons. */
+async function tab(
+  page: Page,
+  name: "Home" | "Timer" | "Lessons",
+  heading: string | RegExp,
+): Promise<void> {
   await page
     .getByRole("navigation", { name: "Main" })
     .getByRole("link", { name, exact: true })
@@ -268,6 +272,40 @@ async function tab(page: Page, name: string, heading: string | RegExp): Promise<
 async function open(page: Page, path: string, heading: string | RegExp): Promise<void> {
   await page.locator(`.app-main a[href="${path}"]`).first().click();
   await titled(page, heading);
+}
+
+/** Opens When to call from the header's "Worried?", on every screen (it has no tab now). */
+async function worried(page: Page): Promise<void> {
+  await page
+    .getByRole("banner")
+    .getByRole("link", { name: /^Worried\?/ })
+    .click();
+  await titled(page, "When to call");
+}
+
+/**
+ * Opens Welcome signed out. There is no Log tab now: the way in is the open timer's "Sign in to
+ * keep a log" (the walks below open the timer first).
+ */
+async function toWelcome(page: Page): Promise<void> {
+  await tab(page, "Timer", "Start tummy time");
+  await open(page, "/welcome", "Welcome");
+}
+
+/**
+ * Opens Your account. Signed in, the header's round button opens "Who is this for?", and Your
+ * account is a row in it (ADR 0026); the header has no Account link any more.
+ */
+async function account(page: Page): Promise<void> {
+  await page
+    .getByRole("banner")
+    .getByRole("button", { name: /open your account/ })
+    .click();
+  await page
+    .getByRole("dialog")
+    .getByRole("link", { name: /^Your account/ })
+    .click();
+  await titled(page, "Your account");
 }
 
 /** Taps the first link to a screen anywhere, the header and the bottom bar included. */
@@ -390,14 +428,14 @@ for (const theme of THEMES) {
         await check(page, "A lesson", where, tally);
         await tab(page, "Timer", "Start tummy time");
         await check(page, "Timer", where, tally);
-        await tab(page, "Log", "Welcome");
+        await toWelcome(page);
         await check(page, "Welcome", where, tally);
         await open(page, "/sign-in", "Sign in");
         await check(page, "Sign in", where, tally);
-        await tab(page, "Log", "Welcome");
+        await toWelcome(page);
         await open(page, "/sign-in/family-code", "Sign in with a family code");
         await check(page, "Sign in with a family code", where, tally);
-        await tab(page, "When to call", "When to call");
+        await worried(page);
         await check(page, "When to call", where, tally);
         printTable("Signed out", tally);
         // The walk really met both sizes, so the checks above were not run on nothing.
@@ -412,14 +450,15 @@ for (const theme of THEMES) {
         test.setTimeout(180_000);
         const tally: Tally = { kinds: new Set(), count: 0, rows: [] };
         // The sample family and its made-up week (docs/demo.md), as the screen tour signs in.
-        await tab(page, "Log", "Welcome");
+        await toWelcome(page);
         await open(page, "/sign-in/family-code", "Sign in with a family code");
         await page
           .getByRole("textbox", { name: "Family code", exact: true })
           .fill("DEMQ 2345 TEST");
         await page.getByLabel("PIN", { exact: true }).fill("246810");
         await page.getByRole("button", { name: "Sign in", exact: true }).click();
-        await visit(page, "/log", "Who is using this phone?");
+        // Signing in moves to the Log by itself, which first asks who is using the phone.
+        await titled(page, "Who is using this phone?");
         await check(page, "Who is using", where, tally);
         await page.getByRole("radio", { name: "I'm new here" }).check();
         await check(page, "Who is using, new", where, tally);
@@ -434,31 +473,32 @@ for (const theme of THEMES) {
         await page.getByRole("button", { name: "Done" }).click();
         await titled(page, "Log");
         await check(page, "Log", where, tally);
-        // Delete one time: Undo shows beside the notice, among the other buttons.
-        await page.locator(".log-entry .btn").first().click();
-        await expect(page.getByRole("button", { name: "Undo" })).toBeVisible();
-        await check(page, "Log, after a delete", where, tally);
+        // A logged time's own screen, where Delete lives; after Delete the Log shows Undo beside
+        // its notice, among the other buttons.
         await page.locator(".log-entry a").first().click();
         await titled(page, "Tummy time");
         await check(page, "A logged time", where, tally);
-        await visit(page, "/log", "Log");
+        await page.getByRole("button", { name: "Delete this time" }).click();
+        await titled(page, "Log");
+        await expect(page.getByRole("button", { name: "Undo" })).toBeVisible();
+        await check(page, "Log, after a delete", where, tally);
         await visit(page, "/log/add", "Add a time");
         await check(page, "Add a time", where, tally);
         await visit(page, "/", "TeleTummy");
         await check(page, "Home, signed in", where, tally);
         await visit(page, "/start-tummy-time", "Start tummy time");
         await check(page, "Timer, signed in", where, tally);
-        await visit(page, "/account", "Your account");
+        await account(page);
         await check(page, "Your account", where, tally);
         await visit(page, "/account/who-is-logging", "Who is logging");
         await check(page, "Who is logging", where, tally);
         await page.locator(".caregiver-card__name a").first().click();
         await titled(page, /^Times logged by /);
         await check(page, "Times logged by", where, tally);
-        await visit(page, "/account", "Your account");
+        await account(page);
         await visit(page, "/account/who-is-using", "Who is using this phone?");
         await check(page, "Change who is using", where, tally);
-        await visit(page, "/account", "Your account");
+        await account(page);
         await visit(page, "/account/add-sign-in", "Add your own sign-in");
         await check(page, "Add your own sign-in", where, tally);
         printTable("Signed in", tally);

@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { syncReady } from "../test/sync-ready";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { MemoryRouter } from "react-router";
@@ -71,9 +72,10 @@ describe("before lesson 1a is done", () => {
     stubApi({ signedIn: true });
     const { container } = renderAt("/");
     const main = within(await screen.findByRole("main"));
-    await main.findByRole("link", { name: /baby crying\? try this/i });
+    // jsdom joins the tile's words and its hidden "Try this." with no space; a browser keeps it.
+    await main.findByRole("link", { name: /baby crying\?\s*try this/i });
 
-    // Nothing on Home goes to the timer: not the tile, not Today's play button. (The Timer tab in
+    // Nothing on Home goes to the timer: not the tile. (The Timer tab in
     // the bar still does, and shows the locked state: see the Timer route below.)
     expect(screen.getByRole("main").querySelector('a[href="/start-tummy-time"]')).toBeNull();
     expect(main.queryByRole("link", { name: en.home.startTummyTime })).toBeNull();
@@ -84,7 +86,7 @@ describe("before lesson 1a is done", () => {
     expect(tile.textContent).toContain(en.timerLock.tile);
 
     // The crying coach and When to call are never locked.
-    expect(main.getByRole("link", { name: /baby crying\? try this/i }).getAttribute("href")).toBe(
+    expect(main.getByRole("link", { name: /baby crying\?\s*try this/i }).getAttribute("href")).toBe(
       "/baby-crying",
     );
     expect(
@@ -165,8 +167,8 @@ describe("after lesson 1a is done", () => {
     renderAt("/");
     const main = within(await screen.findByRole("main"));
     const starts = await main.findAllByRole("link", { name: en.home.startTummyTime });
-    // The tile and Today's play button.
-    expect(starts).toHaveLength(2);
+    // The tile alone: Today's round play button is gone (Devin, Dec 30), so one link, one place.
+    expect(starts).toHaveLength(1);
     for (const a of starts) expect(a.getAttribute("href")).toBe("/start-tummy-time");
     expect(main.queryByRole("link", { name: new RegExp(`^${en.timerLock.tile}`) })).toBeNull();
   });
@@ -277,7 +279,7 @@ describe("progress cleared while the timer runs", () => {
     planStore.markDone(TIMER_OPENS_AFTER);
     stubApi({ signedIn: true });
     renderAt("/start-tummy-time");
-    await screen.findByText(en.log.sync.saved);
+    await syncReady();
     const sync = await startLogSync();
     const add = vi.spyOn(sync, "add").mockRejectedValueOnce(new Error("made-up failure"));
     const now = vi.spyOn(Date, "now");

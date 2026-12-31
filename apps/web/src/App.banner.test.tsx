@@ -33,8 +33,27 @@ function renderAt(path: string) {
 }
 
 describe("the Draft badge on a test site", () => {
+  // Since Dec 30 the header row is the logo, "Worried?" and the round button; the badge sits at
+  // the foot of Home (and About keeps its own draft section).
+  it("on Home sits at the foot, not in the header, opens with both lines, and passes axe", async () => {
+    const { container } = renderAt("/");
+    await screen.findByRole("heading", { level: 1, name: en.home.title });
+    // Every lesson file is still a placeholder, so the badge says Draft.
+    const button = await screen.findByRole("button", { name: en.draftBadge.label });
+    expect(screen.getByRole("banner").contains(button)).toBe(false);
+    expect(button.closest(".home-draft")).not.toBeNull();
+    // No notice in the page body, outside the badge's popover.
+    expect(screen.queryByText(en.testSiteBanner)).toBeNull();
+    expect(await axeViolations(container)).toEqual([]);
+    fireEvent.click(button);
+    const panel = screen.getByRole("dialog", { name: en.draftBadge.label });
+    expect(panel.textContent).toContain(en.testSiteBanner);
+    expect(panel.textContent).toContain(en.draftLabel);
+    expect(screen.getAllByText(en.testSiteBanner)).toHaveLength(1);
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
   it.each([
-    ["/", en.home.title],
     ["/about", en.about.title],
     ["/when-to-call", "When to call"],
     ["/baby-crying", en.babyCrying.title],
@@ -45,22 +64,13 @@ describe("the Draft badge on a test site", () => {
     ["/privacy", undefined],
     ["/no-such-page", undefined],
   ])(
-    "on %s sits in the header, not in the page, opens with both lines, and passes axe",
+    "on %s is not in the header, puts no notice in the page, and passes axe",
     async (path, title) => {
       const { container } = renderAt(path);
       await screen.findByRole("heading", { level: 1, ...(title ? { name: title } : {}) });
-      // Every lesson file is still a placeholder, so the badge says Draft.
-      const button = await screen.findByRole("button", { name: en.draftBadge.label });
-      expect(screen.getByRole("banner").contains(button)).toBe(true);
-      // No notice in the page body any more, on any screen.
-      expect(screen.getByRole("main").textContent).not.toContain(en.testSiteBanner);
+      const banner = screen.getByRole("banner");
+      expect(banner.querySelector(".draft-badge")).toBeNull();
       expect(screen.queryByText(en.testSiteBanner)).toBeNull();
-      expect(await axeViolations(container)).toEqual([]);
-      fireEvent.click(button);
-      const panel = screen.getByRole("dialog", { name: en.draftBadge.label });
-      expect(panel.textContent).toContain(en.testSiteBanner);
-      expect(panel.textContent).toContain(en.draftLabel);
-      expect(screen.getAllByText(en.testSiteBanner)).toHaveLength(1);
       expect(await axeViolations(container)).toEqual([]);
     },
   );

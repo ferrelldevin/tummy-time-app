@@ -1,5 +1,5 @@
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { MemoryRouter, useLocation } from "react-router";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { Link, MemoryRouter, useLocation } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../App";
 import { wipeLocalData } from "../../log/local-data";
@@ -25,6 +25,12 @@ function renderAt(start: string) {
   return render(
     <MemoryRouter initialEntries={[start]}>
       <WhereAmI />
+      {/* Stands for any link to the log. The bar's Log tab, where issue #110 was found, became
+          part of the Timer (Dec 30); the Log screen must still follow the session whichever link
+          opened it. */}
+      <Link to="/log" data-testid="to-log">
+        log
+      </Link>
       <App />
     </MemoryRouter>,
   );
@@ -38,10 +44,8 @@ const noCaregiversYet = {
   ],
 };
 
-function logTab() {
-  return within(screen.getByRole("navigation", { name: en.nav.label })).getByRole("link", {
-    name: en.nav.log,
-  });
+function logLink() {
+  return screen.getByTestId("to-log");
 }
 
 function setActEnvironment(on: boolean) {
@@ -131,7 +135,7 @@ describe("tapping Log while a sign-in is finishing (issue #110)", () => {
       }
     });
     seen.observe(document.body, { childList: true, subtree: true });
-    logTab().click();
+    logLink().click();
     await vi.waitFor(
       () => {
         expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(en.caregivers.whoTitle);

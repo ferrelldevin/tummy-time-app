@@ -9,6 +9,7 @@ import { openLogStore } from "../../log/store";
 import { timer } from "../../log/timer";
 import { planStore } from "../../plan/store";
 import { en } from "../../strings/en";
+import { worriedLink } from "../../test/worried-link";
 import { apiError, stubApi } from "../../test/api-stub";
 import { axeViolations } from "../../test/axe";
 import { rules } from "../../test/css-rules";
@@ -76,9 +77,14 @@ describe("what needs sign-in", () => {
     cleanup();
     stubApi({ signedIn: true });
     renderAt("/");
-    expect((await screen.findByRole("link", { name: a.headerAccount })).getAttribute("href")).toBe(
-      "/account",
-    );
+    // Signed in: the round button opens "Who is this for?", which leads to the account.
+    const round = await screen.findByRole("button", { name: en.babies.headerButtonNoBaby });
+    fireEvent.click(round);
+    expect(
+      (await screen.findByRole("link", { name: new RegExp(en.babies.account) })).getAttribute(
+        "href",
+      ),
+    ).toBe("/account");
   });
 
   it.each(["/welcome", "/sign-in", "/create-account", "/signed-out"])(
@@ -87,11 +93,7 @@ describe("what needs sign-in", () => {
       stubApi();
       renderAt(path);
       await screen.findByRole("heading", { level: 1 });
-      const nav = screen.getByRole("navigation", { name: en.nav.label });
-      const link = Array.from(nav.querySelectorAll("a")).find(
-        (el) => el.textContent === en.nav.whenToCall,
-      );
-      expect(link?.getAttribute("href")).toBe("/when-to-call");
+      expect(worriedLink().getAttribute("href")).toBe("/when-to-call");
     },
   );
 });
@@ -424,7 +426,7 @@ describe("Your account", () => {
     }
   });
 
-  // The header's Draft badge goes once every lesson is signed off, and its popover was the way to
+  // The Draft badge goes once every lesson is signed off, and its popover was the way to
   // About. So About has its own row here, and on Welcome (the signed-out Account screen): a plain
   // link at least 44 px tall (.link's min-height is --target-min, 45 px).
   it.each([

@@ -200,7 +200,7 @@ describe("corners follow the design studio: capsules only where the studio keeps
     return [...new Set(values)].join(" | ");
   };
 
-  it.each([".btn", ".app-header .app-header__link", ".done-toast", ".install-tabs"])(
+  it.each([".btn", ".app-header__worried", ".done-toast", ".install-tabs"])(
     "%s uses the 16 px control corner",
     (selector) => {
       expect(radiusOf(selector)).toBe("var(--radius-1)");
@@ -219,5 +219,45 @@ describe("corners follow the design studio: capsules only where the studio keeps
 
   it("a tab inside the install switcher sits inside its corner (16 px less the 4 px padding)", () => {
     expect(radiusOf(".install-tabs__tab")).toBe("calc(var(--radius-1) - 0.25rem)");
+  });
+});
+
+describe("the header row", () => {
+  it("draws Worried? in soft red words on the soft red tint, never the urgent red", () => {
+    const worried = all.find((r) => r.prelude === ".app-header__worried");
+    expect(worried?.body).toContain("background: var(--color-danger-bg)");
+    expect(worried?.body).toMatch(/(?:^|;)\s*color: var\(--color-danger\)/);
+    expect(worried?.body).not.toContain("--color-urgent");
+    expect(worried?.body).toContain("min-height: var(--target-min)");
+  });
+
+  it("under 360 px keeps the row whole: the app name leaves sight but stays the link's name", () => {
+    const narrow = all.filter((r) =>
+      r.within.some((w) => w.startsWith("@media (max-width: 22.4375rem)")),
+    );
+    const name = narrow.find((r) => r.prelude === ".brand__name")?.body ?? "";
+    // Hidden from sight only: display none or visibility hidden would take the name from the link.
+    expect(name).toContain("clip-path: inset(50%)");
+    expect(name).not.toMatch(/display:\s*none|visibility:\s*hidden/);
+    // With only the 36 px mark left, the logo link is still a full-size target.
+    expect(all.find((r) => r.prelude === ".brand" && r.within.length === 0)?.body).toContain(
+      "min-width: var(--target-min)",
+    );
+    expect(narrow.find((r) => r.prelude === ".app-header__worried")?.body).toContain(
+      "padding: 0 var(--space-3)",
+    );
+  });
+
+  it("lets the right side wrap, so a wide fallback font at 200% text cannot push the page sideways", () => {
+    const end = all.find((r) => r.prelude === ".app-header__end" && r.within.length === 0)?.body;
+    expect(end).toContain("flex-wrap: wrap");
+    expect(end).toContain("max-width: 100%");
+  });
+
+  it("makes the round button a full-size round target", () => {
+    const round = all.find((r) => r.prelude === ".app-header__account");
+    expect(round?.body).toContain("width: var(--target-min)");
+    expect(round?.body).toContain("height: var(--target-min)");
+    expect(round?.body).toContain("border-radius: 50%");
   });
 });

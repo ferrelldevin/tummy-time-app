@@ -42,6 +42,12 @@ export interface PlanState {
   done: string[];
   /** Keyed by lesson ID. Only lessons with a "Try it" screen ever get an entry. */
   activities: Record<string, Activity>;
+  /**
+   * The baby picked last on this phone (ADR 0026, approved 30 Dec 2026), by the baby's random ID.
+   * Null until a baby is picked. Never sent anywhere; the screens fall back to the first baby
+   * showing when this one is gone or hidden.
+   */
+  pickedBabyId: string | null;
 }
 
 const KEY = "tummy-plan";
@@ -89,7 +95,7 @@ if (typeof document !== "undefined") {
   });
 }
 
-const EMPTY: PlanState = { profile: null, done: [], activities: {} };
+const EMPTY: PlanState = { profile: null, done: [], activities: {}, pickedBabyId: null };
 
 /** Keeps only well-formed entries, so a hand-edited or old value cannot break a screen. */
 function readActivities(raw: unknown): Record<string, Activity> {
@@ -106,6 +112,10 @@ function readActivities(raw: unknown): Record<string, Activity> {
   }
   return out;
 }
+/** A baby ID as the server makes them (a UUID), or null: nothing else is kept. */
+function readBabyId(raw: unknown): string | null {
+  return typeof raw === "string" && /^[0-9a-f-]{36}$/i.test(raw) ? raw.toLowerCase() : null;
+}
 let state: PlanState = read();
 const listeners = new Set<() => void>();
 
@@ -118,6 +128,7 @@ function read(): PlanState {
       profile: parsed.profile ?? null,
       done: Array.isArray(parsed.done) ? parsed.done.filter((d) => typeof d === "string") : [],
       activities: readActivities(parsed.activities),
+      pickedBabyId: readBabyId(parsed.pickedBabyId),
     };
   } catch {
     return EMPTY;
@@ -176,6 +187,11 @@ export const planStore = {
       ...state,
       activities: { ...state.activities, [lessonId]: { ...current, checkInClosed: true } },
     });
+  },
+  /** Picks the baby the screens show and save for (the round button, the timer). */
+  pickBaby(babyId: string | null) {
+    const id = babyId === null ? null : readBabyId(babyId);
+    if (state.pickedBabyId !== id) write({ ...state, pickedBabyId: id });
   },
   /** "Start over": forgets the answers and progress on this phone. */
   clear() {

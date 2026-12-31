@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { syncReady } from "./test/sync-ready";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
@@ -79,9 +80,12 @@ describe("the server cannot be reached when the app opens", () => {
     });
     const { container } = renderAt("/log");
     expect(await screen.findByRole("heading", { level: 1, name: en.log.title })).toBeDefined();
+    // Signed in, offline, babies never read: the plain account link until they are.
     expect(screen.getByRole("link", { name: en.account.headerAccount })).toBeDefined();
-    // Offline with nothing waiting to go: the phone's copy is what there is.
-    expect(await screen.findByText(en.log.sync.saved)).toBeDefined();
+    // Offline with nothing waiting to go: the phone's copy is what there is, and the sync line
+    // says nothing (a bare "Saved" here would claim a save nobody made).
+    await syncReady();
+    expect(screen.queryByText(en.log.sync.saved)).toBeNull();
     expect(await databaseNames()).toContain(LOCAL_DB_NAME);
     expect(await axeViolations(container)).toEqual([]);
 
@@ -153,7 +157,10 @@ describe("the server cannot be reached when the app opens", () => {
     ).toBeDefined();
     expect(screen.getByText(en.account.welcome.needsConnection)).toBeDefined();
     const header = screen.getByRole("banner");
-    expect(header.querySelector('a[href="/sign-in"]')?.textContent).toBe(en.account.headerSignIn);
+    // The round button: a person icon, named Sign in while signed out.
+    expect(header.querySelector('a[href="/sign-in"]')?.getAttribute("aria-label")).toBe(
+      en.account.headerSignIn,
+    );
     // Asking never made an empty database.
     expect(await databaseNames()).toEqual([]);
     expect(await axeViolations(container)).toEqual([]);
@@ -165,7 +172,7 @@ describe("the server cannot be reached when the app opens", () => {
     renderAt("/");
     expect(await screen.findByRole("link", { name: en.account.headerSignIn })).toBeDefined();
     goOnline();
-    expect(await screen.findByRole("link", { name: en.account.headerAccount })).toBeDefined();
+    expect(await screen.findByRole("button", { name: en.babies.headerButtonNoBaby })).toBeDefined();
   });
 
   it("an error answer from the server is not 'no signal': the error state, as before", async () => {

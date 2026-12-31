@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
+import { BABY_COLORS } from "@tummy/shared";
 import { contrastRatio } from "./contrast";
 import { rules } from "../test/css-rules";
 
@@ -149,6 +150,21 @@ describe.each(["day", "night"] as const)("design tokens: contrast, %s theme", (w
     });
   }
 
+  // Baby colors (ADR 0026): the icon is a graphic carrying meaning with its word beside it, held
+  // to text contrast on its own circle, and the icon must still be seen if the circle is missed.
+  for (const c of BABY_COLORS) {
+    it(`--color-baby-${c}-fg on its circle is at least 4.5:1`, () => {
+      expect(ratio(`--color-baby-${c}-fg`, `--color-baby-${c}-bg`)).toBeGreaterThanOrEqual(4.5);
+    });
+    it(`--color-baby-${c}-fg on the card is at least 3:1`, () => {
+      expect(ratio(`--color-baby-${c}-fg`, "--color-surface")).toBeGreaterThanOrEqual(3);
+    });
+    it(`--color-baby-${c} is set again for night`, () => {
+      expect(read(nightCss)[`--color-baby-${c}-bg`]).toBeDefined();
+      expect(read(nightCss)[`--color-baby-${c}-fg`]).toBeDefined();
+    });
+  }
+
   // The "!" mark on the When to call card is the urgent red on the card's danger tint, so the
   // mark has to be seen there (a graphic: 3:1). The stripe it replaces carried no such check.
   it("--color-urgent on --color-danger-bg is at least 3:1", () => {
@@ -184,7 +200,7 @@ describe.each(["day", "night"] as const)("design tokens: contrast, %s theme", (w
   });
 });
 
-// The header's Draft badge and its popover (components/DraftBadge.tsx): read their text and
+// The Draft badge and its popover (components/DraftBadge.tsx): read their text and
 // background colors from styles.css, so a change to either rule is checked in both themes.
 describe.each(["day", "night"] as const)("the Draft badge and its popover, %s theme", (which) => {
   beforeEach(() => {

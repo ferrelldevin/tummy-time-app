@@ -12,7 +12,12 @@ describe("plan store", () => {
     expect(localStorage.getItem("tummy-plan")).not.toBeNull();
     planStore.clear();
     expect(localStorage.getItem("tummy-plan")).toBeNull();
-    expect(planStore.get()).toEqual({ profile: null, done: [], activities: {} });
+    expect(planStore.get()).toEqual({
+      profile: null,
+      done: [],
+      activities: {},
+      pickedBabyId: null,
+    });
   });
 
   it("follows a sign-out in another tab, so this tab cannot write the old answers back", () => {
@@ -26,6 +31,7 @@ describe("plan store", () => {
       profile: null,
       done: ["safe-setup"],
       activities: {},
+      pickedBabyId: null,
     });
   });
 

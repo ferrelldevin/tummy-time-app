@@ -15,13 +15,22 @@ export const en = {
     label: "Main",
     home: "Home",
     lessons: "Lessons",
-    // The middle tab opens the tummy time timer, as in the design studio's bar.
+    // The middle tab opens the tummy time timer. The log lives inside the Timer (Dec 30 call).
     timer: "Timer",
-    log: "Log",
+    // Read after "Timer" while the timer waits for the first lesson (the tab shows a small lock).
+    timerLocked: "opens after the first lesson",
+    // The When to call screen's short name, on links to it (the lesson end, Home's card).
     whenToCall: "When to call",
   },
+  header: {
+    // Top right of every screen, one tap to When to call (Dec 30 call: soft red words, no phone).
+    // PENDING the client and a clinician, like the When to call wording itself. The hint is read
+    // by screen readers after the word, so the link's name starts with what is seen (WCAG 2.5.3).
+    worried: "Worried?",
+    worriedHint: "When to call",
+  },
   skipLink: "Skip to main content",
-  // In the Draft badge's popover in the header (components/DraftBadge.tsx), on a test site only
+  // In the Draft badge's popover (components/DraftBadge.tsx), on a test site only
   // (build setting SITE_BANNER=test, docs/runbook.md). The words are fixed by the build plan
   // (Block 8, step 2). Never shown on the real site.
   testSiteBanner: "Test site. Sample data.",
@@ -30,8 +39,9 @@ export const en = {
   // Lesson screens show their small Draft tag instead, which says these same words to screen
   // readers (lessons.draftTag + lessons.draftTagRest, components/DraftTag.tsx).
   draftLabel: "Draft. Not yet reviewed by a clinician.",
-  // The small badge in the header, beside Sign in, while anything is still a draft or on a test
-  // site (components/DraftBadge.tsx). It opens a popover with the lines above and two links.
+  // The small badge at the foot of Home, Lessons and each lesson screen, while anything is still a
+  // draft or on a test site (components/DraftBadge.tsx). It opens a popover with the lines above
+  // and two links.
   draftBadge: {
     // The word on the badge while any lesson is a draft.
     word: "Draft",
@@ -46,7 +56,9 @@ export const en = {
     // Home's h1, for screen readers only (the header already shows the name), and its tab title.
     title: "TeleTummy",
     startTummyTime: "Start tummy time",
-    babyCrying: "Baby crying? Try this",
+    // On the tile. "Try this" is read after it by screen readers only (Dec 30: one short line).
+    babyCrying: "Baby crying?",
+    babyCryingTry: "Try this.",
     babyCryingHint: "Quick, calm ideas, one step at a time.",
     addToHomeScreen: "Add TeleTummy to your home screen",
     todayTitle: "Today",
@@ -70,7 +82,8 @@ export const en = {
     // being written." was dropped: it was no longer true. No words were added.
     moreComing: "You finished every lesson that is open now.",
     setUpTitle: "Make it yours",
-    setUpBody: "Answer 4 quick questions. We will pick the lessons that fit your baby.",
+    // One line beside the small photo (Devin's pick, Dec 30: "Small photo beside the words").
+    setUpBody: "4 quick questions to pick your lessons.",
     setUpButton: "Get started",
     correctedChip: "Corrected age",
   },
@@ -88,12 +101,17 @@ export const en = {
     started: "The timer is running.",
     // {time} is a length such as "5 minutes". "Every minute counts." is from the style guide.
     saved: "Saved {time} of tummy time. Every minute counts.",
+    // With two or more babies. {baby} is an icon word such as "Fox".
+    savedFor: "Saved {time} for {baby}. Every minute counts.",
     tooShort: "That was too short to save. Try again when your baby is ready.",
     tooLong: "That was more than 2 hours, so we did not save it. You can add the time yourself.",
     // {time} is a length such as "5 minutes".
     saveFailed: "We could not save that time ({time}). You can add it yourself.",
     addInstead: "Add a time yourself",
-    seeLog: "See your log",
+    // The log inside the Timer (Dec 30): its heading, the way to the whole log, and the empty line.
+    yourLog: "Your log",
+    seeEveryDay: "See every day",
+    logEmpty: "No tummy time logged yet.",
     // Signed out: the timer works, but nothing is saved.
     notSignedIn: "You are not signed in, so this time will not be saved.",
     // The sign-in check failed (server error). "Try again" re-checks; the timer keeps running.
@@ -114,11 +132,12 @@ export const en = {
     body: 'Finish the lesson "What Is Tummy Time?" to open the timer.',
     // The same words as the crying coach's link to this lesson (babyCrying.firstLesson).
     go: "Start the first lesson",
-    // Home's tile, in place of "Start tummy time". The hint is read by screen readers only,
-    // after the words on the tile and a full stop, so the link's name starts with what is seen
-    // (WCAG 2.5.3).
-    tile: "Timer opens after the first lesson",
-    tileHint: 'Go to the lesson "What Is Tummy Time?"',
+    // Home's tile, in place of "Start tummy time". It names the action, with the same words as
+    // the timer screen's button, so it does not read as a locked button. The hint is read by
+    // screen readers only, after the words on the tile and a full stop, so the link's name
+    // starts with what is seen (WCAG 2.5.3).
+    tile: "Start the first lesson",
+    tileHint: 'The lesson is "What Is Tummy Time?". The timer opens after it',
   },
   babyCrying: {
     title: "Baby crying? Try this",
@@ -161,6 +180,9 @@ export const en = {
   },
   whenToCall: {
     title: "When to call",
+    // The mark on Home's When to call card. Decorative (hidden from screen readers); the title
+    // says what the card is.
+    mark: "!",
     // Fixed text. The screen shows this constant, never the copy in the content file.
     emergencyLine: EMERGENCY_LINE,
     // GAP: the list heading is a stand-in. The real "when to call" wording, and the items under
@@ -347,6 +369,114 @@ export const en = {
   // the rest. Empty until the client sends photos; a test checks that every key a lesson names
   // is here, and a screen whose key is missing shows its drawing instead.
   photoAlt: {} as Readonly<Record<string, string>>,
+  // Baby profiles (ADR 0026, Devin's yes on 30 Dec 2026): an icon and a color tell babies apart.
+  // No names, ever. Babies stay in the order they were added and are never ranked or compared.
+  babies: {
+    // The words for each icon, shown under it or read with it, so color is never the only clue.
+    // Keyed by the icon words in BABY_ICONS (packages/shared/src/babies.ts); a test checks each has one.
+    iconWords: {
+      bear: "Bear",
+      bunny: "Bunny",
+      cat: "Cat",
+      dog: "Dog",
+      elephant: "Elephant",
+      fish: "Fish",
+      fox: "Fox",
+      frog: "Frog",
+      penguin: "Penguin",
+      snail: "Snail",
+      squirrel: "Squirrel",
+      whale: "Whale",
+    } as Readonly<Record<string, string>>,
+    // An icon word this phone's app does not know yet (another phone has a newer app).
+    unknownIcon: "Baby",
+    colorWords: {
+      sage: "Green",
+      sun: "Yellow",
+      teal: "Teal",
+      lilac: "Purple",
+      clay: "Peach",
+      sky: "Blue",
+    } as Readonly<Record<string, string>>,
+    // The round button at the top right, signed in. {baby} is an icon word such as "Fox".
+    headerButton: "{baby}. Switch baby or open your account",
+    headerButtonNoBaby: "Add a baby or open your account",
+    // The sheet the round button opens (Dec 30 drawings).
+    sheetTitle: "Who is this for?",
+    picked: "Picked",
+    tapToSwitch: "Tap to switch",
+    addBaby: "Add a baby",
+    // Only while the family shows no baby yet.
+    addFirstBaby: "Add your baby",
+    addFirstBabyHint: "Pick an icon so you can tell times apart later",
+    manage: "Your babies",
+    manageHint: "Change an icon, stop showing a baby",
+    account: "Your account",
+    accountHint: "Family code, phones, sign out",
+    // Add a baby, or change one.
+    addTitle: "Add a baby",
+    changeTitle: "Change this baby",
+    addIntro: "Pick an icon and a color. We never ask for a name.",
+    iconLegend: "Icon",
+    colorLegend: "Color",
+    // {baby} is an icon word.
+    iconTaken: "Another baby has this icon",
+    save: "Save",
+    cancel: "Cancel",
+    needsConnection:
+      "You need a connection to add or change a baby. Try again when you are back online.",
+    tooMany: "Your family already shows as many babies as it can.",
+    takenNow: "Someone just picked that icon on another phone. Pick another one.",
+    gone: "That baby was deleted on another phone.",
+    // {baby} is an icon word.
+    added: "Added {baby}.",
+    changed: "Saved.",
+    // After a second baby is added, once (the baby profiles plan, part 6). {baby} is the first
+    // baby's icon word. {n} is a number of times.
+    earlierTitle: "Whose are the earlier times?",
+    earlierBody: "{n} tummy times were saved before you added a second baby.",
+    earlierBodyOne: "1 tummy time was saved before you added a second baby.",
+    earlierGive: "They are {baby}'s",
+    earlierLeave: "Not sure, leave them",
+    earlierLeaveHint: "You can pick a baby for each one later.",
+    // {n} is a number of times, {baby} an icon word.
+    earlierDone: "Gave {n} times to {baby}.",
+    earlierDoneOne: "Gave 1 time to {baby}.",
+    earlierLeft: "We left them. They show as No baby picked.",
+    // Your babies (manage).
+    manageTitle: "Your babies",
+    manageIntro: "Babies stay in the order you added them.",
+    change: "Change",
+    hide: "Stop showing",
+    hideHint: "Keeps this baby's times. You can show this baby again.",
+    showAgain: "Show again",
+    hiddenTitle: "Not showing",
+    // At the foot of Change this baby, for the family's manager.
+    manageMore: "Stop showing or delete",
+    delete: "Delete",
+    // {baby} is an icon word.
+    deleteTitle: "Delete {baby} and all their times?",
+    deleteBody:
+      "This deletes {baby} and every tummy time saved for them, on every phone. It cannot be undone.",
+    deleteConfirm: "Delete for good",
+    deleteKeep: "Keep",
+    deleted: "Deleted.",
+    // After Stop showing, Show again or Delete worked but the list could not be read again.
+    listLater: "The list here will update when you are back online.",
+    hidden: "{baby} is not showing now.",
+    shown: "{baby} is showing again.",
+    managerOnly: "Only the person who made the family can stop showing or delete a baby.",
+    // The baby picker on the timer, Add a time and Change a time.
+    forLegend: "This time is for",
+    noBaby: "No baby picked",
+    noBabyTap: "No baby picked. Tap to choose.",
+    // The log's filter. Never one sum for all babies.
+    everyone: "Everyone",
+    showLegend: "Show times for",
+    // {baby} is an icon word. One line per baby on Home.
+    todayFor: "{baby}: {sessions}, {time}",
+    todayNoneFor: "{baby}: none yet today",
+  },
   log: {
     title: "Log",
     start: "Start tummy time",
@@ -369,7 +499,11 @@ export const en = {
     deleted: "Deleted {entry}.",
     undo: "Undo",
     putBack: "Put back {entry}.",
+    // Undo could not be saved on this phone; the Undo button stays.
+    undoFailed: "We could not put that time back. Please try Undo again.",
     notSaved: "This time could not be saved. Delete it, then use Add a time to put it back.",
+    // The same warning in the Timer's short log, which has no Delete: it points to the whole log.
+    notSavedShort: "This time could not be saved. Open See every day to fix it.",
     savedFlash: "Saved. Every minute counts.",
     // Lengths. {n} is a number of 2 or more.
     minuteOne: "1 minute",
@@ -497,6 +631,10 @@ export const en = {
       back: "Back to the log",
       // Opens "Change a time" for this entry.
       change: "Change this time",
+      // Deletes this time and goes back to the log, which offers Undo.
+      delete: "Delete this time",
+      // Shown on the time's own screen when the delete could not be saved on this phone.
+      deleteFailed: "We could not delete this time. Please try again.",
       // Status line after "Change a time" saved.
       saved: "Saved your change.",
     },
@@ -992,12 +1130,18 @@ export const en = {
     title: "This week",
     // The chart's heading when it shows an earlier week (Previous week on the Log screen).
     titleEarlier: "An earlier week",
+    // With two or more babies the chart shows one baby's week. {baby} is an icon word.
+    titleFor: "{baby}'s week",
+    titleEarlierFor: "{baby}: an earlier week",
     // The days the chart covers. {start} and {end} are days such as "December 8".
     range: "{start} to {end}",
     // {sessions} is a count such as "9 sessions", {time} a length such as "25 minutes". The
     // heading above already says which week, so this line does not repeat it. Sessions come
     // first, in the same words as each day's total on the Log list.
     total: "{sessions}, {time} in all",
+    // Over a day's bar, for a day with tummy time that came to less than a minute. "0" over a
+    // filled bar read as nothing; screen readers hear the real length from the bar's words.
+    underOne: "<1",
     // The same, for an earlier week. Kept as its own key in case a language needs other words.
     totalEarlier: "{sessions}, {time} in all",
     previous: "Previous week",
@@ -1045,7 +1189,8 @@ export const en = {
       answers:
         'Your "Getting started" answers, like an age range ("2 to 4 months") and the topics you picked. Never a birth date.',
       progress: "Which lessons you finished, and what you said about each activity.",
-      copy: "A copy of your tummy time log, so the app works with no signal. It does not hold names.",
+      copy: "A copy of your tummy time log and your babies' icons and colors, so the app works with no signal. It does not hold names.",
+      picked: "Which baby you picked last on this phone.",
       signedIn: "A small file that keeps you signed in.",
     },
     neverTitle: "What we never keep",
@@ -1080,6 +1225,7 @@ export const en = {
       oneEntry:
         "When you delete one tummy time, the server keeps it marked as deleted, so your other phones delete it too. It stays until the family is deleted.",
       oneName: "One person's name cannot be removed on its own yet.",
+      baby: "You can stop showing a baby and keep their times, or delete a baby and all their times.",
       signOut:
         "Signing out removes the copy of the log, your answers and your progress from this phone.",
       phone: '"Start over on this phone" on the About screen clears your answers and progress.',

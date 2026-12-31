@@ -248,6 +248,90 @@ describe("retryDelay", () => {
 });
 
 describe("the outbox", () => {
+  it("says a time was saved after waiting only when it waited: not on open, not straight through", async () => {
+    const s = setup();
+    s.engine.start();
+    await settle();
+    expect(s.engine.getState().ready).toBe(true);
+    expect(s.engine.getState().savedAfterWaiting).toBe(false);
+    // Straight through: its own message says it was saved, so this stays false.
+    await s.engine.add(body(30));
+    await settle();
+    expect(s.engine.getState().pending).toBe(0);
+    expect(s.engine.getState().savedAfterWaiting).toBe(false);
+    s.server.state.down = true;
+    await s.engine.add(body(60));
+    await s.engine.add(body(70));
+    await settle();
+    // Waiting on this phone, not sent: nothing to call "Saved" yet.
+    expect(s.engine.getState().pending).toBe(2);
+    expect(s.engine.getState().savedAfterWaiting).toBe(false);
+    s.server.state.down = false;
+    s.timers.fire();
+    await settle();
+    // Both waited, both went: true, for the whole queue, not just the first.
+    expect(s.engine.getState().pending).toBe(0);
+    expect(s.engine.getState().savedAfterWaiting).toBe(true);
+    // The next one goes straight through, so the wait is over.
+    await s.engine.add(body(80));
+    await settle();
+    expect(s.engine.getState().savedAfterWaiting).toBe(false);
+  });
+
+  it('a failed pull alone is no wait, and an old "Saved" does not come back after a blip', async () => {
+    const s = setup();
+    s.engine.start();
+    await settle();
+    // Nothing to send while the server is out of reach: no change waited.
+    const again = () => s.events.document.dispatchEvent(new Event("visibilitychange"));
+    s.server.state.down = true;
+    again();
+    await settle();
+    expect(s.engine.getState().status).toBe("unreachable");
+    s.server.state.down = false;
+    await s.engine.add(body(30));
+    await settle();
+    expect(s.engine.getState().pending).toBe(0);
+    expect(s.engine.getState().savedAfterWaiting).toBe(false);
+    // A real wait gives "Saved"; a later blip with nothing to send takes it away for good.
+    s.server.state.down = true;
+    await s.engine.add(body(60));
+    await settle();
+    s.server.state.down = false;
+    s.timers.fire();
+    await settle();
+    expect(s.engine.getState().savedAfterWaiting).toBe(true);
+    s.server.state.down = true;
+    again();
+    await settle();
+    expect(s.engine.getState().savedAfterWaiting).toBe(false);
+    s.server.state.down = false;
+    again();
+    await settle();
+    expect(s.engine.getState().status).toBe("saved");
+    expect(s.engine.getState().savedAfterWaiting).toBe(false);
+  });
+
+  it("does not call a refused change saved, even after a wait", async () => {
+    const s = setup();
+    s.engine.start();
+    await settle();
+    s.server.state.down = true;
+    await s.engine.add(body(60));
+    await settle();
+    s.server.state.down = false;
+    s.timers.fire();
+    await settle();
+    expect(s.engine.getState().savedAfterWaiting).toBe(true);
+    s.server.failNext.push("bad_request");
+    const refused = await s.engine.add(body(90));
+    await settle();
+    expect(s.engine.getState().pending).toBe(0);
+    expect(s.engine.getState().entries.find((e) => e.id === refused.id)?.notSaved).toBe(true);
+    // The last change did not get through, so the sync line must not say "Saved".
+    expect(s.engine.getState().savedAfterWaiting).toBe(false);
+  });
+
   it("saves on the phone first, then sends, in order, one at a time", async () => {
     const s = setup();
     s.engine.start();

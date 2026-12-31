@@ -4,7 +4,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { planStore, type Profile } from "../plan/store";
 import { Lessons } from "./Lessons";
-import { expectDraftTagsSayNotReviewed } from "../test/draft-tags";
+import { expectDraftBadgeAtFoot, expectDraftTagsSayNotReviewed } from "../test/draft-tags";
 import { NextLessonCard } from "./home/NextLessonCard";
 import { YourLessons } from "./home/YourLessons";
 import { YourPlan } from "./start/YourPlan";
@@ -124,5 +124,21 @@ describe.each([
       </MemoryRouter>,
     );
     expectDraftTagsSayNotReviewed(container);
+  });
+});
+
+// Lessons and Your plan show the tag's one word on each card; the Draft badge at the foot opens
+// the whole sentence for sighted people (Home has its own, in .home-draft).
+describe.each([
+  ["Lessons", () => <Lessons lessons={lessons} />],
+  ["Your plan", () => <YourPlan lessons={lessons} />],
+] as const)("%s: the Draft badge at the foot", (_name, Screen) => {
+  it("opens the whole draft sentence", () => {
+    const { container } = render(
+      <MemoryRouter>
+        <Screen />
+      </MemoryRouter>,
+    );
+    expectDraftBadgeAtFoot(container);
   });
 });

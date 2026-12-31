@@ -3,6 +3,7 @@ import { Link as RouterLink } from "react-router";
 import { Icon } from "../components/Icon";
 import { Illustration } from "../components/Illustration";
 import { Link } from "../components/Link";
+import { DraftBadgeSlot } from "../components/DraftBadgeSlot";
 import { Page } from "../components/Page";
 import { correctedAgeText } from "../plan/format";
 import { usePlan } from "../plan/store";
@@ -41,8 +42,7 @@ export function Home() {
   const online = useOnline();
   const age = profile ? correctedAgeText(profile).short : null;
   // The timer opens after the first lesson (ADR 0024). Until then Home offers that lesson in the
-  // timer's place, and the play button on Today is not drawn: it would lead to the same closed
-  // timer. "Baby crying?" and "When to call" never wait for a lesson.
+  // timer's place. "Baby crying?" and "When to call" never wait for a lesson.
   const timerOpen = useTimerOpen();
 
   // Each studio section is built once here; HOME_ORDER (the studio's saved order) says where it
@@ -55,8 +55,12 @@ export function Home() {
     hero: profile ? (
       <NextLesson />
     ) : (
-      <section className="soft-card soft-card--teal setup-card" aria-labelledby="setup-title">
-        <Illustration scene="welcome" className="setup-card__art" />
+      <section
+        className="soft-card soft-card--teal setup-card setup-card--compact"
+        aria-labelledby="setup-title"
+      >
+        {/* Drawn 6.5rem square, so the phone fetches the small file. */}
+        <Illustration scene="welcome" className="setup-card__art" sizes="6.5rem" />
         <div className="stack">
           <h2 id="setup-title">{en.home.setUpTitle}</h2>
           <p>{en.home.setUpBody}</p>
@@ -69,35 +73,31 @@ export function Home() {
     ),
     today: (
       <section className="stack" aria-labelledby="today-title">
-        <div className="section-head">
-          <h2 id="today-title">{en.home.todayTitle}</h2>
-          {/* The studio's round play button: tummy time starts from Today too. It goes where the
-              lead's "Start tummy time" goes, so it has the same name: one place, one name. */}
-          {timerOpen ? (
-            <RouterLink
-              to="/start-tummy-time"
-              className="today-go"
-              aria-label={en.home.startTummyTime}
-            >
-              <Icon name="play" filled />
-            </RouterLink>
-          ) : null}
-        </div>
+        {/* No round play button by the heading any more (Devin, Dec 30): it only opened the timer,
+            which "Start tummy time" just above already does. */}
+        <h2 id="today-title">{en.home.todayTitle}</h2>
         {status === "signedIn" ? (
           <Suspense fallback={<p className="today-line">{en.states.loading}</p>}>
             <TodayCard />
           </Suspense>
         ) : (
-          <p>
-            {en.home.todaySignedOut} <Link to="/welcome">{en.home.todaySignInLink}</Link>
-          </p>
+          // A real button, not a link inside the sentence (Devin, Dec 30: it "just looks like a
+          // link"). Outlined, so Start tummy time stays the one filled action.
+          <>
+            <p>{en.home.todaySignedOut}</p>
+            <Link to="/welcome" appearance="secondary" block>
+              {en.home.todaySignInLink}
+            </Link>
+          </>
         )}
       </section>
     ),
     call: (
+      // The soft red tint marks it (Devin, Dec 30: "I like the red tinted When to call"), with a
+      // "!" in place of the red phone circle, which read as an end-call button.
       <RouterLink to="/when-to-call" className="calm-card call-card">
         <span className="calm-card__icon call-card__icon" aria-hidden="true">
-          <Icon name="phone" />
+          {en.whenToCall.mark}
         </span>
         <span className="calm-card__text">
           <span className="calm-card__title">{en.whenToCall.title}</span>
@@ -113,32 +113,43 @@ export function Home() {
     ),
   };
 
-  // The two quick actions, one row, each half the width (Devin: on two rows they took too
+  // The two quick actions, one row, each as wide as its words need (Devin: on two rows they took too
   // much of the screen). Start is the filled one; Baby crying is the tinted, quieter one. The
   // Baby crying hint is no longer drawn, but stays in the link's name for screen readers, so its
   // name is unchanged. With large text the row cannot fit two, so the tiles stack (styles.css).
+  // Each icon sits inside its label, at the start of the first line, so a label that wraps
+  // stays compact and every line is centred in the tile (Dec 30 drawing: slim tiles).
   const lead = (
     <div className="home-lead" data-home-lead="">
       {timerOpen ? (
         <Link to="/start-tummy-time" appearance="primary" className="home-tile">
-          <Icon name="clock" />
-          <span className="home-tile__label">{en.home.startTummyTime}</span>
+          <span className="home-tile__label">
+            <Icon name="clock" />
+            {en.home.startTummyTime}
+          </span>
         </Link>
       ) : (
-        // Before the first lesson: the same filled tile, in the same place, but it says the timer
-        // opens after that lesson and goes to it. The hint is for screen readers only, after the
-        // words on the tile, so the link's name starts with what is seen (WCAG 2.5.3).
+        // Before the first lesson: the same filled tile, in the same place, but it goes to that
+        // lesson, with a book rather than a lock, since this tile is the way in (the lock stays on
+        // the Timer tab). The hint is for screen readers only, after the words on the tile, so
+        // the link's name starts with what is seen (WCAG 2.5.3).
         <Link to={`/lessons/${TIMER_OPENS_AFTER}`} appearance="primary" className="home-tile">
-          <Icon name="lock" />
-          <span className="home-tile__label">{en.timerLock.tile}</span>
+          <span className="home-tile__label">
+            <Icon name="book" />
+            {en.timerLock.tile}
+          </span>
           {/* The full stop ends the tile's words, so the two are heard as two sentences. */}
           <span className="visually-hidden">. {en.timerLock.tileHint}</span>
         </Link>
       )}
       <RouterLink to="/baby-crying" className="home-tile home-tile--crying">
-        <Icon name="heart" />
-        <span className="home-tile__label">{en.home.babyCrying}</span>
-        <span className="visually-hidden"> {en.home.babyCryingHint}</span>
+        <span className="home-tile__label">
+          <Icon name="heart" />
+          {en.home.babyCrying}
+        </span>
+        {/* "Try this" left the tile to keep it one line (Devin, Dec 30); screen readers still
+            hear it, after the words on the tile. */}
+        <span className="visually-hidden">{` ${en.home.babyCryingTry} ${en.home.babyCryingHint}`}</span>
       </RouterLink>
     </div>
   );
@@ -165,8 +176,14 @@ export function Home() {
         ))}
       </Suspense>
 
-      {/* No footer: About and Add to home screen are in the header's Draft badge (and About links
-          to Add to home screen). The demo has no server, so it has no server line either. */}
+      {/* The Draft badge, at the foot of Home since the header row became the logo, "Worried?" and
+          the round button (Dec 30). At the foot, not the top, so the next lesson card stays the
+          first thing on Home and the first stop for the keyboard. The same badge and popover: the
+          test-site and draft words, About this app and Add to home screen. It draws nothing on the
+          real site with signed-off lessons. The demo has no server, so it has no server line. */}
+      <div className="home-draft">
+        <DraftBadgeSlot />
+      </div>
       {__DEMO__ ? null : (
         // Says nothing while all is well, so nothing is read out each time Home opens. The line
         // appears in a polite live region that is always here, so it is heard when it appears.

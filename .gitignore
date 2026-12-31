@@ -24,3 +24,6 @@ live-results/
 
 # Lighthouse CI results (.github/workflows/lighthouse.yml)
 .lighthouseci/
+
+# TypeScript incremental build state (tsc -b): made on every run, never committed.
+*.tsbuildinfo

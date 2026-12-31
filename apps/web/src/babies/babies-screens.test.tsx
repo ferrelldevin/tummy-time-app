@@ -1,0 +1,469 @@
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { BABY_COLORS, BABY_ICONS, type BabyRead } from "@tummy/shared";
+import { App } from "../App";
+import { startLogSync, wipeLocalData } from "../log/local-data";
+import { timer } from "../log/timer";
+import { planStore } from "../plan/store";
+import { TIMER_OPENS_AFTER } from "../plan/timer-lock";
+import { en } from "../strings/en";
+import { stubApi } from "../test/api-stub";
+import { axeViolations } from "../test/axe";
+import { BABY_ICON_PATHS } from "./icons";
+import { pickedFrom } from "./useBabies";
+import { timesFor } from "./rules";
+
+/**
+ * The baby screens (ADR 0026) in jsdom: the round button and "Who is this for?", the timer's
+ * baby chips, the log's filter, Home's line per baby, Add a baby with "Whose are the earlier
+ * times?", and Your babies. A small fake server holds the family's babies; the rest is the usual
+ * API stub. Real Chrome pictures with one, two and three babies are in the PR.
+ */
+
+const t = en.babies;
+const FOX = "11111111-1111-4111-8111-111111111111";
+const BEAR = "22222222-2222-4222-8222-222222222222";
+const SNAIL = "33333333-3333-4333-8333-333333333333";
+
+function baby(id: string, icon: string, color: string, hidden = false): BabyRead {
+  return { id, icon, color, hidden, createdAt: "2026-12-01T00:00:00.000Z" };
+}
+
+let babies: BabyRead[] = [];
+let logPuts: { id: string; body: Record<string, unknown> }[] = [];
+
+/** A fake server for babies and log writes, over the plain stub. */
+function family(list: BabyRead[], role: "owner" | "helper" | "family" = "owner") {
+  babies = list;
+  logPuts = [];
+  stubApi({ signedIn: true, me: { role } });
+  const inner = globalThis.fetch;
+  vi.stubGlobal("fetch", (input: RequestInfo | URL, init: RequestInit = {}) => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    const method = init.method ?? "GET";
+    if (url === "/api/babies" && method === "GET") {
+      return Promise.resolve(Response.json({ babies }));
+    }
+    const putBaby = /^\/api\/babies\/([^/]+)$/.exec(url);
+    if (putBaby && method === "PUT") {
+      const body = JSON.parse(typeof init.body === "string" ? init.body : "{}") as {
+        icon: string;
+        color: string;
+      };
+      const id = decodeURIComponent(putBaby[1] ?? "");
+      const made = baby(id, body.icon, body.color);
+      babies = [...babies.filter((b) => b.id !== id), made];
+      return Promise.resolve(Response.json(made));
+    }
+    if (url.startsWith("/api/logs/") && method === "PUT") {
+      const body = JSON.parse(typeof init.body === "string" ? init.body : "{}") as Record<
+        string,
+        unknown
+      >;
+      const id = url.slice("/api/logs/".length);
+      logPuts.push({ id, body });
+      return Promise.resolve(
+        Response.json({ id, ...body, rev: logPuts.length, deletedAt: null, caregiverId: null }),
+      );
+    }
+    return inner(input, init);
+  });
+}
+
+function renderAt(path: string) {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <App />
+    </MemoryRouter>,
+  );
+}
+
+async function addTime(minutesAgo: number, seconds: number, babyId: string | null) {
+  const sync = await startLogSync();
+  return sync.add({
+    startedAt: new Date(Date.now() - minutesAgo * 60_000).toISOString(),
+    durationSeconds: seconds,
+    babyId,
+  });
+}
+
+beforeEach(() => {
+  planStore.markDone(TIMER_OPENS_AFTER);
+});
+
+afterEach(async () => {
+  cleanup();
+  timer.stop(Date.now());
+  planStore.clear();
+  await wipeLocalData();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+describe("the icon set and colors, in one place", () => {
+  it("every icon word has a drawing and a word, and every color a word", () => {
+    for (const icon of BABY_ICONS) {
+      expect(BABY_ICON_PATHS[icon]?.length, icon).toBeGreaterThan(0);
+      expect(t.iconWords[icon], icon).toBeTruthy();
+    }
+    for (const color of BABY_COLORS) expect(t.colorWords[color], color).toBeTruthy();
+  });
+
+  it("the drawings carry no metadata or outside links", () => {
+    for (const paths of Object.values(BABY_ICON_PATHS)) {
+      for (const p of paths) expect(p.d).toMatch(/^[MmLlHhVvCcSsQqTtAaZz0-9.,\s-]+$/);
+    }
+  });
+});
+
+describe("rules for the picked baby and whose times count", () => {
+  const list = [
+    baby(FOX, "fox", "clay"),
+    baby(BEAR, "bear", "sage"),
+    baby(SNAIL, "snail", "sun", true),
+  ];
+  it("the picked baby, else the first baby showing; never a hidden one", () => {
+    expect(pickedFrom(list, BEAR)?.id).toBe(BEAR);
+    expect(pickedFrom(list, SNAIL)?.id).toBe(FOX);
+    expect(pickedFrom(list, null)?.id).toBe(FOX);
+    expect(pickedFrom([], null)).toBeNull();
+  });
+  it("one baby's times; a time with no baby counts only while one baby shows", () => {
+    const times = [{ babyId: FOX }, { babyId: BEAR }, { babyId: null }];
+    expect(timesFor(times, list, FOX)).toHaveLength(1);
+    expect(timesFor(times, list, null)).toHaveLength(3);
+    expect(timesFor(times, [baby(FOX, "fox", "clay")], FOX)).toHaveLength(2);
+  });
+});
+
+describe("the round button and Who is this for?", () => {
+  it("shows the picked baby, and switching there switches the timer's baby", async () => {
+    family([baby(FOX, "fox", "clay"), baby(BEAR, "bear", "sage")]);
+    const { container } = renderAt("/start-tummy-time");
+    const round = await screen.findByRole("button", {
+      name: en.babies.headerButton.replace("{baby}", "Fox"),
+    });
+    fireEvent.click(round);
+    const sheet = await screen.findByRole("dialog", { name: t.sheetTitle });
+    expect(within(sheet).getByRole("button", { name: /Fox/ }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+    expect(
+      within(sheet)
+        .getByRole("link", { name: new RegExp(t.account) })
+        .getAttribute("href"),
+    ).toBe("/account");
+    expect(await axeViolations(container)).toEqual([]);
+    fireEvent.click(within(sheet).getByRole("button", { name: /Bear/ }));
+    expect(
+      await screen.findByRole("button", { name: en.babies.headerButton.replace("{baby}", "Bear") }),
+    ).toBeDefined();
+    const chips = screen.getByRole("group", { name: t.forLegend });
+    expect(within(chips).getByRole<HTMLInputElement>("radio", { name: /Bear/ }).checked).toBe(true);
+    expect(planStore.get().pickedBabyId).toBe(BEAR);
+  });
+
+  it("with no baby yet: the person, and the sheet offers Add your baby", async () => {
+    family([]);
+    renderAt("/");
+    fireEvent.click(await screen.findByRole("button", { name: t.headerButtonNoBaby }));
+    const sheet = await screen.findByRole("dialog", { name: t.sheetTitle });
+    expect(
+      within(sheet)
+        .getByRole("link", { name: new RegExp(t.addFirstBaby) })
+        .getAttribute("href"),
+    ).toBe("/babies/new");
+  });
+});
+
+describe("the timer saves for one baby", () => {
+  it("two babies: the chips show, and the time is saved for the picked one, by name of its icon", async () => {
+    family([baby(FOX, "fox", "clay"), baby(BEAR, "bear", "sage")]);
+    planStore.pickBaby(BEAR);
+    renderAt("/start-tummy-time");
+    const chips = await screen.findByRole("group", { name: t.forLegend });
+    expect(within(chips).getAllByRole("radio")).toHaveLength(2);
+    vi.useFakeTimers({ toFake: ["Date"] });
+    fireEvent.click(screen.getByRole("button", { name: en.startTummyTime.start }));
+    vi.setSystemTime(Date.now() + 5 * 60_000);
+    fireEvent.click(screen.getByRole("button", { name: en.startTummyTime.stop }));
+    expect(await screen.findByText("Saved 5 minutes for Bear. Every minute counts.")).toBeDefined();
+    const sync = await startLogSync();
+    expect(sync.getState().entries[0]?.babyId).toBe(BEAR);
+  });
+
+  it("one baby: no chips, and the time is still that baby's", async () => {
+    family([baby(FOX, "fox", "clay")]);
+    renderAt("/start-tummy-time");
+    await screen.findByRole("button", { name: en.babies.headerButton.replace("{baby}", "Fox") });
+    expect(screen.queryByRole("group", { name: t.forLegend })).toBeNull();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    fireEvent.click(screen.getByRole("button", { name: en.startTummyTime.start }));
+    vi.setSystemTime(Date.now() + 3 * 60_000);
+    fireEvent.click(screen.getByRole("button", { name: en.startTummyTime.stop }));
+    expect(await screen.findByText(/Saved 3 minutes of tummy time/)).toBeDefined();
+    const sync = await startLogSync();
+    expect(sync.getState().entries[0]?.babyId).toBe(FOX);
+  });
+});
+
+describe("the log and Home never add babies together", () => {
+  it("Everyone: a total per baby under each day, and a time with no baby says so", async () => {
+    family([baby(FOX, "fox", "clay"), baby(BEAR, "bear", "sage")]);
+    await addTime(30, 600, FOX);
+    await addTime(20, 600, BEAR);
+    await addTime(10, 300, null);
+    const { container } = renderAt("/log");
+    const show = await screen.findByRole("group", { name: t.showLegend });
+    fireEvent.click(within(show).getByRole("radio", { name: t.everyone }));
+    expect(await screen.findByText("Fox: 1 session, 10 minutes in all")).toBeDefined();
+    expect(screen.getByText("Bear: 1 session, 10 minutes in all")).toBeDefined();
+    expect(screen.getByText(`${t.noBaby}: 1 session, 5 minutes in all`)).toBeDefined();
+    // Never one sum over babies.
+    expect(screen.queryByText(/3 sessions, 25 minutes in all/)).toBeNull();
+    expect(screen.getByRole("link", { name: t.noBabyTap })).toBeDefined();
+    expect(await axeViolations(container)).toEqual([]);
+    fireEvent.click(within(show).getByRole("radio", { name: /Fox/ }));
+    expect((await screen.findAllByText("1 session, 10 minutes in all")).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Bear:/)).toBeNull();
+  });
+
+  it("Home: one line per baby, in the order they were added", async () => {
+    family([baby(FOX, "fox", "clay"), baby(BEAR, "bear", "sage")]);
+    await addTime(30, 600, BEAR);
+    renderAt("/");
+    const fox = await screen.findByText(t.todayNoneFor.replace("{baby}", "Fox"));
+    const bear = screen.getByText("Bear: 1 session, 10 minutes");
+    expect(fox.compareDocumentPosition(bear) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Fox is picked and has no time yet: no empty week chart, the same rule as one baby. Its line
+    // already says "none yet".
+    expect(screen.queryByRole("heading", { name: /week/ })).toBeNull();
+  });
+});
+
+describe("Add a baby", () => {
+  it("the second baby: asks once whose the earlier times are, and gives them to the first", async () => {
+    family([baby(FOX, "fox", "clay")]);
+    await addTime(30, 600, null);
+    await addTime(20, 300, null);
+    const { container } = renderAt("/babies/new");
+    await screen.findByRole("heading", { level: 1, name: t.addTitle });
+    // Fox's icon is taken and not offered.
+    const icons = screen.getByRole("group", { name: t.iconLegend });
+    expect(within(icons).getByRole<HTMLInputElement>("radio", { name: /Fox/ }).disabled).toBe(true);
+    expect(await axeViolations(container)).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: t.save }));
+    expect(await screen.findByRole("heading", { name: t.earlierTitle })).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: /They are Fox's/ }));
+    expect(await screen.findByText("Gave 2 times to Fox.")).toBeDefined();
+    const sync = await startLogSync();
+    await waitFor(() => {
+      expect(sync.getState().entries.every((e) => e.babyId === FOX)).toBe(true);
+    });
+  });
+});
+
+describe("Your babies", () => {
+  it("a helper can change a baby's icon but not stop showing or delete one", async () => {
+    family([baby(FOX, "fox", "clay")], "helper");
+    const { container } = renderAt("/babies");
+    const row = await screen.findByRole("link", { name: /Fox\s*Change/ });
+    expect(row.getAttribute("href")).toBe(`/babies/${FOX}/change`);
+    expect(await axeViolations(container)).toEqual([]);
+    cleanup();
+    renderAt(`/babies/${FOX}/change`);
+    expect(await screen.findByText(t.managerOnly)).toBeDefined();
+    expect(screen.queryByRole("button", { name: t.hide })).toBeNull();
+    expect(screen.queryByRole("button", { name: t.delete })).toBeNull();
+  });
+
+  it("the manager finds Stop showing and Delete on Change this baby, and Delete asks first", async () => {
+    family([baby(FOX, "fox", "clay")], "owner");
+    const { container } = renderAt(`/babies/${FOX}/change`);
+    expect(await screen.findByRole("button", { name: t.hide })).toBeDefined();
+    expect(await axeViolations(container)).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: t.delete }));
+    const box = await screen.findByRole("dialog", {
+      name: t.deleteTitle.replace("{baby}", "Fox"),
+    });
+    // Keep is the filled, easy choice and comes first; Delete for good is the soft red one,
+    // beside it in the same row.
+    const [keep, del] = within(box).getAllByRole("button");
+    expect(keep?.textContent).toBe(t.deleteKeep);
+    expect(keep?.className).toContain("btn--primary");
+    expect(del?.textContent).toBe(t.deleteConfirm);
+    expect(del?.className).toContain("btn--danger");
+    expect(keep?.parentElement).toBe(del?.parentElement);
+    expect(box.className).toContain("dialog--sheet");
+  });
+});
+
+describe("Delete on a time's own screen", () => {
+  it("coming back keeps Everyone, and Undo puts focus back on that time", async () => {
+    family([baby(FOX, "fox", "clay"), baby(BEAR, "bear", "sage")]);
+    await addTime(30, 600, FOX);
+    await addTime(20, 300, BEAR);
+    renderAt("/log");
+    const show = await screen.findByRole("group", { name: t.showLegend });
+    fireEvent.click(within(show).getByRole("radio", { name: t.everyone }));
+    fireEvent.click(await screen.findByRole("link", { name: / 5 minutes$/ }));
+    fireEvent.click(await screen.findByRole("button", { name: en.caregivers.entry.delete }));
+    const undo = await screen.findByRole("button", { name: en.log.undo });
+    // Still Everyone: Bear's time would not show under Fox (the picked baby).
+    const again = screen.getByRole("group", { name: t.showLegend });
+    expect(within(again).getByRole<HTMLInputElement>("radio", { name: t.everyone }).checked).toBe(
+      true,
+    );
+    fireEvent.click(undo);
+    const back = await screen.findByRole("link", { name: / 5 minutes$/ });
+    await waitFor(() => {
+      expect(document.activeElement).toBe(back);
+    });
+  });
+
+  it("after Change and its save, Delete still comes back to Everyone", async () => {
+    family([baby(FOX, "fox", "clay"), baby(BEAR, "bear", "sage")]);
+    await addTime(30, 600, FOX);
+    await addTime(20, 300, BEAR);
+    renderAt("/log");
+    const show = await screen.findByRole("group", { name: t.showLegend });
+    fireEvent.click(within(show).getByRole("radio", { name: t.everyone }));
+    fireEvent.click(await screen.findByRole("link", { name: / 5 minutes$/ }));
+    fireEvent.click(await screen.findByRole("link", { name: en.caregivers.entry.change }));
+    fireEvent.click(await screen.findByRole("button", { name: en.addTime.submit }));
+    expect(await screen.findByText(en.caregivers.entry.saved)).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: en.caregivers.entry.delete }));
+    const undo = await screen.findByRole("button", { name: en.log.undo });
+    const again = screen.getByRole("group", { name: t.showLegend });
+    expect(within(again).getByRole<HTMLInputElement>("radio", { name: t.everyone }).checked).toBe(
+      true,
+    );
+    fireEvent.click(undo);
+    const back = await screen.findByRole("link", { name: / 5 minutes$/ });
+    await waitFor(() => {
+      expect(document.activeElement).toBe(back);
+    });
+  });
+
+  it("Cancel on Change, then Delete, still comes back to Everyone; Back to the log keeps it", async () => {
+    family([baby(FOX, "fox", "clay"), baby(BEAR, "bear", "sage")]);
+    await addTime(30, 600, FOX);
+    await addTime(20, 300, BEAR);
+    renderAt("/log");
+    const show = await screen.findByRole("group", { name: t.showLegend });
+    fireEvent.click(within(show).getByRole("radio", { name: t.everyone }));
+    fireEvent.click(await screen.findByRole("link", { name: / 5 minutes$/ }));
+    // Back to the log keeps Everyone.
+    fireEvent.click(await screen.findByRole("link", { name: en.caregivers.entry.back }));
+    const shown = await screen.findByRole("group", { name: t.showLegend });
+    expect(within(shown).getByRole<HTMLInputElement>("radio", { name: t.everyone }).checked).toBe(
+      true,
+    );
+    fireEvent.click(await screen.findByRole("link", { name: / 5 minutes$/ }));
+    fireEvent.click(await screen.findByRole("link", { name: en.caregivers.entry.change }));
+    fireEvent.click(await screen.findByRole("link", { name: en.editTime.cancel }));
+    fireEvent.click(await screen.findByRole("button", { name: en.caregivers.entry.delete }));
+    await screen.findByRole("button", { name: en.log.undo });
+    const again = screen.getByRole("group", { name: t.showLegend });
+    expect(within(again).getByRole<HTMLInputElement>("radio", { name: t.everyone }).checked).toBe(
+      true,
+    );
+  });
+
+  it("an Undo this phone cannot save says so and keeps Undo", async () => {
+    family([baby(FOX, "fox", "clay")]);
+    const entry = await addTime(30, 600, FOX);
+    const sync = await startLogSync();
+    renderAt(`/log/entries/${entry.id}`);
+    fireEvent.click(await screen.findByRole("button", { name: en.caregivers.entry.delete }));
+    const undo = await screen.findByRole("button", { name: en.log.undo });
+    vi.spyOn(sync, "restore").mockRejectedValue(new Error("storage full"));
+    fireEvent.click(undo);
+    expect(await screen.findByText(en.log.undoFailed)).toBeDefined();
+    expect(screen.getByRole("button", { name: en.log.undo })).toBeDefined();
+  });
+
+  it("Undo of a time not in the times shown puts focus on the heading", async () => {
+    family([baby(FOX, "fox", "clay"), baby(BEAR, "bear", "sage")]);
+    await addTime(30, 600, FOX);
+    const bears = await addTime(20, 300, BEAR);
+    // Opened straight from its address: the log comes back on the picked baby, Fox.
+    renderAt(`/log/entries/${bears.id}`);
+    fireEvent.click(await screen.findByRole("button", { name: en.caregivers.entry.delete }));
+    fireEvent.click(await screen.findByRole("button", { name: en.log.undo }));
+    const heading = screen.getByRole("heading", { level: 1, name: en.log.title });
+    await waitFor(() => {
+      expect(document.activeElement).toBe(heading);
+    });
+    expect(screen.queryByRole("link", { name: / 5 minutes$/ })).toBeNull();
+  });
+
+  it("a delete this phone cannot save says so and keeps the time", async () => {
+    family([baby(FOX, "fox", "clay")]);
+    const entry = await addTime(30, 600, FOX);
+    const sync = await startLogSync();
+    vi.spyOn(sync, "remove").mockRejectedValue(new Error("storage full"));
+    renderAt(`/log/entries/${entry.id}`);
+    fireEvent.click(await screen.findByRole("button", { name: en.caregivers.entry.delete }));
+    expect(await screen.findByText(en.caregivers.entry.deleteFailed)).toBeDefined();
+    expect(
+      screen.getByRole("heading", { level: 1, name: en.caregivers.entry.title }),
+    ).toBeDefined();
+  });
+});
+
+describe("review fixes", () => {
+  it("one baby showing and one hidden: the shown baby's totals never include the hidden baby's", async () => {
+    family([baby(FOX, "fox", "clay"), baby(BEAR, "bear", "sage", true)]);
+    await addTime(30, 600, FOX);
+    await addTime(20, 300, BEAR);
+    const { unmount } = renderAt("/log");
+    expect((await screen.findAllByText("1 session, 10 minutes in all")).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/2 sessions, 15 minutes in all/)).toBeNull();
+    // The hidden baby's times are still there, under Everyone, with their own total.
+    const show = screen.getByRole("group", { name: t.showLegend });
+    fireEvent.click(within(show).getByRole("radio", { name: t.everyone }));
+    expect(await screen.findByText("Bear: 1 session, 5 minutes in all")).toBeDefined();
+    unmount();
+    // Home and the Timer's short log: Fox's alone too.
+    renderAt("/");
+    expect(
+      await screen.findByText(/1 session of tummy time today, 10 minutes in all/),
+    ).toBeDefined();
+    cleanup();
+    renderAt("/start-tummy-time");
+    expect((await screen.findAllByText("1 session, 10 minutes in all")).length).toBeGreaterThan(0);
+  });
+
+  it("Change a time keeps a baby that another phone changed while the form was open", async () => {
+    family([baby(FOX, "fox", "clay"), baby(BEAR, "bear", "sage")]);
+    const entry = await addTime(30, 600, FOX);
+    renderAt(`/log/entries/${entry.id}/edit`);
+    await screen.findByRole("group", { name: t.forLegend });
+    // Another phone moves the time to Bear; it syncs in under the open form.
+    const sync = await startLogSync();
+    await sync.update(entry.id, {
+      startedAt: entry.startedAt,
+      durationSeconds: entry.durationSeconds,
+      babyId: BEAR,
+    });
+    logPuts = [];
+    fireEvent.change(screen.getByLabelText(en.addTime.minutesLabel), { target: { value: "12" } });
+    fireEvent.click(screen.getByRole("button", { name: en.addTime.submit }));
+    // The form's own save (12 minutes) carries no baby: Fox, as the form opened, is never put back.
+    await waitFor(() => {
+      expect(logPuts.some((p) => p.body.durationSeconds === 720)).toBe(true);
+    });
+    const formSave = logPuts.find((p) => p.body.durationSeconds === 720);
+    expect(formSave?.body.babyId).not.toBe(FOX);
+    expect(sync.getState().entries.find((e) => e.id === entry.id)?.babyId).toBe(BEAR);
+  });
+
+  it("before the babies have been read once, the header is the plain account link", async () => {
+    stubApi({ signedIn: true, replies: { "GET /api/babies": ["network-error", "network-error"] } });
+    renderAt("/");
+    expect(await screen.findByRole("link", { name: en.account.headerAccount })).toBeDefined();
+    expect(screen.queryByRole("button", { name: t.headerButtonNoBaby })).toBeNull();
+  });
+});
