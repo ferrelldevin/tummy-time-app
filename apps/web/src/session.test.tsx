@@ -80,7 +80,8 @@ describe("the server cannot be reached when the app opens", () => {
     });
     const { container } = renderAt("/log");
     expect(await screen.findByRole("heading", { level: 1, name: en.log.title })).toBeDefined();
-    expect(screen.getByRole("link", { name: en.account.headerAccount })).toBeDefined();
+    // Signed in: the round button opens "Who is this for?" (no baby yet in this family).
+    expect(await screen.findByRole("button", { name: en.babies.headerButtonNoBaby })).toBeDefined();
     // Offline with nothing waiting to go: the phone's copy is what there is, and the sync line
     // says nothing (a bare "Saved" here would claim a save nobody made).
     await syncReady();
@@ -171,7 +172,7 @@ describe("the server cannot be reached when the app opens", () => {
     renderAt("/");
     expect(await screen.findByRole("link", { name: en.account.headerSignIn })).toBeDefined();
     goOnline();
-    expect(await screen.findByRole("link", { name: en.account.headerAccount })).toBeDefined();
+    expect(await screen.findByRole("button", { name: en.babies.headerButtonNoBaby })).toBeDefined();
   });
 
   it("an error answer from the server is not 'no signal': the error state, as before", async () => {

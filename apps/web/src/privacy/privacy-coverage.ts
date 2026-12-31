@@ -38,7 +38,7 @@ export const PHONE_ROWS: readonly (readonly [where: string, covers: readonly Pho
   ["IndexedDB", ["copy"]],
   ["Cache storage", null], // the app's own files, no family data
   ["sessionStorage `tummy-demo-update`", null], // demo build only: build file names and a screen
-  ["localStorage `tummy-plan`", ["answers", "progress"]],
+  ["localStorage `tummy-plan`", ["answers", "progress", "picked"]],
   // The optional display name for the caregiver. Not built yet. A baby never gets a name
   // (ADR 0026), so `never.names` ("Your baby's name") stays true.
   ["localStorage `tummy-plan`", null],

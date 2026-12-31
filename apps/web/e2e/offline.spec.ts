@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { axeViolations } from "./axe";
 import { doubleTextSize, sidewaysOverflow } from "./layout";
 import {
@@ -13,6 +13,20 @@ import {
   waitForServiceWorker,
   nothingWaiting,
 } from "./offline-helpers";
+
+/**
+ * Signed in, the round button opens "Who is this for?" (Dec 30), and the account is a row in it.
+ */
+async function openAccount(page: Page): Promise<void> {
+  await page
+    .getByRole("banner")
+    .getByRole("button", { name: /open your account/ })
+    .click();
+  await page
+    .getByRole("dialog", { name: "Who is this for?" })
+    .getByRole("link", { name: /Your account/ })
+    .click();
+}
 
 /**
  * Offline (Block 7), against the production build with its service worker really running.
@@ -72,7 +86,9 @@ test("signed in, offline: the app opens on the phone's copy, a new time is saved
     await a.reload();
     // Signed in, not confirmed yet: the log, not Welcome or an error.
     await expect(a.getByRole("heading", { level: 1, name: "Log" })).toBeVisible();
-    await expect(a.getByRole("banner").getByRole("link", { name: "Account" })).toBeVisible();
+    await expect(
+      a.getByRole("banner").getByRole("button", { name: /open your account/ }),
+    ).toBeVisible();
     await addTime(a, 20, 8);
     await expect(a.getByText("Saved on this phone", { exact: true })).toBeVisible();
     await expect(a.getByRole("button", { name: /^Delete .*, 8 minutes$/ })).toBeVisible();
@@ -138,7 +154,7 @@ test("offline, signing out says it needs a connection and keeps this phone's cop
   // Signed up with nothing saved yet: the sync line has read the log and says nothing.
   await expect(page.locator('.sync-status[data-ready="true"]')).toBeAttached();
   await expect(page.getByText("Saved", { exact: true })).toHaveCount(0);
-  await page.getByRole("banner").getByRole("link", { name: "Account" }).click();
+  await openAccount(page);
   await expect(page.getByRole("heading", { level: 1, name: "Your account" })).toBeVisible();
 
   await context.setOffline(true);
@@ -170,7 +186,7 @@ test("the worker's caches hold no API answer, family code, session or log entry"
   await waitForServiceWorker(page);
   await addTime(page, 40, 6);
   await nothingWaiting(page);
-  await page.getByRole("banner").getByRole("link", { name: "Account" }).click();
+  await openAccount(page);
   await expect(page.getByText("Signed in on 1 phone.")).toBeVisible();
   // Some offline use too: an open, an entry, and back.
   await context.setOffline(true);

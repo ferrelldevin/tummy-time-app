@@ -77,9 +77,14 @@ describe("what needs sign-in", () => {
     cleanup();
     stubApi({ signedIn: true });
     renderAt("/");
-    expect((await screen.findByRole("link", { name: a.headerAccount })).getAttribute("href")).toBe(
-      "/account",
-    );
+    // Signed in: the round button opens "Who is this for?", which leads to the account.
+    const round = await screen.findByRole("button", { name: en.babies.headerButtonNoBaby });
+    fireEvent.click(round);
+    expect(
+      (await screen.findByRole("link", { name: new RegExp(en.babies.account) })).getAttribute(
+        "href",
+      ),
+    ).toBe("/account");
   });
 
   it.each(["/welcome", "/sign-in", "/create-account", "/signed-out"])(

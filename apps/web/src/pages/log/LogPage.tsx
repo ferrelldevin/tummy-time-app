@@ -21,6 +21,11 @@ import { loggedBefore, weekDays } from "../../log/week";
 import { byDay } from "./by-day";
 import { SyncStatusLine } from "./SyncStatusLine";
 import { WeekChart, weekTotalText } from "./WeekChart";
+import type { BabyRead } from "@tummy/shared";
+import { BabyAvatar, babyWord } from "../../babies/BabyAvatar";
+import { BabyPicker } from "../../babies/BabyPicker";
+import { babyFor, timesFor } from "../../babies/rules";
+import { useBabies } from "../../babies/useBabies";
 
 const t = en.log;
 
@@ -47,6 +52,17 @@ export function LogPage() {
   const [weeksBack, setWeeksBack] = useState(0);
   const [weekNotice, setWeekNotice] = useState("");
   const undoRef = useRef<HTMLButtonElement>(null);
+  // Which times to show (ADR 0026): one baby, or Everyone (null). Starts on the picked baby, and
+  // only matters with two or more babies showing. Never one sum over all babies.
+  const babies = useBabies();
+  const [filter, setFilter] = useState<string | undefined>(undefined);
+  const shownBaby: BabyRead | null = !babies.many
+    ? null
+    : filter === "everyone"
+      ? null
+      : (babies.showing.find((b) => b.id === filter) ?? babies.picked);
+  const everyone = babies.many && shownBaby === null;
+  const entries = shownBaby ? timesFor(state.entries, state.babies, shownBaby.id) : state.entries;
 
   // Arrived from "Add a time" after saving: say so in the live region (written after the
   // screen appears, so a screen reader announces it), and forget it so a reload does not repeat it.
@@ -91,7 +107,7 @@ export function LogPage() {
   /** Shows another week, and says which (its days and total) for screen readers. */
   function showWeek(next: number) {
     const now = new Date();
-    const days = weekDays(state.entries, now, next);
+    const days = weekDays(entries, now, next);
     const first = days[0];
     const last = days.at(-1);
     setWeeksBack(next);
@@ -116,18 +132,22 @@ export function LogPage() {
     );
   } else if (!state.ready) {
     body = <LoadingState />;
-  } else if (state.entries.length === 0) {
+  } else if (entries.length === 0) {
     body = <EmptyState title={t.emptyTitle} body={t.emptyBody} />;
   } else {
-    body = byDay(state.entries, new Date()).map((group) => (
+    body = byDay(entries, new Date()).map((group) => (
       <section key={group.key} aria-labelledby={`day-${group.key}`} className="log-day">
         <h2 id={`day-${group.key}`}>{group.heading}</h2>
-        <p className="log-day__total">
-          {dayTotalText(
-            group.entries.length,
-            group.entries.reduce((sum, e) => sum + e.durationSeconds, 0),
-          )}
-        </p>
+        {everyone ? (
+          <DayTotalsByBaby entries={group.entries} babies={state.babies} showing={babies.showing} />
+        ) : (
+          <p className="log-day__total">
+            {dayTotalText(
+              group.entries.length,
+              group.entries.reduce((sum, e) => sum + e.durationSeconds, 0),
+            )}
+          </p>
+        )}
         <ul className="log-list" role="list">
           {group.entries.map((entry) => {
             const start = new Date(entry.startedAt);
@@ -139,6 +159,7 @@ export function LogPage() {
                     <span>{lengthText(entry.durationSeconds)}</span>
                   </Link>
                 </p>
+                {everyone ? <EntryBaby entry={entry} babies={state.babies} /> : null}
                 <p className="log-entry__by">
                   {fill(en.caregivers.loggedBy, {
                     name: loggedByName(caregivers, entry.caregiverId),
@@ -187,9 +208,22 @@ export function LogPage() {
           </Button>
         ) : null}
       </div>
-      {state.ready && state.entries.length > 0 ? (
+      {babies.many && babies.picked ? (
+        <BabyPicker
+          legend={en.babies.showLegend}
+          babies={babies.showing}
+          value={shownBaby?.id ?? null}
+          allowNone
+          noneLabel={en.babies.everyone}
+          onChange={(id) => {
+            setFilter(id ?? "everyone");
+            setWeeksBack(0);
+          }}
+        />
+      ) : null}
+      {state.ready && entries.length > 0 && !everyone ? (
         <LogWeekChart
-          entries={state.entries}
+          entries={entries}
           weeksBack={weeksBack}
           announcement={weekNotice}
           onShow={showWeek}
@@ -228,5 +262,58 @@ function LogWeekChart({
         announcement,
       }}
     />
+  );
+}
+
+/**
+ * Under each day in the Everyone view: one total per baby, in the order the babies were added,
+ * and one for times with no baby. Never one sum over all babies.
+ */
+function DayTotalsByBaby({
+  entries,
+  babies,
+  showing,
+}: {
+  entries: LocalEntry[];
+  babies: BabyRead[];
+  showing: BabyRead[];
+}) {
+  const groups: { key: string; label: string; list: LocalEntry[] }[] = [];
+  const order = [...showing, ...babies.filter((b) => b.hidden)];
+  for (const baby of order) {
+    const list = entries.filter((e) => babyFor(e, babies)?.id === baby.id);
+    if (list.length > 0) groups.push({ key: baby.id, label: babyWord(baby), list });
+  }
+  const none = entries.filter((e) => babyFor(e, babies) === null);
+  if (none.length > 0) groups.push({ key: "none", label: en.babies.noBaby, list: none });
+  return (
+    <ul className="log-day__totals" role="list">
+      {groups.map((g) => (
+        <li key={g.key} className="log-day__total">
+          {`${g.label}: ${dayTotalText(
+            g.list.length,
+            g.list.reduce((sum, e) => sum + e.durationSeconds, 0),
+          )}`}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Whose time it is, in the Everyone view; a time with no baby links to Change a time. */
+function EntryBaby({ entry, babies }: { entry: LocalEntry; babies: BabyRead[] }) {
+  const baby = babyFor(entry, babies);
+  if (!baby) {
+    return (
+      <p className="log-entry__baby">
+        <Link to={`/log/entries/${entry.id}/edit`}>{en.babies.noBabyTap}</Link>
+      </p>
+    );
+  }
+  return (
+    <p className="log-entry__baby">
+      <BabyAvatar baby={baby} size={24} />
+      <span>{babyWord(baby)}</span>
+    </p>
   );
 }

@@ -12,6 +12,8 @@ import { localDayKey } from "../../log/format";
 import { en } from "../../strings/en";
 import { useSubmitOnce } from "../../useSubmitOnce";
 import { ErrorSummary, useFocusAfterSubmit } from "../account/forms";
+import type { BabyRead } from "@tummy/shared";
+import { BabyPicker } from "../../babies/BabyPicker";
 
 const t = en.addTime;
 
@@ -27,6 +29,12 @@ export interface TimeFormProps {
    * time was deleted"), or nothing when it saved. A thrown error shows the general message.
    */
   onSave: (body: PutLogBody) => Promise<string | undefined>;
+  /**
+   * Which baby (ADR 0026), when the family shows two or more: the babies to pick from and the
+   * one picked at first. The body then carries babyId; on a change, only when it changed, so a
+   * baby fixed on another phone is not overwritten (the engine sends it only then).
+   */
+  baby?: { babies: readonly BabyRead[]; initial: string | null; allowNone?: boolean };
 }
 
 /**
@@ -34,7 +42,14 @@ export interface TimeFormProps {
  * checks (log/add-time-rules.ts). The same error pattern as the sign-in forms: words, tied to
  * each field, a summary at the top, focus on the first field with a problem.
  */
-export function TimeForm({ intro, unchanged, minutesHint = t.minutesHint, onSave }: TimeFormProps) {
+export function TimeForm({
+  intro,
+  unchanged,
+  minutesHint = t.minutesHint,
+  onSave,
+  baby,
+}: TimeFormProps) {
+  const [babyId, setBabyId] = useState<string | null>(() => baby?.initial ?? null);
   const [now] = useState(() => new Date());
   const [day, setDay] = useState(() => unchanged?.input.day ?? localDayKey(now));
   const [time, setTime] = useState(() => unchanged?.input.time ?? "");
@@ -65,7 +80,7 @@ export function TimeForm({ intro, unchanged, minutesHint = t.minutesHint, onSave
     setSaving(true);
     let problem: string | undefined;
     try {
-      problem = await onSave(checked.body);
+      problem = await onSave(baby ? { ...checked.body, babyId } : checked.body);
     } catch {
       problem = en.account.errors.unexpected;
     }
@@ -90,6 +105,14 @@ export function TimeForm({ intro, unchanged, minutesHint = t.minutesHint, onSave
         }}
       >
         <ErrorSummary id={summaryId} problems={problems} ref={summaryRef} />
+        {baby ? (
+          <BabyPicker
+            babies={baby.babies}
+            value={babyId}
+            onChange={setBabyId}
+            allowNone={baby.allowNone ?? false}
+          />
+        ) : null}
         <TextField
           enterKeyHint="next"
           label={t.dayLabel}

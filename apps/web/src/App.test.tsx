@@ -145,18 +145,18 @@ describe("When to call is one tap away from every screen", () => {
 
   it("the round button marks the account screen as the one you are on, and no other", async () => {
     const button = () => {
-      const link = screen.getByRole("banner").querySelector(".app-header__account");
-      if (!link) throw new Error("no round button");
-      return link;
+      const found = screen.getByRole("banner").querySelector("button.app-header__account");
+      if (!found) throw new Error("no round button yet");
+      return found;
     };
-    // Signed in here (the stub in beforeEach), so the button is Account.
+    // Signed in here (the stub in beforeEach): once the babies load, the round button opens "Who
+    // is this for?" (Dec 30). With no baby yet it shows the filled person.
     renderAt("/account");
     await screen.findByRole("heading", { level: 1 });
     await waitFor(() => {
-      expect(button().getAttribute("href")).toBe("/account");
+      expect(button().getAttribute("aria-haspopup")).toBe("dialog");
     });
     expect(button().getAttribute("aria-current")).toBe("page");
-    // Signed in, the person is drawn filled; signed out (session.test.tsx), in outline.
     const drawn = (filled: boolean) =>
       /d="([^"]+)"/.exec(renderToStaticMarkup(<Icon name="user" filled={filled} />))?.[1];
     expect(button().querySelector("path")?.getAttribute("d")).toBe(drawn(true));
@@ -165,7 +165,7 @@ describe("When to call is one tap away from every screen", () => {
     renderAt("/");
     await screen.findByRole("heading", { level: 1 });
     await waitFor(() => {
-      expect(button().getAttribute("href")).toBe("/account");
+      expect(button().getAttribute("aria-haspopup")).toBe("dialog");
     });
     expect(button().getAttribute("aria-current")).toBeNull();
   });

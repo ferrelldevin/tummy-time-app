@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
+import { BABY_COLORS } from "@tummy/shared";
 import { contrastRatio } from "./contrast";
 import { rules } from "../test/css-rules";
 
@@ -146,6 +147,21 @@ describe.each(["day", "night"] as const)("design tokens: contrast, %s theme", (w
   for (const tint of panelTints) {
     it(`${tint} stands off the page (--color-bg) by at least ${String(PANEL_ON_PAGE)} to 1`, () => {
       expect(ratio(tint, "--color-bg")).toBeGreaterThanOrEqual(PANEL_ON_PAGE);
+    });
+  }
+
+  // Baby colors (ADR 0026): the icon is a graphic carrying meaning with its word beside it, held
+  // to text contrast on its own circle, and the icon must still be seen if the circle is missed.
+  for (const c of BABY_COLORS) {
+    it(`--color-baby-${c}-fg on its circle is at least 4.5:1`, () => {
+      expect(ratio(`--color-baby-${c}-fg`, `--color-baby-${c}-bg`)).toBeGreaterThanOrEqual(4.5);
+    });
+    it(`--color-baby-${c}-fg on the card is at least 3:1`, () => {
+      expect(ratio(`--color-baby-${c}-fg`, "--color-surface")).toBeGreaterThanOrEqual(3);
+    });
+    it(`--color-baby-${c} is set again for night`, () => {
+      expect(read(nightCss)[`--color-baby-${c}-bg`]).toBeDefined();
+      expect(read(nightCss)[`--color-baby-${c}-fg`]).toBeDefined();
     });
   }
 

@@ -1,5 +1,5 @@
 import { AppName } from "./AppName";
-import { useEffect, useRef } from "react";
+import { lazy, Suspense, useEffect, useRef } from "react";
 import { Link as RouterLink, Outlet, useLocation } from "react-router";
 import { useSession } from "../session";
 import { en } from "../strings/en";
@@ -12,6 +12,24 @@ import { SkipLink } from "./SkipLink";
 import { OfflineNotice } from "./StateViews";
 import { UpdateNotice } from "../update/UpdateNotice";
 import { screenChanged } from "../update/updates";
+
+const HeaderBabyButton = lazy(() =>
+  import("../babies/HeaderBabyButton").then((m) => ({ default: m.HeaderBabyButton })),
+);
+
+/** Signed in, before the babies have loaded: the filled person, leading to the account. */
+function AccountLink({ current }: { current: "page" | undefined }) {
+  return (
+    <RouterLink
+      to="/account"
+      className="app-header__account"
+      aria-current={current}
+      aria-label={en.account.headerAccount}
+    >
+      <Icon name="user" size={22} filled />
+    </RouterLink>
+  );
+}
 
 /**
  * The frame around every screen: skip link, header (logo, "Worried?", the round account button),
@@ -64,17 +82,23 @@ export function AppShell() {
                 {en.header.worried}
                 <span className="visually-hidden"> {en.header.worriedHint}</span>
               </RouterLink>
-              <RouterLink
-                to={status === "signedIn" ? "/account" : "/sign-in"}
-                className="app-header__account"
-                aria-current={here(status === "signedIn" ? "/account" : "/sign-in")}
-                aria-label={
-                  status === "signedIn" ? en.account.headerAccount : en.account.headerSignIn
-                }
-              >
-                {/* Filled once signed in, so the button shows which way it leads at a glance. */}
-                <Icon name="user" size={22} filled={status === "signedIn"} />
-              </RouterLink>
+              {status === "signedIn" ? (
+                // Signed in: the picked baby's icon, opening "Who is this for?" (Dec 30). Loaded
+                // after the first screen with the log's copy of the babies; until then, the
+                // filled person, which already leads to the account.
+                <Suspense fallback={<AccountLink current={here("/account")} />}>
+                  <HeaderBabyButton current={here("/account") === "page"} />
+                </Suspense>
+              ) : (
+                <RouterLink
+                  to="/sign-in"
+                  className="app-header__account"
+                  aria-current={here("/sign-in")}
+                  aria-label={en.account.headerSignIn}
+                >
+                  <Icon name="user" size={22} />
+                </RouterLink>
+              )}
             </div>
           </header>
           <main id="main" className="app-main" tabIndex={-1}>

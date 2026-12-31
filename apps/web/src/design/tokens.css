@@ -35,6 +35,23 @@
   --color-sage-soft: #e8edde;
   --color-lilac-soft: #ede8f2;
 
+  /* Baby colors (ADR 0026): a soft circle and a strong icon on it, one pair per color word in
+     BABY_COLORS. Every baby also has its own icon and word, so color is never the only clue.
+     tokens.test.ts checks each icon on its circle (4.5:1) and on the card (3:1). The list never
+     starts with pink and blue. */
+  --color-baby-sage-bg: #e1ebe3;
+  --color-baby-sage-fg: #2e5441;
+  --color-baby-sun-bg: #f6ebc4;
+  --color-baby-sun-fg: #66500f;
+  --color-baby-teal-bg: #d8ecea;
+  --color-baby-teal-fg: #1d5654;
+  --color-baby-lilac-bg: #ebe5f4;
+  --color-baby-lilac-fg: #573c88;
+  --color-baby-clay-bg: #f6e2d6;
+  --color-baby-clay-fg: #8a3f1e;
+  --color-baby-sky-bg: #dce8f5;
+  --color-baby-sky-fg: #275484;
+
   /* Color: text */
   --color-text: #1f2a24;
   --color-text-muted: #56625b;
@@ -170,6 +187,19 @@
     --color-sun-soft: #3a2a20;
     --color-sage-soft: #23301f;
     --color-lilac-soft: #2a2638;
+
+    --color-baby-sage-bg: #1f3128;
+    --color-baby-sage-fg: #a9d6bc;
+    --color-baby-sun-bg: #352e1b;
+    --color-baby-sun-fg: #ead38c;
+    --color-baby-teal-bg: #1a3231;
+    --color-baby-teal-fg: #90d4cf;
+    --color-baby-lilac-bg: #2a2638;
+    --color-baby-lilac-fg: #cbbcf0;
+    --color-baby-clay-bg: #3a2a20;
+    --color-baby-clay-fg: #f0b08c;
+    --color-baby-sky-bg: #1c2938;
+    --color-baby-sky-fg: #a3c6ee;
 
     --color-text: #edf2ee;
     --color-text-muted: #a7b4ac;

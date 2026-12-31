@@ -75,6 +75,15 @@ const EntryDetailRoute = lazy(() =>
 const WhoIsLoggingRoute = lazy(() =>
   import("./pages/log/LogRoutes").then((m) => ({ default: m.WhoIsLogging })),
 );
+const AddBabyRoute = lazy(() =>
+  import("./pages/log/LogRoutes").then((m) => ({ default: m.AddBaby })),
+);
+const ChangeBabyRoute = lazy(() =>
+  import("./pages/log/LogRoutes").then((m) => ({ default: m.ChangeBaby })),
+);
+const YourBabiesRoute = lazy(() =>
+  import("./pages/log/LogRoutes").then((m) => ({ default: m.YourBabies })),
+);
 const TimesByPersonRoute = lazy(() =>
   import("./pages/log/LogRoutes").then((m) => ({ default: m.TimesByPerson })),
 );
@@ -219,6 +228,31 @@ function AppRoutes() {
             <SignedInAsSomeone>
               <EditTimeRoute />
             </SignedInAsSomeone>
+          }
+        />
+        {/* Baby profiles (ADR 0026). Signed in; adding or changing one needs a connection. */}
+        <Route
+          path="babies"
+          element={
+            <SignedInLazy>
+              <YourBabiesRoute />
+            </SignedInLazy>
+          }
+        />
+        <Route
+          path="babies/new"
+          element={
+            <SignedInLazy>
+              <AddBabyRoute />
+            </SignedInLazy>
+          }
+        />
+        <Route
+          path="babies/:id/change"
+          element={
+            <SignedInLazy>
+              <ChangeBabyRoute />
+            </SignedInLazy>
           }
         />
         <Route

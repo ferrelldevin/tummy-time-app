@@ -101,6 +101,8 @@ export const en = {
     started: "The timer is running.",
     // {time} is a length such as "5 minutes". "Every minute counts." is from the style guide.
     saved: "Saved {time} of tummy time. Every minute counts.",
+    // With two or more babies. {baby} is an icon word such as "Fox".
+    savedFor: "Saved {time} for {baby}. Every minute counts.",
     tooShort: "That was too short to save. Try again when your baby is ready.",
     tooLong: "That was more than 2 hours, so we did not save it. You can add the time yourself.",
     // {time} is a length such as "5 minutes".
@@ -367,6 +369,110 @@ export const en = {
   // the rest. Empty until the client sends photos; a test checks that every key a lesson names
   // is here, and a screen whose key is missing shows its drawing instead.
   photoAlt: {} as Readonly<Record<string, string>>,
+  // Baby profiles (ADR 0026, Devin's yes on 30 Dec 2026): an icon and a color tell babies apart.
+  // No names, ever. Babies stay in the order they were added and are never ranked or compared.
+  babies: {
+    // The words for each icon, shown under it or read with it, so color is never the only clue.
+    // Keyed by the icon words in BABY_ICONS (packages/shared/src/babies.ts); a test checks each has one.
+    iconWords: {
+      bear: "Bear",
+      bunny: "Bunny",
+      cat: "Cat",
+      dog: "Dog",
+      elephant: "Elephant",
+      fish: "Fish",
+      fox: "Fox",
+      frog: "Frog",
+      penguin: "Penguin",
+      snail: "Snail",
+      squirrel: "Squirrel",
+      whale: "Whale",
+    } as Readonly<Record<string, string>>,
+    // An icon word this phone's app does not know yet (another phone has a newer app).
+    unknownIcon: "Baby",
+    colorWords: {
+      sage: "Green",
+      sun: "Yellow",
+      teal: "Teal",
+      lilac: "Purple",
+      clay: "Peach",
+      sky: "Blue",
+    } as Readonly<Record<string, string>>,
+    // The round button at the top right, signed in. {baby} is an icon word such as "Fox".
+    headerButton: "{baby}. Switch baby or open your account",
+    headerButtonNoBaby: "Add a baby or open your account",
+    // The sheet the round button opens (Dec 30 drawings).
+    sheetTitle: "Who is this for?",
+    picked: "Picked",
+    tapToSwitch: "Tap to switch",
+    addBaby: "Add a baby",
+    // Only while the family shows no baby yet.
+    addFirstBaby: "Add your baby",
+    addFirstBabyHint: "Pick an icon so you can tell times apart later",
+    manage: "Your babies",
+    manageHint: "Change an icon, stop showing a baby",
+    account: "Your account",
+    accountHint: "Family code, phones, sign out",
+    // Add a baby, or change one.
+    addTitle: "Add a baby",
+    changeTitle: "Change this baby",
+    addIntro: "Pick an icon and a color. We never ask for a name.",
+    iconLegend: "Icon",
+    colorLegend: "Color",
+    // {baby} is an icon word.
+    iconTaken: "Another baby has this icon",
+    save: "Save",
+    cancel: "Cancel",
+    needsConnection:
+      "You need a connection to add or change a baby. Try again when you are back online.",
+    tooMany: "Your family already shows as many babies as it can.",
+    takenNow: "Someone just picked that icon on another phone. Pick another one.",
+    gone: "That baby was deleted on another phone.",
+    // {baby} is an icon word.
+    added: "Added {baby}.",
+    changed: "Saved.",
+    // After a second baby is added, once (the baby profiles plan, part 6). {baby} is the first
+    // baby's icon word. {n} is a number of times.
+    earlierTitle: "Whose are the earlier times?",
+    earlierBody: "{n} tummy times were saved before you added a second baby.",
+    earlierBodyOne: "1 tummy time was saved before you added a second baby.",
+    earlierGive: "They are {baby}'s",
+    earlierLeave: "Not sure, leave them",
+    earlierLeaveHint: "You can pick a baby for each one later.",
+    // {n} is a number of times, {baby} an icon word.
+    earlierDone: "Gave {n} times to {baby}.",
+    earlierDoneOne: "Gave 1 time to {baby}.",
+    earlierLeft: "We left them. They show as No baby picked.",
+    // Your babies (manage).
+    manageTitle: "Your babies",
+    manageIntro: "Babies stay in the order you added them.",
+    change: "Change",
+    hide: "Stop showing",
+    hideHint: "Keeps this baby's times. You can show this baby again.",
+    showAgain: "Show again",
+    hiddenTitle: "Not showing",
+    delete: "Delete",
+    // {baby} is an icon word.
+    deleteTitle: "Delete {baby} and all their times?",
+    deleteBody:
+      "This deletes {baby} and every tummy time saved for them, on every phone. It cannot be undone.",
+    deleteConfirm: "Delete for good",
+    deleteKeep: "Keep",
+    deleted: "Deleted.",
+    hidden: "{baby} is not showing now.",
+    shown: "{baby} is showing again.",
+    managerOnly: "Only the person who made the family can stop showing or delete a baby.",
+    // The baby picker on the timer, Add a time and Change a time.
+    forLegend: "This time is for",
+    noBaby: "No baby picked",
+    noBabyTap: "No baby picked. Tap to choose.",
+    // The log's filter. Never one sum for all babies.
+    everyone: "Everyone",
+    showLegend: "Show times for",
+    // {baby} is an icon word. One line per baby on Home.
+    todayFor: "{baby}: {sessions}, {time}",
+    todayNoneFor: "{baby}: none yet today",
+  },
   log: {
     title: "Log",
     start: "Start tummy time",
@@ -1070,7 +1176,8 @@ export const en = {
       answers:
         'Your "Getting started" answers, like an age range ("2 to 4 months") and the topics you picked. Never a birth date.',
       progress: "Which lessons you finished, and what you said about each activity.",
-      copy: "A copy of your tummy time log, so the app works with no signal. It does not hold names.",
+      copy: "A copy of your tummy time log and your babies' icons and colors, so the app works with no signal. It does not hold names.",
+      picked: "Which baby you picked last on this phone.",
       signedIn: "A small file that keeps you signed in.",
     },
     neverTitle: "What we never keep",
@@ -1105,6 +1212,7 @@ export const en = {
       oneEntry:
         "When you delete one tummy time, the server keeps it marked as deleted, so your other phones delete it too. It stays until the family is deleted.",
       oneName: "One person's name cannot be removed on its own yet.",
+      baby: "You can stop showing a baby and keep their times, or delete a baby and all their times.",
       signOut:
         "Signing out removes the copy of the log, your answers and your progress from this phone.",
       phone: '"Start over on this phone" on the About screen clears your answers and progress.',

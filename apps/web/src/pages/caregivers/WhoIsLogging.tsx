@@ -17,6 +17,9 @@ import type { LocalEntry } from "../../log/store";
 import { useLogSync } from "../../log/useLogSync";
 import { useSession } from "../../session";
 import { en } from "../../strings/en";
+import type { BabyRead } from "@tummy/shared";
+import { BabyAvatar, babyWord } from "../../babies/BabyAvatar";
+import { babyFor } from "../../babies/rules";
 
 const t = en.caregivers;
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
@@ -211,6 +214,23 @@ export function TimesByPerson() {
  * it from the log; the owner also from "Who is logging". "Change this time" opens the same
  * fields as Add a time; after a save this screen comes back and says so in its status line.
  */
+function EntryBabyName({
+  entry,
+  babies,
+}: {
+  entry: { babyId?: string | null };
+  babies: BabyRead[];
+}) {
+  const baby = babyFor(entry, babies);
+  if (!baby) return <>{en.babies.noBaby}</>;
+  return (
+    <span className="entry-detail__baby">
+      <BabyAvatar baby={baby} size={24} />
+      {babyWord(baby)}
+    </span>
+  );
+}
+
 export function EntryDetail() {
   const { id } = useParams();
   const list = useCaregivers();
@@ -281,6 +301,15 @@ export function EntryDetail() {
         <dd>
           {list.state === "loading" ? en.states.loading : loggedByName(list, entry.caregiverId)}
         </dd>
+        {/* Whose time it was (ADR 0026), once the family has a baby. */}
+        {state.babies.length > 0 ? (
+          <>
+            <dt>{en.babies.forLegend}</dt>
+            <dd>
+              <EntryBabyName entry={entry} babies={state.babies} />
+            </dd>
+          </>
+        ) : null}
       </dl>
       {entry.notSaved ? <p className="log-entry__warning">{en.log.notSaved}</p> : null}
       <Link to={`/log/entries/${entry.id}/edit`} appearance="primary" block>

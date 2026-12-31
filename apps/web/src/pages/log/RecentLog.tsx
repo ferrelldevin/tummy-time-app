@@ -4,6 +4,8 @@ import { dayTotalText, fill, lengthText, timeOfDayText } from "../../log/format"
 import type { SyncState } from "../../log/engine";
 import { en } from "../../strings/en";
 import { byDay } from "./by-day";
+import type { BabyRead } from "@tummy/shared";
+import { timesFor } from "../../babies/rules";
 import { SyncStatusLine } from "./SyncStatusLine";
 
 const t = en.startTummyTime;
@@ -17,10 +19,13 @@ export const RECENT_MAX = 3;
  * "See every day", which opens the whole log (week chart, every day, delete and undo). With no
  * times yet it says so, and offers "Add a time" for a session that was not timed.
  */
-export function RecentLog({ state }: { state: SyncState }) {
+export function RecentLog({ state, baby = null }: { state: SyncState; baby?: BabyRead | null }) {
   const caregivers = useCaregivers();
   if (!state.ready) return null;
-  const [latest] = byDay(state.entries, new Date());
+  // With two or more babies, the picked baby's times only (the one the timer saves for), so the
+  // day's total is that baby's and never a sum over babies (ADR 0026).
+  const entries = baby ? timesFor(state.entries, state.babies, baby.id) : state.entries;
+  const [latest] = byDay(entries, new Date());
   return (
     <section className="recent-log" aria-labelledby="recent-log-title">
       <div className="recent-log__head">

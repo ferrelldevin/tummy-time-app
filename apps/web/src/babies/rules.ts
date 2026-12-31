@@ -82,3 +82,17 @@ export function suggestedLook(
 export function canAddBaby(babies: readonly BabyRead[]): boolean {
   return suggestedLook(babies) !== null;
 }
+
+/**
+ * The times that count for one baby on screen (with {@link babyFor}'s one-baby rule), or every
+ * time for "Everyone" (null). Sums are only ever taken over one baby's times: 10 minutes each
+ * must never read as 20 (the baby profiles plan, part 4).
+ */
+export function timesFor<T extends { babyId?: string | null }>(
+  entries: readonly T[],
+  babies: readonly BabyRead[],
+  babyId: string | null,
+): T[] {
+  if (babyId === null) return [...entries];
+  return entries.filter((e) => babyFor(e, babies)?.id === babyId);
+}

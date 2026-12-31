@@ -3055,3 +3055,285 @@ strong {
     border: 1px solid CanvasText;
   }
 }
+
+/* Baby profiles (ADR 0026): the baby's picture, the round button with it, "Who is this for?",
+   the baby chips, and the icon and color fields. Each color word has its own soft circle and
+   strong icon (design/tokens.css); every picture sits beside its word. */
+.baby-avatar {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  border-radius: 50%;
+}
+.baby-avatar svg {
+  display: block;
+}
+.baby-avatar--sage {
+  background: var(--color-baby-sage-bg);
+  color: var(--color-baby-sage-fg);
+}
+.baby-avatar--sun {
+  background: var(--color-baby-sun-bg);
+  color: var(--color-baby-sun-fg);
+}
+.baby-avatar--teal {
+  background: var(--color-baby-teal-bg);
+  color: var(--color-baby-teal-fg);
+}
+.baby-avatar--lilac {
+  background: var(--color-baby-lilac-bg);
+  color: var(--color-baby-lilac-fg);
+}
+.baby-avatar--clay {
+  background: var(--color-baby-clay-bg);
+  color: var(--color-baby-clay-fg);
+}
+.baby-avatar--sky {
+  background: var(--color-baby-sky-bg);
+  color: var(--color-baby-sky-fg);
+}
+/* The round button with the baby in it: the baby's circle fills it, with the button's ring
+   around it, so it still reads as a button. */
+button.app-header__account {
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+}
+.app-header__account--baby {
+  overflow: hidden;
+}
+
+/* "Who is this for?": a sheet that rises from the bottom on a phone. */
+.dialog--sheet {
+  margin: auto auto 0;
+  max-width: min(32rem, 100vw);
+  border-radius: var(--radius-3) var(--radius-3) 0 0;
+  padding-bottom: max(var(--space-5), env(safe-area-inset-bottom));
+}
+@media (min-width: 40rem) {
+  .dialog--sheet {
+    margin: auto;
+    border-radius: var(--radius-3);
+  }
+}
+.sheet-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.sheet-list > li + li {
+  border-top: 1px solid var(--color-hairline);
+}
+.sheet-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--target-min);
+  padding: var(--space-3) var(--space-1);
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.sheet-row__words {
+  display: grid;
+  flex: 1 1 auto;
+}
+.sheet-row__title {
+  font-weight: 700;
+}
+.sheet-row__hint {
+  color: var(--color-text-muted);
+}
+.sheet-row__mark {
+  color: var(--color-primary);
+  font-weight: 700;
+}
+.sheet-row__icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: var(--color-teal-soft);
+  color: var(--color-primary);
+}
+.sheet-row__icon--add {
+  background: none;
+  border: 2px dashed var(--color-border);
+}
+
+/* Baby chips: "This time is for", and the log's "Show times for". */
+.baby-picker {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.baby-picker__legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+  color: var(--color-text-muted);
+  font-weight: 700;
+}
+.baby-picker__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.baby-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--target-min);
+  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-weight: 700;
+  cursor: pointer;
+}
+.baby-chip:not(:has(.baby-avatar)) {
+  padding-left: var(--space-3);
+}
+.baby-chip--on {
+  border: 2px solid var(--color-primary);
+  background: var(--color-teal-soft);
+}
+.baby-chip__input,
+.look-icon__input,
+.look-color__input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.baby-chip:has(input:focus-visible),
+.look-icon:has(input:focus-visible),
+.look-color:has(input:focus-visible) {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* Add or change a baby: the icon grid and the colors. */
+.look-preview {
+  display: flex;
+  justify-content: center;
+}
+.look-field {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.look-field legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+  font-weight: 700;
+}
+.look-icons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr));
+  gap: var(--space-2);
+}
+.look-icon {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-1);
+  border: 1px solid transparent;
+  border-radius: var(--radius-2);
+  cursor: pointer;
+}
+.look-icon--on {
+  border: 2px solid var(--color-primary);
+  background: var(--color-teal-soft);
+}
+.look-icon--taken {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+.look-icon__word,
+.look-color__word {
+  font-weight: 700;
+}
+.look-colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.look-color {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--target-min);
+  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.look-color--on {
+  border: 2px solid var(--color-primary);
+}
+.look-color__swatch {
+  display: inline-block;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 0.5rem currentColor;
+}
+
+/* Your babies */
+.baby-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.baby-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) 0;
+}
+.baby-row + .baby-row {
+  border-top: 1px solid var(--color-hairline);
+}
+.baby-row__word {
+  flex: 1 1 6rem;
+  font-weight: 700;
+}
+.baby-row__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.baby-notice:empty {
+  display: none;
+}
+
+/* Babies in the log and on Home */
+.log-entry__baby,
+.entry-detail__baby,
+.today-line--baby {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+}
+.log-day__totals,
+.today-lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-1);
+}

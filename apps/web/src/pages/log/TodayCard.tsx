@@ -5,12 +5,52 @@ import { Link } from "../../components/Link";
 import { fill } from "../../plan/format";
 import { en } from "../../strings/en";
 import { WeekChart } from "./WeekChart";
+import { BabyAvatar, babyWord } from "../../babies/BabyAvatar";
+import { timesFor } from "../../babies/rules";
+import { useBabies } from "../../babies/useBabies";
 
 /** Home, signed in: today's sessions and minutes, and the week. Loaded with the log code. */
 export function TodayCard() {
   const { state } = useLogSync();
+  const babies = useBabies();
   // While the log opens: a line, never a heading with nothing under it.
   if (!state.ready) return <p className="today-line">{en.states.loading}</p>;
+  // Two or more babies: one line per baby, in the order they were added, and the week chart for
+  // the picked baby. Never one sum over babies (ADR 0026).
+  if (babies.many && babies.picked) {
+    const now = new Date();
+    const pickedDays = lastSevenDays(timesFor(state.entries, state.babies, babies.picked.id), now);
+    return (
+      <div className="stack">
+        <ul className="today-lines" role="list">
+          {babies.showing.map((baby) => {
+            const today = lastSevenDays(timesFor(state.entries, state.babies, baby.id), now).at(-1);
+            const word = babyWord(baby);
+            return (
+              <li key={baby.id} className="today-line today-line--baby">
+                <BabyAvatar baby={baby} size={28} />
+                <span>
+                  {today && today.sessions > 0
+                    ? fill(en.babies.todayFor, {
+                        baby: word,
+                        sessions: sessionsText(today.sessions),
+                        time: lengthText(today.seconds),
+                      })
+                    : fill(en.babies.todayNoneFor, { baby: word })}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+        {state.entries.length > 0 ? (
+          <>
+            <WeekChart days={pickedDays} />
+            <Link to="/log">{en.home.weekLink}</Link>
+          </>
+        ) : null}
+      </div>
+    );
+  }
   const days = lastSevenDays(state.entries, new Date());
   const today = days.at(-1);
   return (

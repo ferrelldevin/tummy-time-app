@@ -14,6 +14,8 @@ export interface DialogProps {
    * screen can tell "close and don't ask again" apart from an Escape that only puts it off.
    */
   onCloseButton?: () => void;
+  /** "sheet": rises from the bottom of a phone screen, for a short list of choices. */
+  variant?: "dialog" | "sheet";
 }
 
 /**
@@ -27,6 +29,7 @@ export function Dialog({
   children,
   closeLabel = en.dialog.close,
   onCloseButton,
+  variant = "dialog",
 }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLElement | null>(null);
@@ -57,7 +60,7 @@ export function Dialog({
   return (
     <dialog
       ref={ref}
-      className="dialog"
+      className={variant === "sheet" ? "dialog dialog--sheet" : "dialog"}
       aria-labelledby={titleId}
       // The body is read with the title, even though focus starts on the first button.
       aria-describedby={bodyId}
