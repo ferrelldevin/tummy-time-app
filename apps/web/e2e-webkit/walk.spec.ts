@@ -123,6 +123,28 @@ test("the main screens in WebKit at iPhone sizes", async ({ page, context }, inf
   await page.getByRole("button", { name: "I'll do that later" }).click();
   await page.getByRole("button", { name: "Finish" }).click();
   await expect(page.getByText("Done. Nice work.")).toBeVisible();
+  // The short "Lesson done" message covers no button or link while it shows (it covered Next
+  // lesson at the bottom before Dec 31; now it sits under the header).
+  await expect(page.locator(".done-toast")).toBeVisible();
+  const covered = await page.evaluate(() => {
+    const toast = document.querySelector(".done-toast")?.getBoundingClientRect();
+    if (!toast) return ["no toast"];
+    return [
+      ...document.querySelectorAll<HTMLElement>("main a, main button, header a, header button"),
+    ]
+      .filter((el) => {
+        const r = el.getBoundingClientRect();
+        return (
+          r.width > 0 &&
+          r.bottom > toast.top &&
+          r.top < toast.bottom &&
+          r.right > toast.left &&
+          r.left < toast.right
+        );
+      })
+      .map((el) => el.textContent.trim().slice(0, 40));
+  });
+  expect.soft(covered, "the Lesson done message covers no button").toEqual([]);
   await shoot("lesson-6-done");
 
   // Home with a plan, and the draft popover that opens over it.
