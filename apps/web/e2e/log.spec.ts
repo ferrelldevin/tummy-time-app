@@ -3,6 +3,7 @@ import { axeViolations } from "./axe";
 import { sayWhoIAm } from "./caregiver-helpers";
 import { doubleTextSize, sidewaysOverflow, tapBox } from "./layout";
 import { openTheTimer } from "./timer-helpers";
+import { nothingWaiting } from "./offline-helpers";
 
 /**
  * The tummy time log and sync in a real browser, through the real family-code-pin provider,
@@ -143,7 +144,7 @@ test("keyboard only: delete an entry, then Undo it, and focus follows", async ({
   expect(await axeViolations(page)).toEqual([]);
   await page.keyboard.press("Enter");
   await expect(page.getByRole("button", { name: /^Delete .*, 5 minutes$/ })).toBeFocused();
-  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  await nothingWaiting(page);
   // It is back on the server too: a fresh load shows it.
   await page.reload();
   await expect(page.getByRole("button", { name: /^Delete .*, 5 minutes$/ })).toBeVisible();
@@ -157,14 +158,14 @@ test("two phones on one account: add on A, open B, it is there; delete on B, ope
   try {
     const code = await signUp(a, "847361");
     await addTime(a, 45, 12);
-    await expect(a.getByText("Saved", { exact: true })).toBeVisible();
+    await nothingWaiting(a);
 
     await signIn(b, code, "847361");
     await expect(b.getByRole("button", { name: /^Delete .*, 12 minutes$/ })).toBeVisible();
 
     await b.getByRole("button", { name: /^Delete .*, 12 minutes$/ }).click();
     await expect(b.getByRole("button", { name: "Undo" })).toBeVisible();
-    await expect(b.getByText("Saved", { exact: true })).toBeVisible();
+    await nothingWaiting(b);
 
     await a.goto("/log");
     await expect(a.getByText("No tummy time yet")).toBeVisible();
@@ -199,7 +200,7 @@ test("offline: a new time says Saved on this phone, then Saved once back online"
 test("sign out deletes this phone's copy of the log", async ({ page }) => {
   await signUp(page, "908246");
   await addTime(page, 15, 3);
-  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  await nothingWaiting(page);
   expect(await hasLocalDatabase(page)).toBe(true);
   await page.goto("/account");
   await page.getByRole("button", { name: "Sign out on this phone" }).click();
@@ -219,7 +220,7 @@ test("the log screens: axe, 320 px with no sideways scroll, 44 px targets, When 
   await signUp(page, "261947");
   await openTheTimer(page);
   await addTime(page, 25, 4);
-  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  await nothingWaiting(page);
 
   const screens: [string, string][] = [
     ["/log", "Log"],

@@ -225,39 +225,54 @@ describe("retryDelay", () => {
 });
 
 describe("the outbox", () => {
-  it("says a change went through only after one this visit did: not on open, not while it waits", async () => {
+  it("says a time was saved after waiting only when it waited: not on open, not straight through", async () => {
     const s = setup();
     s.engine.start();
     await settle();
     expect(s.engine.getState().ready).toBe(true);
-    expect(s.engine.getState().sentThisVisit).toBe(false);
+    expect(s.engine.getState().savedAfterWaiting).toBe(false);
+    // Straight through: its own message says it was saved, so this stays false.
+    await s.engine.add(body(30));
+    await settle();
+    expect(s.engine.getState().pending).toBe(0);
+    expect(s.engine.getState().savedAfterWaiting).toBe(false);
     s.server.state.down = true;
     await s.engine.add(body(60));
+    await s.engine.add(body(70));
     await settle();
-    // Saved on this phone, not sent: still nothing to call "Saved".
-    expect(s.engine.getState().pending).toBe(1);
-    expect(s.engine.getState().sentThisVisit).toBe(false);
+    // Waiting on this phone, not sent: nothing to call "Saved" yet.
+    expect(s.engine.getState().pending).toBe(2);
+    expect(s.engine.getState().savedAfterWaiting).toBe(false);
     s.server.state.down = false;
     s.timers.fire();
     await settle();
+    // Both waited, both went: true, for the whole queue, not just the first.
     expect(s.engine.getState().pending).toBe(0);
-    expect(s.engine.getState().sentThisVisit).toBe(true);
+    expect(s.engine.getState().savedAfterWaiting).toBe(true);
+    // The next one goes straight through, so the wait is over.
+    await s.engine.add(body(80));
+    await settle();
+    expect(s.engine.getState().savedAfterWaiting).toBe(false);
   });
 
-  it("does not call a change the server refused for good sent, though the outbox is empty", async () => {
+  it("does not call a refused change saved, even after a wait", async () => {
     const s = setup();
     s.engine.start();
     await settle();
+    s.server.state.down = true;
     await s.engine.add(body(60));
     await settle();
-    expect(s.engine.getState().sentThisVisit).toBe(true);
+    s.server.state.down = false;
+    s.timers.fire();
+    await settle();
+    expect(s.engine.getState().savedAfterWaiting).toBe(true);
     s.server.failNext.push("bad_request");
     const refused = await s.engine.add(body(90));
     await settle();
     expect(s.engine.getState().pending).toBe(0);
     expect(s.engine.getState().entries.find((e) => e.id === refused.id)?.notSaved).toBe(true);
     // The last change did not get through, so the sync line must not say "Saved".
-    expect(s.engine.getState().sentThisVisit).toBe(false);
+    expect(s.engine.getState().savedAfterWaiting).toBe(false);
   });
 
   it("saves on the phone first, then sends, in order, one at a time", async () => {

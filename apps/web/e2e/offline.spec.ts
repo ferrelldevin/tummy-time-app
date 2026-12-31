@@ -11,6 +11,7 @@ import {
   tapWorried,
   targetsAtLeast44,
   waitForServiceWorker,
+  nothingWaiting,
 } from "./offline-helpers";
 
 /**
@@ -168,7 +169,7 @@ test("the worker's caches hold no API answer, family code, session or log entry"
   const code = await signUp(page, "605829");
   await waitForServiceWorker(page);
   await addTime(page, 40, 6);
-  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  await nothingWaiting(page);
   await page.getByRole("banner").getByRole("link", { name: "Account" }).click();
   await expect(page.getByText("Signed in on 1 phone.")).toBeVisible();
   // Some offline use too: an open, an entry, and back.
@@ -219,7 +220,7 @@ test("after sign-out, nothing from the account is left, and lessons and When to 
   await signUp(page, "839027");
   await waitForServiceWorker(page);
   await addTime(page, 30, 4);
-  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  await nothingWaiting(page);
   await page.goto("/account");
   await page.getByRole("button", { name: "Sign out on this phone" }).click();
   await expect(page.getByText("You are signed out on this phone.")).toBeVisible();

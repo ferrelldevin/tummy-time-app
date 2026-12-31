@@ -7,7 +7,7 @@ const NOT_READY: SyncState = {
   entries: [],
   pending: 0,
   status: "saved",
-  sentThisVisit: false,
+  savedAfterWaiting: false,
 };
 const noSubscribe = () => () => undefined;
 

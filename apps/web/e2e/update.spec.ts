@@ -12,6 +12,7 @@ import {
   tapWorried,
   targetsAtLeast44,
   waitForServiceWorker,
+  nothingWaiting,
 } from "./offline-helpers";
 import { openTheTimer } from "./timer-helpers";
 
@@ -117,7 +118,7 @@ test("by itself: never under a running timer, even at safe moments; at the next 
   // One time in the log first: the timer screen shows "See every day" only once there is a time
   // to see, and this test goes to the Log while the timer runs.
   await addTime(page, 30, 4);
-  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  await nothingWaiting(page);
   // The timer opens after the first lesson (ADR 0024).
   await openTheTimer(page);
   await page.getByRole("link", { name: "Start tummy time" }).first().click();

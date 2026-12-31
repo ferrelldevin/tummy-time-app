@@ -503,6 +503,64 @@ New: `"<1"` (`en.week.underOne`) under a minute. Screen readers still hear the r
 
 New tests cover each one: no chart before the first time, "<1" in the chart, no "Saved" under the timer's message, and the Timer's sync line beside "Your log".
 
+### 3.10 "Saved" on the Log only after a wait
+
+After Add a time, the Log showed "Saved" at the top and "Saved. Every minute counts." under it: the same news twice. The top line now speaks only for a time that had to wait on the phone (offline, or the server out of reach) and has now gone through. That is the one moment a parent has no other sign that it got there.
+
+The engine's field changes meaning and name. Old:
+
+```ts
+sentThisVisit: boolean; // the last change this phone sent was taken
+```
+
+New:
+
+```ts
+savedAfterWaiting: boolean; // a change waited on this phone and has now been taken
+```
+
+Two flags in `engine.ts` track it, both in memory only. A failed send sets `waited`:
+
+```ts
+unreachable = true;
+waited = true;
+return "retry";
+```
+
+So does opening the log with changes already waiting from before (the app closed offline), in `refresh()`:
+
+```ts
+if (!state.ready && pending > 0) waited = true;
+```
+
+A success copies it, and an empty outbox ends the wait:
+
+```ts
+// old
+lastChangeSent = true;
+// new
+savedAfterWaiting = waited;
+```
+
+```ts
+if (change === undefined) {
+  waited = false;
+  return "done";
+}
+```
+
+A refusal still sets `savedAfterWaiting = false`, so a refused time never reads as "Saved".
+
+The browser tests used "Saved" to know a straight-through time had reached the server. They now wait for the sync line's count of waiting changes, through one helper:
+
+```ts
+export async function nothingWaiting(page: Page): Promise<void> {
+  await expect(page.locator('.sync-status[data-pending="0"]').first()).toBeAttached();
+}
+```
+
+`SyncStatusLine` gains `data-pending={state.ready ? String(state.pending) : undefined}` for this. The offline tests still expect "Saved" once the phone is back online.
+
 ## 4. Build it yourself, and run it
 
 Runs in: a terminal, in the repo folder
@@ -514,7 +572,7 @@ pnpm --filter @tummy/web lint
 pnpm dev
 ```
 
-Open the app at 360 wide. Signed out, Home shows the small photo card, two slim tiles and a Sign in button under Today. Finish lesson 1a, sign in, open the Timer: "Your log" says nothing is logged yet, and no "Saved" line shows. Time a short session and stop it: it appears under "Your log", and "Saved" shows once it has reached the server. Turn on dark mode and look again.
+Open the app at 360 wide. Signed out, Home shows the small photo card, two slim tiles and a Sign in button under Today. Finish lesson 1a, sign in, open the Timer: "Your log" says nothing is logged yet, and no "Saved" line shows. Time a short session and stop it: it appears under "Your log" with no extra "Saved" line. On the Log, turn the network off in the browser's developer tools, add a time, turn it back on: "Saved" shows at the top once it gets through. Turn on dark mode and look again.
 
 ## 5. To take it back
 

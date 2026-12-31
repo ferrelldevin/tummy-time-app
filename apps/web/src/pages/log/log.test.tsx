@@ -584,14 +584,37 @@ describe("the sync line", () => {
     expect(document.querySelectorAll(".sync-status")).toHaveLength(1);
   });
 
-  it('says "Saved" only once a change has gone through, and not after one is refused', async () => {
+  it('on the Log, says "Saved" only for a time that waited and then went through', async () => {
     stubApi({ signedIn: true });
     logWritesSucceed();
+    const down = { now: false };
+    const inner = globalThis.fetch;
+    vi.stubGlobal("fetch", (input: RequestInfo | URL, init: RequestInit = {}) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      if (down.now && url.startsWith("/api/logs/")) {
+        return Promise.reject(new TypeError("Failed to fetch"));
+      }
+      return inner(input, init);
+    });
     renderAt("/log");
     await syncReady();
     expect(screen.queryByText(en.log.sync.saved)).toBeNull();
+    // Straight through: no "Saved" line (Add a time's own message says it).
     await act(async () => {
       await addEntry(5, 120);
+    });
+    expect(await screen.findByText("2 minutes")).toBeDefined();
+    expect(screen.queryByText(en.log.sync.saved)).toBeNull();
+    // Waits while writes fail, then goes: "Saved" tells the parent it got there.
+    down.now = true;
+    await act(async () => {
+      await addEntry(3, 60);
+    });
+    expect(await screen.findByText(en.log.sync.unreachable)).toBeDefined();
+    down.now = false;
+    await act(async () => {
+      window.dispatchEvent(new Event("online"));
+      await Promise.resolve();
     });
     expect(await screen.findByText(en.log.sync.saved)).toBeDefined();
   });
