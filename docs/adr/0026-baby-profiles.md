@@ -55,4 +55,4 @@ Status: Proposed (Dec 31, 2026). Devin approved the stored items on 30 Dec 2026:
 1. Data map, this record, the shared lists, and the `babies` table and `tummy_logs.baby_id` column (migration 0004). The data map test compares the live database with the map both ways, so the table ships with the map.
 2. Server and demo server: routes, the family check, the limit, and phones ignoring unknown fields.
 3. Phone: sync (babies before times), old entries, joining a family.
-4. Screens, after Devin picks the profile button and the icon set. The privacy page's new lines ship here, when they become true.
+4. Screens, built with the profile button Devin chose on Dec 30 and the swappable icon list. The privacy page's lines about the phone and about hiding or deleting a baby ship here, when they become true. The two server lines (a baby's icon and color; which baby each time was for) ship in part 1, because a test fails the build when a server table has no line on the privacy page.
