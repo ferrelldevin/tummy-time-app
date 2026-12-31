@@ -19,9 +19,14 @@ Parts 1 and 2 gave the server babies and a baby on each tummy time. This part te
 
 **No new IndexedDB store, no version bump.** The babies list sits in the existing `meta` store under its own key. Raising the database version would mean an older build could not open the database, so rolling back would break the log.
 
-**Babies first, then times.** One short list, read whole each time, before the log's pages. A time never arrives before its baby, and a baby hidden or deleted on another phone reaches this one the same way. A server from before baby profiles answers 404, which means "no babies" and does not stop the times from syncing.
+**Babies first, then times, and the babies never stop the times.** One short list, read whole each time, before the log's pages. A time never arrives before its baby, and a baby hidden or deleted on another phone reaches this one the same way.
+- A server from before baby profiles answers 404. That means "no babies", and the list kept here is dropped, so the screens stop offering a baby that server would refuse.
+- An answer this phone cannot read keeps the list it has and goes on to the times. A first draft stopped the whole sync there; the review showed that a new icon set on the server would then have stopped every older phone's log.
+- Only a sign-in that ended stops the sync.
 
-**Send the baby only when it changed.** An edit of a time the server already has sends `babyId` only if it changed, so one person fixing the minutes and another fixing the baby both win. A save that may have to create the entry (its first save not confirmed yet, or an Undo) always carries the baby.
+**An older phone reads a newer icon set.** The phone reads a baby's icon and color as plain words (`babyReadSchema`), not as the fixed lists, and puts no limit on the list's length. A word it does not know gets a neutral picture on screen (part 4) and never counts as a taken icon.
+
+**Send the baby only when it changed.** An edit of a time the server already has sends `babyId` only if it changed, so one person fixing the minutes and another fixing the baby both win. A save that may have to create the entry (its first save not confirmed yet) sends the baby, and sends `null` when the baby was just cleared. Only a time that never had a baby sends no `babyId` at all, as before babies. A first draft dropped the `null`; the review showed the queued create then kept the old baby, so the clear never reached the server. Undo carries the baby.
 
 **A queued baby change is never dropped.** The outbox keeps one change per entry: a newer change replaces an older one. Change the baby offline, then the minutes, and the second change would replace the first without the baby. The store now carries a queued `babyId` into the change that replaces it.
 
@@ -74,14 +79,15 @@ const before = entry.babyId ?? null;
 const babyId = body.babyId === undefined ? before : body.babyId;
 ```
 
-A create (rev null) sends `babyId` when there is one; an edit sends it only when `babyId !== before`. `restore` (Undo) carries the baby. `setBabies(list)` stores a list a baby call answered and starts a sync.
+A create (rev null) sends `babyId` when there is one or there was one (a clear sends `null`); an edit sends it only when `babyId !== before`. `restore` (Undo) carries the baby. `setBabies(list)` stores a list a baby call answered and starts a sync.
 
 ### 3.3 Rules (`babies/rules.ts`)
 
 - `babyFor(entry, babies)`: the time's own baby. If it has none and the family shows exactly one baby, that one. Otherwise null ("No baby picked").
 - `timesWithNoBaby(entries, babies)`: the times "Whose are the earlier times?" asks about. With one baby there are none.
 - `freeIcons` and `suggestedLook`: the first free icon and the first unused color. The color list never starts with pink or blue.
-- `canAddBaby`: false at 12 showing babies.
+- `canAddBaby`: false at 12 showing babies, or 40 in all with hidden ones counted (both server limits).
+- `giveTimesTo` (in `api.ts`) reads each time again from the sync's current state and skips one that has a baby by now, so it never writes an old copy over a newer one.
 
 ### 3.4 Tests
 
@@ -94,7 +100,7 @@ The engine tests cover:
 - an edit before confirmation and an Undo carrying the baby;
 - `setBabies`.
 
-`babies.test.ts` covers the rules, `giveTimesTo`, and checks that no research event has a field for a baby.
+The review round added tests for clearing a baby before the server confirmed the time (offline and in flight), a time with no baby sending no `babyId`, a 404 dropping a kept list, an unreadable babies answer not stopping the times, and a sign-in that ended. `babies.test.ts` covers the rules, `giveTimesTo`, an older phone reading a newer icon set, and checks that no research event has a field for a baby.
 
 ## 4. Build it yourself, and run it
 

@@ -1,5 +1,5 @@
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
-import type { Baby, LogEntry, PutLogBody } from "@tummy/shared";
+import type { BabyRead, LogEntry, PutLogBody } from "@tummy/shared";
 import { LOCAL_DB_NAME } from "./local-data";
 
 /**
@@ -59,7 +59,7 @@ export type NewChange = PutChange | { op: "delete" };
 interface LogDb extends DBSchema {
   entries: { key: string; value: LocalEntry };
   outbox: { key: string; value: OutboxChange; indexes: { bySeq: number } };
-  meta: { key: "lastRev"; value: number } | { key: "babies"; value: Baby[] };
+  meta: { key: "lastRev"; value: number } | { key: "babies"; value: BabyRead[] };
 }
 
 export interface LogStore {
@@ -67,8 +67,8 @@ export interface LogStore {
   pendingCount(): Promise<number>;
   lastRev(): Promise<number>;
   /** The family's babies as last read from the server (ADR 0026). Empty before the first read. */
-  babies(): Promise<Baby[]>;
-  saveBabies(babies: Baby[]): Promise<void>;
+  babies(): Promise<BabyRead[]>;
+  saveBabies(babies: BabyRead[]): Promise<void>;
   /**
    * Saves the entry and queues the change, replacing any older queued change for the same ID.
    * An edit (`ifExists`) that replaces a queued save WITHOUT the condition (the entry's first
@@ -134,7 +134,7 @@ export async function openLogStore(onClosed: () => void): Promise<LogStore> {
       return ((await db.get("meta", "lastRev")) as number | undefined) ?? 0;
     },
     async babies() {
-      return ((await db.get("meta", "babies")) as Baby[] | undefined) ?? [];
+      return ((await db.get("meta", "babies")) as BabyRead[] | undefined) ?? [];
     },
     async saveBabies(babies) {
       await db.put("meta", babies, "babies");

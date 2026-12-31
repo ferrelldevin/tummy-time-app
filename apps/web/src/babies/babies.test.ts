@@ -1,11 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  BABIES_MAX,
   BABIES_SHOWING_MAX,
   BABY_COLORS,
   BABY_ICONS,
   studyEventSchemas,
-  type Baby,
+  type BabyRead,
 } from "@tummy/shared";
+import type { LogSync } from "../log/engine";
 import { giveTimesTo } from "./api";
 import {
   babyFor,
@@ -17,7 +19,7 @@ import {
 } from "./rules";
 
 /** Made-up babies: an icon and a color, never a name (ADR 0026). */
-function baby(n: number, icon: Baby["icon"], extra: Partial<Baby> = {}): Baby {
+function baby(n: number, icon: BabyRead["icon"], extra: Partial<BabyRead> = {}): BabyRead {
   return {
     id: `0b000000-0000-4000-8000-${String(n).padStart(12, "0")}`,
     icon,
@@ -70,6 +72,14 @@ describe("icons and colors for a new baby", () => {
     expect(freeIcons([shown], shown.id)).toContain("cat");
   });
 
+  it("stops at the server's limit of rows in all, hidden ones counted", () => {
+    const hidden = Array.from({ length: BABIES_MAX }, (_, i) =>
+      baby(i + 1, "fox", { hidden: true }),
+    );
+    expect(canAddBaby(hidden)).toBe(false);
+    expect(canAddBaby(hidden.slice(1))).toBe(true);
+  });
+
   it(`stops at ${String(BABIES_SHOWING_MAX)} showing babies`, () => {
     const full = BABY_ICONS.map((icon, i) => baby(i + 1, icon));
     expect(canAddBaby(full)).toBe(false);
@@ -79,16 +89,18 @@ describe("icons and colors for a new baby", () => {
 });
 
 describe("whose are the earlier times", () => {
-  it("gives each time with no baby to the picked baby, as ordinary edits", async () => {
-    const update = vi.fn((id: string) =>
-      Promise.resolve(id === "gone" ? undefined : ({} as never)),
-    );
+  it("gives each time that still has no baby to the picked baby, from the current copy", async () => {
+    const update = vi.fn(() => Promise.resolve({} as never));
     const times = [
-      { id: "a", startedAt: "2026-11-10T09:00:00.000Z", durationSeconds: 60 },
-      { id: "gone", startedAt: "2026-11-10T10:00:00.000Z", durationSeconds: 90 },
+      { id: "a", startedAt: "2026-11-10T09:00:00.000Z", durationSeconds: 60, babyId: null },
+      // Another phone gave this one a baby meanwhile: left alone.
+      { id: "b", startedAt: "2026-11-10T10:00:00.000Z", durationSeconds: 90, babyId: "baby-2" },
     ];
-    const changed = await giveTimesTo({ update }, times, "baby-1");
+    const getState = () => ({ entries: times }) as unknown as ReturnType<LogSync["getState"]>;
+    // "gone" is no longer on this phone.
+    const changed = await giveTimesTo({ update, getState }, ["a", "b", "gone"], "baby-1");
     expect(changed).toBe(1);
+    expect(update).toHaveBeenCalledTimes(1);
     expect(update).toHaveBeenCalledWith("a", {
       startedAt: times[0]?.startedAt,
       durationSeconds: 60,
@@ -107,5 +119,19 @@ describe("research never learns about babies", () => {
         type,
       ).toEqual([]);
     }
+  });
+});
+
+describe("reading babies the phone does not know yet", () => {
+  it("reads an icon or color from a newer icon set instead of refusing the list", async () => {
+    const { babiesResponseReadSchema, babiesResponseSchema } = await import("@tummy/shared");
+    const newer = { babies: [baby(1, "fox"), { ...baby(2, "cat"), icon: "otter", color: "plum" }] };
+    expect(babiesResponseSchema.safeParse(newer).success).toBe(false);
+    expect(babiesResponseReadSchema.parse(newer).babies[1]?.icon).toBe("otter");
+  });
+
+  it("a word the phone does not know never counts as taken or free", () => {
+    const odd = { ...baby(1, "cat"), icon: "otter" };
+    expect(freeIcons([odd])).toEqual([...BABY_ICONS]);
   });
 });

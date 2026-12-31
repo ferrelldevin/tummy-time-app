@@ -1,8 +1,9 @@
 import {
+  BABIES_MAX,
   BABIES_SHOWING_MAX,
   BABY_COLORS,
   BABY_ICONS,
-  type Baby,
+  type BabyRead,
   type BabyColor,
   type BabyIcon,
 } from "@tummy/shared";
@@ -17,7 +18,7 @@ import {
  */
 
 /** The babies a family shows, in the order they were added. */
-export function showingBabies(babies: readonly Baby[]): Baby[] {
+export function showingBabies(babies: readonly BabyRead[]): BabyRead[] {
   return babies.filter((b) => !b.hidden);
 }
 
@@ -25,7 +26,10 @@ export function showingBabies(babies: readonly Baby[]): Baby[] {
  * Which baby a time counts for on screen: its own baby; or, with no baby and exactly one baby
  * showing, that one. Null means "No baby picked". A time whose baby is hidden keeps that baby.
  */
-export function babyFor(entry: { babyId?: string | null }, babies: readonly Baby[]): Baby | null {
+export function babyFor(
+  entry: { babyId?: string | null },
+  babies: readonly BabyRead[],
+): BabyRead | null {
   if (entry.babyId) return babies.find((b) => b.id === entry.babyId) ?? null;
   const showing = showingBabies(babies);
   return showing.length === 1 ? (showing[0] ?? null) : null;
@@ -37,14 +41,14 @@ export function babyFor(entry: { babyId?: string | null }, babies: readonly Baby
  */
 export function timesWithNoBaby<T extends { babyId?: string | null }>(
   entries: readonly T[],
-  babies: readonly Baby[],
+  babies: readonly BabyRead[],
 ): T[] {
   if (showingBabies(babies).length < 2) return [];
   return entries.filter((e) => !e.babyId);
 }
 
 /** Icons a new or changed baby may take: not used by another showing baby. */
-export function freeIcons(babies: readonly Baby[], forBabyId?: string): BabyIcon[] {
+export function freeIcons(babies: readonly BabyRead[], forBabyId?: string): BabyIcon[] {
   const taken = new Set(
     showingBabies(babies)
       .filter((b) => b.id !== forBabyId)
@@ -59,10 +63,11 @@ export function freeIcons(babies: readonly Baby[], forBabyId?: string): BabyIcon
  * blue). Null when the family already shows as many babies as it can.
  */
 export function suggestedLook(
-  babies: readonly Baby[],
+  babies: readonly BabyRead[],
 ): { icon: BabyIcon; color: BabyColor } | null {
   const showing = showingBabies(babies);
-  if (showing.length >= BABIES_SHOWING_MAX) return null;
+  // Both server limits: babies showing, and rows in all (hidden ones counted).
+  if (showing.length >= BABIES_SHOWING_MAX || babies.length >= BABIES_MAX) return null;
   const icon = freeIcons(babies)[0];
   if (icon === undefined) return null;
   const used = new Set(showing.map((b) => b.color));
@@ -74,6 +79,6 @@ export function suggestedLook(
 }
 
 /** True when the family can show one more baby. */
-export function canAddBaby(babies: readonly Baby[]): boolean {
+export function canAddBaby(babies: readonly BabyRead[]): boolean {
   return suggestedLook(babies) !== null;
 }

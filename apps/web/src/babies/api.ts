@@ -2,7 +2,7 @@ import {
   babiesResponseReadSchema,
   babyDeletedResponseReadSchema,
   babyReadSchema,
-  type Baby,
+  type BabyRead,
   type BabyColor,
   type BabyIcon,
 } from "@tummy/shared";
@@ -23,7 +23,10 @@ export interface Look {
 }
 
 /** Adds a baby. The phone makes its ID, so sending it twice is harmless. */
-export function addBaby(look: Look, id: string = crypto.randomUUID()): Promise<ApiResult<Baby>> {
+export function addBaby(
+  look: Look,
+  id: string = crypto.randomUUID(),
+): Promise<ApiResult<BabyRead>> {
   return apiCall(`/api/babies/${encodeURIComponent(id)}`, babyReadSchema, {
     method: "PUT",
     body: look,
@@ -34,7 +37,7 @@ export function addBaby(look: Look, id: string = crypto.randomUUID()): Promise<A
  * Changes a baby's icon or color. Sent with If-Match: *, so a baby deleted on another phone is
  * never brought back: that answers precondition_failed.
  */
-export function changeBaby(id: string, look: Look): Promise<ApiResult<Baby>> {
+export function changeBaby(id: string, look: Look): Promise<ApiResult<BabyRead>> {
   return apiCall(`/api/babies/${encodeURIComponent(id)}`, babyReadSchema, {
     method: "PUT",
     body: look,
@@ -43,7 +46,7 @@ export function changeBaby(id: string, look: Look): Promise<ApiResult<Baby>> {
 }
 
 /** "Stop showing this baby" (hidden) or "Show again". The family's manager only. */
-export function setBabyHidden(id: string, hidden: boolean): Promise<ApiResult<Baby>> {
+export function setBabyHidden(id: string, hidden: boolean): Promise<ApiResult<BabyRead>> {
   return apiCall(
     `/api/babies/${encodeURIComponent(id)}/${hidden ? "hide" : "show"}`,
     babyReadSchema,
@@ -59,7 +62,7 @@ export function deleteBaby(id: string): Promise<ApiResult<{ deleted: true }>> {
 }
 
 /** Reads the list again and gives it to the log sync. Answers the list, or null if it failed. */
-export async function reloadBabies(sync: Pick<LogSync, "setBabies">): Promise<Baby[] | null> {
+export async function reloadBabies(sync: Pick<LogSync, "setBabies">): Promise<BabyRead[] | null> {
   const result = await apiCall("/api/babies", babiesResponseReadSchema);
   if (!result.ok) return null;
   await sync.setBabies(result.data.babies);
@@ -67,20 +70,24 @@ export async function reloadBabies(sync: Pick<LogSync, "setBabies">): Promise<Ba
 }
 
 /**
- * "Whose are the earlier times?" answered with one baby: each time with no baby becomes that
- * baby's, as an ordinary edit, so every phone gets it and it waits in the outbox when offline.
- * Answers how many were changed.
+ * "Whose are the earlier times?" answered with one baby: each time that still has no baby
+ * becomes that baby's, as an ordinary edit, so every phone gets it and it waits in the outbox when
+ * offline. The times are read again from the sync's current state, so a time another phone gave
+ * a baby meanwhile, or one whose minutes changed, is not overwritten with an old copy. Answers how
+ * many were changed.
  */
 export async function giveTimesTo(
-  sync: Pick<LogSync, "update">,
-  entries: readonly { id: string; startedAt: string; durationSeconds: number }[],
+  sync: Pick<LogSync, "update" | "getState">,
+  ids: readonly string[],
   babyId: string,
 ): Promise<number> {
   let changed = 0;
-  for (const e of entries) {
-    const done = await sync.update(e.id, {
-      startedAt: e.startedAt,
-      durationSeconds: e.durationSeconds,
+  for (const id of ids) {
+    const now = sync.getState().entries.find((e) => e.id === id);
+    if (!now || now.babyId) continue;
+    const done = await sync.update(id, {
+      startedAt: now.startedAt,
+      durationSeconds: now.durationSeconds,
       babyId,
     });
     if (done) changed += 1;

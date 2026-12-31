@@ -2,7 +2,7 @@ import {
   babiesResponseReadSchema,
   logEntryReadSchema,
   logsPageReadSchema,
-  type Baby,
+  type BabyRead,
   type LogEntry,
   type PutLogBody,
 } from "@tummy/shared";
@@ -40,7 +40,7 @@ export interface SyncState {
   pending: number;
   status: SyncStatus;
   /** The family's babies as last read from the server, hidden ones too (ADR 0026). */
-  babies: Baby[];
+  babies: BabyRead[];
 }
 
 export interface LogSync {
@@ -71,7 +71,7 @@ export interface LogSync {
    * Stores the family's babies after a baby was added, changed, hidden or deleted here
    * (src/babies/api.ts), then syncs: a deleted baby's times come back changed from the server.
    */
-  setBabies(babies: Baby[]): Promise<void>;
+  setBabies(babies: BabyRead[]): Promise<void>;
   /** Tries once, now, to send everything queued. Answers how many changes are still unsent. */
   sendNow(): Promise<number>;
   /**
@@ -254,7 +254,12 @@ export function createLogSync(deps: SyncDeps): LogSync {
   /**
    * Reads the family's babies (ADR 0026), before the times, so a time never arrives before its
    * baby. The list is short, so it is read whole each time: a hide or a delete on another phone
-   * arrives that way. A server from before baby profiles answers 404: then there are none.
+   * arrives that way.
+   * - A server from before baby profiles answers 404: then there are none, and the list kept here
+   *   is dropped, so the screens stop offering a baby that server would refuse.
+   * - A sign-in that ended stops the sync, as for the times.
+   * - Anything else (no signal, an answer this phone cannot read) keeps the list it has and goes
+   *   on to the times: the babies must never stop the log from syncing.
    */
   async function pullBabies(s: LogStore): Promise<Step> {
     if (stopped) return "stopped";
@@ -262,10 +267,12 @@ export function createLogSync(deps: SyncDeps): LogSync {
     if (isStopped()) return "stopped";
     if (result.ok) {
       await s.saveBabies(result.data.babies);
-      return "done";
+    } else if (result.error === "unauthorized") {
+      return failed(result.error);
+    } else if (result.error === "not_found") {
+      await s.saveBabies([]);
     }
-    if (result.error === "not_found") return "done";
-    return failed(result.error);
+    return "done";
   }
 
   async function pullAll(s: LogStore): Promise<Step> {
@@ -453,7 +460,12 @@ export function createLogSync(deps: SyncDeps): LogSync {
       await change(
         edited,
         entry.rev === null
-          ? { op: "put", body: { ...times, ...(babyId !== null && { babyId }) } }
+          ? // A baby, or a baby cleared (null must reach the server, or a queued create would keep
+            // the old one). With no baby before or after, none is sent, as before babies.
+            {
+              op: "put",
+              body: { ...times, ...((babyId !== null || before !== null) && { babyId }) },
+            }
           : {
               op: "put",
               body: { ...times, ...(babyId !== before && { babyId }) },

@@ -181,6 +181,7 @@ export {
   putBabyBodySchema,
   type BabiesResponse,
   type Baby,
+  type BabyRead,
   type BabyColor,
   type BabyIcon,
   type PutBabyBody,
