@@ -18,6 +18,7 @@ interface Note {
   sideways: number;
   barGap: number | null;
   font: boolean;
+  errorsSoFar: number;
 }
 
 test("the main screens in WebKit at iPhone sizes", async ({ page, context }, info) => {
@@ -25,12 +26,17 @@ test("the main screens in WebKit at iPhone sizes", async ({ page, context }, inf
   mkdirSync(OUT, { recursive: true });
   const prefix = info.project.name;
   const errors: string[] = [];
+  let n = 0;
   page.on("pageerror", (e) => errors.push(`page: ${e.message}`));
   page.on("console", (m) => {
-    if (m.type() === "error") errors.push(`console: ${m.text()}`);
+    if (m.type() === "error") {
+      const at = m.location();
+      errors.push(
+        `console (after ${String(n)} pictures, ${at.url}:${String(at.lineNumber)}): ${m.text()}`,
+      );
+    }
   });
   const notes: Note[] = [];
-  let n = 0;
   const h1 = page.getByRole("heading", { level: 1 });
   const nav = page.getByRole("navigation", { name: "Main" });
 
@@ -51,7 +57,7 @@ test("the main screens in WebKit at iPhone sizes", async ({ page, context }, inf
       return bar ? Math.round(window.innerHeight - bar.getBoundingClientRect().bottom) : null;
     });
     const font = await page.evaluate(() => document.fonts.check('700 16px "Nunito"'));
-    notes.push({ step, sideways, barGap, font });
+    notes.push({ step, sideways, barGap, font, errorsSoFar: errors.length });
     expect.soft(sideways, `${step}: scrolls sideways`).toBeLessThanOrEqual(0);
     expect.soft(font, `${step}: Nunito loaded`).toBe(true);
     if (barGap !== null)
