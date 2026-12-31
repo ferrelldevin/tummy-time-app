@@ -15,6 +15,7 @@ A family with twins or triplets needs each baby's tummy times kept apart. This c
 | Data map rows | `docs/data-map.md`: `### babies`, the `baby_id` row, the phone rows, the study sentence, how long we keep it |
 | The account guard knows the new table | `apps/api/test/account-scope-guard.test.ts` |
 | The data map test expects the new table | `apps/api/test/db/data-map.test.ts` |
+| What the database itself refuses | `apps/api/test/db/babies.test.ts` |
 | Decision record | `docs/adr/0026-baby-profiles.md` |
 
 ## 2. Why this way
@@ -23,11 +24,13 @@ A family with twins or triplets needs each baby's tummy times kept apart. This c
 
 **The table ships with the map.** `data-map.test.ts` reads the live database after migrations and fails on any table or column the map does not list, and on any map field the database does not have. So the map, the schema and the migration must change together.
 
-**One list, checked by shape in the database.** The icon set is still a pick on the review board. If the database listed the twelve words in a `CHECK`, swapping the set would need a migration. Instead the database checks only that each word is 1 to 20 lowercase letters, and the API (next pull request) checks the exact list from `packages/shared`. Swapping the set is one edit.
+**One list, checked in the database too.** The icon set still waits on Devin's pick. The words live in one list in `packages/shared`, and the database checks the same list with `IN (...)`, like every other fixed choice in the schema. Swapping the set is one list change; `db:generate` writes the new check. A first draft checked only the shape of a word (lowercase letters). The review showed that would let a baby's name sit in the icon column, so the list check came back.
 
 **One icon per showing baby, in the database.** Two phones could add a baby at the same moment. A partial unique index makes the second one fail, whatever the API does, so color is never the only difference between two babies.
 
-**`baby_id` is emptied, not cascaded, when a baby is deleted.** A tummy time is never lost because a baby row went away. Deleting a baby on purpose will delete that baby's times first, in the route (next pull request); the `SET NULL` is the safety net.
+**The database keeps a time's baby in the same family.** The key is on two columns, `(account_id, baby_id)`, pointing at `babies (account_id, id)`. A time can never point at another family's baby, even if a route forgot to check. An empty `baby_id` skips the check (the SQL rule called `MATCH SIMPLE`).
+
+**A baby with times cannot be deleted.** A first draft emptied `baby_id` with `ON DELETE SET NULL`. The review found the catch: sync sends "everything after rev N", and that silent change gives the row no new `rev`, so other phones would never hear of it. Now the key is `NO ACTION`. The delete route (next pull request) deletes that baby's times the normal way first, each with a new `rev`. `NO ACTION` is checked at the end of the statement, so deleting a whole family, which removes times and babies together, still works.
 
 ## 3. The steps, in order
 
@@ -45,7 +48,6 @@ export const BABY_COLORS = ["sage", "sun", "teal", "lilac", "clay", "sky"] as co
 
 export const BABIES_SHOWING_MAX = BABY_ICONS.length;
 
-export const BABY_WORD_PATTERN = /^[a-z]{1,20}$/;
 ```
 
 `BABIES_SHOWING_MAX` equals the number of icons because an icon is used once among showing babies: a thirteenth would have no icon left.
@@ -60,23 +62,23 @@ export const babies = pgTable(
   {
     id: uuid("id").primaryKey(),
     accountId: uuid("account_id").notNull().references(() => accounts.id, { onDelete: "cascade" }),
-    icon: text("icon").notNull(),
-    color: text("color").notNull(),
+    icon: text("icon").$type<BabyIcon>().notNull(),
+    color: text("color").$type<BabyColor>().notNull(),
     hiddenAt: timestamptz("hidden_at"),
     createdAt: timestamptz("created_at").notNull().defaultNow(),
   },
   (t) => [
-    index("babies_account_id_idx").on(t.accountId),
+    uniqueIndex("babies_account_id_id_key").on(t.accountId, t.id),
     uniqueIndex("babies_account_id_icon_showing_key")
       .on(t.accountId, t.icon)
       .where(sql`${t.hiddenAt} IS NULL`),
-    check("babies_icon_shape", sql`${t.icon} ~ ${sql.raw(`'${BABY_WORD_PATTERN.source}'`)}`),
-    check("babies_color_shape", sql`${t.color} ~ ${sql.raw(`'${BABY_WORD_PATTERN.source}'`)}`),
+    check("babies_icon", sql`${t.icon} IN ${oneOf(BABY_ICONS)}`),
+    check("babies_color", sql`${t.color} IN ${oneOf(BABY_COLORS)}`),
   ],
 );
 ```
 
-The `id` has no default: the phone makes it, like a tummy time's, so sending the same baby twice is harmless.
+The `id` has no default: the phone makes it, like a tummy time's, so sending the same baby twice is harmless. `babies_account_id_id_key` looks odd, since `id` alone is already unique: it exists so `tummy_logs` can point at the pair `(account_id, id)`, which Postgres allows only for a unique set of columns.
 
 ### 3.3 The column (`tummy_logs.baby_id`)
 
@@ -88,11 +90,24 @@ caregiverId: uuid("caregiver_id").references((): AnyPgColumn => caregivers.id, {
 }),
 ```
 
-New, one more after it:
+New, one more after it, with no key of its own:
 
 ```ts
-babyId: uuid("baby_id").references((): AnyPgColumn => babies.id, { onDelete: "set null" }),
+babyId: uuid("baby_id"),
 ```
+
+And in the table's list of checks and indexes, after `tummy_logs_duration_range`:
+
+```ts
+foreignKey({
+  name: "tummy_logs_baby_same_family_fk",
+  columns: [t.accountId, t.babyId],
+  foreignColumns: [babies.accountId, babies.id],
+}),
+index("tummy_logs_account_id_baby_id_idx").on(t.accountId, t.babyId),
+```
+
+The index serves "this baby's times" and the key's checks.
 
 ### 3.4 The migration
 
@@ -100,7 +115,7 @@ babyId: uuid("baby_id").references((): AnyPgColumn => babies.id, { onDelete: "se
 pnpm --filter @tummy/api db:generate
 ```
 
-Drizzle writes the SQL from the schema. Rename the file to `0004_babies.sql` and change its `tag` in `drizzle/meta/_journal.json` to match. Read the SQL: it creates the table with both checks, adds the column, the two foreign keys and the two indexes, and nothing else.
+Drizzle writes the SQL from the schema. Rename the file to `0004_babies.sql` and change its `tag` in `drizzle/meta/_journal.json` to match. Read the SQL: it creates the table with both word checks, adds the column, the two keys and the three indexes, and nothing else.
 
 ### 3.5 The data map (`docs/data-map.md`)
 
@@ -134,6 +149,8 @@ New:
 
 The SQL pattern in the same file gains `|babies`. `data-map.test.ts` now expects `babies` in its table list. One of its own self-tests used a made-up table called `babies` to prove the check bites; it now uses `baby_names`, a table that must never exist.
 
+A new file, `test/db/babies.test.ts`, proves what the database refuses on its own, with made-up rows: a name in the icon or color column; a second showing baby with the same icon (a hidden one frees it); a time pointing at another family's baby; deleting a baby that still has times. And deleting a family removes its babies and their times.
+
 ## 4. Build it yourself, and run it
 
 Runs in: a terminal, in the repo folder, with PostgreSQL 16 or newer running locally
@@ -157,6 +174,7 @@ Revert this pull request. Before any real family exists, drop the table and colu
 
 ## 6. Left open
 
-- The icon set: "Solid animals" is the pick on the review board, still open. Swapping it changes `BABY_ICONS` and the pictures only.
+- The icon set waits on Devin's pick. Swapping it changes `BABY_ICONS`, the pictures, and a generated migration.
+- The new key on `tummy_logs` checks every row while it is added. Fine with no live data; on a live database add it `NOT VALID`, then validate it.
 - The two new colors (clay, sky) get their shades, checked for contrast day and night, with the screens.
 - Routes, the family check and the showing limit come next, in part 2.

@@ -3,7 +3,6 @@ import {
   BABIES_SHOWING_MAX,
   BABY_COLORS,
   BABY_ICONS,
-  BABY_WORD_PATTERN,
   babyColorSchema,
   babyIconSchema,
   isBabyColor,
@@ -22,8 +21,8 @@ describe("baby icon and color words", () => {
     expect(BABIES_SHOWING_MAX).toBe(BABY_ICONS.length);
   });
 
-  it("keeps every word in the shape the database checks", () => {
-    for (const word of [...BABY_ICONS, ...BABY_COLORS]) expect(word).toMatch(BABY_WORD_PATTERN);
+  it("keeps every word plain: lowercase letters only, safe to list in a database check", () => {
+    for (const word of [...BABY_ICONS, ...BABY_COLORS]) expect(word).toMatch(/^[a-z]{1,20}$/);
   });
 
   it("leaves out pictures that can hurt a family that lost a baby, and the crying button's heart", () => {

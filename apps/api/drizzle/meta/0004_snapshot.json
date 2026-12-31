@@ -1,5 +1,5 @@
 {
-  "id": "ed3c9aab-baed-4a8c-84b5-a4bf7bdb57f1",
+  "id": "e9138e83-f2f2-406e-b1d6-9c3b2a3ad52e",
   "prevId": "e9dbbe2e-ad6d-405c-96b1-ab981b5dcb64",
   "version": "7",
   "dialect": "postgresql",
@@ -219,17 +219,23 @@
         }
       },
       "indexes": {
-        "babies_account_id_idx": {
-          "name": "babies_account_id_idx",
+        "babies_account_id_id_key": {
+          "name": "babies_account_id_id_key",
           "columns": [
             {
               "expression": "account_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
+            },
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
             }
           ],
-          "isUnique": false,
+          "isUnique": true,
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -272,13 +278,13 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
-        "babies_icon_shape": {
-          "name": "babies_icon_shape",
-          "value": "\"babies\".\"icon\" ~ '^[a-z]{1,20}$'"
+        "babies_icon": {
+          "name": "babies_icon",
+          "value": "\"babies\".\"icon\" IN ('bear', 'bunny', 'cat', 'dog', 'elephant', 'fish', 'fox', 'frog', 'penguin', 'snail', 'squirrel', 'whale')"
         },
-        "babies_color_shape": {
-          "name": "babies_color_shape",
-          "value": "\"babies\".\"color\" ~ '^[a-z]{1,20}$'"
+        "babies_color": {
+          "name": "babies_color",
+          "value": "\"babies\".\"color\" IN ('sage', 'sun', 'teal', 'lilac', 'clay', 'sky')"
         }
       },
       "isRLSEnabled": false
@@ -1226,6 +1232,27 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "tummy_logs_account_id_baby_id_idx": {
+          "name": "tummy_logs_account_id_baby_id_idx",
+          "columns": [
+            {
+              "expression": "account_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "baby_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -1247,13 +1274,13 @@
           "onDelete": "set null",
           "onUpdate": "no action"
         },
-        "tummy_logs_baby_id_babies_id_fk": {
-          "name": "tummy_logs_baby_id_babies_id_fk",
+        "tummy_logs_baby_same_family_fk": {
+          "name": "tummy_logs_baby_same_family_fk",
           "tableFrom": "tummy_logs",
           "tableTo": "babies",
-          "columnsFrom": ["baby_id"],
-          "columnsTo": ["id"],
-          "onDelete": "set null",
+          "columnsFrom": ["account_id", "baby_id"],
+          "columnsTo": ["account_id", "id"],
+          "onDelete": "no action",
           "onUpdate": "no action"
         }
       },

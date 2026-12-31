@@ -1,9 +1,12 @@
 import { sql } from "drizzle-orm";
 import {
-  BABY_WORD_PATTERN,
+  BABY_COLORS,
+  BABY_ICONS,
   CAREGIVER_NAME_MAX,
   bornEarlyBands,
   childrenCountChoices,
+  type BabyColor,
+  type BabyIcon,
   firstChildChoices,
   infantAgeBands,
   languageChoices,
@@ -13,6 +16,7 @@ import {
 import {
   bigint,
   check,
+  foreignKey,
   index,
   type AnyPgColumn,
   integer,
@@ -139,9 +143,11 @@ export const tummyLogs = pgTable(
     caregiverId: uuid("caregiver_id").references((): AnyPgColumn => caregivers.id, {
       onDelete: "set null",
     }),
-    // Which baby it was for (ADR 0026), picked on the phone. The API checks the baby is in the same
-    // family on every write. Emptied if that baby is deleted, so a time is never lost over a baby.
-    babyId: uuid("baby_id").references((): AnyPgColumn => babies.id, { onDelete: "set null" }),
+    // Which baby it was for (ADR 0026), picked on the phone. Empty for times saved before baby
+    // profiles. The key below makes it a baby of the same family. A baby with times pointing at
+    // it cannot be deleted: the route first deletes or clears those times with a new rev, so every
+    // phone hears of it (a silent ON DELETE SET NULL would change rows without a rev).
+    babyId: uuid("baby_id"),
   },
   (t) => [
     // "Everything for this account after rev N": the one query sync runs on every pull.
@@ -150,6 +156,14 @@ export const tummyLogs = pgTable(
     uniqueIndex("tummy_logs_rev_key").on(t.rev),
     // Same limits Block 6 validates in the API (1 second to 2 hours). The database is the backstop.
     check("tummy_logs_duration_range", sql`${t.durationSeconds} BETWEEN 1 AND 7200`),
+    // The baby belongs to the same family (ADR 0026). NO ACTION, checked at the end of the
+    // statement, so deleting a whole family still works. An empty baby_id skips the check.
+    foreignKey({
+      name: "tummy_logs_baby_same_family_fk",
+      columns: [t.accountId, t.babyId],
+      foreignColumns: [babies.accountId, babies.id],
+    }),
+    index("tummy_logs_account_id_baby_id_idx").on(t.accountId, t.babyId),
   ],
 );
 
@@ -285,16 +299,9 @@ export const caregivers = pgTable(
 );
 
 /**
- * Research tables (Block 10, ADR 0012, docs/data-map.md). Nothing is written to them unless the
- * study is switched on, which needs a recorded IRB approval (src/study/config.ts).
- *
- * One row per caregiver who consented, inside a family account. The caregiver picks who they
- * are (relationship) at consent (Block 15). Fixed choices and ranges only.
- */
-/**
  * One row per baby in a family (ADR 0026): an icon and a color, no name, no birth date, no age.
- * The allowed words live in one list, packages/shared/src/babies.ts; the database checks only
- * their shape, so the icon set can be swapped in that one place.
+ * The allowed words are one list each in packages/shared/src/babies.ts. The database checks the
+ * same lists, so swapping the icon set is one list change plus the migration db:generate writes.
  */
 export const babies = pgTable(
   "babies",
@@ -304,24 +311,33 @@ export const babies = pgTable(
     accountId: uuid("account_id")
       .notNull()
       .references(() => accounts.id, { onDelete: "cascade" }),
-    icon: text("icon").notNull(),
-    color: text("color").notNull(),
+    icon: text("icon").$type<BabyIcon>().notNull(),
+    color: text("color").$type<BabyColor>().notNull(),
     // Set when the family chose "Stop showing this baby". The app never asks why.
     hiddenAt: timestamptz("hidden_at"),
     createdAt: timestamptz("created_at").notNull().defaultNow(),
   },
   (t) => [
-    index("babies_account_id_idx").on(t.accountId),
+    // The target of tummy_logs' same-family key (account_id, baby_id). Also serves "this family's
+    // babies", so no separate account_id index.
+    uniqueIndex("babies_account_id_id_key").on(t.accountId, t.id),
     // An icon is used once among a family's showing babies, so color is never the only way to
     // tell two babies apart. A hidden baby frees its icon.
     uniqueIndex("babies_account_id_icon_showing_key")
       .on(t.accountId, t.icon)
       .where(sql`${t.hiddenAt} IS NULL`),
-    check("babies_icon_shape", sql`${t.icon} ~ ${sql.raw(`'${BABY_WORD_PATTERN.source}'`)}`),
-    check("babies_color_shape", sql`${t.color} ~ ${sql.raw(`'${BABY_WORD_PATTERN.source}'`)}`),
+    check("babies_icon", sql`${t.icon} IN ${oneOf(BABY_ICONS)}`),
+    check("babies_color", sql`${t.color} IN ${oneOf(BABY_COLORS)}`),
   ],
 );
 
+/**
+ * Research tables (Block 10, ADR 0012, docs/data-map.md). Nothing is written to them unless the
+ * study is switched on, which needs a recorded IRB approval (src/study/config.ts).
+ *
+ * One row per caregiver who consented, inside a family account. The caregiver picks who they
+ * are (relationship) at consent (Block 15). Fixed choices and ranges only.
+ */
 export const studyParticipants = pgTable(
   "study_participants",
   {

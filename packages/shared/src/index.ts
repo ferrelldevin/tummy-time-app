@@ -163,7 +163,6 @@ export {
   BABIES_SHOWING_MAX,
   BABY_COLORS,
   BABY_ICONS,
-  BABY_WORD_PATTERN,
   babyColorSchema,
   babyIconSchema,
   isBabyColor,

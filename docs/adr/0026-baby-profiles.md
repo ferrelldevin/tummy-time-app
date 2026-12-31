@@ -12,15 +12,16 @@ Status: Proposed (Dec 31, 2026). Devin approved the stored items on 30 Dec 2026:
 
 ### On the server
 - A new table, `babies`: an ID made on the phone, the family, an **icon word**, a **color word**, when it was hidden, and when it was made. Nothing else.
-- A new column, `tummy_logs.baby_id`, may be empty. It points at `babies.id` and is emptied if that baby is deleted, so a time is never lost over a baby. The same pattern as `caregiver_id` (ADR 0015).
+- A new column, `tummy_logs.baby_id`, may be empty. A key on `(account_id, baby_id)` points at `babies (account_id, id)`, so **the database itself refuses a time that points at another family's baby**. An empty `baby_id` skips the check, so old times still work.
+- **A baby with times cannot be deleted** (the key is `NO ACTION`). The delete route first deletes that baby's times the normal way, each with a new `rev`, so every phone hears of it. A silent `ON DELETE SET NULL` was rejected: it would change rows without a new `rev`, and other phones would keep pointing at a baby that is gone. `NO ACTION` is checked at the end of the statement, so deleting a whole family still works.
 - **One icon per showing baby in a family.** A partial unique index on `(account_id, icon) WHERE hidden_at IS NULL` holds this in the database, so color is never the only way to tell two babies apart. A hidden baby frees its icon.
 - **At most 12 showing babies per family** (`BABIES_SHOWING_MAX`, equal to the number of icons). The API counts under the family's row lock, like the 20-helper limit; no real family should meet it.
-- The API checks on every write that a time's baby belongs to the same family, in `src/db/account-scope.ts` (the next pull request). Another family's baby ID gets the same answer as a deleted one, so it says nothing about that family.
+- The API also checks on every write that a time's baby belongs to the same family, in `src/db/account-scope.ts` (the next pull request). Another family's baby ID gets the same answer as a deleted one: the time is kept with no baby, so it says nothing about that family and is never lost.
 
 ### One place for the icon set
-- The allowed words are two lists in `packages/shared/src/babies.ts`: `BABY_ICONS` and `BABY_COLORS`. The API validates against them, the phone syncs them, and the screens map each word to a picture.
-- The database checks only the **shape** of a word (1 to 20 lowercase letters), not the list. So the icon set can be swapped by changing that one list and the pictures, with no migration, while the app holds no real families.
-- The set today is **"Solid animals"** (With Icons, MIT): bear, bunny, cat, dog, elephant, fish, fox, frog, penguin, snail, squirrel, whale. It is the pick on the review board, which is still open. The plan's first list (rabbit, cat, dog, fish, bird, cow, horse, leaf, flower, sun, tree, sailboat) was a stand-in until the icons were drawn.
+- The allowed words are two lists in `packages/shared/src/babies.ts`: `BABY_ICONS` and `BABY_COLORS`. The API validates against them, the phone syncs them, the screens map each word to a picture, and the database checks the same lists (as it does for every other fixed choice), so a name can never sit in these columns.
+- Swapping the icon set is one list change and the pictures, then `pnpm --filter @tummy/api db:generate` writes the migration for the new check. Before launch there is no data to move.
+- **The set waits on Devin's pick** on the review board. Until then the words are the recommended set, "Solid animals" (With Icons, MIT): bear, bunny, cat, dog, elephant, fish, fox, frog, penguin, snail, squirrel, whale. The plan named another list of 12 from Phosphor, the icon set the app already uses (rabbit, cat, dog, fish, bird, cow, horse, leaf, flower, sun, tree, sailboat). The icon comparison drew five sets, and either list is one edit away.
 - Left out on purpose: butterfly, star, cloud, angel, heart, rainbow, footprints, empty clothes or strollers, bottles and pacifiers. Some families read them as a sign of a lost twin or triplet, or of tube feeding.
 - Colors: sage, sun, teal, lilac, clay, sky. The first two offered are never pink or blue. The shades are set, and contrast-checked day and night, with the screens.
 
@@ -38,13 +39,15 @@ Status: Proposed (Dec 31, 2026). Devin approved the stored items on 30 Dec 2026:
 - **A name or nickname per baby.** Rejected: personal information the client asked us not to keep, and a name is the first thing a family would type.
 - **Babies on the phone only.** Rejected: the other parent's phone could never show whose time it was.
 - **One entry for two babies timed together.** Rejected: one baby can stop early, and each baby's total must be right. Two babies timed together save as two entries.
-- **The icon list as a database check.** Rejected for now: swapping the set would then need a migration. Worth adding once the set is final and real families exist.
+- **Only the shape of a word as the database check** (lowercase letters). Rejected after review: it would accept a baby's name in the icon column, and every other fixed choice here has a list check. The migration a swap needs is generated.
+- **`ON DELETE SET NULL` on `baby_id`.** Rejected after review: rows would change without a new `rev`, so other phones would never hear of it.
 - **Color alone to tell babies apart.** Rejected: fails in gray and for color-blind parents.
 
 ## Consequences
 - Good: each baby's times and plan stay apart; a family with one baby sees almost no change and answers no new question.
 - Cost: one more table and column. Mitigations: no personal field; deleted with the family; the data map lists both, and its test fails the build on any difference.
-- If the icon set changes after launch, stored words need a mapping from old to new. Before launch, nothing to move.
+- If the icon set changes after launch, stored words need a mapping from old to new, in the same migration. Before launch, nothing to move.
+- The migration adds a key to `tummy_logs`, which checks every row while holding locks. Fine with no live data; on a live database it would be added `NOT VALID` and then validated.
 - The server cannot yet tell a hidden baby's times from a showing one's in a report; there is no report.
 
 ## Built in four draft pull requests
