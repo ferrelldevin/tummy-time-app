@@ -16,6 +16,17 @@ describe("DoneToast", () => {
     expect(bar?.getAttribute("aria-hidden")).toBe("true");
   });
 
+  it("sits just under the app header, wherever the header ends", () => {
+    const header = document.createElement("header");
+    header.className = "app-header";
+    header.getBoundingClientRect = () => ({ bottom: 96 }) as DOMRect;
+    document.body.append(header);
+    const { container } = render(<DoneToast />);
+    const bar = container.querySelector<HTMLElement>(".done-toast");
+    expect(bar?.style.top).toBe("calc(96px + var(--space-2))");
+    header.remove();
+  });
+
   it("goes away by itself", () => {
     vi.useFakeTimers();
     const { container } = render(<DoneToast />);
