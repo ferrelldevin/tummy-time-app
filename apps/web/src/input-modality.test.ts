@@ -11,7 +11,7 @@ afterEach(() => {
 });
 
 describe("input modality", () => {
-  it("a tap marks pointer, a key marks keyboard, a shortcut changes nothing", () => {
+  it("a tap marks pointer, a key marks keyboard, a Cmd shortcut or a lone modifier changes nothing", () => {
     stop = trackInputModality();
     const root = document.documentElement;
     expect(root.dataset.input).toBeUndefined();
@@ -21,7 +21,19 @@ describe("input modality", () => {
     expect(root.dataset.input).toBe("keyboard");
     window.dispatchEvent(new Event("pointerdown"));
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "c", metaKey: true }));
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Alt", altKey: true }));
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Shift", shiftKey: true }));
     expect(root.dataset.input).toBe("pointer");
+  });
+
+  it("Option+Tab (Safari's way between buttons) and Ctrl+Tab count as keyboard", () => {
+    stop = trackInputModality();
+    const root = document.documentElement;
+    for (const init of [{ altKey: true }, { altKey: true, shiftKey: true }, { ctrlKey: true }]) {
+      window.dispatchEvent(new Event("pointerdown"));
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", ...init }));
+      expect(root.dataset.input, JSON.stringify(init)).toBe("keyboard");
+    }
   });
 
   it("styles.css hides the outline ring after a tap only, and never on a field", () => {
