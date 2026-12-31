@@ -95,9 +95,11 @@ export {
   LOG_MIN_DURATION_SECONDS,
   LOG_PAGE_SIZE,
   isAllowedStartTime,
+  logEntryReadSchema,
   logEntrySchema,
   logIdSchema,
   logParamsSchema,
+  logsPageReadSchema,
   logsPageSchema,
   logsQuerySchema,
   putLogBodySchema,
@@ -159,3 +161,14 @@ export {
 } from "./caregivers.js";
 
 export { isSafetyBasics } from "./safety-basics.js";
+export {
+  BABIES_SHOWING_MAX,
+  BABY_COLORS,
+  BABY_ICONS,
+  babyColorSchema,
+  babyIconSchema,
+  isBabyColor,
+  isBabyIcon,
+  type BabyColor,
+  type BabyIcon,
+} from "./babies.js";

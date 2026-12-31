@@ -99,3 +99,16 @@ export const logsPageSchema = z.strictObject({
   more: z.boolean(),
 });
 export type LogsPage = z.infer<typeof logsPageSchema>;
+
+/**
+ * For the phone: the same answers, read so that a field a newer server adds is ignored rather
+ * than refused, so an open older app keeps syncing when the server gains a field (ADR 0026:
+ * the server will add which baby each time was for). This ships one step before the server
+ * changes, so rolling the server change back lands on a phone that already reads loosely.
+ * The API itself still answers with the strict schemas above, and requests stay strict.
+ */
+export const logEntryReadSchema = z.object(logEntrySchema.shape);
+export const logsPageReadSchema = z.object({
+  ...logsPageSchema.shape,
+  entries: z.array(logEntryReadSchema).max(LOG_PAGE_SIZE),
+});

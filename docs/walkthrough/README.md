@@ -70,6 +70,7 @@ A study guide for the project, written for a CS student. One chapter per build b
 | Lessons | [Lesson 5b: celebrating small wins and setting the next step](61-lesson-5b-small-wins.md) | Written. Branch for review; placeholder lesson, one care-team gap, praises effort and points to the care team for anything about the baby's growth; content, reading level and unit tests, lint on changed files, types; not tried on a real phone |
 | Audit follow-ups | [The reset link is checked before the hash, and tests for no-owner families and every cross-site route](62-audit-api-fixes.md) | Written. Branch for review; one route reordered and tests added; API unit tests on a real database, lint, types; not tried on a real server. The per-address sign-in limit is left for a decision |
 | Design | [The logo, redrawn: First lift as one shape](66-logo-redrawn.md) | Written. Logo files, three color tokens and tests; no other style changes; unit tests, lint, types, build, size check; day and night pictures of the header, install card and icons; not tried on a real phone |
+| Baby profiles, part 1 | [The data map, the table and one list of icons](73-baby-profiles-data.md) | Written. Draft pull request; shared and API unit tests against a real PostgreSQL database; nothing on screen yet |
 
 ## Open the project on your own computer
 
