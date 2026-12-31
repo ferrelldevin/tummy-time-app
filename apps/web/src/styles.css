@@ -2819,14 +2819,15 @@ strong {
   box-shadow: inset 0 0 0 1.5px var(--color-accent);
 }
 
-/* The "lesson done" bar (components/DoneToast.tsx): slides up above the tab bar, then goes. */
+/* The "lesson done" bar (components/DoneToast.tsx): slides down under the app header, then goes.
+   Not at the bottom: there it covered the lesson's "Next lesson" button (Dec 31 WebKit walk). */
 .done-toast {
   position: fixed;
   z-index: 20;
   left: 50%;
-  /* Just above the tab bar, whatever its height (BottomBar measures it). The fallback is a safe
-     overestimate, used only before the first measure or where ResizeObserver is missing. */
-  bottom: calc(var(--bar-height, calc(6.5rem + env(safe-area-inset-bottom, 0px))) + var(--space-2));
+  /* Just under the header: DoneToast measures the header's bottom edge and sets top. This is the
+     header's one-line height, for the moment before that. */
+  top: calc(env(safe-area-inset-top, 0px) + 4.5rem);
   transform: translateX(-50%);
   display: flex;
   align-items: center;
@@ -2858,7 +2859,7 @@ strong {
 @keyframes done-toast {
   0% {
     opacity: 0;
-    transform: translate(-50%, 1rem);
+    transform: translate(-50%, -1rem);
   }
   10%,
   85% {

@@ -18,6 +18,7 @@ interface Note {
   sideways: number;
   barGap: number | null;
   font: boolean;
+  errorsSoFar: number;
 }
 
 test("the main screens in WebKit at iPhone sizes", async ({ page, context }, info) => {
@@ -25,25 +26,46 @@ test("the main screens in WebKit at iPhone sizes", async ({ page, context }, inf
   mkdirSync(OUT, { recursive: true });
   const prefix = info.project.name;
   const errors: string[] = [];
+  let n = 0;
+  // In WebKit, Playwright adds and at once removes a <style>body {}</style> on every picture (to
+  // keep animations in step), which the app's Content Security Policy refuses: exactly one
+  // "Refused to apply a stylesheet" line per picture, at line 0. Those are the tool's, so they are
+  // counted apart, and the walk then checks there was exactly one per picture: a refused style of
+  // the app's own during a picture makes the count too high and fails it. Any other error, or one
+  // outside a picture, fails the walk as before.
+  let capturing = false;
+  let toolNotes = 0;
   page.on("pageerror", (e) => errors.push(`page: ${e.message}`));
   page.on("console", (m) => {
-    if (m.type() === "error") errors.push(`console: ${m.text()}`);
+    if (m.type() === "error") {
+      const at = m.location();
+      if (
+        capturing &&
+        at.lineNumber === 0 &&
+        m.text().startsWith("Refused to apply a stylesheet")
+      ) {
+        toolNotes += 1;
+        return;
+      }
+      errors.push(
+        `console (after ${String(n)} pictures, ${at.url}:${String(at.lineNumber)}): ${m.text()}`,
+      );
+    }
   });
   const notes: Note[] = [];
-  let n = 0;
   const h1 = page.getByRole("heading", { level: 1 });
   const nav = page.getByRole("navigation", { name: "Main" });
 
   const shoot = async (step: string, full = false) => {
     await page.waitForTimeout(400);
     n += 1;
+    capturing = true;
     await page.screenshot({
       path: resolve(OUT, `${prefix}-${String(n).padStart(2, "0")}-${step}.png`),
       fullPage: full,
-      // "initial", not the default "hide": hiding the caret adds a style element, which the
-      // app's Content Security Policy refuses (one console error per picture in WebKit).
-      caret: "initial",
     });
+    await page.waitForTimeout(100);
+    capturing = false;
     const sideways = await sidewaysOverflow(page);
     // How far the bottom bar's bottom edge sits above the bottom of the screen (it floats).
     const barGap = await page.evaluate(() => {
@@ -51,7 +73,7 @@ test("the main screens in WebKit at iPhone sizes", async ({ page, context }, inf
       return bar ? Math.round(window.innerHeight - bar.getBoundingClientRect().bottom) : null;
     });
     const font = await page.evaluate(() => document.fonts.check('700 16px "Nunito"'));
-    notes.push({ step, sideways, barGap, font });
+    notes.push({ step, sideways, barGap, font, errorsSoFar: errors.length });
     expect.soft(sideways, `${step}: scrolls sideways`).toBeLessThanOrEqual(0);
     expect.soft(font, `${step}: Nunito loaded`).toBe(true);
     if (barGap !== null)
@@ -184,7 +206,10 @@ test("the main screens in WebKit at iPhone sizes", async ({ page, context }, inf
 
   writeFileSync(
     resolve(OUT, `${prefix}-report.json`),
-    JSON.stringify({ notes, errors, timerAfterAway: shown }, null, 2),
+    JSON.stringify({ notes, errors, toolNotes, timerAfterAway: shown }, null, 2),
   );
   expect.soft(errors, "no script errors").toEqual([]);
+  expect
+    .soft(toolNotes, "one refused tool style per picture, and no refused style of the app's")
+    .toBe(n);
 });
