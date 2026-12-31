@@ -6,6 +6,9 @@ import {
   logIdSchema,
   logsQuerySchema,
   putLogBodySchema,
+  logEntryReadSchema,
+  logEntrySchema,
+  logsPageReadSchema,
 } from "../src/index.js";
 
 const ID = "3f2b8c1e-7a4d-4e5f-9b6a-0c1d2e3f4a5b";
@@ -86,5 +89,47 @@ describe("isAllowedStartTime", () => {
 
   it("refuses a date that is not a date", () => {
     expect(isAllowedStartTime(new Date("nonsense"), now)).toBe(false);
+  });
+});
+
+describe("answers the phone reads (ADR 0026)", () => {
+  const entry = {
+    id: "00000000-0000-4000-8000-000000000001",
+    startedAt: "2026-11-10T09:00:00.000Z",
+    durationSeconds: 60,
+    rev: 1,
+    deletedAt: null,
+    caregiverId: null,
+  };
+
+  it("reads an answer from a newer server with a field it does not know, and drops that field", () => {
+    const newer = { ...entry, babyId: null, somethingNew: "x" };
+    expect(logEntrySchema.safeParse(newer).success).toBe(false);
+    const read = logEntryReadSchema.parse(newer);
+    expect(read).not.toHaveProperty("somethingNew");
+    expect(read.babyId).toBeNull();
+    const page = logsPageReadSchema.parse({
+      entries: [newer],
+      latestRev: 1,
+      more: false,
+      extra: 1,
+    });
+    expect(page.entries[0]).not.toHaveProperty("somethingNew");
+  });
+
+  it("reads an answer from a server from before baby profiles, with no babyId", () => {
+    expect(logEntryReadSchema.parse(entry).babyId).toBeUndefined();
+    expect(logEntrySchema.safeParse(entry).success).toBe(true);
+  });
+
+  it("still checks the fields it knows", () => {
+    expect(logEntryReadSchema.safeParse({ ...entry, durationSeconds: 0 }).success).toBe(false);
+  });
+
+  it("keeps requests strict: a PUT with an unknown field is refused", () => {
+    const body = { startedAt: entry.startedAt, durationSeconds: 60 };
+    expect(putLogBodySchema.safeParse({ ...body, babyId: entry.id }).success).toBe(true);
+    expect(putLogBodySchema.safeParse({ ...body, babyId: null }).success).toBe(true);
+    expect(putLogBodySchema.safeParse({ ...body, babyName: "Olivia" }).success).toBe(false);
   });
 });

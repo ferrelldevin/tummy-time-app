@@ -5,6 +5,7 @@ import { healthResponseSchema } from "@tummy/shared";
 import { registerAuthRoutes, type AuthDeps } from "./auth/routes.js";
 import type { DbHandle } from "./db/client.js";
 import type { Env } from "./env.js";
+import { registerBabyRoutes } from "./babies/routes.js";
 import { registerCaregiverRoutes } from "./caregivers/routes.js";
 import { registerLogRoutes } from "./logs/routes.js";
 import { STUDY_OFF, type StudySettings } from "./study/config.js";
@@ -84,6 +85,7 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
       registerAuthRoutes(scope, options.auth);
       registerLogRoutes(scope, options.auth);
       registerCaregiverRoutes(scope, options.auth);
+      registerBabyRoutes(scope, options.auth);
       registerStudyRoutes(scope, { ...options.auth, study: options.study ?? STUDY_OFF });
     }
     options.routes?.(scope);

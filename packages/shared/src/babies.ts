@@ -1,3 +1,4 @@
+import { logIdSchema } from "./logs.js";
 import { z } from "./zod.js";
 
 /**
@@ -54,3 +55,47 @@ export function isBabyIcon(value: unknown): value is BabyIcon {
 export function isBabyColor(value: unknown): value is BabyColor {
   return typeof value === "string" && (BABY_COLORS as readonly string[]).includes(value);
 }
+
+/**
+ * The most baby rows a family can have, showing and hidden together. Stops a script from filling
+ * the table by adding and hiding babies over and over. No real family should meet it.
+ */
+export const BABIES_MAX = 40;
+
+/** A baby's ID: made on the phone, written one way only, like a tummy time's. */
+export const babyIdSchema = logIdSchema;
+export const babyParamsSchema = z.strictObject({ id: babyIdSchema });
+
+/** PUT /api/babies/:id: add a baby, or change its icon or color. */
+export const putBabyBodySchema = z.strictObject({
+  icon: babyIconSchema,
+  color: babyColorSchema,
+});
+export type PutBabyBody = z.infer<typeof putBabyBodySchema>;
+
+/** One baby as the API sends it. `hidden`: the family chose "Stop showing this baby". */
+export const babySchema = z.strictObject({
+  id: babyIdSchema,
+  icon: babyIconSchema,
+  color: babyColorSchema,
+  hidden: z.boolean(),
+  createdAt: z.iso.datetime({ offset: true }),
+});
+export type Baby = z.infer<typeof babySchema>;
+
+/** GET /api/babies: the whole list, in the order the babies were added. Small, so never paged. */
+export const babiesResponseSchema = z.strictObject({
+  babies: z.array(babySchema).max(BABIES_MAX),
+});
+export type BabiesResponse = z.infer<typeof babiesResponseSchema>;
+
+/** DELETE /api/babies/:id: the baby is gone, and so are its tummy times. */
+export const babyDeletedResponseSchema = z.strictObject({ deleted: z.literal(true) });
+
+/**
+ * For the phone: the same answers, read so that a field a newer server adds is ignored rather
+ * than refused (an open older app keeps working). Requests stay strict.
+ */
+export const babiesResponseReadSchema = z.object({
+  babies: z.array(z.object(babySchema.shape)).max(BABIES_MAX),
+});

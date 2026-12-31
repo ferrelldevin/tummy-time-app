@@ -12,7 +12,14 @@ import {
   type SQL,
 } from "drizzle-orm";
 import { z } from "zod";
-import { CAREGIVERS_MAX, type CaregiverRelationship } from "@tummy/shared";
+import {
+  BABIES_MAX,
+  BABIES_SHOWING_MAX,
+  CAREGIVERS_MAX,
+  type BabyColor,
+  type BabyIcon,
+  type CaregiverRelationship,
+} from "@tummy/shared";
 import type { Queryable } from "./client.js";
 import {
   babies,
@@ -71,6 +78,12 @@ export interface NewTummyLog {
    * only: replacing or bringing back an entry keeps the caregiver it already has.
    */
   caregiverId?: string | null;
+  /**
+   * Which baby it was for (ADR 0026), from the phone. Undefined: leave it as it is (a new entry
+   * gets none). Null: no baby. An ID that is not one of this family's babies is stored as null,
+   * so the time is never lost and the answer says nothing about another family.
+   */
+  babyId?: string | null | undefined;
 }
 export interface TummyLogChanges {
   startedAt?: Date;
@@ -86,6 +99,17 @@ export type NewStudyParticipant = Omit<typeof studyParticipants.$inferInsert, "i
 export type NewStudyEvent = Omit<typeof studyEvents.$inferInsert, "serverTime">;
 export type AuditEvent = typeof auditEvents.$inferSelect;
 export type CaregiverRow = typeof caregivers.$inferSelect;
+export type BabyRow = typeof babies.$inferSelect;
+
+/**
+ * What a baby write did (ADR 0026).
+ * - not_found: no baby with this ID in this family. Another family's baby gives the same answer.
+ * - too_many: the family already shows BABIES_SHOWING_MAX babies, or has BABIES_MAX rows.
+ * - icon_taken: another showing baby in this family already has that icon.
+ */
+export type BabyWriteResult =
+  | { outcome: "written"; baby: BabyRow }
+  | { outcome: "not_found" | "too_many" | "icon_taken" | "no_account" };
 
 /** Which session is asking, as the caregiver methods need it (ADR 0015). */
 export interface CaregiverSession {
@@ -159,6 +183,52 @@ export function forAccount(db: Queryable, accountId: AccountId) {
   const ownLog = (extra?: SQL) => and(eq(tummyLogs.accountId, accountId), extra);
   const ownSession = (extra?: SQL) => and(eq(sessions.accountId, accountId), extra);
   const ownLogin = (extra?: SQL) => and(eq(logins.accountId, accountId), extra);
+  const ownBaby = (extra?: SQL) => and(eq(babies.accountId, accountId), extra);
+
+  /**
+   * The baby a time may point at (ADR 0026): `babyId` when it is one of this family's babies,
+   * null when it is not (deleted, or another family's), undefined to leave the entry's baby alone.
+   * Runs inside the account lock, so a baby cannot be deleted between this look and the write.
+   */
+  async function ownBabyOrNull(
+    tx: Queryable,
+    babyId: string | null | undefined,
+  ): Promise<string | null | undefined> {
+    if (babyId === undefined || babyId === null) return babyId;
+    const rows = await tx
+      .select({ id: babies.id })
+      .from(babies)
+      .where(ownBaby(eq(babies.id, babyId)))
+      .limit(1);
+    return rows[0]?.id ?? null;
+  }
+
+  /** Counts this family's babies: all rows, and the ones showing. */
+  async function babyCounts(tx: Queryable): Promise<{ all: number; showing: number }> {
+    const rows = await tx
+      .select({
+        all: count(),
+        showing: sql<number>`count(*) FILTER (WHERE ${babies.hiddenAt} IS NULL)`.mapWith(Number),
+      })
+      .from(babies)
+      .where(ownBaby());
+    return { all: rows[0]?.all ?? 0, showing: rows[0]?.showing ?? 0 };
+  }
+
+  /** Runs a baby write under the account lock, turning a taken icon into its own answer. */
+  async function babyWrite(
+    work: (tx: Queryable) => Promise<BabyWriteResult>,
+  ): Promise<BabyWriteResult> {
+    try {
+      const result = await lockedLogWrite(work);
+      return result === NO_ACCOUNT ? { outcome: "no_account" } : result;
+    } catch (error) {
+      if (uniqueViolation(error) === "babies_account_id_icon_showing_key") {
+        return { outcome: "icon_taken" };
+      }
+      throw error;
+    }
+  }
 
   /**
    * THE REV ORDER RULE (ADR 0009). Every write to this account's tummy logs runs here: in one
@@ -262,6 +332,7 @@ export function forAccount(db: Queryable, accountId: AccountId) {
        */
       async put(values: NewTummyLog, now: Date): Promise<LogWriteResult> {
         const result = await lockedLogWrite(async (tx): Promise<LogWriteResult> => {
+          const babyId = await ownBabyOrNull(tx, values.babyId);
           const rows = await tx
             .insert(tummyLogs)
             .values({
@@ -271,6 +342,7 @@ export function forAccount(db: Queryable, accountId: AccountId) {
               durationSeconds: values.durationSeconds,
               // Only used when the entry is new: the UPDATE half below leaves it as it was.
               caregiverId: values.caregiverId ?? null,
+              babyId: babyId ?? null,
               rev: nextRev,
               updatedAt: now,
               deletedAt: null,
@@ -283,6 +355,8 @@ export function forAccount(db: Queryable, accountId: AccountId) {
                 rev: sql`excluded.rev`,
                 updatedAt: sql`excluded.updated_at`,
                 deletedAt: null,
+                // Missing from the request: the entry keeps its baby (undo keeps it too).
+                ...(babyId !== undefined && { babyId: sql`excluded.baby_id` }),
               },
               setWhere: eq(tummyLogs.accountId, accountId),
             })
@@ -301,15 +375,18 @@ export function forAccount(db: Queryable, accountId: AccountId) {
        * nothing and answers not_live. Who logged it is never touched. A new rev, as for any write.
        */
       async edit(
-        values: Pick<NewTummyLog, "id" | "startedAt" | "durationSeconds">,
+        values: Pick<NewTummyLog, "id" | "startedAt" | "durationSeconds" | "babyId">,
         now: Date,
       ): Promise<LogWriteResult> {
         const result = await lockedLogWrite(async (tx): Promise<LogWriteResult> => {
+          const babyId = await ownBabyOrNull(tx, values.babyId);
           const rows = await tx
             .update(tummyLogs)
             .set({
               startedAt: values.startedAt,
               durationSeconds: values.durationSeconds,
+              // Sent only when the baby changed, so two people fixing two things both win.
+              ...(babyId !== undefined && { babyId }),
               rev: nextRev,
               updatedAt: now,
             })
@@ -370,6 +447,111 @@ export function forAccount(db: Queryable, accountId: AccountId) {
           return rows[0];
         });
         return row === NO_ACCOUNT ? undefined : row;
+      },
+    },
+
+    /** Baby profiles (ADR 0026): an icon and a color per baby, nothing else. */
+    babies: {
+      /** Every baby in the family, hidden ones too, in the order they were added. */
+      list(): Promise<BabyRow[]> {
+        return db
+          .select()
+          .from(babies)
+          .where(ownBaby())
+          .orderBy(asc(babies.createdAt), asc(babies.id));
+      },
+
+      /**
+       * PUT /api/babies/:id. Adds the baby, or changes its icon and color. The ID is made on the
+       * phone, so a resend is harmless. An ID that belongs to another family is left alone and
+       * answers not_found. A new baby must fit under both limits; an icon must be free among
+       * the family's showing babies.
+       */
+      async put(
+        id: string,
+        values: { icon: BabyIcon; color: BabyColor },
+      ): Promise<BabyWriteResult> {
+        return babyWrite(async (tx) => {
+          const mine = await tx
+            .select({ hiddenAt: babies.hiddenAt })
+            .from(babies)
+            .where(ownBaby(eq(babies.id, id)))
+            .limit(1);
+          if (mine.length === 0) {
+            const counts = await babyCounts(tx);
+            if (counts.all >= BABIES_MAX || counts.showing >= BABIES_SHOWING_MAX) {
+              return { outcome: "too_many" };
+            }
+          }
+          const rows = await tx
+            .insert(babies)
+            .values({ id, accountId, icon: values.icon, color: values.color })
+            .onConflictDoUpdate({
+              target: babies.id,
+              set: { icon: values.icon, color: values.color },
+              setWhere: eq(babies.accountId, accountId),
+            })
+            .returning();
+          const baby = rows[0];
+          return baby ? { outcome: "written", baby } : { outcome: "not_found" };
+        });
+      },
+
+      /**
+       * "Stop showing this baby" (hidden true) or "Show again" (hidden false). The times stay.
+       * Showing again must fit under the showing limit, and the icon must still be free.
+       */
+      async setHidden(id: string, hidden: boolean, now: Date): Promise<BabyWriteResult> {
+        return babyWrite(async (tx) => {
+          const mine = await tx
+            .select({ hiddenAt: babies.hiddenAt })
+            .from(babies)
+            .where(ownBaby(eq(babies.id, id)))
+            .limit(1);
+          const current = mine[0];
+          if (!current) return { outcome: "not_found" };
+          if (!hidden && current.hiddenAt !== null) {
+            const counts = await babyCounts(tx);
+            if (counts.showing >= BABIES_SHOWING_MAX) return { outcome: "too_many" };
+          }
+          const rows = await tx
+            .update(babies)
+            // Hiding a hidden baby keeps the first time it was hidden.
+            .set({ hiddenAt: hidden ? (current.hiddenAt ?? now) : null })
+            .where(ownBaby(eq(babies.id, id)))
+            .returning();
+          const baby = rows[0];
+          return baby ? { outcome: "written", baby } : { outcome: "not_found" };
+        });
+      },
+
+      /**
+       * "Delete this baby and their times", for good. Under the account lock, one write per time
+       * marks it deleted (if it was not already) and clears its baby, with a new rev, so every
+       * phone hears of it; then the baby row goes. The key on tummy_logs refuses the baby's delete
+       * if any time still points at it (ADR 0026).
+       */
+      async remove(id: string, now: Date): Promise<"deleted" | "not_found" | "no_account"> {
+        const result = await lockedLogWrite(async (tx) => {
+          const mine = await tx
+            .select({ id: babies.id })
+            .from(babies)
+            .where(ownBaby(eq(babies.id, id)))
+            .limit(1);
+          if (mine.length === 0) return "not_found" as const;
+          await tx
+            .update(tummyLogs)
+            .set({
+              deletedAt: sql`coalesce(${tummyLogs.deletedAt}, ${now})`,
+              babyId: null,
+              rev: nextRev,
+              updatedAt: now,
+            })
+            .where(ownLog(eq(tummyLogs.babyId, id)));
+          await tx.delete(babies).where(ownBaby(eq(babies.id, id)));
+          return "deleted" as const;
+        });
+        return result === NO_ACCOUNT ? "no_account" : result;
       },
     },
 

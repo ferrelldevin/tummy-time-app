@@ -7,8 +7,11 @@ import {
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
   PIN_PATTERN,
+  BABIES_MAX,
+  BABIES_SHOWING_MAX,
   CAREGIVERS_MAX,
   addCaregiverBodySchema,
+  babyParamsSchema,
   caregiverParamsSchema,
   formatFamilyCode,
   isAllowedStartTime,
@@ -16,9 +19,11 @@ import {
   logsQuerySchema,
   normalizeFamilyCode,
   passwordLength,
+  putBabyBodySchema,
   putLogBodySchema,
 } from "@tummy/shared";
 import type {
+  Baby,
   Caregiver,
   CaregiverListItem,
   CaregiverRelationship,
@@ -55,6 +60,8 @@ interface DemoAccount {
   owner?: { email: string } | null;
   /** Who uses the family (ADR 0015). Missing in demo data saved before caregivers existed. */
   caregivers?: DemoCaregiver[];
+  /** Baby profiles (ADR 0026): icon and color only. Missing in demo data saved before them. */
+  babies?: Baby[];
 }
 
 /** A caregiver as the demo keeps it: the same fields the API sends (made-up names only). */
@@ -682,6 +689,76 @@ export function handle(method: string, url: URL, init?: RequestInit): Response {
     return fail("not_found", 404, "Not found.");
   }
 
+  // Baby profiles (ADR 0026). The same rules as apps/api/src/babies/routes.ts.
+  if (path === "/api/babies" || path.startsWith("/api/babies/")) {
+    if (!account) return fail("unauthorized", 401, "Please sign in.");
+    const babies = (account.babies ??= []);
+    if (path === "/api/babies" && method === "GET") return json({ babies });
+    const match = /^\/api\/babies\/([^/]+?)(?:\/(hide|show))?$/.exec(path);
+    const params = babyParamsSchema.safeParse({ id: match?.[1] });
+    if (!match || !params.success) return fail("bad_request", 400, "Bad request.");
+    const action = match[2];
+    const id = params.data.id;
+    const existing = babies.find((b) => b.id === id);
+    const showing = babies.filter((b) => !b.hidden);
+    const iconTaken = (icon: string) => showing.some((b) => b.icon === icon && b.id !== id);
+    if (method === "PUT" && action === undefined) {
+      const parsed = putBabyBodySchema.safeParse(body);
+      if (!parsed.success) return fail("bad_request", 400, "Bad request.");
+      if (!existing && (babies.length >= BABIES_MAX || showing.length >= BABIES_SHOWING_MAX)) {
+        return fail(
+          "too_many_babies",
+          400,
+          "This family already shows as many babies as it can hold.",
+        );
+      }
+      if (!existing?.hidden && iconTaken(parsed.data.icon)) {
+        return fail("icon_taken", 409, "Another baby in this family already has that picture.");
+      }
+      const baby: Baby = existing
+        ? { ...existing, ...parsed.data }
+        : { id, ...parsed.data, hidden: false, createdAt: new Date().toISOString() };
+      account.babies = existing ? babies.map((b) => (b.id === id ? baby : b)) : [...babies, baby];
+      save();
+      return json(baby);
+    }
+    // Hiding, showing and deleting are the manager's: the owner, or anyone with no owner.
+    if (roleOf(account) === "helper") return fail("forbidden", 403, "Only the owner can do that.");
+    if (!existing) return fail("not_found", 404, "Not found.");
+    if (method === "POST" && action !== undefined) {
+      const hidden = action === "hide";
+      if (!hidden && existing.hidden) {
+        if (showing.length >= BABIES_SHOWING_MAX) {
+          return fail(
+            "too_many_babies",
+            400,
+            "This family already shows as many babies as it can hold.",
+          );
+        }
+        if (iconTaken(existing.icon)) {
+          return fail("icon_taken", 409, "Another baby in this family already has that picture.");
+        }
+      }
+      const baby: Baby = { ...existing, hidden };
+      account.babies = babies.map((b) => (b.id === id ? baby : b));
+      save();
+      return json(baby);
+    }
+    if (method === "DELETE" && action === undefined) {
+      // Each of the baby's times is marked deleted with no baby and a new rev, then the baby goes.
+      const now = new Date().toISOString();
+      account.entries = account.entries.map((e) => {
+        if (e.babyId !== id) return e;
+        account.rev += 1;
+        return { ...e, babyId: null, deletedAt: e.deletedAt ?? now, rev: account.rev };
+      });
+      account.babies = babies.filter((b) => b.id !== id);
+      save();
+      return json({ deleted: true });
+    }
+    return fail("not_found", 404, "Not found.");
+  }
+
   if (path === "/api/logs" && method === "GET") {
     if (!account) return fail("unauthorized", 401, "Please sign in.");
     const query = logsQuerySchema.safeParse(Object.fromEntries(url.searchParams));
@@ -718,10 +795,19 @@ export function handle(method: string, url: URL, init?: RequestInit): Response {
       account.rev += 1;
       // The first save tags the entry with who is using this phone; an edit keeps that tag.
       const caregiverId = existing ? existing.caregiverId : (currentCaregiver(account)?.id ?? null);
+      // Which baby (ADR 0026): missing keeps it; another family's or a deleted baby is none.
+      const { babyId: sent, ...times } = parsed.data;
+      const babyId =
+        sent === undefined
+          ? (existing?.babyId ?? null)
+          : sent !== null && (account.babies ?? []).some((b) => b.id === sent)
+            ? sent
+            : null;
       const entry: LogEntry = {
         id,
-        ...parsed.data,
+        ...times,
         caregiverId,
+        babyId,
         rev: account.rev,
         deletedAt: null,
       };

@@ -802,3 +802,71 @@ describe("demo server: who is using the family (ADR 0015)", () => {
     expect(upgradeSampleFamily(up, now)).toBe(up);
   });
 });
+
+describe("demo server: baby profiles (ADR 0026)", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    resetDemoServer();
+  });
+
+  const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+
+  async function newFamily() {
+    const made = await call("POST", "/api/auth/sign-up/finish", { pin: "135792" });
+    expect(made.status).toBe(200);
+  }
+
+  it("adds, changes, hides and shows babies by the API's rules, icon once among showing ones", async () => {
+    await newFamily();
+    expect((await call("GET", "/api/babies")).body).toEqual({ babies: [] });
+    const fox = await call("PUT", `/api/babies/${id(1)}`, { icon: "fox", color: "sun" });
+    expect(fox.body).toMatchObject({ id: id(1), icon: "fox", color: "sun", hidden: false });
+    expect((await call("PUT", `/api/babies/${id(2)}`, { icon: "fox", color: "sky" })).status).toBe(
+      409,
+    );
+    expect(
+      (await call("PUT", `/api/babies/${id(2)}`, { icon: "olivia", color: "sky" })).status,
+    ).toBe(400);
+    expect((await call("POST", `/api/babies/${id(1)}/hide`)).body).toMatchObject({ hidden: true });
+    expect((await call("PUT", `/api/babies/${id(2)}`, { icon: "fox", color: "sky" })).status).toBe(
+      200,
+    );
+    // Fox is taken now, so the hidden one cannot come back.
+    const back = await call("POST", `/api/babies/${id(1)}/show`);
+    expect(back.status).toBe(409);
+    expect((await call("POST", `/api/babies/${id(9)}/hide`)).status).toBe(404);
+  });
+
+  it("keeps a time's baby when the edit leaves it out, and deleting a baby deletes its times", async () => {
+    await newFamily();
+    await call("PUT", `/api/babies/${id(1)}`, { icon: "cat", color: "sage" });
+    const startedAt = new Date(Date.now() - 60_000).toISOString();
+    const put = await call("PUT", `/api/logs/${id(5)}`, {
+      startedAt,
+      durationSeconds: 60,
+      babyId: id(1),
+    });
+    expect(put.body).toMatchObject({ babyId: id(1) });
+    const kept = await call("PUT", `/api/logs/${id(5)}`, { startedAt, durationSeconds: 90 });
+    expect(kept.body).toMatchObject({ babyId: id(1), durationSeconds: 90 });
+    // Not a baby of this family: stored as no baby, never refused.
+    const none = await call("PUT", `/api/logs/${id(6)}`, {
+      startedAt,
+      durationSeconds: 60,
+      babyId: id(8),
+    });
+    expect(none.body).toMatchObject({ babyId: null });
+    const before = (kept.body.rev as number) + 1;
+    expect((await call("DELETE", `/api/babies/${id(1)}`)).body).toEqual({ deleted: true });
+    const changed = await call("GET", `/api/logs?since=${String(before)}`);
+    const entries = changed.body.entries as {
+      id: string;
+      babyId: string | null;
+      deletedAt: string | null;
+    }[];
+    expect(entries.map((e) => e.id)).toEqual([id(5)]);
+    expect(entries[0]?.babyId).toBeNull();
+    expect(entries[0]?.deletedAt).not.toBeNull();
+    expect((await call("GET", "/api/babies")).body).toEqual({ babies: [] });
+  });
+});

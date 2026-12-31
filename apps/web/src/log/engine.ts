@@ -1,4 +1,9 @@
-import { logEntrySchema, logsPageSchema, type LogEntry, type PutLogBody } from "@tummy/shared";
+import {
+  logEntryReadSchema,
+  logsPageReadSchema,
+  type LogEntry,
+  type PutLogBody,
+} from "@tummy/shared";
 import { apiCall, type ApiFailure, type ApiResult } from "../api";
 import { openLogStore, type LocalEntry, type LogStore, type OutboxChange } from "./store";
 import { recordEvent } from "../study/recorder";
@@ -178,9 +183,9 @@ export function createLogSync(deps: SyncDeps): LogSync {
   function send(change: OutboxChange): Promise<ApiResult<LogEntry>> {
     const path = `/api/logs/${change.id}`;
     if (change.op === "delete") {
-      return call(path, logEntrySchema, { method: "DELETE", signal: signal() });
+      return call(path, logEntryReadSchema, { method: "DELETE", signal: signal() });
     }
-    return call(path, logEntrySchema, {
+    return call(path, logEntryReadSchema, {
       method: "PUT",
       body: change.body,
       signal: signal(),
@@ -237,7 +242,7 @@ export function createLogSync(deps: SyncDeps): LogSync {
     for (;;) {
       if (stopped) return "stopped";
       const since = await s.lastRev();
-      const result = await call(`/api/logs?since=${String(since)}`, logsPageSchema, {
+      const result = await call(`/api/logs?since=${String(since)}`, logsPageReadSchema, {
         signal: signal(),
       });
       if (isStopped()) return "stopped";
