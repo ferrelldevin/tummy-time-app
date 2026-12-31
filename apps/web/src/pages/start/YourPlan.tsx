@@ -34,7 +34,10 @@ export function YourPlan({ lessons }: { lessons: readonly Lesson[] }) {
   const single = current ? <AgeCard answers={current} /> : null;
   // The baby code (log sync included) loads only for someone signed in to a family with babies'
   // answers here; a phone whose session ended keeps its plan but needs none of it.
-  const withBabies = signedIn && Object.keys(planState.babyAnswers).length > 0;
+  // A pick means the family's babies are known, even when no baby has answers yet (after "Not
+  // now" on Home): then each baby's line offers its 4 questions.
+  const withBabies =
+    signedIn && (Object.keys(planState.babyAnswers).length > 0 || planState.pickedBabyId !== null);
 
   return (
     <Page title={en.plan.title}>

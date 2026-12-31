@@ -403,6 +403,7 @@ export const en = {
     answersForget: "Remove these answers",
     answersForgotten: "The older answers are removed.",
     answersUndo: "Undo",
+    answersUndoName: "Undo: bring back the older answers",
     answersRestored: "The older answers are back.",
     answersNotNowDone: "OK. Home will ask again next time.",
     // Home, when a baby's answers do not say which week they were given. {age} is an age choice

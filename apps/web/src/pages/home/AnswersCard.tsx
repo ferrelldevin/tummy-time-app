@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { BabyPicker } from "../../babies/BabyPicker";
 import { babyWord } from "../../babies/BabyAvatar";
@@ -47,9 +47,11 @@ export function AnswersCard() {
   const [removed, setRemoved] = useState<BabyAnswers | null>(null);
   const [, rerender] = useState(0);
 
+  const undoRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (done === "") return;
-    document.querySelector<HTMLElement>(".page-heading")?.focus();
+    // After Remove, focus is on Undo, as after deleting a time; else on the screen's heading.
+    (undoRef.current ?? document.querySelector<HTMLElement>(".page-heading"))?.focus();
   }, [done]);
 
   function answered(message: string) {
@@ -68,8 +70,13 @@ export function AnswersCard() {
       <p aria-hidden="true">{t.answersForgotten}</p>
       <Button
         variant="secondary"
+        ref={undoRef}
+        aria-label={t.answersUndoName}
         onClick={() => {
-          planStore.saveProfile(removed.profile, new Date(), removed.week);
+          // Only if nothing has taken their place since (another tab, or Getting started).
+          if (planStore.get().profile === null) {
+            planStore.saveProfile(removed.profile, new Date(), removed.week);
+          }
           setRemoved(null);
           answered(t.answersRestored);
         }}

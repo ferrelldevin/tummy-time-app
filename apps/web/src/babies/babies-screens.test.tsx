@@ -626,16 +626,14 @@ describe("each baby's own answers: review fixes", () => {
       expect(screen.queryByRole("heading", { name: t.answersWhoseTitle })).toBeNull();
     });
     expect(planStore.get().profile).toBeNull();
-    // Fox's own answers were never touched; focus is on the screen's heading.
+    // Fox's own answers were never touched.
     expect(planStore.get().babyAnswers[FOX]?.profile.going).toBe("crying");
-    await waitFor(() => {
-      expect(document.activeElement?.classList.contains("page-heading")).toBe(true);
-    });
     expect(
       screen.getAllByText(t.answersForgotten).some((p) => p.getAttribute("role") === "status"),
     ).toBe(true);
     // Undo, while Home is open, brings them back with their week.
-    fireEvent.click(screen.getByRole("button", { name: t.answersUndo }));
+    expect(document.activeElement?.textContent).toBe(t.answersUndo);
+    fireEvent.click(screen.getByRole("button", { name: t.answersUndoName }));
     await waitFor(() => {
       expect(planStore.get().profile?.age).toBe("2-4m");
     });
@@ -719,6 +717,25 @@ describe("each baby's own answers: review fixes", () => {
       expect(planStore.get().babyAnswers[FOX]?.profile.age).toBe("2-4m");
     });
     expect(screen.queryByRole("heading", { name: t.answersWhoseTitle })).toBeNull();
+  });
+
+  it("Use for this baby moves focus to the screen's heading", async () => {
+    family([baby(FOX, "fox", "clay"), baby(BEAR, "bear", "sage")]);
+    planStore.saveProfile({ ...answers, topics: [] });
+    renderAt("/");
+    fireEvent.click(await screen.findByRole("button", { name: t.answersGive }));
+    await waitFor(() => {
+      expect(document.activeElement?.classList.contains("page-heading")).toBe(true);
+    });
+  });
+
+  it("after Not now, Your plan still offers each baby its 4 questions", async () => {
+    family([baby(FOX, "fox", "clay"), baby(BEAR, "bear", "sage")]);
+    planStore.saveProfile({ ...answers, topics: [] });
+    planStore.pickBaby(FOX);
+    renderAt("/your-plan");
+    expect(await screen.findByRole("link", { name: "Answer 4 questions for Fox" })).toBeDefined();
+    expect(screen.getByRole("link", { name: "Answer 4 questions for Bear" })).toBeDefined();
   });
 
   it("with two babies, Your plan's lines each have their own Change, naming the baby", async () => {
