@@ -50,25 +50,29 @@ export function NextLessonCard({ lessons }: { lessons: readonly Lesson[] }) {
       aria-labelledby="next-title"
     >
       {next ? (
-        // The studio's next lesson card ("hero: stacked"): the picture on top, then the kicker
-        // with the minutes, the title, the progress dots and a Start button.
+        // A small photo beside the words, as on "Make it yours" (Devin's pick for that card, Dec
+        // 30: the photo on top "takes up a lot of space"). Under them, the progress and Start.
         <>
-          <Illustration scene={next.illustration ?? "idea"} tone={next.order} />
-          <div className="next-card__body">
-            <div className="next-card__kicker">
-              <h2 id="next-title">{en.home.nextTitle}</h2>
-              <span aria-hidden="true">·</span>
-              <span>{fill(en.plan.minutes, { n: next.minutes })}</span>
-            </div>
-            <p className="next-card__title" id="next-lesson-title">
-              {next.title}
-            </p>
-            <p className="next-card__goal">{next.goal}</p>
-            {next.status === "placeholder" ? (
-              <p className="next-card__meta">
-                <DraftTag />
+          <div className="next-card__top">
+            <Illustration scene={next.illustration ?? "idea"} tone={next.order} sizes="6.5rem" />
+            <div className="next-card__body">
+              <div className="next-card__kicker">
+                <h2 id="next-title">{en.home.nextTitle}</h2>
+                <span aria-hidden="true">·</span>
+                <span>{fill(en.plan.minutes, { n: next.minutes })}</span>
+              </div>
+              <p className="next-card__title" id="next-lesson-title">
+                {next.title}
               </p>
-            ) : null}
+              <p className="next-card__goal">{next.goal}</p>
+              {next.status === "placeholder" ? (
+                <p className="next-card__meta">
+                  <DraftTag />
+                </p>
+              ) : null}
+            </div>
+          </div>
+          <div className="next-card__foot">
             <div className="next-card__progress">{head}</div>
             <Link
               to={`/lessons/${next.id}`}

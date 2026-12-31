@@ -31,6 +31,9 @@ for (const name of readdirSync(assets)) {
 // The manifest's addresses start at the root; the demo lives in a folder (demo-manifest.mjs).
 const manifestFile = join(web, "dist-demo", "manifest.webmanifest");
 const manifest = relativeManifest(JSON.parse(readFileSync(manifestFile, "utf8")));
+// The demo opens every screen from its one page (a memory router, no server), so a shortcut to
+// the timer's own address would find no page on a static host. The demo has no shortcut.
+delete manifest.shortcuts;
 const left = rootAddresses(manifest);
 if (left.length > 0) {
   throw new Error(`build-demo: manifest still has root addresses: ${left.join(", ")}`);

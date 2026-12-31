@@ -143,7 +143,7 @@ describe("Windows contrast themes (forced colors)", () => {
 });
 
 // Slim buttons (walkthrough chapter 47). The heights come from the size tokens, and a button
-// drawn shorter than --target-min gets an invisible layer that keeps its tap target at 45 px.
+// drawn shorter than --target-min gets an invisible layer that keeps its tap target at 48 px.
 // e2e-demo/slim-buttons.spec.ts measures the result in a browser; this keeps the rules in place.
 describe("slim buttons keep a full tap target", () => {
   const top = (selector: string): string =>
@@ -173,7 +173,7 @@ describe("slim buttons keep a full tap target", () => {
   });
 
   it("two block buttons one under the other in a card get room, so their layers cannot meet", () => {
-    // The layers reach 2.5 px each way (45 px target, 40 px drawn): touching buttons share 5 px.
+    // The layers reach 4 px each way (48 px target, 40 px drawn): touching buttons share 8 px.
     expect(value(top(".card > .btn--block + .btn--block"), "margin-top")).toBe("var(--space-4)");
   });
 

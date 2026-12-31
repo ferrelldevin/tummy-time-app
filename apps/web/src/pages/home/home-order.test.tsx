@@ -63,7 +63,11 @@ const isSection: Record<HomeSection, (el: HTMLElement, hasPlan: boolean) => void
     }
     const card = within(el).getByRole("heading", { level: 2, name: en.home.nextTitle });
     const section = card.closest("section");
-    expect(section?.firstElementChild?.classList.contains("illustration")).toBe(true);
+    // The photo comes first, small and beside the words (Dec 31: the same size as "Make it
+    // yours", which Devin picked on Dec 30), not across the top as the studio first drew it.
+    const top = section?.firstElementChild;
+    expect(top?.classList.contains("next-card__top")).toBe(true);
+    expect(top?.firstElementChild?.classList.contains("illustration")).toBe(true);
     const start = within(el).getByRole("link", { name: en.home.startLesson });
     expect(start.getAttribute("href")).toMatch(/^\/lessons\/[a-z0-9-]+$/);
   },
