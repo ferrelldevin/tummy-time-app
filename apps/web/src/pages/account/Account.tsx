@@ -251,7 +251,7 @@ export function Account() {
               autoComplete="current-password"
               ref={pinRef}
             />
-            <Button type="submit" variant="secondary" block busy={busy}>
+            <Button type="submit" variant="danger" block busy={busy}>
               {busy ? t.working : t.deleteSubmit}
             </Button>
           </form>
@@ -402,7 +402,7 @@ function OwnerDelete({
             autoComplete="current-password"
             ref={passwordRef}
           />
-          <Button type="submit" variant="secondary" block busy={busy}>
+          <Button type="submit" variant="danger" block busy={busy}>
             {busy ? t.working : t.deleteSubmit}
           </Button>
         </form>

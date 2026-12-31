@@ -50,30 +50,23 @@ export function NextLessonCard({ lessons }: { lessons: readonly Lesson[] }) {
       aria-labelledby="next-title"
     >
       {next ? (
-        // A small photo beside the words, as on "Make it yours" (Devin's pick for that card, Dec
-        // 30: the photo on top "takes up a lot of space"). Under them, the progress and Start.
+        // Laid out like "Make it yours" (Devin's pick for that card, Dec 30: the photo on top
+        // "takes up a lot of space"): a small photo on the left; on the right the title, one line
+        // with the minutes and the Draft tag, Start, and how many lessons are done. No goal line:
+        // the lesson opens with it.
         <>
-          <div className="next-card__top">
-            <Illustration scene={next.illustration ?? "idea"} tone={next.order} sizes="6.5rem" />
-            <div className="next-card__body">
-              <div className="next-card__kicker">
-                <h2 id="next-title">{en.home.nextTitle}</h2>
-                <span aria-hidden="true">·</span>
-                <span>{fill(en.plan.minutes, { n: next.minutes })}</span>
-              </div>
-              <p className="next-card__title" id="next-lesson-title">
-                {next.title}
-              </p>
-              <p className="next-card__goal">{next.goal}</p>
-              {next.status === "placeholder" ? (
-                <p className="next-card__meta">
-                  <DraftTag />
-                </p>
-              ) : null}
-            </div>
-          </div>
-          <div className="next-card__foot">
-            <div className="next-card__progress">{head}</div>
+          <Illustration scene={next.illustration ?? "idea"} tone={next.order} sizes="6.5rem" />
+          <div className="next-card__body">
+            <h2 id="next-title" className="next-card__kicker">
+              {en.home.nextTitle}
+            </h2>
+            <p className="next-card__title" id="next-lesson-title">
+              {next.title}
+            </p>
+            <p className="next-card__meta">
+              <span>{fill(en.plan.minutes, { n: next.minutes })}</span>
+              {next.status === "placeholder" ? <DraftTag /> : null}
+            </p>
             <Link
               to={`/lessons/${next.id}`}
               appearance="primary"
@@ -83,6 +76,9 @@ export function NextLessonCard({ lessons }: { lessons: readonly Lesson[] }) {
               <Icon name="play" filled />
               {en.home.startLesson}
             </Link>
+            <p className="next-card__count">
+              {fill(en.home.progress, { done: steps.done, total: steps.total })}
+            </p>
           </div>
         </>
       ) : steps.done < steps.total ? (

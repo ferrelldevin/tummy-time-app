@@ -63,11 +63,13 @@ const isSection: Record<HomeSection, (el: HTMLElement, hasPlan: boolean) => void
     }
     const card = within(el).getByRole("heading", { level: 2, name: en.home.nextTitle });
     const section = card.closest("section");
-    // The photo comes first, small and beside the words (Dec 31: the same size as "Make it
-    // yours", which Devin picked on Dec 30), not across the top as the studio first drew it.
-    const top = section?.firstElementChild;
-    expect(top?.classList.contains("next-card__top")).toBe(true);
-    expect(top?.firstElementChild?.classList.contains("illustration")).toBe(true);
+    // The photo comes first, small and beside the words, laid out like "Make it yours" (Devin
+    // picked that card's layout on Dec 30), not across the top as the studio first drew it. The
+    // words, Start and the count of lessons done share the column beside it.
+    expect(section?.firstElementChild?.classList.contains("illustration")).toBe(true);
+    const body = section?.querySelector(".next-card__body");
+    expect(body?.contains(card)).toBe(true);
+    expect(body?.contains(within(el).getByRole("link", { name: en.home.startLesson }))).toBe(true);
     const start = within(el).getByRole("link", { name: en.home.startLesson });
     expect(start.getAttribute("href")).toMatch(/^\/lessons\/[a-z0-9-]+$/);
   },

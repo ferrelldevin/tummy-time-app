@@ -185,7 +185,9 @@ export function BabyCrying() {
         <Icon name="phone" />
         {t.callLink}
       </Link>
-      <Link to="/">{t.backHome}</Link>
+      {/* No "Go to Home" link here: the bottom bar's Home does the same (Devin's review, Dec 31).
+          To bring it back: <Link to="/">{t.backHome}</Link>, with backHome: "Go to Home" in
+          en.babyCrying and its row in content/review-pack.ts. */}
     </Page>
   );
 }

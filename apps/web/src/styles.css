@@ -1559,8 +1559,7 @@ strong {
   font-size: var(--font-size-lead);
   line-height: var(--line-height-heading);
 }
-.calm-card__hint,
-.next-card__goal {
+.calm-card__hint {
   color: var(--color-text-muted);
 }
 /* The set-up card (Lessons, and Home's base): the photo on top, full width, the words under it. */
@@ -1613,15 +1612,20 @@ strong {
     border-color: var(--color-border);
   }
 }
-/* The next lesson card. With a lesson to start it is one white card with the lifted shadow: a small
-   square photo beside the words, as on "Make it yours" (Devin's pick for that card, Dec 30), then
-   the progress and Start under both. With none (all done, or waiting) it is a plain section. */
+/* The next lesson card. With a lesson to start it is one white card with the lifted shadow, laid
+   out like "Make it yours" (Devin's pick for that card, Dec 30): a small square photo on the left;
+   on the right the title, the minutes and Draft, Start, and the count of lessons done. It wraps
+   (photo above words) only when the words would get less than 9 rem: never at 320 px, and at large
+   text. With no lesson to start (all done, or waiting) it is a plain section. */
 .next-card {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
 }
 .next-card--lesson {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
   gap: var(--space-3);
   padding: var(--space-3);
   overflow: hidden;
@@ -1630,15 +1634,7 @@ strong {
   box-shadow: var(--shadow-2);
   border: var(--border-width) solid var(--color-card-edge);
 }
-/* The photo and the words side by side. Like "Make it yours", it wraps (photo above words) only
-   when the words would get less than 9 rem: never at 320 px, and at large text. */
-.next-card__top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: var(--space-3);
-}
-.next-card__top > .illustration {
+.next-card--lesson > .illustration {
   flex: 0 0 6.5rem;
   width: 6.5rem;
   height: auto;
@@ -1654,27 +1650,14 @@ strong {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.next-card__foot {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-2);
-}
-/* "Your next lesson · 3 min": the studio's small clay kicker over the title. */
+/* "Your next lesson": the studio's small clay kicker over the title. */
 .next-card__kicker {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 var(--space-2);
+  margin: 0;
+  font-size: var(--font-size-body);
   color: var(--color-accent);
   font-weight: 800;
 }
-.next-card__kicker > h2 {
-  margin: 0;
-  font-size: var(--font-size-body);
-  color: inherit;
-}
 .next-card__title,
-.next-card__goal,
 .next-card__count,
 .next-card__meta {
   margin: 0;
@@ -1683,20 +1666,16 @@ strong {
   font-size: 1.15rem;
   line-height: 1.3;
 }
-.next-card__progress {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-}
 .next-card__count {
   color: var(--color-text-muted);
+  font-size: var(--font-size-small);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-/* Start: a pill the size of its words, like the lead, at the card's start edge. */
+/* Start: a pill the size of its words, at the column's start edge, with room above it. */
 .next-card__start {
   justify-self: start;
+  margin-top: var(--space-2);
 }
 /* Plan lessons still locked behind lessons outside the plan, each with what it opens after. */
 .next-card__waiting {
