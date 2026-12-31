@@ -1,6 +1,6 @@
 ---
 id: when-and-how-long
-version: 4
+version: 6
 title: Choosing a Good Time for Tummy Time
 goal: Find good times for tummy time, and start with short tries.
 status: placeholder
@@ -36,7 +36,7 @@ screens:
     panels:
       - heading: Short and often
         text: Short tries add up. Every minute counts.
-        picture: guide
+        picture: path
     note: Log each try in the app. You will see the minutes add up.
   - type: try
     heading: One short try
@@ -44,6 +44,6 @@ screens:
     text: Pick a calm, awake moment today. Lay your baby on their tummy on a firm, flat surface, and stay right there. Stop before your baby gets upset.
     careTeam: How many minutes to start with, and how many times a day.
   - type: finish
-    picture: guide
+    picture: welcome
     text: Nice work. Short tries add up. Every minute counts.
 ---

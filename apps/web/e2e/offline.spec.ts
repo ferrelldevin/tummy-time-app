@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { axeViolations } from "./axe";
 import { doubleTextSize, sidewaysOverflow } from "./layout";
 import {
@@ -8,9 +8,25 @@ import {
   signIn,
   signUp,
   tapNav,
+  tapWorried,
   targetsAtLeast44,
   waitForServiceWorker,
+  nothingWaiting,
 } from "./offline-helpers";
+
+/**
+ * Signed in, the round button opens "Who is this for?" (Dec 30), and the account is a row in it.
+ */
+async function openAccount(page: Page): Promise<void> {
+  await page
+    .getByRole("banner")
+    .getByRole("button", { name: /open your account/ })
+    .click();
+  await page
+    .getByRole("dialog", { name: "Who is this for?" })
+    .getByRole("link", { name: /Your account/ })
+    .click();
+}
 
 /**
  * Offline (Block 7), against the production build with its service worker really running.
@@ -44,7 +60,7 @@ test("after one visit with signal, the app, a lesson and When to call open with 
   await first.click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
 
-  await tapNav(page, "When to call");
+  await tapWorried(page);
   await expect(page.getByTestId("emergency-line")).toHaveText(EMERGENCY_LINE);
 
   // An address typed or opened from a bookmark, straight to a screen, with no signal.
@@ -62,22 +78,26 @@ test("signed in, offline: the app opens on the phone's copy, a new time is saved
   try {
     const code = await signUp(a, "264813");
     await waitForServiceWorker(a);
-    await expect(a.getByText("Saved", { exact: true })).toBeVisible();
+    // Signed up with nothing saved yet: the sync line has read the log and says nothing.
+    await expect(a.locator('.sync-status[data-ready="true"]')).toBeAttached();
+    await expect(a.getByText("Saved", { exact: true })).toHaveCount(0);
 
     await a.context().setOffline(true);
     await a.reload();
     // Signed in, not confirmed yet: the log, not Welcome or an error.
     await expect(a.getByRole("heading", { level: 1, name: "Log" })).toBeVisible();
-    await expect(a.getByRole("banner").getByRole("link", { name: "Account" })).toBeVisible();
+    await expect(
+      a.getByRole("banner").getByRole("button", { name: /open your account/ }),
+    ).toBeVisible();
     await addTime(a, 20, 8);
     await expect(a.getByText("Saved on this phone", { exact: true })).toBeVisible();
-    await expect(a.getByRole("button", { name: /^Delete .*, 8 minutes$/ })).toBeVisible();
+    await expect(a.getByRole("link", { name: / 8 minutes$/ })).toBeVisible();
 
     await a.context().setOffline(false);
     await expect(a.getByText("Saved", { exact: true })).toBeVisible();
 
     await signIn(b, code, "264813");
-    await expect(b.getByRole("button", { name: /^Delete .*, 8 minutes$/ })).toBeVisible();
+    await expect(b.getByRole("link", { name: / 8 minutes$/ })).toBeVisible();
   } finally {
     await a.context().close();
     await b.context().close();
@@ -114,8 +134,11 @@ test("offline, sign-in and create account say they need a connection and do not 
     ),
   ).toBeVisible();
 
-  // The Log, signed out and offline, explains too.
-  await tapNav(page, "Log");
+  // The Log, signed out and offline, explains too. There is no Log tab now (the log lives inside
+  // the timer), and signed out the timer has no link to it, nor is it open before the first
+  // lesson (ADR 0024), so the Log is opened by its address, as from a bookmark. The service worker
+  // serves it with no signal, as in the first test.
+  await page.goto("/log");
   await expect(page.getByRole("heading", { level: 1, name: "Welcome" })).toBeVisible();
   await expect(
     page.getByText("You need a connection to sign in or create an account."),
@@ -128,8 +151,10 @@ test("offline, signing out says it needs a connection and keeps this phone's cop
 }) => {
   await signUp(page, "371946");
   await waitForServiceWorker(page);
-  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
-  await page.getByRole("banner").getByRole("link", { name: "Account" }).click();
+  // Signed up with nothing saved yet: the sync line has read the log and says nothing.
+  await expect(page.locator('.sync-status[data-ready="true"]')).toBeAttached();
+  await expect(page.getByText("Saved", { exact: true })).toHaveCount(0);
+  await openAccount(page);
   await expect(page.getByRole("heading", { level: 1, name: "Your account" })).toBeVisible();
 
   await context.setOffline(true);
@@ -160,14 +185,18 @@ test("the worker's caches hold no API answer, family code, session or log entry"
   const code = await signUp(page, "605829");
   await waitForServiceWorker(page);
   await addTime(page, 40, 6);
-  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
-  await page.getByRole("banner").getByRole("link", { name: "Account" }).click();
+  await nothingWaiting(page);
+  await openAccount(page);
   await expect(page.getByText("Signed in on 1 phone.")).toBeVisible();
   // Some offline use too: an open, an entry, and back.
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByRole("heading", { level: 1, name: "Your account" })).toBeVisible();
-  await tapNav(page, "Log");
+  // To the Log. There is no Log tab now: a person reaches it from the timer's "See every day", but
+  // on this phone no lesson is done, so the timer is still locked (ADR 0024) and has no such link.
+  // So the Log is opened by its address, offline, from the worker's cache.
+  await page.goto("/log");
+  await expect(page.getByRole("heading", { level: 1, name: "Log" })).toBeVisible();
   await addTime(page, 10, 3);
   await context.setOffline(false);
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();
@@ -207,7 +236,7 @@ test("after sign-out, nothing from the account is left, and lessons and When to 
   await signUp(page, "839027");
   await waitForServiceWorker(page);
   await addTime(page, 30, 4);
-  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  await nothingWaiting(page);
   await page.goto("/account");
   await page.getByRole("button", { name: "Sign out on this phone" }).click();
   await expect(page.getByText("You are signed out on this phone.")).toBeVisible();
@@ -240,8 +269,12 @@ test("Add to your home screen: from Home, axe, 320 px with no sideways scroll, 4
 }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto("/");
-  // Home has no footer: the link is in the Draft badge's popover in the header.
-  await page.getByRole("button", { name: "About this draft" }).click();
+  // Home has no footer: the link is in the popover of the Draft badge at the foot of Home.
+  await page
+    .getByRole("main")
+    .locator(".home-draft")
+    .getByRole("button", { name: "About this draft" })
+    .click();
   await page.getByRole("link", { name: "Add TeleTummy to your home screen" }).click();
   await expect(
     page.getByRole("heading", { level: 1, name: "Add to your home screen" }),

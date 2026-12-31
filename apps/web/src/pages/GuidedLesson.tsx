@@ -18,6 +18,7 @@ import { fill } from "../plan/format";
 import { howChoices, planStore, usePlan, type How } from "../plan/store";
 import { en } from "../strings/en";
 import { lessonEvents } from "../study/events";
+import { DraftBadge } from "../components/DraftBadge";
 import { DraftTag } from "../components/DraftTag";
 
 type Screen<T extends LessonScreen["type"]> = Extract<LessonScreen, { type: T }>;
@@ -37,7 +38,8 @@ export function startIndex(screens: LessonScreen[], step: string | null): number
  * The "Try it" result is saved on this phone only (docs/data-map.md). A draft lesson shows the
  * small Draft tag beside the step count on every screen, because a caregiver may open it from a
  * link and never see its card or Home (Devin's direction replaced ADR 0011's draft box on every
- * screen with this tag; the Draft badge in the header says the lessons are drafts).
+ * screen with this tag). The Draft badge at the foot of each screen opens the full sentence, as on
+ * Home.
  */
 export function GuidedLesson({
   lesson,
@@ -93,7 +95,7 @@ export function GuidedLesson({
       <div className="guided">
         {screen.type === "intro" ? (
           <section className="guided__screen stack">
-            <ScreenPicture scene={screen.picture ?? "guide"} tone={tone} photo={screen.photo} />
+            <ScreenPicture scene={screen.picture ?? "welcome"} tone={tone} photo={screen.photo} />
             {screen.text ? (
               <p className="lead">{screen.text}</p>
             ) : (
@@ -143,7 +145,7 @@ export function GuidedLesson({
                 <div key={i} className="remember__panel">
                   {panel.picture || panel.photo ? (
                     <ScreenPicture
-                      scene={panel.picture ?? "guide"}
+                      scene={panel.picture ?? "welcome"}
                       tone={tone + i}
                       photo={panel.photo}
                     />
@@ -216,6 +218,13 @@ export function GuidedLesson({
         >
           {en.guided.back}
         </Button>
+      ) : null}
+      {/* The full draft sentence, one tap away for sighted people, as on Home: the badge left the
+          header (Dec 30), and the tag in the step count shows only the word. */}
+      {lesson.status === "placeholder" ? (
+        <div className="page-draft">
+          <DraftBadge draft />
+        </div>
       ) : null}
     </Page>
   );
@@ -533,7 +542,7 @@ function TryScreen({
         {screen.heading}
       </h2>
       {screen.picture || screen.photo ? (
-        <ScreenPicture scene={screen.picture ?? "guide"} tone={tone} photo={screen.photo} />
+        <ScreenPicture scene={screen.picture ?? "welcome"} tone={tone} photo={screen.photo} />
       ) : null}
       <p className="lead">{screen.text}</p>
       {screen.careTeam ? (
@@ -643,7 +652,7 @@ function FinishScreen({
       <h2 ref={headingRef} tabIndex={-1}>
         {en.guided.finishTitle}
       </h2>
-      <ScreenPicture scene={screen.picture ?? "guide"} tone={tone} photo={screen.photo} />
+      <ScreenPicture scene={screen.picture ?? "welcome"} tone={tone} photo={screen.photo} />
       {screen.text ? <p className="lead">{screen.text}</p> : null}
       {activity ? (
         <p className="fine-print">

@@ -19,7 +19,8 @@ export async function expectDraftTag(tag: Locator) {
 
 /**
  * A draft box: the full label anywhere on the page other than inside a lesson Draft tag. A lesson
- * screen has none (the tag and the header's Draft badge say it); a safety screen keeps its own.
+ * screen has none (the tag says it, and the Draft badge at its foot opens it); a safety screen
+ * keeps its own.
  */
 export function draftBoxes(page: Page): Locator {
   return page.getByText(DRAFT_LABEL).and(page.locator(":not(.tag--draft)"));

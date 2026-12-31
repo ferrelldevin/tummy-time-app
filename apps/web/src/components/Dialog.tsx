@@ -14,6 +14,19 @@ export interface DialogProps {
    * screen can tell "close and don't ask again" apart from an Escape that only puts it off.
    */
   onCloseButton?: () => void;
+  /**
+   * Asked as the dialog closes: false leaves focus where it is (a link in the dialog moved to
+   * another screen, whose heading takes focus). Focus goes back to the opener by default.
+   */
+  shouldRestoreFocus?: () => boolean;
+  /** "sheet": rises from the bottom of a phone screen, for a short list of choices. */
+  variant?: "dialog" | "sheet";
+  /**
+   * A dialog that asks before something that cannot be undone: its own button for that act, in
+   * the soft red, side by side with the close button. The close button (Keep) is then the filled,
+   * easy choice, first in the row, and takes focus when the dialog opens.
+   */
+  confirm?: { label: string; onConfirm: () => void; busy?: boolean };
 }
 
 /**
@@ -27,6 +40,9 @@ export function Dialog({
   children,
   closeLabel = en.dialog.close,
   onCloseButton,
+  variant = "dialog",
+  shouldRestoreFocus,
+  confirm,
 }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLElement | null>(null);
@@ -49,7 +65,7 @@ export function Dialog({
 
   // The browser fires "close" for Escape, for dialog.close(), and for form method=dialog.
   const handleClose = () => {
-    opener.current?.focus();
+    if (shouldRestoreFocus?.() ?? true) opener.current?.focus();
     opener.current = null;
     onClose();
   };
@@ -57,7 +73,7 @@ export function Dialog({
   return (
     <dialog
       ref={ref}
-      className="dialog"
+      className={variant === "sheet" ? "dialog dialog--sheet" : "dialog"}
       aria-labelledby={titleId}
       // The body is read with the title, even though focus starts on the first button.
       aria-describedby={bodyId}
@@ -67,9 +83,9 @@ export function Dialog({
       <div id={bodyId} className="stack">
         {children}
       </div>
-      <div className="dialog__actions">
+      <div className={confirm ? "dialog__actions dialog__actions--pair" : "dialog__actions"}>
         <Button
-          variant="secondary"
+          variant={confirm ? "primary" : "secondary"}
           onClick={() => {
             onCloseButton?.();
             ref.current?.close();
@@ -77,6 +93,11 @@ export function Dialog({
         >
           {closeLabel}
         </Button>
+        {confirm ? (
+          <Button variant="danger" busy={confirm.busy} onClick={confirm.onConfirm}>
+            {confirm.label}
+          </Button>
+        ) : null}
       </div>
     </dialog>
   );

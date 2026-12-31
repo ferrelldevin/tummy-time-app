@@ -72,6 +72,31 @@ describe("web app manifest", () => {
     }
   });
 
+  it("a long press on the Android icon offers Start tummy time, with its icon files the sizes they say", () => {
+    const shortcuts = (manifest.shortcuts ?? []) as {
+      name: string;
+      url: string;
+      icons: ManifestIcon[];
+    }[];
+    expect(shortcuts.map((s) => [s.name, s.url])).toEqual([
+      ["Start tummy time", "/start-tummy-time"],
+    ]);
+    const icons = shortcuts[0]?.icons ?? [];
+    // Android asks for at least 96 px.
+    expect(icons.map((i) => i.sizes)).toContain("96x96");
+    for (const icon of icons) {
+      const [w, h] = icon.sizes.split("x").map(Number);
+      expect(pngSize(join(webDir, "public", icon.src))).toEqual({ width: w, height: h });
+    }
+  });
+
+  it("the store listing's large icon is kept beside the app, at 1024 px, and not served", () => {
+    expect(pngSize(join(webDir, "store-assets/icon-1024.png"))).toEqual({
+      width: 1024,
+      height: 1024,
+    });
+  });
+
   it("index.html has the iPhone home screen icon (180 px) and title", () => {
     expect(html).toContain('<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />');
     expect(html).toContain('<meta name="apple-mobile-web-app-title" content="TeleTummy" />');
@@ -85,7 +110,7 @@ describe("web app manifest", () => {
     expect(html).toContain('<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml" />');
   });
 
-  it.each(["icon.svg", "icon-maskable.svg", "favicon.svg"])(
+  it.each(["icon.svg", "icon-maskable.svg", "favicon.svg", "shortcut-timer.svg"])(
     "%s is drawn only in the logo's token colors",
     (file) => {
       const svg = readFileSync(join(webDir, "public/icons", file), "utf8");

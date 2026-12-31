@@ -11,7 +11,11 @@ import { elapsedSeconds, timer } from "../../log/timer";
 import { useLogSync } from "../../log/useLogSync";
 import { useSession } from "../../session";
 import { en } from "../../strings/en";
-import { SyncStatusLine } from "./SyncStatusLine";
+import { RecentLog } from "./RecentLog";
+import { BabyPicker } from "../../babies/BabyPicker";
+import { babyWord } from "../../babies/BabyAvatar";
+import { useBabies } from "../../babies/useBabies";
+import { useLocation, useNavigate } from "react-router";
 
 const t = en.startTummyTime;
 
@@ -55,7 +59,9 @@ function CoachLink({ running }: { running: boolean }) {
   return (
     <Link to="/baby-crying" appearance="secondary">
       <Icon name="heart" />
-      {en.babyCrying.title}
+      {en.home.babyCrying}
+      {/* "Try this" is heard, not shown, as on Home's tile (Dec 31 review). */}
+      <span className="visually-hidden">{` ${en.home.babyCryingTry}`}</span>
     </Link>
   );
 }
@@ -112,12 +118,26 @@ function TimerFace({
 /** Signed in: the time is saved to the log when the timer stops. */
 export function StartTummyTime() {
   const { state } = useLogSync();
+  // Which baby this time is for (ADR 0026): the baby picked on this phone, changed here or with
+  // the round button. Read at Stop, so a switch while the clock runs saves for the new pick.
+  const babies = useBabies();
+  const location = useLocation();
+  const navigate = useNavigate();
   const { running, seconds, stopped, setLast } = useTimerView();
   const [message, setMessage] = useState("");
   // What the last stop came to, when it was not saved, so the screen can offer "Add a time".
   // Kept apart from the words, so changing the wording can never hide the offer.
   const [unsaved, setUnsaved] = useState<"tooLong" | "saveFailed" | null>(null);
   const [busy, setBusy] = useState(false);
+
+  // Arrived from Add a baby with a message ("Added Fox."): say it in the timer's live line once,
+  // then forget it so a reload does not repeat it.
+  const arrivedMessage = (location.state as { babyMessage?: string } | null)?.babyMessage;
+  useEffect(() => {
+    if (!arrivedMessage) return;
+    setMessage(arrivedMessage);
+    void navigate(location.pathname, { replace: true, state: null });
+  }, [arrivedMessage, navigate, location.pathname]);
 
   async function toggle() {
     if (!running) {
@@ -143,11 +163,18 @@ export function StartTummyTime() {
     setBusy(true);
     try {
       const sync = await startLogSync();
+      const baby = babies.picked;
       await sync.add({
         startedAt: new Date(done.startedAtMs).toISOString(),
         durationSeconds: total,
+        // No baby (none yet, or not read yet): no babyId at all, as before babies.
+        ...(baby ? { babyId: baby.id } : {}),
       });
-      setMessage(fill(t.saved, { time: lengthText(total) }));
+      setMessage(
+        babies.many && baby
+          ? fill(t.savedFor, { time: lengthText(total), baby: babyWord(baby) })
+          : fill(t.saved, { time: lengthText(total) }),
+      );
     } catch {
       // The timer has already stopped, so "try again" cannot save it. Say the time, and offer
       // Add a time below so it is not lost.
@@ -160,7 +187,17 @@ export function StartTummyTime() {
 
   return (
     <Page title={t.title}>
-      <SyncStatusLine state={state} />
+      {/* The sync line is beside "Your log" (RecentLog), not up here: the timer's own message
+          already says "Saved 5 minutes", and an empty line here left a hole above the timer. */}
+      {babies.many && babies.picked ? (
+        <BabyPicker
+          babies={babies.showing}
+          value={babies.picked.id}
+          onChange={(id) => {
+            if (id) babies.pick(id);
+          }}
+        />
+      ) : null}
       <TimerFace
         seconds={seconds}
         running={running}
@@ -177,10 +214,8 @@ export function StartTummyTime() {
             {t.addInstead}
           </Link>
         ) : null}
-        <Link to="/log" appearance="secondary">
-          {t.seeLog}
-        </Link>
       </div>
+      <RecentLog state={state} baby={babies.picked} />
     </Page>
   );
 }

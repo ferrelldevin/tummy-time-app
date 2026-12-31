@@ -131,6 +131,18 @@ export function stubApi(
             ),
       );
     }
+    // A server with baby profiles and a family with none yet (ADR 0026). A server from before
+    // them answers 404: queue that reply for the test that needs it.
+    if (url === "/api/babies" && method === "GET") {
+      return Promise.resolve(
+        signedIn
+          ? Response.json({ babies: [] })
+          : Response.json(
+              { error: { code: "unauthorized", message: "Please sign in." } },
+              { status: 401 },
+            ),
+      );
+    }
     return Promise.resolve(
       Response.json({ error: { code: "not_found", message: "x" } }, { status: 404 }),
     );

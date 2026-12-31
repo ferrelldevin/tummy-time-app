@@ -20,6 +20,10 @@ describe("the demo's manifest", () => {
       "/icons/icon-192.png",
       "/icons/icon-512.png",
       "/icons/icon-maskable-512.png",
+      // The Android shortcut (the demo build drops it: no page at that address on a static host).
+      "/start-tummy-time",
+      "/icons/shortcut-timer-96.png",
+      "/icons/shortcut-timer-192.png",
     ]);
   });
 

@@ -41,9 +41,14 @@
     "shortlist": "Logo shortlist: Embrace and First lift ('lift'); First lift is in use, redrawn (chapter 66)"
   },
   "studioTabs": ["home", "learn", "timer", "log", "family"],
-  "tabs": ["home", "lessons", "timer", "log", "whenToCall"],
-  "tabsStatus": "Matches the app. The five-tab bar (PR 93) is merged: Home, Lessons, Timer in the middle, Log, When to call. apps/web/src/design/studio-picks.test.tsx fails the build if the bar drifts from 'tabs'.",
+  "tabs": ["home", "timer", "lessons"],
+  "tabsStatus": "Three tabs, Home, Timer in the middle, Lessons, all the same size (Devin's pick, Dec 30 review-board call; walkthrough chapter 71). The log lives inside the Timer; When to call is one tap away through 'Worried?' in the header. apps/web/src/design/studio-picks.test.tsx fails the build if the bar drifts from 'tabs'.",
   "departures": [
+    {
+      "what": "Three tabs, not the studio's five: Home, Timer in the middle, Lessons. The log is reached from the Timer, and the Timer tab stays marked on the log's screens. When to call moved from the bar to 'Worried?', soft red words at the top right of every screen, one tap away. The round button beside it opens sign-in or the account. The Draft badge moved from the header to the foot of Home.",
+      "why": "Devin's picks on the Dec 30 review board: 'Worried?' at the top, a three-item bar with all three the same size, the log inside Timer.",
+      "decidedBy": "Devin"
+    },
     {
       "what": "Start tummy time and Baby crying share one row under the next lesson card, by Devin's decision. Home opens with the next lesson card (or 'Make it yours' before there is a plan), then one row with two half-width tiles, icon over words: a filled 'Start tummy time' and a lilac 'Baby crying? Try this'. The Baby crying hint is kept for screen readers only. The studio's other three sections follow, in the studio's order. This replaces the earlier lead, where the two pills sat centered on two rows above the lesson card.",
       "why": "Devin asked for Home to lead with Start tummy time, with the Baby crying entry kept but small (first decision). Later he said the two pills took two rows and the page was not efficient, and that Start lesson should be at the top.",

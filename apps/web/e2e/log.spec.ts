@@ -3,6 +3,7 @@ import { axeViolations } from "./axe";
 import { sayWhoIAm } from "./caregiver-helpers";
 import { doubleTextSize, sidewaysOverflow, tapBox } from "./layout";
 import { openTheTimer } from "./timer-helpers";
+import { nothingWaiting } from "./offline-helpers";
 
 /**
  * The tummy time log and sync in a real browser, through the real family-code-pin provider,
@@ -111,21 +112,33 @@ test("keyboard only: start and stop the timer, hear it is saved, and see it in t
   await expect(
     page.getByRole("status").filter({ hasText: "of tummy time. Every minute counts." }),
   ).toBeVisible();
-  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  // The timer's own message says it was saved, so no "Saved" line repeats it. It reached the
+  // server, and nothing waits on this phone, so the sync line beside "Your log" is empty.
+  await expect
+    .poll(async () => {
+      const answer = await page.request.get("/api/logs?since=0");
+      return ((await answer.json()) as { entries: unknown[] }).entries.length;
+    })
+    .toBe(1);
+  await expect(page.locator(".recent-log .sync-status")).toHaveText("");
 
-  await tabTo(page, page.getByRole("link", { name: "See your log" }));
+  await tabTo(page, page.getByRole("link", { name: "See every day" }));
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { level: 1, name: "Log" })).toBeFocused();
   await expect(page.getByRole("heading", { level: 2, name: "Today" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /^Delete .* seconds?$/ })).toHaveCount(1);
+  await expect(page.getByRole("link", { name: / seconds?$/ })).toHaveCount(1);
 });
 
 test("keyboard only: delete an entry, then Undo it, and focus follows", async ({ page }) => {
   await signUp(page, "674153");
   await addTime(page, 30, 5);
-  const del = page.getByRole("button", { name: /^Delete .*, 5 minutes$/ });
-  await tabTo(page, del);
+  // Delete is on the time's own screen; the log then offers Undo.
+  await tabTo(page, page.getByRole("link", { name: / 5 minutes$/ }));
   await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { level: 1, name: "Tummy time" })).toBeVisible();
+  await tabTo(page, page.getByRole("button", { name: "Delete this time" }));
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { level: 1, name: "Log" })).toBeVisible();
   const undo = page.getByRole("button", { name: "Undo" });
   await expect(undo).toBeFocused();
   await expect(page.getByText(/^Deleted .*, 5 minutes\.$/)).toBeVisible();
@@ -134,11 +147,11 @@ test("keyboard only: delete an entry, then Undo it, and focus follows", async ({
   await expect(undo).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("button", { name: /^Delete .*, 5 minutes$/ })).toBeFocused();
-  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: / 5 minutes$/ })).toBeFocused();
+  await nothingWaiting(page);
   // It is back on the server too: a fresh load shows it.
   await page.reload();
-  await expect(page.getByRole("button", { name: /^Delete .*, 5 minutes$/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: / 5 minutes$/ })).toBeVisible();
 });
 
 test("two phones on one account: add on A, open B, it is there; delete on B, open A, it is gone", async ({
@@ -149,18 +162,19 @@ test("two phones on one account: add on A, open B, it is there; delete on B, ope
   try {
     const code = await signUp(a, "847361");
     await addTime(a, 45, 12);
-    await expect(a.getByText("Saved", { exact: true })).toBeVisible();
+    await nothingWaiting(a);
 
     await signIn(b, code, "847361");
-    await expect(b.getByRole("button", { name: /^Delete .*, 12 minutes$/ })).toBeVisible();
+    await expect(b.getByRole("link", { name: / 12 minutes$/ })).toBeVisible();
 
-    await b.getByRole("button", { name: /^Delete .*, 12 minutes$/ }).click();
+    await b.getByRole("link", { name: / 12 minutes$/ }).click();
+    await b.getByRole("button", { name: "Delete this time" }).click();
     await expect(b.getByRole("button", { name: "Undo" })).toBeVisible();
-    await expect(b.getByText("Saved", { exact: true })).toBeVisible();
+    await nothingWaiting(b);
 
     await a.goto("/log");
     await expect(a.getByText("No tummy time yet")).toBeVisible();
-    await expect(a.getByRole("button", { name: /^Delete / })).toHaveCount(0);
+    await expect(a.getByRole("link", { name: / 12 minutes$/ })).toHaveCount(0);
   } finally {
     await a.context().close();
     await b.context().close();
@@ -172,11 +186,13 @@ test("offline: a new time says Saved on this phone, then Saved once back online"
   context,
 }) => {
   await signUp(page, "315790");
-  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  // Signed up with nothing saved yet: the sync line has read the log and says nothing.
+  await expect(page.locator('.sync-status[data-ready="true"]')).toBeAttached();
+  await expect(page.getByText("Saved", { exact: true })).toHaveCount(0);
   await context.setOffline(true);
   await addTime(page, 20, 8);
   await expect(page.getByText("Saved on this phone", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: /^Delete .*, 8 minutes$/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: / 8 minutes$/ })).toBeVisible();
   await context.setOffline(false);
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();
   // It reached the server.
@@ -189,7 +205,7 @@ test("offline: a new time says Saved on this phone, then Saved once back online"
 test("sign out deletes this phone's copy of the log", async ({ page }) => {
   await signUp(page, "908246");
   await addTime(page, 15, 3);
-  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  await nothingWaiting(page);
   expect(await hasLocalDatabase(page)).toBe(true);
   await page.goto("/account");
   await page.getByRole("button", { name: "Sign out on this phone" }).click();
@@ -209,7 +225,7 @@ test("the log screens: axe, 320 px with no sideways scroll, 44 px targets, When 
   await signUp(page, "261947");
   await openTheTimer(page);
   await addTime(page, 25, 4);
-  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  await nothingWaiting(page);
 
   const screens: [string, string][] = [
     ["/log", "Log"],
@@ -224,8 +240,8 @@ test("the log screens: axe, 320 px with no sideways scroll, 44 px targets, When 
     await noSidewaysScroll(page);
     await targetsAtLeast44(page, path);
     await page
-      .getByRole("navigation", { name: "Main" })
-      .getByRole("link", { name: "When to call" })
+      .getByRole("banner")
+      .getByRole("link", { name: /^Worried\?/ })
       .click();
     await expect(page.getByRole("heading", { level: 1, name: "When to call" })).toBeVisible();
   }
@@ -246,7 +262,13 @@ test("the log screens: axe, 320 px with no sideways scroll, 44 px targets, When 
   expect(await axeViolations(page)).toEqual([]);
   await page.getByRole("button", { name: "Stop and save" }).click();
   await page.goto("/log");
-  await page.getByRole("button", { name: /^Delete .*, 4 minutes$/ }).click();
+  // A time's own screen, where Delete now lives.
+  await page.getByRole("link", { name: / 4 minutes$/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Tummy time" })).toBeVisible();
+  expect(await axeViolations(page)).toEqual([]);
+  await noSidewaysScroll(page);
+  await targetsAtLeast44(page, "a time's own screen");
+  await page.getByRole("button", { name: "Delete this time" }).click();
   await expect(page.getByRole("button", { name: "Undo" })).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);
   await targetsAtLeast44(page, "/log with Undo");

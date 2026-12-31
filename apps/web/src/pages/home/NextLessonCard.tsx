@@ -6,8 +6,8 @@ import { AfterLinks } from "../../components/LessonRow";
 import { Link } from "../../components/Link";
 import { fill } from "../../plan/format";
 import { lessonState, nextLesson, progress } from "../../plan/path";
-import { planFor } from "../../plan/pathways";
-import { usePlan } from "../../plan/store";
+import { planForAll } from "../../plan/pathways";
+import { allAnswers, usePlan } from "../../plan/store";
 import { en } from "../../strings/en";
 import { Progress } from "../Lessons";
 
@@ -20,9 +20,11 @@ import { Progress } from "../Lessons";
  * outside the plan, such as 2a for a baby born on time, or locked written lessons inside it.
  */
 export function NextLessonCard({ lessons }: { lessons: readonly Lesson[] }) {
-  const { profile, done } = usePlan();
-  if (!profile) return null;
-  const plan = planFor(profile, lessons);
+  const planState = usePlan();
+  const { done } = planState;
+  const answers = allAnswers(planState);
+  if (answers.length === 0) return null;
+  const plan = planForAll(answers, lessons);
   const steps = progress(plan, done);
   const next = nextLesson(plan, done, lessons);
   const waiting = next
@@ -48,26 +50,23 @@ export function NextLessonCard({ lessons }: { lessons: readonly Lesson[] }) {
       aria-labelledby="next-title"
     >
       {next ? (
-        // The studio's next lesson card ("hero: stacked"): the picture on top, then the kicker
-        // with the minutes, the title, the progress dots and a Start button.
+        // Laid out like "Make it yours" (Devin's pick for that card, Dec 30: the photo on top
+        // "takes up a lot of space"): a small photo on the left; on the right the title, one line
+        // with the minutes and the Draft tag, Start, and how many lessons are done. No goal line:
+        // the lesson opens with it.
         <>
-          <Illustration scene={next.illustration ?? "idea"} tone={next.order} />
+          <Illustration scene={next.illustration ?? "idea"} tone={next.order} sizes="6.5rem" />
           <div className="next-card__body">
-            <div className="next-card__kicker">
-              <h2 id="next-title">{en.home.nextTitle}</h2>
-              <span aria-hidden="true">·</span>
-              <span>{fill(en.plan.minutes, { n: next.minutes })}</span>
-            </div>
+            <h2 id="next-title" className="next-card__kicker">
+              {en.home.nextTitle}
+            </h2>
             <p className="next-card__title" id="next-lesson-title">
               {next.title}
             </p>
-            <p className="next-card__goal">{next.goal}</p>
-            {next.status === "placeholder" ? (
-              <p className="next-card__meta">
-                <DraftTag />
-              </p>
-            ) : null}
-            <div className="next-card__progress">{head}</div>
+            <p className="next-card__meta">
+              <span>{fill(en.plan.minutes, { n: next.minutes })}</span>
+              {next.status === "placeholder" ? <DraftTag /> : null}
+            </p>
             <Link
               to={`/lessons/${next.id}`}
               appearance="primary"
@@ -77,6 +76,9 @@ export function NextLessonCard({ lessons }: { lessons: readonly Lesson[] }) {
               <Icon name="play" filled />
               {en.home.startLesson}
             </Link>
+            <p className="next-card__count">
+              {fill(en.home.progress, { done: steps.done, total: steps.total })}
+            </p>
           </div>
         </>
       ) : steps.done < steps.total ? (

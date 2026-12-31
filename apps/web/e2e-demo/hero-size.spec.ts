@@ -5,7 +5,7 @@ import { openTheTimer } from "../e2e/timer-helpers";
 /**
  * The timer's Start button is the size of its words and sits in the middle of the screen, not
  * stretched edge to edge with the words off to one side (chapter 34, section 7). Home's two quick
- * actions, "Start tummy time" and "Baby crying?", share one row as two half-width tiles (Devin's
+ * actions, "Start tummy time" and "Baby crying?", share one row as two tiles sized to their words (Devin's
  * later call, chapter 49), with their words in the middle of each. Checked at three phone widths:
  * 360 (small Android), 390 (iPhone 13 to 16) and 430 (the big phones). The sizes are set here, so
  * this runs in one project only.
@@ -138,13 +138,13 @@ for (const width of WIDTHS) {
     // The timer is open once the first lesson is done (ADR 0024); this test is about the tiles
     // and the timer, so it starts there.
     await openTheTimer(page);
-    // The lead tile (Today's play button shares its name, so the locator looks in the lead).
+    // The lead tile, found inside the lead so no other "Start tummy time" can match.
     const start = page.locator(".home-lead").getByRole("link", { name: "Start tummy time" });
     await expect(start).toBeVisible();
     await settle(page);
 
     // One row: the two tiles have the same top and height, Start on the left, and together they
-    // fill the row, each about half of it.
+    // fill the row.
     const row = await page.evaluate(() => {
       const lead = document.querySelector<HTMLElement>(".home-lead");
       const tiles = [...document.querySelectorAll<HTMLElement>(".home-lead > .home-tile")];
@@ -169,10 +169,20 @@ for (const width of WIDTHS) {
       Math.abs(row.b.right - row.lead.right),
       "the row ends at the column's edge",
     ).toBeLessThanOrEqual(1);
-    expect(Math.abs(row.a.width - row.b.width), "each tile is half the row").toBeLessThanOrEqual(1);
+    // The columns are sized to their words (Dec 30 drawing), so Start, the longer label, is the
+    // wider one and "Start tummy time" sits on one line at every width checked here.
+    expect(row.a.width, "Start is at least as wide as Baby crying").toBeGreaterThanOrEqual(
+      row.b.width - 1,
+    );
+    const startLines = await page
+      .locator(".home-lead > .home-tile:first-child .home-tile__label")
+      .evaluate((l) =>
+        Math.round(l.getBoundingClientRect().height / parseFloat(getComputedStyle(l).lineHeight)),
+      );
+    expect(startLines, '"Start tummy time" is one line').toBe(1);
 
-    // Each tile: its icon and words in its middle, and big enough to tap. Start is drawn at least
-    // 56 px tall, as the old Start pill was.
+    // Each tile: its icon and words in its middle, and big enough to tap. Slim since Devin's
+    // Dec 30 pick (walkthrough chapter 72): drawn at least 48 px tall, over the 44 px minimum.
     for (const [selector, name] of [
       [".home-lead > .home-tile:first-child", "Start tummy time"],
       [".home-lead > .home-tile--crying", "The Baby crying tile"],
@@ -190,7 +200,7 @@ for (const width of WIDTHS) {
         tile.press.width,
         `${name}'s tap target is at least 44 px wide`,
       ).toBeGreaterThanOrEqual(44);
-      expect(tile.height, `${name} is drawn at least 56 px tall`).toBeGreaterThanOrEqual(56);
+      expect(tile.height, `${name} is drawn at least 48 px tall`).toBeGreaterThanOrEqual(48);
     }
 
     // The timer screen: its Start, then (while it runs) Stop and the links under the card.
@@ -333,14 +343,14 @@ for (const width of WIDTHS) {
       tops[1]?.top ?? 0,
       "at 200% text the Baby crying tile sits under Start",
     ).toBeGreaterThanOrEqual(tops[0]?.bottom ?? Infinity);
-    // The icon sits on its own line over the words. At the smallest width the words themselves
-    // must wrap too (icon plus at least two lines of words), so the check above measured wrapped
-    // words line by line, not just one line under an icon.
+    // The icon sits at the start of the first line (inline, since the Dec 30 slim tiles). At the
+    // smallest width the words must wrap, so the check above measured wrapped lines one by one,
+    // not just a single line.
     if (width === 360) {
       expect(
         Math.max(start.lineCentres.length, chip.lineCentres.length),
         "at 360 px and 200% text a tile's words wrap onto more than one line",
-      ).toBeGreaterThan(2);
+      ).toBeGreaterThan(1);
     }
     expect(await sidewaysOverflow(page), `${String(width)} px at 200% text`).toBeLessThanOrEqual(0);
   });

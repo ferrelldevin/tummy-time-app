@@ -7,8 +7,12 @@ import {
   buildLabel,
   signUp,
   tapNav,
+  addTime,
+  tapToLog,
+  tapWorried,
   targetsAtLeast44,
   waitForServiceWorker,
+  nothingWaiting,
 } from "./offline-helpers";
 import { openTheTimer } from "./timer-helpers";
 
@@ -108,7 +112,13 @@ test("by itself: never under a running timer, even at safe moments; at the next 
 }) => {
   await signUp(page, "518274");
   await waitForServiceWorker(page);
-  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  // Signed up with nothing saved yet: the sync line has read the log and says nothing.
+  await expect(page.locator('.sync-status[data-ready="true"]')).toBeAttached();
+  await expect(page.getByText("Saved", { exact: true })).toHaveCount(0);
+  // One time in the log first: the timer screen shows "See every day" only once there is a time
+  // to see, and this test goes to the Log while the timer runs.
+  await addTime(page, 30, 4);
+  await nothingWaiting(page);
   // The timer opens after the first lesson (ADR 0024).
   await openTheTimer(page);
   await page.getByRole("link", { name: "Start tummy time" }).first().click();
@@ -121,13 +131,15 @@ test("by itself: never under a running timer, even at safe moments; at the next 
   await markPage(page);
 
   // Safe moments, all held back by the running timer. The notice is at the top of each screen.
-  for (const [nav, title] of [
-    ["When to call", "When to call"],
-    ["Home", "TeleTummy"],
-    ["Log", "Log"],
-    ["Lessons", "Lessons"],
+  // When to call is "Worried?" in the header; the Log is reached through the Timer tab and the
+  // timer's "See every day" (two screen changes), as a person now gets there.
+  for (const [go, title] of [
+    [tapWorried, "When to call"],
+    [(p: Page) => tapNav(p, "Home"), "TeleTummy"],
+    [tapToLog, "Log"],
+    [(p: Page) => tapNav(p, "Lessons"), "Lessons"],
   ] as const) {
-    await tapNav(page, nav);
+    await go(page);
     await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
     await expect(page.locator("main > :first-child")).toContainText("Update available.");
     await comeBackToTheFront(page);
@@ -140,20 +152,25 @@ test("by itself: never under a running timer, even at safe moments; at the next 
   expect(await samePage(page)).toBe(true);
   expect(await buildLabel(page)).toBe(FIRST_BUILD);
 
-  // The timer is still running, on the old version.
-  await tapNav(page, "Log");
+  // The timer is still running, on the old version. To the Log (Timer, then "See every day"), and
+  // from there back to the timer, as before: more screen changes, none of them a reload.
+  await tapToLog(page);
+  await expect(page.getByRole("heading", { level: 1, name: "Log" })).toBeVisible();
   await page.getByRole("link", { name: "Start tummy time" }).first().click();
   await page.getByRole("button", { name: "Stop and save" }).click();
   await expect(page.getByText("of tummy time. Every minute counts.")).toBeVisible();
-  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  // No "Saved" line repeats the timer's message; the line beside "Your log" speaks only while a
+  // time waits on this phone. The two entries checked at the end prove it reached the server.
+  await expect(page.locator(".recent-log .sync-status")).toHaveText("");
   expect(await samePage(page)).toBe(true);
 
   // Stopped and saved: the next screen change is a safe moment, and it switches.
-  await page.getByRole("link", { name: "See your log" }).click();
+  await page.getByRole("link", { name: "See every day" }).click();
   await expect.poll(() => buildLabel(page)).toBe("e2e-next");
   expect(await samePage(page).catch(() => false)).toBe(false);
   await expect(page.getByRole("heading", { level: 1, name: "Log" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /^Delete / })).toHaveCount(1);
+  // The time added at the start and the one the timer just saved.
+  await expect(page.getByRole("link", { name: / (seconds?|minutes?)$/ })).toHaveCount(2);
 });
 
 test("by itself: coming back to the front with nothing going on switches to it", async ({

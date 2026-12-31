@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { EnvError, loadEnv } from "../src/env.js";
-import { authRateLimits, DEFAULT_AUTH_RATE_LIMITS } from "../src/http/security.js";
+import {
+  authRateLimits,
+  DEFAULT_AUTH_RATE_LIMITS,
+  DEFAULT_RATE_LIMIT,
+  globalRateLimit,
+} from "../src/http/security.js";
 
 describe("loadEnv", () => {
   it("accepts a complete environment and fills defaults", () => {
@@ -68,6 +73,45 @@ describe("authRateLimits (AUTH_SIGN_UP_MAX)", () => {
     for (const value of ["0", "-5", "2.5", "lots"]) {
       expect(() => loadEnv({ API_PORT: "3001", AUTH_SIGN_UP_MAX: value })).toThrow(
         /AUTH_SIGN_UP_MAX/,
+      );
+    }
+  });
+});
+
+// Every browser test reaches the API from 127.0.0.1, two at a time, so the suite shares the 300
+// requests a minute a real server allows one address. API_RATE_LIMIT_MAX gives the test API its
+// own budget; production never runs with it.
+describe("globalRateLimit (API_RATE_LIMIT_MAX)", () => {
+  it("without it, every NODE_ENV keeps the production limit: 300 a minute", () => {
+    for (const nodeEnv of ["production", "development", "test", undefined]) {
+      expect(globalRateLimit(loadEnv({ API_PORT: "3001" }), nodeEnv)).toEqual({
+        max: 300,
+        timeWindowMs: 60_000,
+      });
+    }
+    const blank = loadEnv({ API_PORT: "3001", API_RATE_LIMIT_MAX: "" });
+    expect(globalRateLimit(blank, "production")).toEqual(DEFAULT_RATE_LIMIT);
+  });
+
+  it("under NODE_ENV=test it raises only the number of requests, not the window", () => {
+    const env = loadEnv({ API_PORT: "3001", API_RATE_LIMIT_MAX: "3000" });
+    expect(globalRateLimit(env, "test")).toEqual({ max: 3000, timeWindowMs: 60_000 });
+    expect(DEFAULT_RATE_LIMIT.max).toBe(300);
+  });
+
+  it("anywhere but NODE_ENV=test the API refuses to start, naming the setting", () => {
+    const env = loadEnv({ API_PORT: "3001", API_RATE_LIMIT_MAX: "3000" });
+    for (const nodeEnv of ["production", "development", "", undefined]) {
+      expect(() => globalRateLimit(env, nodeEnv)).toThrow(EnvError);
+      expect(() => globalRateLimit(env, nodeEnv)).toThrow(/API_RATE_LIMIT_MAX/);
+      expect(() => globalRateLimit(env, nodeEnv)).toThrow(/only runs when NODE_ENV is test/);
+    }
+  });
+
+  it("refuses a value that is not a whole number above 0", () => {
+    for (const value of ["0", "-5", "2.5", "lots"]) {
+      expect(() => loadEnv({ API_PORT: "3001", API_RATE_LIMIT_MAX: value })).toThrow(
+        /API_RATE_LIMIT_MAX/,
       );
     }
   });

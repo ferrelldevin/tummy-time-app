@@ -17,10 +17,12 @@
     "e2e",
     "e2e-demo",
     "e2e-live",
+    "e2e-webkit",
     "tooling",
     "vite.config.ts",
     "playwright.config.ts",
     "playwright.demo.config.ts",
-    "playwright.live.config.ts"
+    "playwright.live.config.ts",
+    "playwright.webkit.config.ts"
   ]
 }

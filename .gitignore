@@ -19,8 +19,12 @@ dist-demo/
 infra/.deployed-version
 infra/.deployed-version.tmp
 apps/web/tour-shots/
+apps/web/webkit-shots/
 live-report/
 live-results/
 
 # Lighthouse CI results (.github/workflows/lighthouse.yml)
 .lighthouseci/
+
+# TypeScript incremental build state (tsc -b): made on every run, never committed.
+*.tsbuildinfo

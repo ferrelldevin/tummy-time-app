@@ -3,6 +3,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../App";
 import { en } from "../strings/en";
+import { worriedLink } from "../test/worried-link";
 import { stubApi } from "../test/api-stub";
 import { axeViolations } from "../test/axe";
 import type { Updater, UpdateView } from "./updater";
@@ -113,12 +114,7 @@ describe("the update notice", () => {
     renderAt("/");
     await screen.findByRole("heading", { level: 1 });
     expect(u.fake.screenChanged).not.toHaveBeenCalled();
-    const nav = screen.getByRole("navigation", { name: en.nav.label });
-    const link = Array.from(nav.querySelectorAll("a")).find(
-      (a) => a.textContent === en.nav.whenToCall,
-    );
-    if (!link) throw new Error("no When to call link");
-    fireEvent.click(link);
+    fireEvent.click(worriedLink());
     await screen.findByRole("heading", { level: 1, name: en.whenToCall.title });
     expect(u.fake.screenChanged).toHaveBeenCalledTimes(1);
   });

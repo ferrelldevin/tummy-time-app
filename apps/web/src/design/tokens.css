@@ -35,6 +35,23 @@
   --color-sage-soft: #e8edde;
   --color-lilac-soft: #ede8f2;
 
+  /* Baby colors (ADR 0026): a soft circle and a strong icon on it, one pair per color word in
+     BABY_COLORS. Every baby also has its own icon and word, so color is never the only clue.
+     tokens.test.ts checks each icon on its circle (4.5:1) and on the card (3:1). The list never
+     starts with pink and blue. */
+  --color-baby-sage-bg: #e1ebe3;
+  --color-baby-sage-fg: #2e5441;
+  --color-baby-sun-bg: #f6ebc4;
+  --color-baby-sun-fg: #66500f;
+  --color-baby-teal-bg: #d8ecea;
+  --color-baby-teal-fg: #1d5654;
+  --color-baby-lilac-bg: #ebe5f4;
+  --color-baby-lilac-fg: #573c88;
+  --color-baby-clay-bg: #f6e2d6;
+  --color-baby-clay-fg: #8a3f1e;
+  --color-baby-sky-bg: #dce8f5;
+  --color-baby-sky-fg: #275484;
+
   /* Color: text */
   --color-text: #1f2a24;
   --color-text-muted: #56625b;
@@ -130,15 +147,19 @@
   --shadow-2: 0 1px 2px rgb(0 0 0 / 6%), 0 14px 32px -12px rgb(0 0 0 / 26%);
   --shadow-3: 0 2px 6px rgb(0 0 0 / 8%), 0 10px 30px -10px rgb(0 0 0 / 35%);
 
-  /* Sizes. 45 px at the default font size: 1 px over the 44 px minimum, so a target that lands
-     on a fractional pixel position never measures 43.99 px. */
-  --target-min: 2.8125rem;
+  /* Sizes. 48 px at the default font size (Google's 48 dp, from the store check; WCAG asks 44 and
+     24 at the least), so a target that lands on a fractional pixel still clears 44 by far. */
+  --target-min: 3rem;
   /* Buttons: how tall a button is drawn. Slim, so a screen of them does not look chunky; the
      space between things stays as it was. A default button is 40 px, below --target-min, so it
-     gets an invisible tap layer (.btn::after in styles.css) that keeps its tap target at 45 px.
+     gets an invisible tap layer (.btn::after in styles.css) that keeps its tap target at 48 px.
      A large button (the screen's main action) is 48 px, a full-size target on its own. */
   --control-height: 2.5rem;
   --control-height-large: 3rem;
+  /* The least gap between two slim buttons that wrap onto two rows: each one's tap layer reaches
+     half the difference above and below it, so less than this and the layers overlap and the
+     lower button takes presses meant for the upper one. 8 px today. */
+  --button-stack-gap: calc(var(--target-min) - var(--control-height));
   --focus-width: 0.1875rem;
   --border-width: 0.125rem;
   --measure: 40rem;
@@ -170,6 +191,19 @@
     --color-sun-soft: #3a2a20;
     --color-sage-soft: #23301f;
     --color-lilac-soft: #2a2638;
+
+    --color-baby-sage-bg: #1f3128;
+    --color-baby-sage-fg: #a9d6bc;
+    --color-baby-sun-bg: #352e1b;
+    --color-baby-sun-fg: #ead38c;
+    --color-baby-teal-bg: #1a3231;
+    --color-baby-teal-fg: #90d4cf;
+    --color-baby-lilac-bg: #2a2638;
+    --color-baby-lilac-fg: #cbbcf0;
+    --color-baby-clay-bg: #3a2a20;
+    --color-baby-clay-fg: #f0b08c;
+    --color-baby-sky-bg: #1c2938;
+    --color-baby-sky-fg: #a3c6ee;
 
     --color-text: #edf2ee;
     --color-text-muted: #a7b4ac;

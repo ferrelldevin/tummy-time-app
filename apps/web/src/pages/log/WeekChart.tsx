@@ -3,6 +3,8 @@ import { lengthText, sessionsText, weekRangeText } from "../../log/format";
 import type { DayTotal } from "../../log/week";
 import { fill } from "../../plan/format";
 import { en, locale } from "../../strings/en";
+import type { BabyRead } from "@tummy/shared";
+import { babyWord } from "../../babies/BabyAvatar";
 
 const weekday = new Intl.DateTimeFormat(locale, { weekday: "short" });
 const weekdayLong = new Intl.DateTimeFormat(locale, { weekday: "long" });
@@ -36,7 +38,16 @@ export function weekTotalText(days: DayTotal[], current: boolean): string {
  * ever native `disabled`, which would drop keyboard focus to the top of the page: at the end
  * of the log they are aria-disabled and a press does nothing.
  */
-export function WeekChart({ days, nav }: { days: DayTotal[]; nav?: WeekNav }) {
+export function WeekChart({
+  days,
+  nav,
+  baby,
+}: {
+  days: DayTotal[];
+  nav?: WeekNav;
+  /** With two or more babies: whose week this is, named in the heading (ADR 0026). */
+  baby?: BabyRead | null;
+}) {
   const current = (nav?.weeksBack ?? 0) === 0;
   const most = Math.max(60, ...days.map((d) => d.seconds));
   const first = days[0];
@@ -44,7 +55,13 @@ export function WeekChart({ days, nav }: { days: DayTotal[]; nav?: WeekNav }) {
   return (
     <section className="week-chart soft-card" aria-labelledby="week-title">
       <div className="section-head">
-        <h2 id="week-title">{current ? en.week.title : en.week.titleEarlier}</h2>
+        <h2 id="week-title">
+          {baby
+            ? fill(current ? en.week.titleFor : en.week.titleEarlierFor, { baby: babyWord(baby) })
+            : current
+              ? en.week.title
+              : en.week.titleEarlier}
+        </h2>
         <p className="section-head__meta">{weekTotalText(days, current)}</p>
       </div>
       {nav && first && last ? (
@@ -69,7 +86,11 @@ export function WeekChart({ days, nav }: { days: DayTotal[]; nav?: WeekNav }) {
                   : fill(en.week.barNone, { day: weekdayLong.format(d.date) })}
               </span>
               <span className="week-chart__value" aria-hidden="true">
-                {d.seconds > 0 ? String(Math.round(d.seconds / 60)) : ""}
+                {d.seconds <= 0
+                  ? ""
+                  : d.seconds < 60
+                    ? en.week.underOne
+                    : String(Math.round(d.seconds / 60))}
               </span>
               <span className="week-chart__track" aria-hidden="true">
                 <span

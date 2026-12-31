@@ -143,7 +143,7 @@ describe("Windows contrast themes (forced colors)", () => {
 });
 
 // Slim buttons (walkthrough chapter 47). The heights come from the size tokens, and a button
-// drawn shorter than --target-min gets an invisible layer that keeps its tap target at 45 px.
+// drawn shorter than --target-min gets an invisible layer that keeps its tap target at 48 px.
 // e2e-demo/slim-buttons.spec.ts measures the result in a browser; this keeps the rules in place.
 describe("slim buttons keep a full tap target", () => {
   const top = (selector: string): string =>
@@ -173,8 +173,39 @@ describe("slim buttons keep a full tap target", () => {
   });
 
   it("two block buttons one under the other in a card get room, so their layers cannot meet", () => {
-    // The layers reach 2.5 px each way (45 px target, 40 px drawn): touching buttons share 5 px.
+    // The layers reach 4 px each way (48 px target, 40 px drawn): touching buttons share 8 px.
     expect(value(top(".card > .btn--block + .btn--block"), "margin-top")).toBe("var(--space-4)");
+  });
+
+  it("button groups that wrap keep --button-stack-gap between rows, so wrapped layers cannot meet", () => {
+    const tokens = readFileSync(join(webDir, "src/design/tokens.css"), "utf8");
+    const rem = (name: string): number =>
+      Number(new RegExp(`--${name}:\\s*([\\d.]+)rem`).exec(tokens)?.[1] ?? Number.NaN);
+    expect(tokens).toMatch(
+      /--button-stack-gap:\s*calc\(var\(--target-min\) - var\(--control-height\)\)/,
+    );
+    const stackGap = rem("target-min") - rem("control-height");
+    const rowGap = (body: string): number => {
+      const raw = value(body, "row-gap") || (value(body, "gap").split(/\s+/)[0] ?? "0");
+      if (raw === "var(--button-stack-gap)") return stackGap;
+      const space = /^var\(--(space-\d)\)$/.exec(raw);
+      return space?.[1] ? rem(space[1]) : Number.NaN;
+    };
+    // Every flex group whose buttons can wrap onto a second row (a small phone, large text).
+    const groups = [
+      ".button-row",
+      ".dialog__actions--pair",
+      ".log-more",
+      ".log-notice",
+      ".week-chart__nav",
+      ".install-card__actions",
+      ".install-guide__offer",
+      ".baby-row__actions",
+    ];
+    for (const g of groups) {
+      expect(value(top(g), "flex-wrap"), g).toBe("wrap");
+      expect(rowGap(top(g)), g).toBeGreaterThanOrEqual(stackGap);
+    }
   });
 
   it("no other rule takes the layer away or puts it to other use", () => {
@@ -200,7 +231,7 @@ describe("corners follow the design studio: capsules only where the studio keeps
     return [...new Set(values)].join(" | ");
   };
 
-  it.each([".btn", ".app-header .app-header__link", ".done-toast", ".install-tabs"])(
+  it.each([".btn", ".app-header__worried", ".done-toast", ".install-tabs"])(
     "%s uses the 16 px control corner",
     (selector) => {
       expect(radiusOf(selector)).toBe("var(--radius-1)");
@@ -219,5 +250,45 @@ describe("corners follow the design studio: capsules only where the studio keeps
 
   it("a tab inside the install switcher sits inside its corner (16 px less the 4 px padding)", () => {
     expect(radiusOf(".install-tabs__tab")).toBe("calc(var(--radius-1) - 0.25rem)");
+  });
+});
+
+describe("the header row", () => {
+  it("draws Worried? in soft red words on the soft red tint, never the urgent red", () => {
+    const worried = all.find((r) => r.prelude === ".app-header__worried");
+    expect(worried?.body).toContain("background: var(--color-danger-bg)");
+    expect(worried?.body).toMatch(/(?:^|;)\s*color: var\(--color-danger\)/);
+    expect(worried?.body).not.toContain("--color-urgent");
+    expect(worried?.body).toContain("min-height: var(--target-min)");
+  });
+
+  it("under 360 px keeps the row whole: the app name leaves sight but stays the link's name", () => {
+    const narrow = all.filter((r) =>
+      r.within.some((w) => w.startsWith("@media (max-width: 22.4375rem)")),
+    );
+    const name = narrow.find((r) => r.prelude === ".brand__name")?.body ?? "";
+    // Hidden from sight only: display none or visibility hidden would take the name from the link.
+    expect(name).toContain("clip-path: inset(50%)");
+    expect(name).not.toMatch(/display:\s*none|visibility:\s*hidden/);
+    // With only the 36 px mark left, the logo link is still a full-size target.
+    expect(all.find((r) => r.prelude === ".brand" && r.within.length === 0)?.body).toContain(
+      "min-width: var(--target-min)",
+    );
+    expect(narrow.find((r) => r.prelude === ".app-header__worried")?.body).toContain(
+      "padding: 0 var(--space-3)",
+    );
+  });
+
+  it("lets the right side wrap, so a wide fallback font at 200% text cannot push the page sideways", () => {
+    const end = all.find((r) => r.prelude === ".app-header__end" && r.within.length === 0)?.body;
+    expect(end).toContain("flex-wrap: wrap");
+    expect(end).toContain("max-width: 100%");
+  });
+
+  it("makes the round button a full-size round target", () => {
+    const round = all.find((r) => r.prelude === ".app-header__account");
+    expect(round?.body).toContain("width: var(--target-min)");
+    expect(round?.body).toContain("height: var(--target-min)");
+    expect(round?.body).toContain("border-radius: 50%");
   });
 });

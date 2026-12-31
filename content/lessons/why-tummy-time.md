@@ -1,13 +1,13 @@
 ---
 id: why-tummy-time
-version: 4
+version: 5
 title: Why Tummy Time Matters
 goal: Know what tummy time is and how it helps your baby grow.
 status: placeholder
 order: 2
 code: 1b
 minutes: 2
-illustration: mat
+illustration: idea
 pathways:
   - core
 screens:
