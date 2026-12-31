@@ -110,6 +110,8 @@ A reviewer who did not write the code read the change. Each fix is at the cause,
 | The study event counted babies | One event per baby's save | One event for the whole plan, only when it changes |
 | Focus dropped to the page body | The card and its button went together | Focus moves to the screen's heading; the status line is always drawn |
 
+A second review found one medium problem: a family whose last baby was deleted on another phone sends an empty list, which the first fix could not tell from a rollback. The root fix is in the sync: a 404 now leaves the babies "not known" (`forgetBabies`), and only a real list, even an empty one, prunes answers. With no baby showing, no baby stays picked. It also asked for Undo in place of a red Remove, for the age line to never show unassigned answers as the picked baby's, and for the baby code to load only when signed in.
+
 Old (`GettingStarted.tsx`, the save):
 
 ```ts

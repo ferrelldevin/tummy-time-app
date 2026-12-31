@@ -8,7 +8,13 @@ import { Button } from "../../components/Button";
 import { Link } from "../../components/Link";
 import { fill } from "../../log/format";
 import { startForState } from "../../plan/start-for";
-import { answersAskIsPutOff, planStore, putOffAnswersAsk, usePlan } from "../../plan/store";
+import {
+  answersAskIsPutOff,
+  planStore,
+  putOffAnswersAsk,
+  usePlan,
+  type BabyAnswers,
+} from "../../plan/store";
 import { en } from "../../strings/en";
 
 const t = en.babies;
@@ -20,7 +26,8 @@ const t = en.babies;
  *    the family has babies the phone cannot match them to by itself: a phone that answered before
  *    it joined the family, or answers from before baby profiles. Pick a baby that has no answers
  *    yet (never one that has: its own answers stay), or say they are for a new baby, which opens
- *    Add a baby. When every baby showing already has answers, the older ones can be removed.
+ *    Add a baby. When every baby showing already has answers, the older ones can be removed, with
+ *    Undo while Home is open.
  *    "Not now" holds for this visit (plan/store.ts).
  * 2. "Is Fox still 2 to 4 months?" The picked baby's answers do not say which week they were
  *    given (they came from before the week was kept). Yes counts them from this week, so the age
@@ -36,6 +43,8 @@ export function AnswersCard() {
   const navigate = useNavigate();
   const [choice, setChoice] = useState<string | null>(null);
   const [done, setDone] = useState("");
+  // Removed old answers, kept in memory for Undo while this card is on screen.
+  const [removed, setRemoved] = useState<BabyAnswers | null>(null);
   const [, rerender] = useState(0);
 
   useEffect(() => {
@@ -54,6 +63,21 @@ export function AnswersCard() {
     </p>
   );
   let card = null;
+  const undo = removed ? (
+    <div className="log-notice">
+      <p aria-hidden="true">{t.answersForgotten}</p>
+      <Button
+        variant="secondary"
+        onClick={() => {
+          planStore.saveProfile(removed.profile, new Date(), removed.week);
+          setRemoved(null);
+          answered(t.answersRestored);
+        }}
+      >
+        {t.answersUndo}
+      </Button>
+    </div>
+  ) : null;
 
   if (babies.known) {
     const whose =
@@ -98,8 +122,10 @@ export function AnswersCard() {
               </Button>
             ) : (
               <Button
-                variant="danger"
+                variant="secondary"
                 onClick={() => {
+                  const { profile, profileWeek } = planStore.get();
+                  if (profile) setRemoved({ profile, week: profileWeek });
                   planStore.forgetOwnAnswers();
                   answered(t.answersForgotten);
                 }}
@@ -158,6 +184,7 @@ export function AnswersCard() {
   return (
     <>
       {status}
+      {undo}
       {card}
     </>
   );

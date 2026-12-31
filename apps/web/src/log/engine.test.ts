@@ -917,8 +917,18 @@ describe("babies (ADR 0026)", () => {
     s.events.document.dispatchEvent(new Event("visibilitychange"));
     await settle();
     expect(s.engine.getState().babies).toEqual([]);
+    // Not known, unlike a family whose last baby was deleted (an empty list).
+    expect(s.engine.getState().babiesKnown).toBe(false);
     expect(s.engine.getState().entries).toHaveLength(1);
     expect(s.engine.getState().status).toBe("saved");
+  });
+
+  it("a family with no babies (an empty list) is known", async () => {
+    const s = setup();
+    s.engine.start();
+    await settle();
+    expect(s.engine.getState().babies).toEqual([]);
+    expect(s.engine.getState().babiesKnown).toBe(true);
   });
 
   it("a babies answer this phone cannot read keeps the list it has and never stops the times", async () => {

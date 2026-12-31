@@ -402,6 +402,8 @@ export const en = {
       "Every baby here already has answers. These older ones are not used for any baby.",
     answersForget: "Remove these answers",
     answersForgotten: "The older answers are removed.",
+    answersUndo: "Undo",
+    answersRestored: "The older answers are back.",
     answersNotNowDone: "OK. Home will ask again next time.",
     // Home, when a baby's answers do not say which week they were given. {age} is an age choice
     // such as "2 to 4 months".

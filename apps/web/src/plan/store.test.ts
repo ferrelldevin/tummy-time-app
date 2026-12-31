@@ -154,10 +154,10 @@ describe("each baby's answers (ADR 0026, approved 30 Dec 2026)", () => {
     expect(planStore.get().babyAnswers).toEqual({});
   });
 
-  it("an empty list of babies never wipes the answers (a server from before baby profiles)", () => {
+  it("a family whose last baby was deleted keeps no baby's answers", () => {
     planStore.saveBabyAnswers(FOX, { ...answers, topics: [] });
     planStore.keepAnswersFor([]);
-    expect(Object.keys(planStore.get().babyAnswers)).toEqual([FOX]);
+    expect(planStore.get().babyAnswers).toEqual({});
   });
 
   it("answers with no week say so, and Yes counts them from this week", () => {

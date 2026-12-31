@@ -17,11 +17,13 @@ import {
   weeksSince,
   type BabyAnswers,
 } from "../../plan/store";
+import { useOptionalSession } from "../../session";
 import { en } from "../../strings/en";
 
 /** "Your plan": the corrected age range and the lessons picked from the answers. */
 export function YourPlan({ lessons }: { lessons: readonly Lesson[] }) {
   const planState = usePlan();
+  const signedIn = useOptionalSession()?.status === "signedIn";
   const { done } = planState;
   const answers = allAnswers(planState);
   const current = currentAnswers(planState);
@@ -30,15 +32,17 @@ export function YourPlan({ lessons }: { lessons: readonly Lesson[] }) {
   const plan = planForAll(answers, lessons);
   const next = nextLesson(plan, done, lessons) ?? plan[0];
   const single = current ? <AgeCard answers={current} /> : null;
+  // The baby code (log sync included) loads only for someone signed in to a family with babies'
+  // answers here; a phone whose session ended keeps its plan but needs none of it.
+  const withBabies = signedIn && Object.keys(planState.babyAnswers).length > 0;
 
   return (
     <Page title={en.plan.title}>
       <Illustration scene="path" className="hero-art" />
       <p className="lead">{en.plan.intro}</p>
       <Alert kind="info">{en.plan.draft}</Alert>
-      {/* A family with two or more babies sees one age line per baby. Babies' answers exist only
-          once signed in to a family (sign-out clears the plan), so the baby code loads only then. */}
-      {Object.keys(planState.babyAnswers).length > 0 ? (
+      {/* A family with two or more babies sees one age line per baby. */}
+      {withBabies ? (
         <Suspense fallback={single}>
           <PlanAges single={single} />
         </Suspense>
@@ -66,7 +70,7 @@ export function YourPlan({ lessons }: { lessons: readonly Lesson[] }) {
         </Link>
       ) : null}
       {/* With two or more babies it names the picked baby; each baby's line also has its own. */}
-      {Object.keys(planState.babyAnswers).length > 0 ? (
+      {withBabies ? (
         <Suspense fallback={<Link to="/getting-started">{en.plan.change}</Link>}>
           <GettingStartedLink>{en.plan.change}</GettingStartedLink>
         </Suspense>

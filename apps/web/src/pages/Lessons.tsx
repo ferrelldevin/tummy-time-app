@@ -11,6 +11,7 @@ import { DraftBadge, hasDraftLessons } from "../components/DraftBadge";
 import { lessonState, nextLesson, progress } from "../plan/path";
 import { planForAll } from "../plan/pathways";
 import { allAnswers, usePlan } from "../plan/store";
+import { useOptionalSession } from "../session";
 import { en } from "../strings/en";
 
 const GettingStartedLink = lazy(() =>
@@ -29,6 +30,7 @@ export function Lessons({ lessons }: { lessons: readonly Lesson[] }) {
   const { done } = planState;
   const answers = allAnswers(planState);
   const hasPlan = answers.length > 0;
+  const signedIn = useOptionalSession()?.status === "signedIn";
   const setUpLink = (
     <Link to="/getting-started" appearance="primary">
       {en.lessons.setUpButton}
@@ -75,9 +77,8 @@ export function Lessons({ lessons }: { lessons: readonly Lesson[] }) {
           <Illustration scene="path" className="setup-card__art" />
           <div className="stack">
             <p>{en.lessons.setUp}</p>
-            {planState.pickedBabyId !== null ? (
-              // A family with babies (sign-out clears the pick): with two or more, it names the
-              // picked baby (ADR 0026).
+            {signedIn ? (
+              // With two or more babies, it names the picked baby (ADR 0026).
               <Suspense fallback={setUpLink}>
                 <GettingStartedLink appearance="primary">
                   {en.lessons.setUpButton}

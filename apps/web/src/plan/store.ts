@@ -193,12 +193,12 @@ export function allAnswers(s: PlanState): Profile[] {
 }
 
 /**
- * The answers the age line shows: the picked baby's, else this phone's own (for a family with no
- * baby yet, or signed out).
+ * The answers the age line shows: the picked baby's own, or none yet; with no baby picked (no
+ * baby yet, or signed out), this phone's own. Answers that belong to no baby are never shown as
+ * the picked baby's, since they may be another baby's.
  */
 export function currentAnswers(s: PlanState): BabyAnswers | null {
-  const picked = s.pickedBabyId === null ? undefined : s.babyAnswers[s.pickedBabyId];
-  if (picked) return picked;
+  if (s.pickedBabyId !== null) return s.babyAnswers[s.pickedBabyId] ?? null;
   return s.profile ? { profile: s.profile, week: s.profileWeek } : null;
 }
 
@@ -327,12 +327,12 @@ export const planStore = {
     });
   },
   /**
-   * A baby deleted on another phone: its answers go too. Hidden babies keep theirs. An empty list
-   * changes nothing: a server from before baby profiles also answers with none (a rollback), and
-   * that must never wipe every baby's answers. A baby deleted on this phone goes by forgetAnswers.
+   * A baby deleted on another phone: its answers go too. Hidden babies keep theirs. Called only
+   * with a list a server with babies gave (log/engine.ts): a server from before baby profiles
+   * leaves the babies not known, so a rollback never wipes the answers. A baby deleted on this
+   * phone goes at once by forgetAnswers.
    */
   keepAnswersFor(babyIds: readonly string[]) {
-    if (babyIds.length === 0) return;
     const keep = new Set(babyIds);
     const gone = Object.keys(state.babyAnswers).filter((id) => !keep.has(id));
     if (gone.length === 0) return;
@@ -364,6 +364,10 @@ export const planStore = {
   pickBaby(babyId: string | null) {
     const id = babyId === null ? null : readBabyId(babyId);
     if (state.pickedBabyId !== id) write({ ...state, pickedBabyId: id });
+  },
+  /** No baby left showing: no baby is picked, so no screen shows or edits a gone baby's answers. */
+  forgetPick() {
+    if (state.pickedBabyId !== null) write({ ...state, pickedBabyId: null });
   },
   /** "Start over": forgets the answers and progress on this phone. */
   clear() {

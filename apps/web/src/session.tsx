@@ -324,6 +324,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }
 
+/**
+ * The session where there is one, else null: for screens that also render on their own (their
+ * tests), and only need to know whether someone is signed in.
+ */
+export function useOptionalSession(): SessionState | null {
+  return useContext(SessionContext);
+}
+
 export function useSession(): SessionState {
   const value = useContext(SessionContext);
   if (value === null) {

@@ -12,6 +12,7 @@ import { stubApi } from "../test/api-stub";
 import { axeViolations } from "../test/axe";
 import { BABY_ICON_PATHS } from "./icons";
 import { pickedFrom } from "./useBabies";
+import { setRecorderDepsForTest } from "../study/recorder";
 import { timesFor } from "./rules";
 
 /**
@@ -548,12 +549,30 @@ describe("each baby's own answers: review fixes", () => {
     expect(planStore.get().babyAnswers[FOX]?.week).toBe(weekOf(new Date()));
   });
 
-  it("a server that answers with no babies never wipes the babies' answers", async () => {
+  it("a server from before baby profiles (404) never wipes the babies' answers", async () => {
+    stubApi({
+      signedIn: true,
+      replies: { "GET /api/babies": [{ status: 404, body: { error: { code: "not_found" } } }] },
+    });
+    planStore.saveBabyAnswers(FOX, { ...answers, topics: [] });
+    planStore.pickBaby(FOX);
+    renderAt("/");
+    // The babies are not known: the header is the plain account link.
+    expect(await screen.findByRole("link", { name: en.account.headerAccount })).toBeDefined();
+    await new Promise((r) => setTimeout(r, 50));
+    expect(Object.keys(planStore.get().babyAnswers)).toEqual([FOX]);
+  });
+
+  it("a family whose last baby was deleted on another phone: its answers and pick go", async () => {
     family([]);
     planStore.saveBabyAnswers(FOX, { ...answers, topics: [] });
+    planStore.pickBaby(FOX);
     renderAt("/");
     expect(await screen.findByRole("button", { name: t.headerButtonNoBaby })).toBeDefined();
-    expect(Object.keys(planStore.get().babyAnswers)).toEqual([FOX]);
+    await waitFor(() => {
+      expect(planStore.get().babyAnswers).toEqual({});
+    });
+    expect(planStore.get().pickedBabyId).toBeNull();
   });
 
   it("the answers go to the baby the questions opened for, even if the pick changes meanwhile", async () => {
@@ -612,7 +631,66 @@ describe("each baby's own answers: review fixes", () => {
     await waitFor(() => {
       expect(document.activeElement?.classList.contains("page-heading")).toBe(true);
     });
-    expect(screen.getByText(t.answersForgotten).getAttribute("role")).toBe("status");
+    expect(
+      screen.getAllByText(t.answersForgotten).some((p) => p.getAttribute("role") === "status"),
+    ).toBe(true);
+    // Undo, while Home is open, brings them back with their week.
+    fireEvent.click(screen.getByRole("button", { name: t.answersUndo }));
+    await waitFor(() => {
+      expect(planStore.get().profile?.age).toBe("2-4m");
+    });
+  });
+
+  it("the study's pathway event covers the one plan, and only when it changes", async () => {
+    const events: { pathways?: string[] }[] = [];
+    setRecorderDepsForTest({
+      isDemo: false,
+      participantId: () => "1c7f4a3b-6d2e-4f80-9bac-1d2e3f4a5b6c",
+      studyEnabled: () => Promise.resolve(true),
+      send: () => Promise.resolve("ok"),
+      outbox: {
+        add: (e) => {
+          events.push(e as { pathways?: string[] });
+          return Promise.resolve();
+        },
+        peek: () => Promise.resolve([]),
+        remove: () => Promise.resolve(),
+        wipe: () => Promise.resolve(),
+      },
+      now: () => new Date(),
+      newId: () => crypto.randomUUID(),
+      schedule: () => undefined,
+    });
+    family([baby(FOX, "fox", "clay"), baby(BEAR, "bear", "sage")]);
+    planStore.saveBabyAnswers(FOX, { ...answers, topics: ["spit-up"] }, "2026-12-21");
+    planStore.pickBaby(BEAR);
+    const answer = async () => {
+      renderAt("/getting-started");
+      await screen.findByText("Question 1 of 4");
+      fireEvent.click(screen.getByRole("radio", { name: en.start.age.choices["2-4m"] }));
+      next();
+      fireEvent.click(screen.getByRole("radio", { name: en.start.born.choices["28-33"] }));
+      next();
+      fireEvent.click(screen.getByRole("checkbox", { name: en.start.topics.none }));
+      next();
+      fireEvent.click(screen.getByRole("radio", { name: en.start.going.choices.some }));
+      fireEvent.click(screen.getByRole("button", { name: /See my plan/ }));
+      await screen.findByRole("heading", { level: 1, name: en.plan.title });
+      await waitFor(() => undefined);
+      cleanup();
+    };
+    // Bear's answers add nothing Fox's plan lacked: no event, so the count shows no babies.
+    await answer();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(events).toHaveLength(0);
+    // Fox's topic set to none changes the one plan: one event, with the whole plan's tags.
+    planStore.pickBaby(FOX);
+    await answer();
+    await waitFor(() => {
+      expect(events).toHaveLength(1);
+    });
+    expect(events[0]?.pathways).not.toContain("spit-up");
+    setRecorderDepsForTest(null);
   });
 
   it("Not now holds for this visit; the next visit asks again", async () => {
