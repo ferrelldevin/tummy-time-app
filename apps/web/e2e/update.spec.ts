@@ -7,6 +7,7 @@ import {
   buildLabel,
   signUp,
   tapNav,
+  addTime,
   tapToLog,
   tapWorried,
   targetsAtLeast44,
@@ -113,6 +114,10 @@ test("by itself: never under a running timer, even at safe moments; at the next 
   // Signed up with nothing saved yet: the sync line has read the log and says nothing.
   await expect(page.locator('.sync-status[data-ready="true"]')).toBeAttached();
   await expect(page.getByText("Saved", { exact: true })).toHaveCount(0);
+  // One time in the log first: the timer screen shows "See every day" only once there is a time
+  // to see, and this test goes to the Log while the timer runs.
+  await addTime(page, 30, 4);
+  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
   // The timer opens after the first lesson (ADR 0024).
   await openTheTimer(page);
   await page.getByRole("link", { name: "Start tummy time" }).first().click();
@@ -161,7 +166,8 @@ test("by itself: never under a running timer, even at safe moments; at the next 
   await expect.poll(() => buildLabel(page)).toBe("e2e-next");
   expect(await samePage(page).catch(() => false)).toBe(false);
   await expect(page.getByRole("heading", { level: 1, name: "Log" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /^Delete / })).toHaveCount(1);
+  // The time added at the start and the one the timer just saved.
+  await expect(page.getByRole("button", { name: /^Delete / })).toHaveCount(2);
 });
 
 test("by itself: coming back to the front with nothing going on switches to it", async ({

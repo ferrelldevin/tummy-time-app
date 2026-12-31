@@ -129,8 +129,9 @@ export async function tapWorried(page: Page): Promise<void> {
 /**
  * Goes to the Log as a person would now that it lives inside the timer (no Log tab): the bar's
  * Timer, then the timer screen's "See every day". Two screen changes, no reload. Only for a
- * signed-in phone with the timer open (ADR 0024): signed out, the timer has no link to the log,
- * and before the first lesson the Timer tab opens the locked screen.
+ * signed-in phone with the timer open (ADR 0024) and at least one time logged: signed out, or with
+ * no times yet, the timer has no link to the log, and before the first lesson the Timer tab opens
+ * the locked screen.
  */
 export async function tapToLog(page: Page): Promise<void> {
   await tapNav(page, "Timer");

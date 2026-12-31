@@ -172,7 +172,9 @@ test("offline: a new time says Saved on this phone, then Saved once back online"
   context,
 }) => {
   await signUp(page, "315790");
-  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  // Signed up with nothing saved yet: the sync line has read the log and says nothing.
+  await expect(page.locator('.sync-status[data-ready="true"]')).toBeAttached();
+  await expect(page.getByText("Saved", { exact: true })).toHaveCount(0);
   await context.setOffline(true);
   await addTime(page, 20, 8);
   await expect(page.getByText("Saved on this phone", { exact: true })).toBeVisible();
