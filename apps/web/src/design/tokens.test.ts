@@ -184,7 +184,7 @@ describe.each(["day", "night"] as const)("design tokens: contrast, %s theme", (w
   });
 });
 
-// The header's Draft badge and its popover (components/DraftBadge.tsx): read their text and
+// The Draft badge and its popover (components/DraftBadge.tsx): read their text and
 // background colors from styles.css, so a change to either rule is checked in both themes.
 describe.each(["day", "night"] as const)("the Draft badge and its popover, %s theme", (which) => {
   beforeEach(() => {

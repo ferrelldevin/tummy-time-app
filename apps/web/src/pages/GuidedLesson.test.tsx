@@ -8,7 +8,7 @@ import { CARE_TEAM_GAP } from "../components/StepList";
 import { fill } from "../plan/format";
 import { en } from "../strings/en";
 import { axeViolations } from "../test/axe";
-import { expectDraftTagsSayNotReviewed } from "../test/draft-tags";
+import { expectDraftBadgeAtFoot, expectDraftTagsSayNotReviewed } from "../test/draft-tags";
 import { ActivityCheckIn, pendingActivity, resetCheckInVisit } from "./ActivityCheckIn";
 import { GuidedLesson, ScreenPicture, checkNumber, startIndex, stepsBefore } from "./GuidedLesson";
 import { STUDY_DB_NAME } from "../study/outbox";
@@ -65,7 +65,7 @@ describe("guided lesson player", () => {
     wrap(<GuidedLesson lesson={lesson} screens={screens} />);
     expect(screen.getByText("Step 1 of 6")).toBeDefined();
     // A draft lesson is marked by the small Draft tag (on its card and on each screen) and the
-    // Draft badge in the header, not by a box on each lesson screen (Devin's direction).
+    // Draft badge at the foot, not by a box on each lesson screen (Devin's direction).
     expect(lesson.status).toBe("placeholder");
     expect(screen.queryByText(en.draftLabel)).toBeNull();
     expect(screen.getByText("Sample intro.")).toBeDefined();
@@ -195,11 +195,13 @@ describe("guided lesson player", () => {
     (type) => {
       wrap(<GuidedLesson lesson={lesson} screens={screens} step={type} />);
       expect(screen.getByRole("heading", { level: 1, name: lesson.title })).toBeDefined();
-      const tag = screen.getByText(en.lessons.draftTag);
-      expect(tag.className).toBe("tag tag--draft");
+      const tag = document.querySelector(".guided-progress .tag--draft");
+      expect(tag?.textContent).toBe(en.draftLabel);
       // One word on screen; screen readers hear the whole label from the tag itself.
       expectDraftTagsSayNotReviewed(document.body);
       expect(screen.queryByText(en.draftLabel)).toBeNull();
+      // Sighted people open the whole sentence from the badge at the foot.
+      expectDraftBadgeAtFoot(document.body);
     },
   );
 
@@ -215,6 +217,7 @@ describe("guided lesson player", () => {
       wrap(<GuidedLesson lesson={signedOff} screens={screens} step={type} />);
       expect(screen.getByRole("heading", { level: 1, name: lesson.title })).toBeDefined();
       expect(screen.queryByText(en.lessons.draftTag)).toBeNull();
+      expect(document.querySelector(".page-draft")).toBeNull();
     },
   );
 
@@ -375,10 +378,11 @@ describe("short screens: goal, plain text, steps and one quick check a screen (A
       const [firstChoice] = screen.queryAllByRole("radio");
       if (firstChoice) fireEvent.click(firstChoice);
       expect(shortLesson.status).toBe("placeholder");
-      expect(screen.getByText(en.lessons.draftTag)).toBeDefined();
+      expect(document.querySelector(".guided-progress .tag--draft")).not.toBeNull();
       expectDraftTagsSayNotReviewed(document.body);
       expect(screen.queryByText(en.draftLabel)).toBeNull();
       expect(await axeViolations(document.body)).toEqual([]);
+      expectDraftBadgeAtFoot(document.body);
     },
   );
 });

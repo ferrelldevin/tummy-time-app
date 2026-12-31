@@ -178,7 +178,7 @@ strong {
   margin-left: auto;
 }
 /* The Draft badge (components/DraftBadge.tsx): a quiet tinted pill, no border and no shadow, so it
-   reads as a status mark beside the Sign in pill and not as a second button competing with it.
+   reads as a status mark and not as a second button competing with the ones beside it.
    Full 44 px tap target. */
 .draft-badge {
   display: inline-flex;
@@ -225,8 +225,9 @@ strong {
 .draft-badge-wrap {
   display: flex;
 }
-/* The popover: a soft card under the badge and Sign in, its right edge on the header's right edge
-   (see .app-header__end). It never runs past the screen: at most the screen less the gutters. */
+/* The popover: a soft card by the badge, its right edge on the badge's right edge. At the foot of
+   a screen it opens upward (.home-draft, .page-draft). It never runs past the screen: at most the
+   screen less the gutters. */
 .draft-popover {
   position: absolute;
   top: calc(100% + var(--space-2));
@@ -1196,15 +1197,18 @@ strong {
 /* The Draft badge at the foot of Home, at the right, as it sat in the header. Its popover opens
    upward there, so it never runs under the bottom bar. Nothing on the real site with signed-off
    lessons: then the empty row takes no room. */
-.home-draft {
+.home-draft,
+.page-draft {
   display: flex;
   justify-content: flex-end;
   position: relative;
 }
-.home-draft:empty {
+.home-draft:empty,
+.page-draft:empty {
   display: none;
 }
-.home-draft .draft-popover {
+.home-draft .draft-popover,
+.page-draft .draft-popover {
   top: auto;
   bottom: calc(100% + var(--space-2));
 }
@@ -2438,6 +2442,10 @@ strong {
   .bar-item[aria-current="page"] {
     border: 2px solid Highlight;
   }
+  /* The lock's dot loses its ring (box-shadow is dropped here): give it an edge instead. */
+  .bar-item__lock {
+    border: 1px solid CanvasText;
+  }
 }
 
 /* A short screen (a phone on its side, or a browser whose own text size is large): the bar drops
@@ -2470,18 +2478,18 @@ strong {
   }
   /* The Timer tab's lock stays, beside the word, without the timer drawing: the icons go to save
      height, but the lock is what says the timer is not open yet. */
-  .bar-item__icon:has(.bar-item__lock) {
+  .bar-item__icon--locked {
     display: grid;
     width: auto;
     height: auto;
   }
-  .bar-item__icon:has(.bar-item__lock) > .icon {
+  .bar-item__icon--locked > .icon {
     display: none;
   }
   .bar-item__lock {
     position: static;
   }
-  .bar-item:has(.bar-item__lock) {
+  .bar-item--locked {
     flex-direction: row;
     gap: var(--space-1);
   }
@@ -2513,18 +2521,18 @@ strong {
   }
   /* The Timer tab's lock stays, beside the word, without the timer drawing: the icons go to save
      height, but the lock is what says the timer is not open yet. */
-  .bar-item__icon:has(.bar-item__lock) {
+  .bar-item__icon--locked {
     display: grid;
     width: auto;
     height: auto;
   }
-  .bar-item__icon:has(.bar-item__lock) > .icon {
+  .bar-item__icon--locked > .icon {
     display: none;
   }
   .bar-item__lock {
     position: static;
   }
-  .bar-item:has(.bar-item__lock) {
+  .bar-item--locked {
     flex-direction: row;
     gap: var(--space-1);
   }

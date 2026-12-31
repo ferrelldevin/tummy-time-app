@@ -64,13 +64,15 @@ export function BottomBar() {
             <li key={tab.to}>
               <RouterLink
                 to={tab.to}
-                className="bar-item"
+                className={locked ? "bar-item bar-item--locked" : "bar-item"}
                 aria-current={here ? "page" : undefined}
                 // The tab keeps the short name "Timer" (what voice control users say); the lock
                 // is its description, read after it.
                 aria-describedby={locked ? "timer-tab-lock" : undefined}
               >
-                <span className="bar-item__icon">
+                <span
+                  className={locked ? "bar-item__icon bar-item__icon--locked" : "bar-item__icon"}
+                >
                   <Icon name={tab.icon} size={24} filled={here} />
                   {locked ? (
                     <span className="bar-item__lock" aria-hidden="true">
@@ -80,9 +82,11 @@ export function BottomBar() {
                 </span>
                 <span className="bar-item__label">{tab.label}</span>
               </RouterLink>
-              {/* Outside the link, so it is the tab's description and not part of its name. */}
+              {/* Outside the link, so it is the tab's description and not part of its name. Hidden,
+                  so a screen reader stepping through the page does not read it a second time;
+                  aria-describedby still reads hidden text. */}
               {locked ? (
-                <span id="timer-tab-lock" className="visually-hidden">
+                <span id="timer-tab-lock" hidden>
                   {en.nav.timerLocked}
                 </span>
               ) : null}

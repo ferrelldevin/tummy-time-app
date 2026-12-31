@@ -7,8 +7,8 @@ import { draftBoxes, expectDraftTag } from "./draft-tag";
 import { openTheTimer } from "./timer-helpers";
 
 // draft: "label" for a safety screen that keeps its own draft label, "tag" for a lesson screen,
-// which shows no draft box (the Draft badge at the foot of Home says it) but marks each draft lesson
-// with the small Draft tag, false for neither.
+// which shows no draft box but marks each draft lesson with the small Draft tag and has the Draft
+// badge at its foot, false for neither.
 const screens: { path: string; title: string; draft: "label" | "tag" | false }[] = [
   // Signed out, Start tummy time is a timer that saves nothing (client demo round). The
   // signed-in screen, which saves, is checked in log.spec.ts.
@@ -36,9 +36,24 @@ for (const { path, title, draft } of screens) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
     await expect(page).toHaveTitle(`${title} | TeleTummy`);
-    // The Draft badge is on Home only, at its foot (home.spec.ts): no other screen shows it,
-    // in the header or anywhere else.
-    await expect(page.getByRole("button", { name: "About this draft" })).toHaveCount(0);
+    // The Draft badge is never in the header. It sits at the foot of Home (home.spec.ts) and of
+    // the screens that show Draft tags, where it opens the full sentence the tags show one word of.
+    const badge = page.getByRole("button", { name: "About this draft" });
+    await expect(
+      page.getByRole("banner").getByRole("button", { name: "About this draft" }),
+    ).toHaveCount(0);
+    if (draft === "tag") {
+      await expect(
+        page.locator("main .page-draft").getByRole("button", { name: "About this draft" }),
+      ).toHaveCount(1);
+      await badge.click();
+      await expect(page.getByRole("dialog", { name: "About this draft" })).toContainText(
+        "Draft. Not yet reviewed by a clinician.",
+      );
+      await page.keyboard.press("Escape");
+    } else {
+      await expect(badge).toHaveCount(0);
+    }
     if (draft === "label") {
       await expect(page.getByText("Draft. Not yet reviewed by a clinician.")).toBeVisible();
     }

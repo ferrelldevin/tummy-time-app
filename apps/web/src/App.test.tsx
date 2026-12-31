@@ -136,7 +136,31 @@ describe("When to call is one tap away from every screen", () => {
     const link = worriedLink();
     expect(link.getAttribute("href")).toBe("/when-to-call");
     expect(link.textContent).toBe(`${en.header.worried} ${en.header.worriedHint}`);
+    // It marks its own screen, as the bar's tabs do theirs (no tab is current there).
+    expect(link.getAttribute("aria-current")).toBe(path === "/when-to-call" ? "page" : null);
     await screen.findByRole("heading", { level: 1 });
+  });
+
+  it("the round button marks the account screen as the one you are on, and no other", async () => {
+    const button = () => {
+      const link = screen.getByRole("banner").querySelector(".app-header__account");
+      if (!link) throw new Error("no round button");
+      return link;
+    };
+    // Signed in here (the stub in beforeEach), so the button is Account.
+    renderAt("/account");
+    await screen.findByRole("heading", { level: 1 });
+    await waitFor(() => {
+      expect(button().getAttribute("href")).toBe("/account");
+    });
+    expect(button().getAttribute("aria-current")).toBe("page");
+    cleanup();
+    renderAt("/");
+    await screen.findByRole("heading", { level: 1 });
+    await waitFor(() => {
+      expect(button().getAttribute("href")).toBe("/account");
+    });
+    expect(button().getAttribute("aria-current")).toBeNull();
   });
 
   it("the bottom bar lists Home, Timer and Lessons, the timer in the middle", () => {
@@ -193,7 +217,7 @@ describe("content screens", () => {
     });
     expect(document.activeElement).toBe(heading);
     // No draft box on the lesson screen either, only the small Draft tag (opened from a link,
-    // the screen still says it is a draft; the header's Draft badge says it for the whole app).
+    // the screen still says it is a draft; the Draft badge at the foot opens the full sentence).
     const main = screen.getByRole("main");
     expect(main.querySelector(".tag--draft")?.textContent).toBe(en.draftLabel);
     expect(main.querySelector(".tag--draft")?.className).toBe("tag tag--draft");

@@ -12,7 +12,7 @@ At the review Devin picked a new frame for every screen. The header row becomes 
 | Bottom bar | Home, Lessons, Timer, Log, and a red "When to call" chip | Home, Timer, Lessons, all the same width | `apps/web/src/components/BottomBar.tsx` |
 | Timer tab before lesson 1a | No sign | A small lock badge; screen readers hear "Timer, opens after the first lesson" | `BottomBar.tsx`, `apps/web/src/plan/timer-lock.ts` |
 | Log screen | Its own tab | Still at `/log`; the Timer tab shows as current there | `BottomBar.tsx` |
-| "Draft" badge | In the header on every screen | At the foot of Home, opening upward; same popover | `apps/web/src/pages/Home.tsx` |
+| "Draft" badge | In the header on every screen | At the foot of Home, Lessons and each draft lesson screen, opening upward; same popover | `Home.tsx`, `Lessons.tsx`, `LessonView.tsx`, `GuidedLesson.tsx` |
 | Words | `nav.log` | `nav.timerLocked`, `header.worried`, `header.worriedHint` | `apps/web/src/strings/en.ts` |
 | Icon | None for the account | Phosphor `user`, regular and fill | `apps/web/src/components/Icon.tsx` |
 
@@ -23,7 +23,7 @@ At the review Devin picked a new frame for every screen. The header row becomes 
 - **Three tabs.** Five tabs at 360 wide left each one cramped, and the red chip pulled the eye off balance. The log is something you open after a timer session, so it sits inside Timer.
 - **A lock, not a hidden tab.** Hiding the Timer would make the bar jump after lesson 1a. The lock tells a parent the timer exists and what opens it. It is `aria-hidden`; its meaning is in `aria-describedby`, so the tab's name stays "Timer".
 - **The lock stays when icons hide.** On a phone turned sideways, or at very large text, the bar hides its icons to save height. The lock is kept beside the word, because it carries meaning the word does not.
-- **The badge moved to Home.** With "Worried?" and the round button, a third pill did not fit at 360 wide. At the foot of Home, not the top, so the next lesson stays the first thing a parent sees and the first keyboard stop.
+- **The badge moved to the foot.** With "Worried?" and the round button, a third pill did not fit at 360 wide. At the foot of Home, not the top, so the next lesson stays the first thing a parent sees and the first keyboard stop. Lessons and each draft lesson screen get it too: their Draft tags show only the word, and the badge is how a sighted parent reads the whole sentence.
 - **The round button goes to sign-in or the account.** There is no Settings screen yet. When one exists, this button is where it opens from.
 
 ## 3. The steps, in order, old -> new
@@ -118,15 +118,15 @@ const tabs = [
 ];
 ```
 
-Inside each tab, while the timer waits for lesson 1a (`useTimerOpen()` from `plan/timer-lock.ts`):
+Inside each tab, while the timer waits for lesson 1a (`useTimerOpen()` from `plan/timer-lock.ts`). The description span has `hidden`, so a screen reader stepping through the page does not read it twice; `aria-describedby` still reads hidden text:
 ```tsx
 <RouterLink
   to={tab.to}
-  className="bar-item"
+  className={locked ? "bar-item bar-item--locked" : "bar-item"}
   aria-current={here ? "page" : undefined}
   aria-describedby={locked ? "timer-tab-lock" : undefined}
 >
-  <span className="bar-item__icon">
+  <span className={locked ? "bar-item__icon bar-item__icon--locked" : "bar-item__icon"}>
     <Icon name={tab.icon} size={24} filled={here} />
     {locked ? (
       <span className="bar-item__lock" aria-hidden="true">
@@ -136,43 +136,107 @@ Inside each tab, while the timer waits for lesson 1a (`useTimerOpen()` from `pla
   </span>
   <span className="bar-item__label">{tab.label}</span>
 </RouterLink>
-{locked ? <span id="timer-tab-lock" className="visually-hidden">{en.nav.timerLocked}</span> : null}
+{locked ? <span id="timer-tab-lock" hidden>{en.nav.timerLocked}</span> : null}
 ```
 
 ### 3.4 Styles (`apps/web/src/styles.css`)
 
 Old: `.app-header__link` (the text link) and every `.bar-item--call` rule (the red chip, its short-screen and large-text versions).
 
-New:
+New, the header row:
 ```css
 .app-header__worried {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   min-height: var(--target-min);
   padding: 0 var(--space-4);
-  border: 1px solid transparent; /* shows as a border in Windows contrast themes */
+  border: 1px solid transparent; /* drawn as a border in Windows contrast themes */
   border-radius: var(--radius-1);
   background: var(--color-danger-bg);
-  color: var(--color-danger); /* 6.37:1 by day, 7.7:1 at night */
+  color: var(--color-danger); /* 6.4 to 1 by day, 7.7 at night */
+  font-size: 1rem;
   font-weight: 800;
+  line-height: 1.2;
+  text-decoration: none;
   white-space: nowrap;
 }
-.app-header__account { /* a 45 px circle, primary ring, person icon */ }
-.bottom-bar li { flex: 1 1 0; } /* three equal tabs */
-.bar-item__lock { position: absolute; top: -4px; right: -9px; /* 18 px dot */ }
+.app-header__account {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--target-min);
+  height: var(--target-min);
+  border-radius: 50%;
+  border: 2px solid var(--color-primary);
+  background: var(--color-surface);
+  color: var(--color-primary);
+}
+@media (hover: hover) {
+  .app-header__worried:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  .app-header__account:hover {
+    background: var(--color-teal-soft);
+  }
+}
 ```
 
-And inside the large-text and short-screen blocks, where the icons hide, the lock stays:
+New, the bar:
 ```css
-.bar-item__icon:has(.bar-item__lock) { display: grid; width: auto; height: auto; }
-.bar-item__icon:has(.bar-item__lock) > .icon { display: none; }
-.bar-item__lock { position: static; }
-.bar-item:has(.bar-item__lock) { flex-direction: row; gap: var(--space-1); }
+.bottom-bar li {
+  flex: 1 1 0; /* three equal tabs */
+}
+.bar-item__icon {
+  position: relative; /* the lock sits on the icon's corner */
+}
+.bar-item__lock {
+  position: absolute;
+  top: -4px;
+  right: -9px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--color-text-muted);
+  color: var(--color-surface);
+  box-shadow: 0 0 0 2px var(--color-surface);
+}
 ```
 
-### 3.5 The Draft badge (`apps/web/src/pages/Home.tsx`)
+Inside the large-text (`@container bottom-bar`) and short-screen (`@media (max-height: 30rem)`) blocks, where the other icons hide, the lock stays beside the word. React adds the two `--locked` classes, so no `:has()` is needed (older browsers lack it):
+```css
+.bar-item__icon--locked {
+  display: grid;
+  width: auto;
+  height: auto;
+}
+.bar-item__icon--locked > .icon {
+  display: none;
+}
+.bar-item__lock {
+  position: static;
+}
+.bar-item--locked {
+  flex-direction: row;
+  gap: var(--space-1);
+}
+```
 
-Old: no badge on Home; it was in the header.
+In Windows contrast themes the lock's ring (a box-shadow) is dropped, so it gets an edge:
+```css
+@media (forced-colors: active) {
+  .bar-item__lock {
+    border: 1px solid CanvasText;
+  }
+}
+```
+
+### 3.5 The Draft badge (`apps/web/src/pages/Home.tsx`, `Lessons.tsx`, `LessonView.tsx`, `GuidedLesson.tsx`)
+
+Old: no badge in any screen's body; it was in the header of every screen.
 
 New, at the foot of Home:
 ```tsx
@@ -180,9 +244,33 @@ New, at the foot of Home:
   <DraftBadgeSlot />
 </div>
 ```
-`.home-draft` hides itself when empty and opens the popover upward, so it never sits under the bar.
 
-### 3.6 Tests
+And at the foot of Lessons and of each draft lesson screen, because those screens show the Draft tag, which shows only the word "Draft" on screen. The badge opens the full sentence, "Draft. Not yet reviewed by a clinician.", for sighted people (CLAUDE.md: medical wording carries its placeholder label):
+```tsx
+{lesson.status === "placeholder" ? (
+  <div className="page-draft">
+    <DraftBadge draft />
+  </div>
+) : null}
+```
+
+`.home-draft` and `.page-draft` hide themselves when empty and open the popover upward, so it never sits under the bar.
+
+### 3.6 The header links mark their screen (`AppShell.tsx`)
+
+Old: on When to call, Account or Sign in, nothing on screen said "you are here" (no tab owns those screens).
+
+New:
+```tsx
+const here = (path: string) =>
+  pathname === path || pathname.startsWith(`${path}/`) ? "page" : undefined;
+// on "Worried?":
+aria-current={here("/when-to-call")}
+// on the round button:
+aria-current={here(status === "signedIn" ? "/account" : "/sign-in")}
+```
+
+### 3.7 Tests
 
 - Unit tests: three tabs in order; `/log` makes Timer current; no tab is current on When to call; the lock shows before lesson 1a and goes after; the lock and "Worried?" meet contrast; the badge is on Home only; the header row's corner matches the studio rule.
 - Browser tests (`apps/web/e2e`, `apps/web/e2e-demo`): every tap on the old "When to call" tab now taps "Worried?"; the log is reached through Timer, then "See your log"; the bar is checked for one row, equal widths and 44 px targets at every tested size, with the lock inside the Timer tab, also on a phone turned sideways and at 200% text.

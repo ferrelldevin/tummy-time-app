@@ -36,7 +36,7 @@ export function About() {
         </p>
       </section>
       {/* Home's footer used to link here and to Add to home screen. Both links now live in the
-          header's Draft badge; About keeps the way on to Add to home screen, which also works
+          Draft badge's popover (at Home's foot); About keeps the way on to Add to home screen, which also works
           once the badge is gone (all signed off, real site). */}
       <p>
         <Link to="/add-to-home-screen">{en.home.addToHomeScreen}</Link>

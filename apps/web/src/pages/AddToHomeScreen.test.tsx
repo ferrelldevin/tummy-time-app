@@ -161,10 +161,10 @@ describe("Add to your home screen", () => {
     expect(selected().textContent).toBe(t.tabs.android);
   });
 
-  it("is linked from the header's Draft badge, from About and from the account screen", async () => {
+  it("is linked from the Draft badge on Home, from About and from the account screen", async () => {
     stubApi({ signedIn: true });
     renderAt("/");
-    // Home has no footer any more: the link is in the Draft badge's popover in the header.
+    // Home has no footer any more: the link is in the Draft badge's popover at Home's foot.
     fireEvent.click(await screen.findByRole("button", { name: en.draftBadge.label }));
     expect(screen.getByRole("link", { name: en.home.addToHomeScreen }).getAttribute("href")).toBe(
       "/add-to-home-screen",

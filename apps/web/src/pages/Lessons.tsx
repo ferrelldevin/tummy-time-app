@@ -6,6 +6,7 @@ import { Page } from "../components/Page";
 import { EmptyState } from "../components/StateViews";
 import { fill } from "../plan/format";
 import { Dots } from "../components/Dots";
+import { DraftBadge, hasDraftLessons } from "../components/DraftBadge";
 import { lessonState, nextLesson, progress } from "../plan/path";
 import { planFor } from "../plan/pathways";
 import { usePlan } from "../plan/store";
@@ -13,8 +14,9 @@ import { en } from "../strings/en";
 
 /**
  * The lessons. With answers from "Getting started", the caregiver's plan comes first, with
- * progress, then every other lesson. Every draft shows the Draft tag; that the lessons are drafts
- * is said by the Draft badge in the header (components/DraftBadge.tsx). Locked lessons say what opens
+ * progress, then every other lesson. Every draft shows the Draft tag, and with any draft the Draft
+ * badge at the foot of the screen opens the full sentence (components/DraftBadge.tsx), as on Home.
+ * Locked lessons say what opens
  * them, and lessons not written yet say "Not written yet" (ADR 0013).
  */
 export function Lessons({ lessons }: { lessons: readonly Lesson[] }) {
@@ -77,6 +79,13 @@ export function Lessons({ lessons }: { lessons: readonly Lesson[] }) {
             ))}
           </ul>
         </section>
+      ) : null}
+      {/* The full draft sentence, one tap away for sighted people, as on Home: the badge left the
+          header (Dec 30), and each card's tag shows only the word. */}
+      {hasDraftLessons(lessons) ? (
+        <div className="page-draft">
+          <DraftBadge draft />
+        </div>
       ) : null}
     </Page>
   );

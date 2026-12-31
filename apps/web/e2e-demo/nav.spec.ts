@@ -49,8 +49,10 @@ interface BarMeasure {
   links: Box[];
   /** Lines each label takes: its height over its line height, rounded. */
   lines: number[];
-  /** Each tab's icon box; a hidden icon has no size. */
+  /** Each tab's drawing; a hidden one has no size. */
   icons: Box[];
+  /** Each tab's word. */
+  labels: Box[];
   /** Each tab's lock badge, or null where the tab has none. A hidden badge has no size. */
   locks: (Box | null)[];
   /** The red "When to call" chips of the old bar, anywhere in the bar. */
@@ -91,10 +93,17 @@ function measureBar(page: Page): Promise<BarMeasure> {
         const lineHeight = Number.parseFloat(getComputedStyle(label).lineHeight);
         return Math.round(label.getBoundingClientRect().height / lineHeight);
       }),
+      // The drawing itself, not its box: the locked Timer tab's box stays to hold the lock where
+      // the drawings hide.
       icons: links.map((a) => {
-        const icon = a.querySelector(".bar-item__icon");
-        if (!icon) throw new Error("a tab with no icon box");
+        const icon = a.querySelector(".bar-item__icon > .icon");
+        if (!icon) throw new Error("a tab with no icon");
         return box(icon);
+      }),
+      labels: links.map((a) => {
+        const label = a.querySelector(".bar-item__label");
+        if (!label) throw new Error("a tab with no word");
+        return box(label);
       }),
       locks: links.map((a) => {
         const lock = a.querySelector(".bar-item__lock");
@@ -149,6 +158,21 @@ function expectSound(m: BarMeasure, where: string) {
  * always shows, wholly inside the Timer tab's box, so it never reaches into Home or Lessons. Where
  * the bar hides its icons (a phone on its side, large text), the lock stays, beside the word.
  */
+/**
+ * Where the drawings hide (a phone on its side, large text), the lock stays, left of the Timer
+ * word and on the same line, so it adds no height; every drawing makes way.
+ */
+function expectLockBeside(m: BarMeasure, where: string) {
+  const t = TABS.indexOf("Timer");
+  const lock = m.locks[t];
+  const word = m.labels[t];
+  if (!lock || !word) throw new Error(`${where}: no lock or word on the Timer tab`);
+  expect(lock.right, `${where}: the lock is left of the word`).toBeLessThanOrEqual(word.left + 0.5);
+  expect(lock.top, `${where}: the lock is beside the word`).toBeLessThan(word.bottom);
+  expect(lock.bottom, `${where}: the lock is beside the word`).toBeGreaterThan(word.top);
+  expectIcons(m, where, false);
+}
+
 function expectLock(m: BarMeasure, where: string) {
   const half = 0.5;
   const t = TABS.indexOf("Timer");
@@ -370,8 +394,8 @@ test("on a phone on its side, the slim strip keeps three equal tabs in one row",
       const where = `${String(width)} x ${String(height)}, ${way}`;
       expectSound(m, where);
       expectOneRow(m, where);
-      expectIcons(m, where, false);
       expectLock(m, where);
+      expectLockBeside(m, where);
       expect(m.current, where).toEqual([...current]);
       expect(await sidewaysOverflow(page), where).toBeLessThanOrEqual(0);
       heights.push(m.bar.height);
@@ -391,6 +415,7 @@ test("at 200% text nothing in the bar overlaps or leaves the screen", async ({ p
     const where = `${String(m.viewport.width)} px at 200% text, ${way}`;
     expectSound(m, where);
     expectLock(m, where);
+    expectLockBeside(m, where);
     expect(m.current, where).toEqual([...current]);
     expect(await sidewaysOverflow(page), where).toBeLessThanOrEqual(0);
     // The bar may grow with the text, but never past a third of the screen's height, so the

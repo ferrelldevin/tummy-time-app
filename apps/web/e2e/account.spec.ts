@@ -233,7 +233,7 @@ for (const [held, pin] of [
 
       await page.goBack();
       // Still signed out: the Log shows Welcome in its own place and stays at /log. (Before the
-      // fix the phone was sent on to /welcome here, so these fail on the old code every time.)
+      // fix the phone was sent on to /welcome here.)
       await expect(page.getByRole("heading", { level: 1, name: "Welcome" })).toBeVisible();
       await expect(page).toHaveURL(/\/log$/);
       release();

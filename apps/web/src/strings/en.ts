@@ -30,7 +30,7 @@ export const en = {
     worriedHint: "When to call",
   },
   skipLink: "Skip to main content",
-  // In the Draft badge's popover in the header (components/DraftBadge.tsx), on a test site only
+  // In the Draft badge's popover (components/DraftBadge.tsx), on a test site only
   // (build setting SITE_BANNER=test, docs/runbook.md). The words are fixed by the build plan
   // (Block 8, step 2). Never shown on the real site.
   testSiteBanner: "Test site. Sample data.",
@@ -39,8 +39,9 @@ export const en = {
   // Lesson screens show their small Draft tag instead, which says these same words to screen
   // readers (lessons.draftTag + lessons.draftTagRest, components/DraftTag.tsx).
   draftLabel: "Draft. Not yet reviewed by a clinician.",
-  // The small badge in the header, beside Sign in, while anything is still a draft or on a test
-  // site (components/DraftBadge.tsx). It opens a popover with the lines above and two links.
+  // The small badge at the foot of Home, Lessons and each lesson screen, while anything is still a
+  // draft or on a test site (components/DraftBadge.tsx). It opens a popover with the lines above
+  // and two links.
   draftBadge: {
     // The word on the badge while any lesson is a draft.
     word: "Draft",

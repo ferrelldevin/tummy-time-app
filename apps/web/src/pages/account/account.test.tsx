@@ -421,7 +421,7 @@ describe("Your account", () => {
     }
   });
 
-  // The header's Draft badge goes once every lesson is signed off, and its popover was the way to
+  // The Draft badge goes once every lesson is signed off, and its popover was the way to
   // About. So About has its own row here, and on Welcome (the signed-out Account screen): a plain
   // link at least 44 px tall (.link's min-height is --target-min, 45 px).
   it.each([

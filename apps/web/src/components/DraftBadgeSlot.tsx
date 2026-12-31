@@ -7,7 +7,7 @@ const LoadedBadge = lazy(() =>
   import("../pages/ContentRoutes").then((m) => ({ default: m.DraftBadgeRoute })),
 );
 
-/** What the header draws: the badge, once the lesson files are in. Nothing while they load. */
+/** What Home draws at its foot: the badge, once the lesson files are in. Nothing while they load. */
 export function DraftBadgeSlot() {
   return (
     <Suspense fallback={null}>

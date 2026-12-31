@@ -18,7 +18,10 @@ import { screenChanged } from "../update/updates";
  * main area with the update and offline notices, bottom bar.
  */
 export function AppShell() {
-  const { key } = useLocation();
+  const { key, pathname } = useLocation();
+  // The header's two links mark their own screens, as the bar's tabs do (no tab is current there).
+  const here = (path: string) =>
+    pathname === path || pathname.startsWith(`${path}/`) ? "page" : undefined;
   const firstKey = useRef(key);
   const navigated = useRef(false);
   // Set during render so it is correct before any Page effect runs. Safe to repeat.
@@ -53,13 +56,18 @@ export function AppShell() {
                 moved to Home (and About keeps its section): with three pills the row did not fit
                 at 360 wide. */}
             <div className="app-header__end">
-              <RouterLink to="/when-to-call" className="app-header__worried">
+              <RouterLink
+                to="/when-to-call"
+                className="app-header__worried"
+                aria-current={here("/when-to-call")}
+              >
                 {en.header.worried}
                 <span className="visually-hidden"> {en.header.worriedHint}</span>
               </RouterLink>
               <RouterLink
                 to={status === "signedIn" ? "/account" : "/sign-in"}
                 className="app-header__account"
+                aria-current={here(status === "signedIn" ? "/account" : "/sign-in")}
                 aria-label={
                   status === "signedIn" ? en.account.headerAccount : en.account.headerSignIn
                 }

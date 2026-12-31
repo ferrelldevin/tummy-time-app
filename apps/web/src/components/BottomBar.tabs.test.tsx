@@ -106,6 +106,8 @@ describe("the Timer tab's lock", () => {
     expect(note?.textContent).toBe(en.nav.timerLocked);
     // The words are the tab's description, not part of its name.
     expect(timer.contains(note)).toBe(false);
+    // Hidden, so a screen reader stepping through the page does not read them a second time.
+    expect(note?.hidden).toBe(true);
   });
 
   it("after the first lesson: no lock and no description", () => {
@@ -150,14 +152,11 @@ describe("the bar's CSS", () => {
         .join(";");
     expect(body(".bottom-bar ul")).toMatch(/flex-wrap:\s*wrap/);
     expect(body(".bar-item__icon")).toMatch(/display:\s*none/);
-    // The lock is the one icon that stays: it is what says the timer is not open yet.
-    expect(body(".bar-item__icon:has(.bar-item__lock)")).toMatch(/display:\s*grid/);
-    expect(body(".bar-item__icon:has(.bar-item__lock) > .icon")).toMatch(/display:\s*none/);
     const minHeight = /min-height:\s*(\d+)px/.exec(body(".bar-item"))?.[1];
     expect(Number(minHeight)).toBeGreaterThanOrEqual(44);
   });
 
-  it("in the short-screen strip, hides the icons but keeps the lock, and rings the current tab", () => {
+  it("in the short-screen strip, hides the icons and rings the current tab", () => {
     const strip = all.filter(
       (r) =>
         r.within.some((w) => w.startsWith("@media (max-height: 30rem)")) &&
@@ -169,11 +168,52 @@ describe("the bar's CSS", () => {
         .map((r) => r.body)
         .join(";");
     expect(body(".bar-item__icon")).toMatch(/display:\s*none/);
-    expect(body(".bar-item__icon:has(.bar-item__lock)")).toMatch(/display:\s*grid/);
-    expect(body(".bar-item__lock")).toMatch(/position:\s*static/);
     expect(body('.bar-item[aria-current="page"]')).toMatch(
       /box-shadow:\s*inset 0 0 0 2px var\(--color-primary\)/,
     );
+  });
+
+  // The lock is what says the timer is not open yet. The short-screen strip (a phone on its side)
+  // and large page text hide the other icons to save room, but never the lock, and it sits beside
+  // the word there, so it adds no height.
+  it.each([
+    ["the short-screen strip", "@media (max-height: 30rem)"],
+    ["large page text", "@container bottom-bar"],
+  ] as const)("keeps the lock, beside the word, in %s", (_, block) => {
+    const inside = all.filter(
+      (r) =>
+        r.within.some((w) => w.startsWith(block)) &&
+        !r.within.some((w) => w.includes("forced-colors")),
+    );
+    expect(inside.length, block).toBeGreaterThan(0);
+    const body = (selector: string) =>
+      inside
+        .filter((r) =>
+          r.prelude
+            .split(",")
+            .map((s) => s.trim())
+            .includes(selector),
+        )
+        .map((r) => r.body)
+        .join(";");
+    // The other icons go...
+    expect(body(".bar-item__icon")).toMatch(/display:\s*none/);
+    // ...but the locked tab's icon box, which is more specific, comes back with only the lock.
+    expect(body(".bar-item__icon--locked")).toMatch(/display:\s*grid/);
+    expect(body(".bar-item__icon--locked > .icon")).toMatch(/display:\s*none/);
+    expect(body(".bar-item__lock")).toMatch(/position:\s*static/);
+    // Nothing in the block hides the lock again by another selector.
+    for (const r of inside) {
+      if (/display:\s*none/.test(r.body)) {
+        expect(r.prelude, block).not.toMatch(/__lock\b|--locked(?! > \.icon)/);
+      }
+    }
+    expect(body(".bar-item--locked")).toMatch(/flex-direction:\s*row/);
+    // With the icons gone, the current tab gets a ring, which takes no room, and never heavier
+    // words, which are wider and would move the tabs on every change of screen.
+    const current = body('.bar-item[aria-current="page"]');
+    expect(current).toMatch(/box-shadow:\s*inset 0 0 0 2px var\(--color-primary\)/);
+    for (const r of inside) expect(r.body, r.prelude).not.toMatch(/font-weight/);
   });
 
   it("in Windows contrast themes, borders every tab alike, so marking one does not shift them", () => {
@@ -193,6 +233,8 @@ describe("the bar's CSS", () => {
     // The side padding gives the 2 px back, so the tabs are no wider than without the theme.
     expect(body(".bar-item")).toMatch(/padding-inline:\s*calc\(var\(--space-1\) - 2px\)/);
     expect(base(".bar-item")).toMatch(/padding:\s*var\(--space-2\) var\(--space-1\)/);
+    // The lock's ring is a box-shadow, which these themes drop: it gets a border instead.
+    expect(body(".bar-item__lock")).toMatch(/border:\s*1px solid CanvasText/);
   });
 });
 
