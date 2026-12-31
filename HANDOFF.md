@@ -16,7 +16,7 @@ A few words used below: **the studio design** is the look Devin picked in a desi
 
 ## Merge order for one yes (written Dec 31; nothing merged or published)
 
-Eleven draft PRs now sit in one line (159 and 161 start from `main` and join through later merges; every other PR sits on the one before it), so one yes from Devin can be carried out in one merge and undone in one step. Top of the line: PR 152 (`claude/lesson-1a-story-cards`), which holds all eleven. Checked together on PR 152's branch: web unit tests (1,658), types and lint; CI runs the rest on each PR.
+Eleven draft PRs now sit in one line (159 and 161 start from `main` and join through later merges; every other PR sits on the one before it), so one yes from Devin can be carried out in one merge and undone in one step. Top of the line: PR 152 (`claude/lesson-1a-story-cards`), which holds all eleven. Checked together on PR 152's branch: web unit tests (1,661), types and lint; CI runs the rest on each PR.
 
 | Order | PR | What changes on screen |
 |---|---|---|
@@ -28,7 +28,7 @@ Eleven draft PRs now sit in one line (159 and 161 start from `main` and join thr
 | 6 | 163 | Nothing on screen: the phone keeps the babies, also offline |
 | 7 | 164 | The round button shows the picked baby and opens "Who is this for?"; add, switch and hide babies; per-baby totals |
 | 8 | 165 | Each baby has its own Getting started answers and corrected age; "Same age and just as early?" for twins |
-| 9 | 166 | A time's own screen in a card; the next lesson card laid out like Make it yours; 48 px taps; log rows and Who is logging as rows; Delete my account in soft red; no "Go to Home" on Baby crying; the Android "Start tummy time" shortcut; no focus box after a tap in Safari |
+| 9 | 166 | A time's own screen in a card; the next lesson card laid out like Make it yours; 48 px taps; log rows and Who is logging as rows; Delete my account in soft red; no "Go to Home" on Baby crying; the Android "Start tummy time" shortcut; no focus box after a tap in Safari; the short "Lesson done" message slides down under the header instead of covering Next lesson |
 | 10 | 155 | A finished draft lesson keeps its Draft tag beside Done |
 | 11 | 152 | Lesson 1a as four photo story cards with short lines; after Lesson 1a, "Start tummy time" first |
 
