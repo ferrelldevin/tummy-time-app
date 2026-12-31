@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { timer } from "../log/timer";
 import { planStore } from "../plan/store";
-import { watchForMoment } from "./moment";
+import { watchForFirstLesson } from "./moment";
 
 // Made-up lesson IDs.
 const EARLIER = "sample-lesson-a";
@@ -16,61 +16,47 @@ afterEach(() => {
   planStore.clear();
 });
 
-describe("the moment for the install card: something done during this visit", () => {
-  it("never at the start, even with lessons done on an earlier visit", () => {
+describe("when the install card may come: once the first lesson is done", () => {
+  it("at once, when a lesson was done on an earlier visit", () => {
     planStore.markDone(EARLIER);
-    const onMoment = vi.fn();
-    stop = watchForMoment(onMoment);
-    // Saving the same lesson again is not new.
-    planStore.markDone(EARLIER);
-    expect(onMoment).not.toHaveBeenCalled();
+    const onReady = vi.fn();
+    stop = watchForFirstLesson(onReady);
+    expect(onReady).toHaveBeenCalled();
   });
 
-  it("a lesson finished during this visit", () => {
-    planStore.markDone(EARLIER);
-    const onMoment = vi.fn();
-    stop = watchForMoment(onMoment);
+  it("not before any lesson is done, then when the first one is", () => {
+    const onReady = vi.fn();
+    stop = watchForFirstLesson(onReady);
+    expect(onReady).not.toHaveBeenCalled();
     planStore.markDone(NOW);
-    expect(onMoment).toHaveBeenCalledTimes(1);
+    expect(onReady).toHaveBeenCalled();
   });
 
-  it("a tummy time timed during this visit: started, then stopped, not only started", () => {
-    const onMoment = vi.fn();
-    stop = watchForMoment(onMoment);
+  it("a tummy time timed is not the trigger any more", () => {
+    const onReady = vi.fn();
+    stop = watchForFirstLesson(onReady);
     timer.start(1_000);
-    expect(onMoment).not.toHaveBeenCalled();
     timer.stop(61_000);
-    expect(onMoment).toHaveBeenCalledTimes(1);
+    expect(onReady).not.toHaveBeenCalled();
   });
 
-  it("a timer already running when watching starts counts once it stops", () => {
-    timer.start(1_000);
-    const onMoment = vi.fn();
-    stop = watchForMoment(onMoment);
-    timer.stop(2_000);
-    expect(onMoment).toHaveBeenCalledTimes(1);
-  });
-
-  it("stores nothing", () => {
+  it("stores nothing, also when it fires", () => {
+    planStore.markDone(EARLIER);
     const keys = () => Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i));
     const before = keys();
-    const onMoment = vi.fn();
-    stop = watchForMoment(onMoment);
-    timer.start(1_000);
-    timer.stop(2_000);
-    expect(onMoment).toHaveBeenCalled();
+    const onReady = vi.fn();
+    stop = watchForFirstLesson(onReady);
+    expect(onReady).toHaveBeenCalled();
     expect(keys()).toEqual(before);
     expect(sessionStorage.length).toBe(0);
   });
 
   it("stops watching when asked", () => {
-    const onMoment = vi.fn();
-    stop = watchForMoment(onMoment);
+    const onReady = vi.fn();
+    stop = watchForFirstLesson(onReady);
     stop();
     stop = null;
     planStore.markDone(NOW);
-    timer.start(1_000);
-    timer.stop(2_000);
-    expect(onMoment).not.toHaveBeenCalled();
+    expect(onReady).not.toHaveBeenCalled();
   });
 });

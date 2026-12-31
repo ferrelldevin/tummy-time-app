@@ -198,6 +198,9 @@ test("the worker's caches hold no API answer, family code, session or log entry"
   await page.goto("/log");
   await expect(page.getByRole("heading", { level: 1, name: "Log" })).toBeVisible();
   await addTime(page, 10, 3);
+  // Wait until the app has marked it waiting on this phone before going back online, as the log
+  // test does: going online first raced that step, and the "Saved" line then never came (Dec 31).
+  await expect(page.getByText("Saved on this phone", { exact: true })).toBeVisible();
   await context.setOffline(false);
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();
 

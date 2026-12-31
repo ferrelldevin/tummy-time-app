@@ -29,8 +29,8 @@ export interface InstallCardProps {
 
 /**
  * The card itself, drawn only when InstallPrompt decides to show it. Loaded with InstallPrompt,
- * only once the person has done something this visit, so it costs nothing on the first load of
- * the app (the 150 KB budget).
+ * only once the first lesson is done, so it costs nothing on the first load of the app (the
+ * 150 KB budget). It wears Home's usual .card look.
  */
 export default function InstallCard({
   shown,
@@ -51,26 +51,6 @@ export default function InstallCard({
       laterHeading.current?.focus();
     }
   }, [shown, focusLater]);
-
-  // Room at the end of the page, so the card never covers the last thing on Home, and a control
-  // that gets focus scrolls clear of it (WCAG 2.4.11).
-  useEffect(() => {
-    const el = cardRef.current;
-    if (!el) return;
-    const root = document.documentElement;
-    const measure = () => {
-      root.style.setProperty("--install-card-space", `${String(el.offsetHeight)}px`);
-    };
-    measure();
-    root.dataset.installCard = "";
-    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
-    observer?.observe(el);
-    return () => {
-      observer?.disconnect();
-      delete root.dataset.installCard;
-      root.style.removeProperty("--install-card-space");
-    };
-  }, [cardRef]);
 
   // Escape anywhere inside the card closes it. A native listener: the card is a landmark, not a
   // control, so a React onKeyDown on it would make it look like a click target.
@@ -93,10 +73,10 @@ export default function InstallCard({
   }, [cardRef]);
 
   return (
-    // An <aside> (a "complementary" landmark), named by its title: a tip beside the page, which
-    // screen reader users can find in the landmarks list. It sits outside <main>, so it must be
-    // a landmark itself (axe "region": all content inside landmarks).
-    <aside ref={cardRef} className="install-card" aria-labelledby={titleId}>
+    // A <section> named by its title (a "region"), in Home's page under Your lessons, so screen
+    // reader users can find it in the landmarks list. Not an <aside>: inside <main> that would be
+    // a complementary landmark that is not top level (axe).
+    <section ref={cardRef} className="card install-card" aria-labelledby={titleId}>
       {shown === "later" ? (
         <>
           <h2 ref={laterHeading} id={titleId} tabIndex={-1} className="install-card__title">
@@ -188,6 +168,6 @@ export default function InstallCard({
           )}
         </>
       )}
-    </aside>
+    </section>
   );
 }

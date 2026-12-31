@@ -1,4 +1,5 @@
 import { Link } from "../../components/Link";
+import { RowArrow } from "../../components/RowArrow";
 import { loggedByName, useCaregivers } from "../../caregivers/caregivers";
 import { dayTotalText, fill, lengthText, timeOfDayText } from "../../log/format";
 import type { SyncState } from "../../log/engine";
@@ -55,7 +56,7 @@ export function RecentLog({ state, baby = null }: { state: SyncState; baby?: Bab
             {latest.entries.slice(0, RECENT_MAX).map((entry) => (
               <li key={entry.id} className="log-entry">
                 <p className="log-entry__text">
-                  <Link to={`/log/entries/${entry.id}`}>
+                  <Link to={`/log/entries/${entry.id}`} className="row-link">
                     <span className="log-entry__time">
                       {timeOfDayText(new Date(entry.startedAt))}
                     </span>{" "}
@@ -67,6 +68,7 @@ export function RecentLog({ state, baby = null }: { state: SyncState; baby?: Bab
                     name: loggedByName(caregivers, entry.caregiverId),
                   })}
                 </p>
+                <RowArrow />
                 {entry.notSaved ? (
                   <p className="log-entry__warning">{en.log.notSavedShort}</p>
                 ) : null}

@@ -5,6 +5,7 @@ import { App } from "./App";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import "./design/tokens.css";
 import "./styles.css";
+import { trackInputModality } from "./input-modality";
 import { listenForInstall } from "./install/install-prompt";
 import { DemoScreenWatch } from "./update/DemoScreenWatch";
 import { demoStartEntries, startDemoUpdates, startUpdates } from "./update/updates";
@@ -14,6 +15,8 @@ async function start() {
   // only once, so listen before anything waits (the demo below awaits its pretend API). It is
   // kept for the Add to your home screen page and the card on Home.
   listenForInstall();
+  // The focus ring for keyboard use only, also in Safari (src/input-modality.ts).
+  trackInputModality();
   const root = document.getElementById("root");
   if (!root) {
     throw new Error("Missing #root element in index.html");

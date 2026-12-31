@@ -147,15 +147,19 @@
   --shadow-2: 0 1px 2px rgb(0 0 0 / 6%), 0 14px 32px -12px rgb(0 0 0 / 26%);
   --shadow-3: 0 2px 6px rgb(0 0 0 / 8%), 0 10px 30px -10px rgb(0 0 0 / 35%);
 
-  /* Sizes. 45 px at the default font size: 1 px over the 44 px minimum, so a target that lands
-     on a fractional pixel position never measures 43.99 px. */
-  --target-min: 2.8125rem;
+  /* Sizes. 48 px at the default font size (Google's 48 dp, from the store check; WCAG asks 44 and
+     24 at the least), so a target that lands on a fractional pixel still clears 44 by far. */
+  --target-min: 3rem;
   /* Buttons: how tall a button is drawn. Slim, so a screen of them does not look chunky; the
      space between things stays as it was. A default button is 40 px, below --target-min, so it
-     gets an invisible tap layer (.btn::after in styles.css) that keeps its tap target at 45 px.
+     gets an invisible tap layer (.btn::after in styles.css) that keeps its tap target at 48 px.
      A large button (the screen's main action) is 48 px, a full-size target on its own. */
   --control-height: 2.5rem;
   --control-height-large: 3rem;
+  /* The least gap between two slim buttons that wrap onto two rows: each one's tap layer reaches
+     half the difference above and below it, so less than this and the layers overlap and the
+     lower button takes presses meant for the upper one. 8 px today. */
+  --button-stack-gap: calc(var(--target-min) - var(--control-height));
   --focus-width: 0.1875rem;
   --border-width: 0.125rem;
   --measure: 40rem;

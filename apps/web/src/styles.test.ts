@@ -143,7 +143,7 @@ describe("Windows contrast themes (forced colors)", () => {
 });
 
 // Slim buttons (walkthrough chapter 47). The heights come from the size tokens, and a button
-// drawn shorter than --target-min gets an invisible layer that keeps its tap target at 45 px.
+// drawn shorter than --target-min gets an invisible layer that keeps its tap target at 48 px.
 // e2e-demo/slim-buttons.spec.ts measures the result in a browser; this keeps the rules in place.
 describe("slim buttons keep a full tap target", () => {
   const top = (selector: string): string =>
@@ -173,8 +173,39 @@ describe("slim buttons keep a full tap target", () => {
   });
 
   it("two block buttons one under the other in a card get room, so their layers cannot meet", () => {
-    // The layers reach 2.5 px each way (45 px target, 40 px drawn): touching buttons share 5 px.
+    // The layers reach 4 px each way (48 px target, 40 px drawn): touching buttons share 8 px.
     expect(value(top(".card > .btn--block + .btn--block"), "margin-top")).toBe("var(--space-4)");
+  });
+
+  it("button groups that wrap keep --button-stack-gap between rows, so wrapped layers cannot meet", () => {
+    const tokens = readFileSync(join(webDir, "src/design/tokens.css"), "utf8");
+    const rem = (name: string): number =>
+      Number(new RegExp(`--${name}:\\s*([\\d.]+)rem`).exec(tokens)?.[1] ?? Number.NaN);
+    expect(tokens).toMatch(
+      /--button-stack-gap:\s*calc\(var\(--target-min\) - var\(--control-height\)\)/,
+    );
+    const stackGap = rem("target-min") - rem("control-height");
+    const rowGap = (body: string): number => {
+      const raw = value(body, "row-gap") || (value(body, "gap").split(/\s+/)[0] ?? "0");
+      if (raw === "var(--button-stack-gap)") return stackGap;
+      const space = /^var\(--(space-\d)\)$/.exec(raw);
+      return space?.[1] ? rem(space[1]) : Number.NaN;
+    };
+    // Every flex group whose buttons can wrap onto a second row (a small phone, large text).
+    const groups = [
+      ".button-row",
+      ".dialog__actions--pair",
+      ".log-more",
+      ".log-notice",
+      ".week-chart__nav",
+      ".install-card__actions",
+      ".install-guide__offer",
+      ".baby-row__actions",
+    ];
+    for (const g of groups) {
+      expect(value(top(g), "flex-wrap"), g).toBe("wrap");
+      expect(rowGap(top(g)), g).toBeGreaterThanOrEqual(stackGap);
+    }
   });
 
   it("no other rule takes the layer away or puts it to other use", () => {

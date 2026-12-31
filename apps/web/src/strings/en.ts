@@ -168,7 +168,6 @@ export const en = {
     stopCounts: "Short tries still count. Every minute counts.",
     goodTitle: "Nice work",
     goodBody: "You and your baby worked through it together.",
-    backHome: "Go to Home",
     startTimer: "Start the timer",
     // Shown instead of "Start the timer" while the timer waits for the first lesson (ADR 0024).
     // Goes to that lesson, so the end of the coach never leads to a closed screen.
@@ -1121,7 +1120,7 @@ export const en = {
       computerBody: "Then it opens in its own window, like any app.",
       // Said once by a screen reader when the card appears, before the card's title. The card
       // itself is not read out.
-      announce: "Tip at the bottom of the screen:",
+      announce: "New tip under Your lessons:",
       install: "Install",
       notNow: "Not now",
       iphoneBody: "Add it from Safari in a few taps:",

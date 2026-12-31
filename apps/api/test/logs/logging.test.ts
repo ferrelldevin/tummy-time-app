@@ -45,8 +45,19 @@ describe("log routes write no entry contents to the logs", () => {
       expect(all).not.toContain(value);
     }
     // The lengths are plain numbers, which could turn up by chance inside a random request ID,
-    // so look for them as logged values and as field names instead.
-    expect(all).not.toMatch(/:\s*(4321|3333|98765)\b/);
+    // so look for them as logged values and as field names instead. The fields the logger adds to
+    // every line on its own (process ID, time, host) are left out first: on Dec 31 the CI
+    // machine's process ID was 4321, and "pid":4321 matched though no length was logged.
+    // Only at the top of each line: a length logged under a nested "time" key must still be found.
+    const ownFields = ["pid", "time", "hostname"];
+    const withoutOwn = lines
+      .map((line) => {
+        const entry = JSON.parse(line) as Record<string, unknown>;
+        for (const field of ownFields) Reflect.deleteProperty(entry, field);
+        return JSON.stringify(entry);
+      })
+      .join("\n");
+    expect(withoutOwn).not.toMatch(/:\s*(4321|3333|98765)\b/);
     expect(all).not.toMatch(/durationSeconds|duration_seconds|startedAt|started_at/);
   });
 });

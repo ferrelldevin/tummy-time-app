@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { useLocation } from "react-router";
 import { en } from "../strings/en";
 import InstallCard from "./InstallCard";
 import { install, useCanInstall, useInstalledNow } from "./install-offer";
+import { installSlot } from "./slot";
 import {
   canAddByHandOnIos,
   isIosInApp,
@@ -17,10 +19,11 @@ const t = en.install.prompt;
 type Phase = "offer" | "later" | "closed";
 
 /**
- * "Add TeleTummy to your home screen": one small card on Home, just above the tab bar. Loaded
- * and drawn only after the person has done something during this visit (a lesson finished or a
- * tummy time timed; install/moment.ts and InstallPromptWhenReady.tsx), never on the first
- * screen. It shows at most once a visit: after Not now, Close, Escape, or leaving Home while it
+ * "Add TeleTummy to your home screen": one card on Home, in the page under Your lessons, so it
+ * covers nothing (Devin, Dec 31: floating above the tab bar it covered Start lesson). This logic
+ * stays mounted in App.tsx and draws the card into Home's spot for it (slot.ts). Loaded only
+ * once the first lesson is done (install/moment.ts and InstallPromptWhenReady.tsx). Not now,
+ * Close and Escape end it for the visit: after Not now, Close, Escape, or leaving Home while it
  * shows, it is gone until the app is opened again. Never when the app is already on the home
  * screen.
  *
@@ -32,17 +35,19 @@ type Phase = "offer" | "later" | "closed";
  * - Any other browser, or Chrome before it offers (the demo has no service worker, so Chrome may
  *   never offer there): no card. The Add to your home screen page still has the steps.
  *
- * It is not a modal: it takes no focus when it appears, so a person reading Home is not pulled
- * away. A screen reader hears one short line when it appears, from a hidden status line outside
- * the card (the card itself is not a live region, so a change inside it is not read twice). The
- * Tab key reaches it after the tab bar, and Escape closes it. Focus that was inside it goes to
- * the main area when it closes, never to the top of the page.
+ * It takes no focus when it appears, so a person reading Home is not pulled away. When it is
+ * simply part of Home as Home opens, nothing is said: it is in the page like any other card. Only
+ * when it appears on a Home that is already open (Chrome offering late) does a hidden status line
+ * outside the card say so, once (the card itself is not a live region, so a change inside it is
+ * not read twice). The Tab key reaches it in page order, after Your lessons, and Escape closes
+ * it. Focus that was inside it goes to the Your lessons heading just above, never to the top.
  */
 export default function InstallPrompt() {
   const { pathname } = useLocation();
   const canInstall = useCanInstall();
   const installedNow = useInstalledNow();
   const dismissed = useSyncExternalStore(promptMemory.subscribe, promptMemory.dismissed);
+  const slot = useSyncExternalStore(installSlot.subscribe, installSlot.get);
   const [phase, setPhase] = useState<Phase>("offer");
   const [busy, setBusy] = useState(false);
   // The hidden status line's words. Set once when the card appears (and on "No problem" only
@@ -62,7 +67,7 @@ export default function InstallPrompt() {
           standalone: isStandalone(window),
           installedNow,
           dismissed,
-          // This file only loads once the person has done something this visit.
+          // This file only loads once the first lesson is done.
           didSomething: true,
           canInstall,
           iosByHand: canAddByHandOnIos(navigator),
@@ -71,22 +76,30 @@ export default function InstallPrompt() {
   // "later" outlives the browser's offer (it was used), so it does not wait on `kind`.
   const later = phase === "later" && onHome && !installedNow;
   // While the browser's question is open the offer is already used; keep the card as it was.
-  const shown = later ? "later" : busy ? "install" : kind;
+  // Drawn only where Home has its spot for it.
+  const shown = slot ? (later ? "later" : busy ? "install" : kind) : null;
+
+  // Did the card just appear on a Home that was already open without it? Only then is it said.
+  const before = useRef<{ slot: HTMLElement | null; shown: boolean } | null>(null);
+  const appearedInPlace =
+    shown !== null &&
+    slot !== null &&
+    before.current !== null &&
+    before.current.slot === slot &&
+    !before.current.shown;
 
   // Said once, after the empty status line is already on the page, so screen readers hear it.
   useEffect(() => {
     if (!shown || wasShown.current) return;
     wasShown.current = true;
+    if (!appearedInPlace) return;
     const title = device === "computer" && shown === "install" ? t.computerTitle : t.title;
     setSaid(`${t.announce} ${title}`);
-  }, [shown, device]);
-
-  // At most once a visit: leaving Home after the card has shown ends it for the visit.
+  }, [shown, device, appearedInPlace]);
+  // After the effect above, so it compares with the render before.
   useEffect(() => {
-    if (onHome || !wasShown.current || phase === "closed") return;
-    promptMemory.dismiss();
-    setPhase("closed");
-  }, [onHome, phase]);
+    before.current = { slot, shown: shown !== null };
+  });
 
   const focusWasInside = () => card.current?.contains(document.activeElement) ?? false;
 
@@ -95,7 +108,18 @@ export default function InstallPrompt() {
     const inside = focusWasInside();
     promptMemory.dismiss();
     setPhase("closed");
-    if (inside) document.getElementById("main")?.focus();
+    if (inside) focusNearby();
+  };
+
+  /** The Your lessons heading just above the card; the main area if it is not there. */
+  const focusNearby = () => {
+    const heading = slot?.previousElementSibling?.querySelector<HTMLElement>("h2");
+    if (!heading) {
+      document.getElementById("main")?.focus();
+      return;
+    }
+    if (!heading.hasAttribute("tabindex")) heading.tabIndex = -1;
+    heading.focus();
   };
 
   /** "Not now", or no in the browser's question: the card turns into a pointer to the steps. */
@@ -122,20 +146,21 @@ export default function InstallPrompt() {
       <p className="visually-hidden install-status" role="status" data-install-status="">
         {said}
       </p>
-      <div className="install-slot">
-        {shown ? (
-          <InstallCard
-            shown={shown}
-            device={device}
-            busy={busy}
-            cardRef={card}
-            focusLater={focusLater}
-            onInstall={() => void onInstall()}
-            onNotNow={showLater}
-            onClose={close}
-          />
-        ) : null}
-      </div>
+      {shown && slot
+        ? createPortal(
+            <InstallCard
+              shown={shown}
+              device={device}
+              busy={busy}
+              cardRef={card}
+              focusLater={focusLater}
+              onInstall={() => void onInstall()}
+              onNotNow={showLater}
+              onClose={close}
+            />,
+            slot,
+          )
+        : null}
     </>
   );
 }

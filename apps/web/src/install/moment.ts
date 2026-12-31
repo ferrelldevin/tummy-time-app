@@ -1,31 +1,22 @@
-import { timer } from "../log/timer";
 import { planStore } from "../plan/store";
 
 /**
- * When the "Add TeleTummy to your home screen" card may come (InstallPrompt.tsx): only after the
- * person has done something during THIS visit, never on the first screen.
- *
- * Two things count: a lesson finished during this visit, or a tummy time timed (the timer ran,
- * then stopped) during this visit. What is already stored on the phone from earlier visits does
- * not count, so the card never shows up the moment the app opens.
+ * When the "Add TeleTummy to your home screen" card may come (InstallPrompt.tsx): once the first
+ * lesson is done, on this visit or an earlier one (Devin, Dec 31). The card now sits in the page
+ * under Your lessons and covers nothing, so it no longer has to wait for something done during
+ * this visit, and a tummy time timed is no longer a trigger (the timer only opens after the first
+ * lesson anyway, ADR 0024).
  *
  * This file is in the app's first load, so it stays tiny: it only watches. Nothing is stored.
- * The card, its rules and its words load when the moment comes (InstallPromptWhenReady.tsx).
+ * The card, its rules and its words load when a lesson is done (InstallPromptWhenReady.tsx).
  *
- * Starts watching now and calls `onMoment` each time it happens. Answers a function that stops.
+ * Calls `onReady` now if a lesson is already done, else when the first one is. Answers a function
+ * that stops watching.
  */
-export function watchForMoment(onMoment: () => void): () => void {
-  const atStart = new Set(planStore.get().done);
-  let timing = timer.isRunning();
-  const stopPlan = planStore.subscribe(() => {
-    if (planStore.get().done.some((id) => !atStart.has(id))) onMoment();
-  });
-  const stopTimer = timer.subscribe(() => {
-    if (timing && !timer.isRunning()) onMoment();
-    timing = timer.isRunning();
-  });
-  return () => {
-    stopPlan();
-    stopTimer();
+export function watchForFirstLesson(onReady: () => void): () => void {
+  const check = () => {
+    if (planStore.get().done.length > 0) onReady();
   };
+  check();
+  return planStore.subscribe(check);
 }

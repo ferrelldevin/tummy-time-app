@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { takeDeleted } from "../../log/deleted-handoff";
 import { Button } from "../../components/Button";
 import { Link } from "../../components/Link";
+import { RowArrow } from "../../components/RowArrow";
 import { Page } from "../../components/Page";
 import { EmptyState, ErrorState, LoadingState } from "../../components/StateViews";
 import type { LocalEntry } from "../../log/store";
@@ -204,6 +205,7 @@ export function LogPage() {
                 <p className="log-entry__text">
                   <Link
                     to={`/log/entries/${entry.id}`}
+                    className="row-link"
                     id={entryLinkId(entry.id)}
                     state={{ from: `/log${location.search}`, direct: true }}
                   >
@@ -220,6 +222,7 @@ export function LogPage() {
                     })}
                   </span>
                 </p>
+                <RowArrow />
                 {entry.notSaved ? <p className="log-entry__warning">{t.notSaved}</p> : null}
               </li>
             );

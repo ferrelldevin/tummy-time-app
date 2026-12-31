@@ -63,6 +63,12 @@ strong {
   outline: var(--focus-width) solid var(--color-focus);
   outline-offset: 0.125rem;
 }
+/* After a tap, no outline ring where the app moved the focus itself (src/input-modality.ts):
+   Safari draws it then, because a tapped button never takes the focus. Any key brings it back.
+   A field keeps its ring: it shows where the typing goes. */
+:root[data-input="pointer"] :focus-visible:not(input, textarea, select) {
+  outline: none;
+}
 
 /* Page frame */
 /*
@@ -204,7 +210,7 @@ strong {
 }
 /* The Draft badge (components/DraftBadge.tsx): a quiet tinted pill, no border and no shadow, so it
    reads as a status mark and not as a second button competing with the ones beside it.
-   Full 44 px tap target. */
+   Full 48 px tap target. */
 .draft-badge {
   display: inline-flex;
   align-items: center;
@@ -309,6 +315,11 @@ strong {
   display: flex;
   align-items: center;
   min-height: var(--target-min);
+}
+/* The offline note keeps the screen's normal gap above the page; it touched the page's heading
+   (Dec 31 screen walk). */
+.offline-slot > .alert {
+  margin-bottom: var(--space-4);
 }
 .app-main {
   flex: 1;
@@ -468,9 +479,9 @@ strong {
     text-decoration-thickness: 0.15em;
   }
 }
-/* A button is drawn at --control-height (40 px), slimmer than the 45 px tap target. The tap
+/* A button is drawn at --control-height (40 px), slimmer than the 48 px tap target. The tap
    layer (.btn::after, below) makes up the difference, so the target a finger has to hit stays
-   45 px tall. position: relative is what that layer is measured from. */
+   48 px tall (the store check's 48 dp). position: relative is what that layer is measured from. */
 .btn {
   position: relative;
   display: inline-flex;
@@ -540,10 +551,10 @@ strong {
   width: 100%;
 }
 /* Two full-width buttons one under the other in a card. A card puts no space between its
-   children, so they touched; drawn at 40 px, the tap layer of each (2.5 px above and below)
+   children, so they touched; drawn at 40 px, the tap layer of each (4 px above and below)
    then reached into the other, and the lower one took the presses meant for the bottom edge of
-   the upper one (its target shrank to 42.5 px). The space is the card's own rhythm (--space-4),
-   more than the 5 px the two layers need, and it gives the pair room to breathe. */
+   the upper one (its target shrank). The space is the card's own rhythm (--space-4),
+   more than the 8 px the two layers need, and it gives the pair room to breathe. */
 .card > .btn--block + .btn--block {
   margin-top: var(--space-4);
 }
@@ -633,9 +644,27 @@ strong {
 .card li + li {
   margin-top: var(--space-2);
 }
+/* Each card opens that person's times: the name is a row with an arrow (.row-link), and the facts
+   under it are plain lines, not a bulleted list (Dec 31 screen walk). */
+.caregiver-card__name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  font-size: 1.15rem;
+}
+.card .caregiver-card__facts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  color: var(--color-text-muted);
+}
+.card .caregiver-card__facts li + li {
+  margin-top: var(--space-1);
+}
 /* Who is logging: one card per caregiver. The list itself draws no bullets (each card is the
    item; role="list" keeps it a list for Safari), and the cards keep the same gap as other stacked
-   cards. The facts inside a card keep the card's own bullets above. */
+   cards. */
 .caregiver-list {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -1031,7 +1060,7 @@ strong {
   border-radius: var(--radius-2);
   box-shadow: var(--shadow-1);
 }
-/* Baseline, so the time and "By Sam" sit on one line: the time is a link with a 45 px line box
+/* Baseline, so the time and "By Sam" sit on one line: the time is a link with a 48 px line box
    for its tap target, and centring put its words lower than the plain text beside it. */
 .log-entry {
   display: flex;
@@ -1066,6 +1095,67 @@ strong {
   gap: var(--space-1) var(--space-3);
   margin: 0;
   color: var(--color-text-muted);
+}
+/* A row that opens its own screen (a time in the log, a person in Who is logging, a page from Your
+   account): the words in the text color, no underline, and an arrow at the end, like the lesson
+   rows, so it reads as a row and not as a link in a sentence (Dec 31 screen walk). The link's
+   layer covers the whole row, so a press anywhere on it opens the screen; a link inside the row
+   (a time with no baby yet) sits above that layer and keeps its own press. */
+.link.row-link {
+  color: var(--color-text);
+  text-decoration: none;
+}
+.row-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.log-entry,
+.caregiver-card,
+.row-list > li {
+  position: relative;
+}
+.log-entry__meta a {
+  position: relative;
+  z-index: 1;
+}
+.row-go {
+  display: inline-flex;
+  flex: none;
+  margin-left: auto;
+  color: var(--color-primary);
+}
+@media (hover: hover) {
+  .row-link:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 0.08em;
+    text-underline-offset: 0.2em;
+  }
+}
+/* Your account's other pages: one card, a row each. No top margin of its own, so the page's gap
+   between parts (.page > * + *) applies; it touched the Delete account card above (Dec 31 pictures). */
+.row-list {
+  list-style: none;
+  margin-inline: 0;
+  margin-bottom: 0;
+  padding: 0 var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-card-edge);
+  border-radius: var(--radius-2);
+  box-shadow: var(--shadow-1);
+}
+.row-list > li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+}
+.row-list > li + li {
+  border-top: 1px solid var(--color-hairline);
+}
+.row-list .row-link {
+  flex: 1 1 auto;
+  padding-block: var(--space-1);
 }
 .log-entry__warning {
   margin: 0;
@@ -1147,10 +1237,9 @@ strong {
   object-fit: cover;
   background: var(--color-surface-sunk);
 }
-/* Focal points: where each photo's people sit, so the widest frames (the 16:7 next-lesson card,
-   the 16:8 set-up cards) keep the baby whole and the grown-up's face in frame. The baby wins when
-   both cannot fit, so a grown-up's hair can clip at 16:7. Checked at every frame shape from the
-   72x60 row thumbnail to 16:7. Chest also shifts left so the 72x60 row thumbnail keeps the baby; crib keeps the centre. */
+/* Focal points: where each photo's people sit, so the widest frames (the 16:8 set-up cards) keep the baby whole and the grown-up's face in frame. The baby wins when
+   both cannot fit, so a grown-up's hair can clip at 16:8. Checked at every frame shape from the
+   72x60 row thumbnail to 16:8, and the square next-lesson photo. Chest also shifts left so the 72x60 row thumbnail keeps the baby; crib keeps the centre. */
 .illustration--photo[data-scene="chest"] {
   object-position: 30% 50%;
 }
@@ -1364,7 +1453,7 @@ strong {
   gap: var(--space-3);
 }
 /* Slim tiles (Devin's pick, Dec 30): icon beside the words, one line where it fits, 48 px tall,
-   so above the 44 px tap minimum. The icon is inline at the start of the label, so a long label
+   so a full tap target on its own. The icon is inline at the start of the label, so a long label
    ("Start the first lesson") or big text wraps onto a second line beside it, not under it, and
    every line stays centred in the tile. */
 .home-tile {
@@ -1476,8 +1565,7 @@ strong {
   font-size: var(--font-size-lead);
   line-height: var(--line-height-heading);
 }
-.calm-card__hint,
-.next-card__goal {
+.calm-card__hint {
   color: var(--color-text-muted);
 }
 /* The set-up card (Lessons, and Home's base): the photo on top, full width, the words under it. */
@@ -1530,16 +1618,22 @@ strong {
     border-color: var(--color-border);
   }
 }
-/* The next lesson card: the design studio's "hero", "stacked" (the picture on top, full width,
-   then the words). With a lesson to start it is one white card with the lifted shadow; with none
-   (all done, or waiting) it is a plain section. */
+/* The next lesson card. With a lesson to start it is one white card with the lifted shadow, laid
+   out like "Make it yours" (Devin's pick for that card, Dec 30): a small square photo on the left;
+   on the right the title, the minutes and Draft, Start, and the count of lessons done. It wraps
+   (photo above words) only when the words would get less than 9 rem: never at 320 px, and at large
+   text. With no lesson to start (all done, or waiting) it is a plain section. */
 .next-card {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
 }
 .next-card--lesson {
-  gap: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3);
   overflow: hidden;
   border-radius: var(--radius-2);
   background: var(--color-surface);
@@ -1547,53 +1641,44 @@ strong {
   border: var(--border-width) solid var(--color-card-edge);
 }
 .next-card--lesson > .illustration {
-  width: 100%;
+  flex: 0 0 6.5rem;
+  width: 6.5rem;
   height: auto;
-  aspect-ratio: 16 / 7;
+  aspect-ratio: 1 / 1;
+  border-radius: var(--radius-1);
   background: var(--color-surface-sunk);
 }
 .next-card__body {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-2);
-  padding: var(--space-4) var(--space-4) var(--space-5);
+  gap: var(--space-1);
+  flex: 1 1 9rem;
+  min-width: 0;
   overflow-wrap: anywhere;
 }
-/* "Your next lesson · 3 min": the studio's small clay kicker over the title. */
+/* "Your next lesson": the studio's small clay kicker over the title. */
 .next-card__kicker {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 var(--space-2);
+  margin: 0;
+  font-size: var(--font-size-body);
   color: var(--color-accent);
   font-weight: 800;
 }
-.next-card__kicker > h2 {
-  margin: 0;
-  font-size: var(--font-size-body);
-  color: inherit;
-}
 .next-card__title,
-.next-card__goal,
 .next-card__count,
 .next-card__meta {
   margin: 0;
 }
 .next-card__title {
-  font-size: var(--font-size-h3);
-}
-.next-card__progress {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
+  font-size: 1.15rem;
+  line-height: 1.3;
 }
 .next-card__count {
   color: var(--color-text-muted);
+  font-size: var(--font-size-small);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-/* Start: a pill the size of its words, like the lead, at the card's start edge. */
+/* Start: a pill the size of its words, at the column's start edge, with room above it. */
 .next-card__start {
   justify-self: start;
   margin-top: var(--space-2);
@@ -2359,15 +2444,19 @@ strong {
 }
 
 /* About and demo */
+/* Each label above its code, so "DEMQ 2345 TEST" stays on one line on a small phone; beside it,
+   the code broke into three lines at 360 px (Dec 31 screen walk). */
 .demo-panel__codes {
   display: grid;
-  grid-template-columns: auto 1fr;
-  gap: var(--space-2) var(--space-3);
-  align-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
   margin: 0;
 }
 .demo-panel__codes dd {
   margin: 0;
+}
+.demo-panel__codes dd:not(:last-child) {
+  margin-bottom: var(--space-3);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -2649,7 +2738,7 @@ strong {
 /* Large page text (the page's own text size, which a media query cannot see: its rem is the
    browser's). When the bar is narrower than about 18 of the page's rem, the words may not fit in
    one row, so the tabs wrap into rows, words may wrap, and the icons go to save height. The
-   minimum height is in px so a tab stays a 44 px target without doubling with the text. */
+   minimum height is in px so a tab stays a 48 px target without doubling with the text. */
 @container bottom-bar (max-width: 18rem) {
   .bottom-bar ul {
     flex-wrap: wrap;
@@ -2658,8 +2747,8 @@ strong {
     flex: 1 1 4rem;
   }
   .bar-item {
-    min-height: 45px;
-    min-width: 45px;
+    min-height: 48px;
+    min-width: 48px;
     padding: var(--space-1);
   }
   .bar-item__icon {
@@ -2714,14 +2803,15 @@ strong {
   box-shadow: inset 0 0 0 1.5px var(--color-accent);
 }
 
-/* The "lesson done" bar (components/DoneToast.tsx): slides up above the tab bar, then goes. */
+/* The "lesson done" bar (components/DoneToast.tsx): slides down under the app header, then goes.
+   Not at the bottom: there it covered the lesson's "Next lesson" button (Dec 31 WebKit walk). */
 .done-toast {
   position: fixed;
   z-index: 20;
   left: 50%;
-  /* Just above the tab bar, whatever its height (BottomBar measures it). The fallback is a safe
-     overestimate, used only before the first measure or where ResizeObserver is missing. */
-  bottom: calc(var(--bar-height, calc(6.5rem + env(safe-area-inset-bottom, 0px))) + var(--space-2));
+  /* Just under the header: DoneToast measures the header's bottom edge and sets top. This is the
+     header's one-line height, for the moment before that. */
+  top: calc(env(safe-area-inset-top, 0px) + 4.5rem);
   transform: translateX(-50%);
   display: flex;
   align-items: center;
@@ -2753,7 +2843,7 @@ strong {
 @keyframes done-toast {
   0% {
     opacity: 0;
-    transform: translate(-50%, 1rem);
+    transform: translate(-50%, -1rem);
   }
   10%,
   85% {
@@ -2814,44 +2904,24 @@ strong {
   margin: 0;
 }
 
-/* The card on Home: as wide as its words need, centered just above the tab bar (BottomBar
-   measures --bar-height), never edge to edge. */
-.install-card {
-  position: fixed;
-  z-index: 19;
-  left: 50%;
-  bottom: calc(var(--bar-height, calc(6.5rem + env(safe-area-inset-bottom, 0px))) + var(--space-2));
-  transform: translateX(-50%);
-  width: max-content;
-  max-width: min(23rem, calc(100vw - 2 * var(--space-4)));
-  /* A short screen or large text: the card scrolls inside itself rather than leaving the screen. */
-  max-height: calc(100dvh - var(--bar-height, 6.5rem) - 2 * var(--space-4));
-  overflow-y: auto;
-  padding: var(--space-5);
-  background: var(--color-surface);
-  color: var(--color-text);
-  border-radius: var(--radius-2);
-  box-shadow:
-    var(--shadow-3),
-    0 0 0 1px var(--color-hairline);
+/* Home's spot for the card (install/slot.ts). Empty, it takes no room and no page gap. */
+.home-install:empty {
+  display: none;
 }
-/* The card fades in and grows up from its own bottom edge. Its bottom edge stays where it rests
-   for the whole entrance, so not even the first frame sits on the tab bar (a slide up from 1rem
-   lower started 16 px down, on the bar, and a browser test caught it mid-slide). */
+/* The card on Home: in the page under Your lessons, wearing the usual .card look (InstallCard
+   adds the class), so it covers nothing (Devin, Dec 31: floating above the tab bar it covered
+   Start lesson). Only its fade-in is its own. */
 @media (prefers-reduced-motion: no-preference) {
   .install-card {
-    transform-origin: 50% 100%;
     animation: install-card-in 0.25s ease-out both;
   }
 }
 @keyframes install-card-in {
   from {
     opacity: 0;
-    transform: translateX(-50%) scale(0.96);
   }
   to {
     opacity: 1;
-    transform: translateX(-50%) scale(1);
   }
 }
 .install-card__head {
@@ -2901,20 +2971,12 @@ strong {
 .install-card__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
+  /* Rows apart by --button-stack-gap, so wrapped buttons keep their whole tap area. */
+  gap: var(--button-stack-gap) var(--space-2);
   margin-top: var(--space-4);
 }
 .install-card__actions > * {
   flex: 1 1 auto;
-}
-/* While the card shows, the page gets room at its end and focus scrolls clear of the card. */
-[data-install-card] .app-scroll {
-  scroll-padding-bottom: calc(var(--install-card-space, 0px) + var(--space-4));
-}
-[data-install-card] .app-scroll::after {
-  content: "";
-  flex: none;
-  height: calc(var(--install-card-space, 0px) + var(--space-4));
 }
 
 /* A button that is only a word on the phone ("Add", "Install"), drawn as that word. */
@@ -3039,7 +3101,9 @@ strong {
   counter-increment: install-step;
   position: relative;
   display: grid;
-  grid-template-columns: 3rem minmax(0, 1fr);
+  /* At least 3rem; wider when the picture is a word ("Install"), which spilled out of the 3rem
+     square (Dec 31 screen walk). */
+  grid-template-columns: minmax(3rem, max-content) minmax(0, 1fr);
   align-items: start;
   gap: var(--space-4);
   margin: 0;
@@ -3068,8 +3132,12 @@ strong {
 .install-steps__visual {
   display: grid;
   place-items: center;
-  width: 3rem;
+  /* Its own width, not the column's: in the one-column layout below it would stretch into a bar. */
+  justify-self: start;
+  min-width: 3rem;
   height: 3rem;
+  padding-inline: var(--space-2);
+  box-sizing: border-box;
   border-radius: var(--radius-1);
   background: var(--color-teal-soft);
   color: var(--color-primary);
@@ -3362,7 +3430,8 @@ button.app-header__account {
 .baby-row__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
+  /* Rows apart by --button-stack-gap, so wrapped buttons keep their whole tap area. */
+  gap: var(--button-stack-gap) var(--space-2);
 }
 .baby-rows > li + li {
   border-top: 1px solid var(--color-hairline);
@@ -3374,6 +3443,48 @@ button.app-header__account {
 }
 .baby-notice:empty {
   display: none;
+}
+
+/* Home's first section can hold a card that asks something ("Is Fox still 2 to 4 months?", "Whose
+   are your answers?") above the next lesson: they keep the screen's normal gap between parts. The
+   always-there status line is hidden, so it neither takes nor makes a gap. */
+[data-studio="hero"] > :not(.visually-hidden) ~ :not(.visually-hidden) {
+  margin-top: var(--space-5);
+}
+
+/* A logged time's own screen: its facts in one card, a row each, split by hairlines, like a day's
+   times in the log. The label sits at the start, the value at the end; a long value wraps under
+   its own column. */
+.entry-detail {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  margin: 0;
+  padding: 0 var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-card-edge);
+  border-radius: var(--radius-2);
+  box-shadow: var(--shadow-1);
+}
+.entry-detail > dt,
+.entry-detail > dd {
+  margin: 0;
+  padding: var(--space-3) 0;
+}
+.entry-detail > dt {
+  padding-right: var(--space-4);
+  color: var(--color-text-muted);
+}
+.entry-detail > dd {
+  justify-self: stretch;
+  text-align: end;
+  font-weight: 700;
+}
+.entry-detail > dt ~ dt,
+.entry-detail > dt ~ dt + dd {
+  border-top: 1px solid var(--color-hairline);
+}
+.entry-detail > dd > .entry-detail__baby {
+  justify-content: flex-end;
 }
 
 /* Babies in the log and on Home */

@@ -39,7 +39,8 @@ export function BottomBar() {
   const { pathname } = useLocation();
   const timerOpen = useTimerOpen();
   // The bar's height changes when a label wraps (narrow phones, larger text) and on short screens.
-  // It is shared as --bar-height so the "Lesson done" bar can sit just above it, never on it.
+  // It is shared as --bar-height for anything that must sit just above it, never on it. Nothing
+  // does today: the install card and the Lesson done bar moved into the page and under the header.
   const bar = useRef<HTMLElement>(null);
   useEffect(() => {
     const el = bar.current;

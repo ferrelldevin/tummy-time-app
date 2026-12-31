@@ -80,9 +80,9 @@ export interface PromptFacts {
   standalone: boolean;
   /** The browser said "appinstalled" while this page was open. */
   installedNow: boolean;
-  /** The person chose "Not now", closed the card, or left Home after it showed, this visit. */
+  /** The person chose "Not now", closed the card, or pressed Escape on it, this visit. */
   dismissed: boolean;
-  /** The person did something during this visit (install/moment.ts). */
+  /** The first lesson is done (install/moment.ts). InstallPrompt only loads once it is. */
   didSomething: boolean;
   /** The browser offered to install ("beforeinstallprompt" was kept). */
   canInstall: boolean;

@@ -298,9 +298,9 @@ describe("design tokens: sizes", () => {
     expect(small).toEqual([]);
   });
 
-  it("the tap target minimum is 44 px at the default font size", () => {
+  it("the tap target minimum is 48 px at the default font size (the store check)", () => {
     const m = /--target-min:\s*([0-9.]+)rem/.exec(css);
-    expect(parseFloat(m?.[1] ?? "0") * 16).toBeGreaterThanOrEqual(44);
+    expect(parseFloat(m?.[1] ?? "0") * 16).toBeGreaterThanOrEqual(48);
   });
 });
 
