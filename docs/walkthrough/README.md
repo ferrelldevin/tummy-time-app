@@ -76,6 +76,7 @@ A study guide for the project, written for a CS student. One chapter per build b
 | Baby profiles, part 1 | [The data map, the table and one list of icons](73-baby-profiles-data.md) | Written. Draft pull request; shared and API unit tests against a real PostgreSQL database; nothing on screen yet |
 | Baby profiles, part 4 | [The screens: the baby button, picking a baby, and never one sum](76-baby-profiles-screens.md) | Written. Draft pull request on top of part 3; web unit tests and axe; pictures in real Chrome with one, two and three babies |
 | Baby profiles, part 4 follow-up | [Fixes from the picture review, and why two browser tests failed](77-sheet-fixes-and-request-limit.md) | Written. On the same draft pull request; web and API unit tests; the cause shown from a run that logged every request |
+| Baby profiles, part 4, second half | [Each baby's own answers](78-baby-profiles-answers.md) | Written. Draft pull request on top of part 4's first half; web unit tests |
 | Baby profiles, part 2 | [The server routes, the baby on each time, and changes that never bring a baby back](74-baby-profiles-server.md) | Written. Draft pull request on top of part 1; shared, API (real PostgreSQL) and web unit tests; nothing on screen yet |
 | Baby profiles, part 3 | [The phone keeps the babies and the baby on each time](75-baby-profiles-phone.md) | Written. Draft pull request on top of part 2; web unit tests with IndexedDB; nothing on screen yet |
 

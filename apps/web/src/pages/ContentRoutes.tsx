@@ -2,8 +2,8 @@ import { useParams, useSearchParams } from "react-router";
 import { DraftBadge, hasDraftLessons } from "../components/DraftBadge";
 import { lessonIndex } from "../content/lessons";
 import { isOpen, nextLesson } from "../plan/path";
-import { planFor } from "../plan/pathways";
-import { usePlan } from "../plan/store";
+import { planForAll } from "../plan/pathways";
+import { allAnswers, usePlan } from "../plan/store";
 import { ActivityCheckIn } from "./ActivityCheckIn";
 import { GuidedLesson } from "./GuidedLesson";
 import { Lessons } from "./Lessons";
@@ -22,14 +22,16 @@ export function LessonsRoute() {
 export function LessonRoute() {
   const { id } = useParams();
   const [search] = useSearchParams();
-  const { profile, done } = usePlan();
+  const planState = usePlan();
+  const { done } = planState;
+  const answers = allAnswers(planState);
   const all = lessonIndex.lessons;
   const lesson = all.find((l) => l.id === id);
   if (!lesson) return <NotFound />;
   // A locked lesson opened by its address (a bookmark, a shared link) says what opens it.
   // A lesson already done stays open, even if the path changed after it was done.
   if (!done.includes(lesson.id) && !isOpen(lesson, done, all)) {
-    const plan = profile ? planFor(profile, all) : all;
+    const plan = answers.length > 0 ? planForAll(answers, all) : all;
     return (
       <LockedLesson lesson={lesson} lessons={all} done={done} start={nextLesson(plan, done, all)} />
     );
@@ -38,7 +40,7 @@ export function LessonRoute() {
   // next open lesson still to do (ADR 0013), first among those after this one, else any earlier
   // one. It uses the real done list, so it never points at a lesson this one has not opened yet;
   // once "Finish" marks this lesson done, the plan store updates and Next moves on with it.
-  const plan = profile ? planFor(profile, all) : [];
+  const plan = answers.length > 0 ? planForAll(answers, all) : [];
   const order = plan.some((l) => l.id === lesson.id) ? plan : all;
   const at = order.findIndex((l) => l.id === lesson.id);
   const next =

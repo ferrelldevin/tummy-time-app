@@ -196,7 +196,17 @@ export const en = {
   },
   start: {
     title: "Getting started",
+    // For one baby, once the family has babies (ADR 0026). {baby} is the baby's icon word.
+    titleFor: "Getting started for {baby}",
     intro: "4 quick questions. We do not ask for names or birth dates.",
+    // Asked first when another baby already has answers on this phone: yes copies the age and how
+    // early, so twins need 2 questions, not 4.
+    sameAge: {
+      question: "Is {baby} the same age as {other}, and born just as early?",
+      hint: "Then you only answer 2 questions.",
+      yes: "Yes, the same",
+      no: "No, ask all 4",
+    },
     stepLabel: "Question {n} of {total}",
     next: "Next",
     back: "Back",
@@ -250,12 +260,22 @@ export const en = {
     // The draft label for the plan as a whole: the pathways are a team proposal.
     draft: "Draft plan. A clinician will choose the real lesson paths.",
     correctedTitle: "Your baby's corrected age",
+    // Two or more babies: one line each, in the order they were added. {baby} is the icon word.
+    correctedTitleMany: "Corrected ages",
+    answerFor: "Answer 4 questions for {baby}",
+    // After each baby's age line; the full words are what a screen reader says.
+    changeShort: "Change",
+    changeFor: "Change {baby}'s answers",
     correctedWhat: "Corrected age is your baby's age minus how many weeks early they were born.",
     // {range} is a length such as "2 to 4 months" or "3 to 8 weeks".
     correctedRange: "About {range}",
     correctedNotNeeded: "Your baby was born on time, so use your baby's age.",
     correctedUnknown: "Ask your baby's care team for your baby's corrected age.",
     correctedBeforeDue: "Your baby may not be past their due date yet.",
+    // The same, as one baby's line on Your plan (ADR 0026), after "Fox:".
+    lineNotNeeded: "born on time, so use their age",
+    lineUnknown: "ask the care team",
+    lineBeforeDue: "may not be past their due date yet",
     correctedRough:
       "This is a rough range from your answers. Your baby's care team can tell you for sure.",
     weeksRange: "{min} to {max} weeks",
@@ -372,6 +392,33 @@ export const en = {
   // Baby profiles (ADR 0026, Devin's yes on 30 Dec 2026): an icon and a color tell babies apart.
   // No names, ever. Babies stay in the order they were added and are never ranked or compared.
   babies: {
+    // Home, when this phone has "Getting started" answers that belong to no baby yet and the
+    // family has two or more babies (joining a family, or answers from before baby profiles).
+    answersWhoseTitle: "Whose are your Getting started answers?",
+    answersWhoseBody: "This phone has answers from before. Pick the baby they are for.",
+    answersWhoseLegend: "The answers are for",
+    answersNewBaby: "A new baby",
+    answersGive: "Use for this baby",
+    answersNotNow: "Not now",
+    answersGiven: "The answers are now {baby}'s.",
+    // When every baby showing already has answers: the older ones are offered for removal.
+    answersAllHave:
+      "Every baby here already has answers. These older ones are not used for any baby.",
+    answersForget: "Remove these answers",
+    answersForgotten: "The older answers are removed.",
+    answersUndo: "Undo",
+    answersUndoName: "Undo: bring back the older answers",
+    answersRestored: "The older answers are back.",
+    answersNotRestored: "Newer answers are already here, so the older ones stay removed.",
+    answersNotNowDone: "OK. Home will ask again next time.",
+    // Home, when a baby's answers do not say which week they were given. {age} is an age choice
+    // such as "2 to 4 months".
+    stillRightTitle: "Is {baby} still {age}?",
+    stillRightBody:
+      "That is the age you gave, counted from birth, not the corrected age. Once you say yes, both move on by themselves as the weeks go by.",
+    stillRightYes: "Yes, still right",
+    stillRightChange: "Change the answers",
+    stillRightKept: "Thanks. {baby}'s age will move on from this week.",
     // The words for each icon, shown under it or read with it, so color is never the only clue.
     // Keyed by the icon words in BABY_ICONS (packages/shared/src/babies.ts); a test checks each has one.
     iconWords: {
@@ -1187,7 +1234,7 @@ export const en = {
     phoneTitle: "What stays on this phone",
     phone: {
       answers:
-        'Your "Getting started" answers, like an age range ("2 to 4 months") and the topics you picked. Never a birth date.',
+        'Your "Getting started" answers for each baby, like an age range ("2 to 4 months"), the week you answered, and the topics you picked. Never a birth date.',
       progress: "Which lessons you finished, and what you said about each activity.",
       copy: "A copy of your tummy time log and your babies' icons and colors, so the app works with no signal. It does not hold names.",
       picked: "Which baby you picked last on this phone.",

@@ -6,8 +6,8 @@ import { AfterLinks } from "../../components/LessonRow";
 import { Link } from "../../components/Link";
 import { fill } from "../../plan/format";
 import { lessonState, nextLesson, progress } from "../../plan/path";
-import { planFor } from "../../plan/pathways";
-import { usePlan } from "../../plan/store";
+import { planForAll } from "../../plan/pathways";
+import { allAnswers, usePlan } from "../../plan/store";
 import { en } from "../../strings/en";
 import { Progress } from "../Lessons";
 
@@ -20,9 +20,11 @@ import { Progress } from "../Lessons";
  * outside the plan, such as 2a for a baby born on time, or locked written lessons inside it.
  */
 export function NextLessonCard({ lessons }: { lessons: readonly Lesson[] }) {
-  const { profile, done } = usePlan();
-  if (!profile) return null;
-  const plan = planFor(profile, lessons);
+  const planState = usePlan();
+  const { done } = planState;
+  const answers = allAnswers(planState);
+  if (answers.length === 0) return null;
+  const plan = planForAll(answers, lessons);
   const steps = progress(plan, done);
   const next = nextLesson(plan, done, lessons);
   const waiting = next

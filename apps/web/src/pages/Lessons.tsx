@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import type { Lesson } from "@tummy/shared";
 import { Illustration } from "../components/Illustration";
 import { LessonRow } from "../components/LessonRow";
@@ -8,9 +9,14 @@ import { fill } from "../plan/format";
 import { Dots } from "../components/Dots";
 import { DraftBadge, hasDraftLessons } from "../components/DraftBadge";
 import { lessonState, nextLesson, progress } from "../plan/path";
-import { planFor } from "../plan/pathways";
-import { usePlan } from "../plan/store";
+import { planForAll } from "../plan/pathways";
+import { allAnswers, usePlan } from "../plan/store";
+import { useOptionalSession } from "../session";
 import { en } from "../strings/en";
+
+const GettingStartedLink = lazy(() =>
+  import("./log/LogRoutes").then((m) => ({ default: m.GettingStartedLink })),
+);
 
 /**
  * The lessons. With answers from "Getting started", the caregiver's plan comes first, with
@@ -20,7 +26,16 @@ import { en } from "../strings/en";
  * them, and lessons not written yet say "Not written yet" (ADR 0013).
  */
 export function Lessons({ lessons }: { lessons: readonly Lesson[] }) {
-  const { profile, done } = usePlan();
+  const planState = usePlan();
+  const { done } = planState;
+  const answers = allAnswers(planState);
+  const hasPlan = answers.length > 0;
+  const signedIn = useOptionalSession()?.status === "signedIn";
+  const setUpLink = (
+    <Link to="/getting-started" appearance="primary">
+      {en.lessons.setUpButton}
+    </Link>
+  );
   if (lessons.length === 0) {
     return (
       <Page title={en.lessons.title}>
@@ -28,14 +43,14 @@ export function Lessons({ lessons }: { lessons: readonly Lesson[] }) {
       </Page>
     );
   }
-  const plan = profile ? planFor(profile, lessons) : [];
+  const plan = hasPlan ? planForAll(answers, lessons) : [];
   const others = lessons.filter((l) => !plan.includes(l));
   const steps = progress(plan, done);
   const upNext = nextLesson(plan, done, lessons);
 
   return (
     <Page title={en.lessons.title}>
-      {profile ? (
+      {hasPlan ? (
         <section className="stack" aria-labelledby="your-plan">
           <div className="section-head">
             <h2 id="your-plan">{en.lessons.yourPlan}</h2>
@@ -62,15 +77,22 @@ export function Lessons({ lessons }: { lessons: readonly Lesson[] }) {
           <Illustration scene="path" className="setup-card__art" />
           <div className="stack">
             <p>{en.lessons.setUp}</p>
-            <Link to="/getting-started" appearance="primary">
-              {en.lessons.setUpButton}
-            </Link>
+            {signedIn ? (
+              // With two or more babies, it names the picked baby (ADR 0026).
+              <Suspense fallback={setUpLink}>
+                <GettingStartedLink appearance="primary">
+                  {en.lessons.setUpButton}
+                </GettingStartedLink>
+              </Suspense>
+            ) : (
+              setUpLink
+            )}
           </div>
         </section>
       )}
       {others.length > 0 ? (
         <section className="stack" aria-labelledby="all-lessons">
-          <h2 id="all-lessons">{profile ? en.lessons.other : en.lessons.all}</h2>
+          <h2 id="all-lessons">{hasPlan ? en.lessons.other : en.lessons.all}</h2>
           <ul className="lesson-rows" role="list">
             {others.map((lesson) => (
               <li key={lesson.id}>

@@ -6,7 +6,7 @@ import { Link } from "../components/Link";
 import { DraftBadgeSlot } from "../components/DraftBadgeSlot";
 import { Page } from "../components/Page";
 import { correctedAgeText } from "../plan/format";
-import { usePlan } from "../plan/store";
+import { allAnswers, currentAnswers, usePlan, weeksSince } from "../plan/store";
 import { TIMER_OPENS_AFTER, useTimerOpen } from "../plan/timer-lock";
 import { useServerStatus } from "../health-status";
 import { useSession } from "../session";
@@ -22,6 +22,10 @@ const YourLessons = lazy(() =>
   import("./ContentRoutes").then((m) => ({ default: m.YourLessonsRoute })),
 );
 const TodayCard = lazy(() => import("./log/LogRoutes").then((m) => ({ default: m.TodayCard })));
+const AnswersCard = lazy(() => import("./log/LogRoutes").then((m) => ({ default: m.AnswersCard })));
+const GettingStartedLink = lazy(() =>
+  import("./log/LogRoutes").then((m) => ({ default: m.GettingStartedLink })),
+);
 
 /**
  * Home. By Devin's decision (studio-picks.json "departures") it opens with the next lesson
@@ -36,14 +40,24 @@ const TodayCard = lazy(() => import("./log/LogRoutes").then((m) => ({ default: m
  * and takes focus like every other.
  */
 export function Home() {
-  const { profile } = usePlan();
+  const planState = usePlan();
+  // The picked baby's answers (else this phone's own), and their age range moved on by the weeks
+  // since they were given (ADR 0026).
+  const current = currentAnswers(planState);
+  const hasPlan = allAnswers(planState).length > 0;
   const { status } = useSession();
   const server = useServerStatus();
   const online = useOnline();
-  const age = profile ? correctedAgeText(profile).short : null;
+  const age = current ? correctedAgeText(current.profile, weeksSince(current.week)).short : null;
   // The timer opens after the first lesson (ADR 0024). Until then Home offers that lesson in the
   // timer's place. "Baby crying?" and "When to call" never wait for a lesson.
   const timerOpen = useTimerOpen();
+  const setUpLink = (
+    <Link to="/getting-started" appearance="primary">
+      {en.home.setUpButton}
+      <Icon name="arrowRight" />
+    </Link>
+  );
 
   // Each studio section is built once here; HOME_ORDER (the studio's saved order) says where it
   // goes. The keys mean what they mean in the studio (studio-picks.json, "homeSections").
@@ -52,24 +66,41 @@ export function Home() {
     // yet, so its place holds "Make it yours", which makes the plan.
     // NextLesson loads its own files; it suspends to the boundary around all the sections below,
     // so nothing under it is drawn first and then pushed down when it arrives.
-    hero: profile ? (
-      <NextLesson />
-    ) : (
-      <section
-        className="soft-card soft-card--teal setup-card setup-card--compact"
-        aria-labelledby="setup-title"
-      >
-        {/* Drawn 6.5rem square, so the phone fetches the small file. */}
-        <Illustration scene="welcome" className="setup-card__art" sizes="6.5rem" />
-        <div className="stack">
-          <h2 id="setup-title">{en.home.setUpTitle}</h2>
-          <p>{en.home.setUpBody}</p>
-          <Link to="/getting-started" appearance="primary">
-            {en.home.setUpButton}
-            <Icon name="arrowRight" />
-          </Link>
-        </div>
-      </section>
+    hero: (
+      <>
+        {/* "Whose are your answers?" or "Is Fox still 2 to 4 months?", when one applies. */}
+        {status === "signedIn" ? (
+          <Suspense fallback={null}>
+            <AnswersCard />
+          </Suspense>
+        ) : null}
+        {hasPlan ? (
+          <NextLesson />
+        ) : (
+          <section
+            className="soft-card soft-card--teal setup-card setup-card--compact"
+            aria-labelledby="setup-title"
+          >
+            {/* Drawn 6.5rem square, so the phone fetches the small file. */}
+            <Illustration scene="welcome" className="setup-card__art" sizes="6.5rem" />
+            <div className="stack">
+              <h2 id="setup-title">{en.home.setUpTitle}</h2>
+              <p>{en.home.setUpBody}</p>
+              {status === "signedIn" ? (
+                // With two or more babies, it names the picked baby (ADR 0026).
+                <Suspense fallback={setUpLink}>
+                  <GettingStartedLink appearance="primary">
+                    {en.home.setUpButton}
+                    <Icon name="arrowRight" />
+                  </GettingStartedLink>
+                </Suspense>
+              ) : (
+                setUpLink
+              )}
+            </div>
+          </section>
+        )}
+      </>
     ),
     today: (
       <section className="stack" aria-labelledby="today-title">

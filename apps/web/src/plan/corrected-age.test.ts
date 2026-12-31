@@ -36,6 +36,25 @@ describe("corrected age", () => {
     }
   });
 
+  it("moves on by the whole weeks since the answers were given (ADR 0026)", () => {
+    // 2 to 4 months (9 to 17 weeks old), born at 28 to 33 weeks (7 to 12 weeks early).
+    expect(correctedAge("2-4m", "28-33")).toEqual({ kind: "range", minWeeks: 0, maxWeeks: 10 });
+    // Six weeks later the baby is 15 to 23 weeks old: corrected 3 to 16 weeks.
+    expect(correctedAge("2-4m", "28-33", 6)).toEqual({ kind: "range", minWeeks: 3, maxWeeks: 16 });
+    // A baby who was before the due date gets past it as the weeks go by.
+    expect(correctedAge("0-1m", "before-28").kind).toBe("before-due-date");
+    expect(correctedAge("0-1m", "before-28", 14)).toEqual({
+      kind: "range",
+      minWeeks: 0,
+      maxWeeks: 5,
+    });
+    // Born on time or "not sure" stay as they were; parts of a week and negatives count as none.
+    expect(correctedAge("2-4m", "on-time", 10)).toEqual({ kind: "not-needed" });
+    expect(correctedAge("2-4m", "not-sure", 10)).toEqual({ kind: "unknown" });
+    expect(correctedAge("2-4m", "28-33", -3)).toEqual(correctedAge("2-4m", "28-33"));
+    expect(correctedAge("2-4m", "28-33", 6.9)).toEqual(correctedAge("2-4m", "28-33", 6));
+  });
+
   it("turns weeks into whole months, rounding down", () => {
     expect(weeksToMonths(0)).toBe(0);
     expect(weeksToMonths(4)).toBe(0);

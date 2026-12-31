@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { useLocation, useNavigate, useParams } from "react-router";
 import { BABY_COLORS, BABY_ICONS, isBabyColor, isBabyIcon, type BabyRead } from "@tummy/shared";
 import { Alert } from "../../components/Alert";
 import { Button } from "../../components/Button";
@@ -14,6 +14,7 @@ import { fill } from "../../log/format";
 import type { LogSync } from "../../log/engine";
 import { useLogSync } from "../../log/useLogSync";
 import { planStore } from "../../plan/store";
+import { startForState } from "../../plan/start-for";
 import { en } from "../../strings/en";
 import { ManageBaby } from "./YourBabies";
 import { useSubmitOnce } from "../../useSubmitOnce";
@@ -167,11 +168,18 @@ function EarlierTimes({
 /** "Add a baby": an icon and a color, never a name (ADR 0026). Needs a connection. */
 export function AddBaby() {
   const navigate = useNavigate();
+  // From Home's "Whose are your Getting started answers?": the new baby takes this phone's answers.
+  const answersForNew =
+    (useLocation().state as { answersForNew?: unknown } | null)?.answersForNew === true;
   const { sync, state, failed } = useLogSync();
   const [look, setLook] = useState<Look | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [earlier, setEarlier] = useState<{ first: BabyRead; count: number } | null>(null);
+  const [earlier, setEarlier] = useState<{
+    first: BabyRead;
+    count: number;
+    added: BabyRead;
+  } | null>(null);
   const problemRef = useRef<HTMLDivElement>(null);
   const submitOnce = useSubmitOnce();
 
@@ -219,7 +227,7 @@ export function AddBaby() {
           first={earlier.first}
           count={earlier.count}
           onDone={(message) => {
-            void navigate("/start-tummy-time", { state: { babyMessage: message } });
+            finish(earlier.added, message);
           }}
         />
       </Page>
@@ -246,13 +254,44 @@ export function AddBaby() {
       const count = timesWithNoBaby(sync.getState().entries, list).length;
       if (count > 0) {
         setSaving(false);
-        setEarlier({ first, count });
+        setEarlier({ first, count, added: result.data });
         return;
       }
     }
-    void navigate("/start-tummy-time", {
-      state: { babyMessage: fill(t.added, { baby: babyWord(result.data) }) },
-    });
+    finish(result.data, fill(t.added, { baby: babyWord(result.data) }));
+  }
+
+  /**
+   * After the baby is added (and the earlier times are settled): this phone's own answers become
+   * the new baby's when the person said so; else, when another baby has answers here, "Getting
+   * started" for the new baby, which asks "Same age and just as early?" first (ADR 0026).
+   */
+  function finish(added: BabyRead, message: string) {
+    const plan = planStore.get();
+    if (answersForNew && plan.profile) {
+      planStore.giveAnswersTo(added.id);
+    } else {
+      const others = showingBabies(state.babies).filter((b) => b.id !== added.id);
+      // A one-baby family's answers may still be this phone's own: they are that baby's.
+      const only = others[0];
+      if (others.length === 1 && only && plan.profile && !plan.babyAnswers[only.id]) {
+        planStore.giveAnswersTo(only.id);
+      }
+      const answers = planStore.get().babyAnswers;
+      const like = others.find((b) => answers[b.id] !== undefined);
+      if (like) {
+        // Replace: Back from the questions must not open a fresh Add a baby form.
+        void navigate("/getting-started", {
+          replace: true,
+          state: startForState(
+            { id: added.id, word: babyWord(added) },
+            { id: like.id, word: babyWord(like) },
+          ),
+        });
+        return;
+      }
+    }
+    void navigate("/start-tummy-time", { replace: true, state: { babyMessage: message } });
   }
 
   return (

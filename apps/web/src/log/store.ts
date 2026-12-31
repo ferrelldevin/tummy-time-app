@@ -72,6 +72,11 @@ export interface LogStore {
   /** Whether a babies list was ever kept here (read from the server at least once). */
   babiesKnown(): Promise<boolean>;
   /**
+   * Drops the kept list, so the babies are not known again: a server from before baby profiles.
+   * Not the same as a family with no babies (an empty list), whose deleted babies' answers go.
+   */
+  forgetBabies(): Promise<void>;
+  /**
    * Saves the entry and queues the change, replacing any older queued change for the same ID.
    * An edit (`ifExists`) that replaces a queued save WITHOUT the condition (the entry's first
    * save, or an Undo, not yet taken by the server, or on its way there now) is queued without it
@@ -143,6 +148,9 @@ export async function openLogStore(onClosed: () => void): Promise<LogStore> {
     },
     async babiesKnown() {
       return (await db.get("meta", "babies")) !== undefined;
+    },
+    async forgetBabies() {
+      await db.delete("meta", "babies");
     },
 
     async saveChange(entry, change) {

@@ -9,6 +9,7 @@ import { Page } from "../../components/Page";
 import { ErrorState, LoadingState } from "../../components/StateViews";
 import type { ApiFailure } from "../../api";
 import { deleteBaby, reloadBabies, setBabyHidden } from "../../babies/api";
+import { planStore } from "../../plan/store";
 import { BabyAvatar, babyWord } from "../../babies/BabyAvatar";
 import { showingBabies, suggestedLook } from "../../babies/rules";
 import type { LogSync } from "../../log/engine";
@@ -53,6 +54,16 @@ function useBabyActions(sync: LogSync | null, onDone: (message: string) => void)
 }
 
 /** "Delete {baby} and all their times?": asks first, says it cannot be undone. */
+/** Deletes the baby, and once the server has, its answers on this phone too. */
+async function forgetAfter<T extends { ok: boolean }>(
+  babyId: string,
+  done: Promise<T>,
+): Promise<T> {
+  const result = await done;
+  if (result.ok) planStore.forgetAnswers(babyId);
+  return result;
+}
+
 function DeleteDialog({
   baby,
   busy,
@@ -129,7 +140,7 @@ export function ManageBaby({ baby, sync }: { baby: BabyRead; sync: LogSync | nul
         onClose={() => {
           setToDelete(null);
         }}
-        onConfirm={(b) => void run(() => deleteBaby(b.id), t.deleted)}
+        onConfirm={(b) => void run(() => forgetAfter(b.id, deleteBaby(b.id)), t.deleted)}
       />
     </section>
   );
@@ -249,7 +260,7 @@ export function YourBabies() {
         onClose={() => {
           setToDelete(null);
         }}
-        onConfirm={(b) => void run(() => deleteBaby(b.id), t.deleted)}
+        onConfirm={(b) => void run(() => forgetAfter(b.id, deleteBaby(b.id)), t.deleted)}
       />
     </Page>
   );

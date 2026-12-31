@@ -1,17 +1,18 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BABY_COLORS, BABY_ICONS, type BabyRead } from "@tummy/shared";
 import { App } from "../App";
 import { startLogSync, wipeLocalData } from "../log/local-data";
 import { timer } from "../log/timer";
-import { planStore } from "../plan/store";
+import { planStore, resetVisit, weekOf } from "../plan/store";
 import { TIMER_OPENS_AFTER } from "../plan/timer-lock";
 import { en } from "../strings/en";
 import { stubApi } from "../test/api-stub";
 import { axeViolations } from "../test/axe";
 import { BABY_ICON_PATHS } from "./icons";
 import { pickedFrom } from "./useBabies";
+import { setRecorderDepsForTest } from "../study/recorder";
 import { timesFor } from "./rules";
 
 /**
@@ -409,6 +410,366 @@ describe("Delete on a time's own screen", () => {
     expect(await screen.findByText(en.caregivers.entry.deleteFailed)).toBeDefined();
     expect(
       screen.getByRole("heading", { level: 1, name: en.caregivers.entry.title }),
+    ).toBeDefined();
+  });
+});
+
+describe("each baby's own Getting started answers", () => {
+  const answers = { age: "2-4m", born: "28-33", topics: [], going: "some" } as const;
+
+  it("adding a second baby asks Same age and just as early?, then only 2 questions", async () => {
+    family([baby(FOX, "fox", "clay")]);
+    planStore.saveBabyAnswers(FOX, { ...answers, topics: [] }, "2026-12-21");
+    const { container } = renderAt("/babies/new");
+    fireEvent.click(await screen.findByRole("button", { name: t.save }));
+    expect(
+      await screen.findByRole("heading", { level: 1, name: /^Getting started for / }),
+    ).toBeDefined();
+    const question = screen.getByRole("heading", { level: 2, name: /the same age as Fox/ });
+    expect(question).toBeDefined();
+    expect(await axeViolations(container)).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: en.start.sameAge.yes }));
+    expect(screen.getByText("Question 1 of 2")).toBeDefined();
+    fireEvent.click(screen.getByRole("checkbox", { name: en.start.topics.none }));
+    fireEvent.click(screen.getByRole("button", { name: /Next/ }));
+    expect(screen.getByText("Question 2 of 2")).toBeDefined();
+    fireEvent.click(screen.getByRole("radio", { name: en.start.going.choices["going-well"] }));
+    fireEvent.click(screen.getByRole("button", { name: /See my plan/ }));
+    await screen.findByRole("heading", { level: 1, name: en.plan.title });
+    const saved = Object.entries(planStore.get().babyAnswers).filter(([id]) => id !== FOX);
+    expect(saved).toHaveLength(1);
+    // The age and how early came from Fox, with Fox's week, so the two ages move on together.
+    expect(saved[0]?.[1]).toEqual({
+      profile: { age: "2-4m", born: "28-33", topics: [], going: "going-well" },
+      week: "2026-12-21",
+    });
+    // Your plan: one line per baby.
+    expect(
+      await screen.findByRole("heading", { level: 2, name: en.plan.correctedTitleMany }),
+    ).toBeDefined();
+    expect(screen.getByText("Fox:")).toBeDefined();
+  });
+
+  it("No asks all 4 questions", async () => {
+    family([baby(FOX, "fox", "clay")]);
+    planStore.saveBabyAnswers(FOX, { ...answers, topics: [] });
+    renderAt("/babies/new");
+    fireEvent.click(await screen.findByRole("button", { name: t.save }));
+    fireEvent.click(await screen.findByRole("button", { name: en.start.sameAge.no }));
+    expect(screen.getByText("Question 1 of 4")).toBeDefined();
+  });
+
+  it("one baby: this phone's own answers become that baby's, with nothing to ask", async () => {
+    family([baby(FOX, "fox", "clay")]);
+    planStore.saveProfile({ ...answers, topics: [] });
+    renderAt("/");
+    await waitFor(() => {
+      expect(planStore.get().babyAnswers[FOX]?.profile.age).toBe("2-4m");
+    });
+    expect(planStore.get().profile).toBeNull();
+    expect(screen.queryByRole("heading", { name: t.answersWhoseTitle })).toBeNull();
+  });
+
+  it("two babies: Home asks whose this phone's answers are, once", async () => {
+    family([baby(FOX, "fox", "clay"), baby(BEAR, "bear", "sage")]);
+    planStore.saveProfile({ ...answers, topics: [] });
+    const { container } = renderAt("/");
+    expect(await screen.findByRole("heading", { name: t.answersWhoseTitle })).toBeDefined();
+    expect(await axeViolations(container)).toEqual([]);
+    const group = screen.getByRole("group", { name: t.answersWhoseLegend });
+    fireEvent.click(within(group).getByRole("radio", { name: /Bear/ }));
+    fireEvent.click(screen.getByRole("button", { name: t.answersGive }));
+    await waitFor(() => {
+      expect(screen.queryByRole("heading", { name: t.answersWhoseTitle })).toBeNull();
+    });
+    expect(planStore.get().babyAnswers[BEAR]?.profile.born).toBe("28-33");
+    expect(planStore.get().profile).toBeNull();
+    expect(planStore.get().pickedBabyId).toBe(BEAR);
+  });
+
+  it("answers with no week: Home asks once if the age is still right", async () => {
+    family([baby(FOX, "fox", "clay")]);
+    localStorage.setItem(
+      "tummy-plan",
+      JSON.stringify({ babyAnswers: { [FOX]: { profile: answers } }, done: [TIMER_OPENS_AFTER] }),
+    );
+    planStore.reload();
+    renderAt("/");
+    expect(
+      await screen.findByRole("heading", { name: "Is Fox still 2 to 4 months?" }),
+    ).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: t.stillRightYes }));
+    await waitFor(() => {
+      expect(planStore.get().babyAnswers[FOX]?.week).not.toBeNull();
+    });
+  });
+
+  it("a deleted baby's answers go from this phone", async () => {
+    family([baby(FOX, "fox", "clay")]);
+    planStore.saveBabyAnswers(FOX, { ...answers, topics: [] });
+    planStore.saveBabyAnswers(BEAR, { ...answers, topics: [] });
+    renderAt("/");
+    await waitFor(() => {
+      expect(Object.keys(planStore.get().babyAnswers)).toEqual([FOX]);
+    });
+  });
+});
+
+describe("each baby's own answers: review fixes", () => {
+  const answers = { age: "2-4m", born: "28-33", topics: [], going: "some" } as const;
+  const next = () => {
+    fireEvent.click(screen.getByRole("button", { name: /Next/ }));
+  };
+
+  it("changing only the topics keeps the week the age was given; a new age starts this week", async () => {
+    family([baby(FOX, "fox", "clay")]);
+    planStore.saveBabyAnswers(FOX, { ...answers, topics: [] }, "2026-11-02");
+    planStore.pickBaby(FOX);
+    renderAt("/getting-started");
+    await screen.findByText("Question 1 of 4");
+    next();
+    next();
+    fireEvent.click(screen.getByRole("checkbox", { name: en.start.topics.choices["spit-up"] }));
+    next();
+    fireEvent.click(screen.getByRole("button", { name: /See my plan/ }));
+    await screen.findByRole("heading", { level: 1, name: en.plan.title });
+    expect(planStore.get().babyAnswers[FOX]).toEqual({
+      profile: { ...answers, topics: ["spit-up"] },
+      week: "2026-11-02",
+    });
+    cleanup();
+    renderAt("/getting-started");
+    await screen.findByText("Question 1 of 4");
+    fireEvent.click(screen.getByRole("radio", { name: en.start.age.choices["4-6m"] }));
+    next();
+    next();
+    next();
+    fireEvent.click(screen.getByRole("button", { name: /See my plan/ }));
+    await screen.findByRole("heading", { level: 1, name: en.plan.title });
+    expect(planStore.get().babyAnswers[FOX]?.week).toBe(weekOf(new Date()));
+  });
+
+  it("a server from before baby profiles (404) never wipes the babies' answers", async () => {
+    stubApi({
+      signedIn: true,
+      replies: { "GET /api/babies": [{ status: 404, body: { error: { code: "not_found" } } }] },
+    });
+    planStore.saveBabyAnswers(FOX, { ...answers, topics: [] });
+    planStore.pickBaby(FOX);
+    renderAt("/");
+    // The babies are not known: the header is the plain account link.
+    expect(await screen.findByRole("link", { name: en.account.headerAccount })).toBeDefined();
+    await new Promise((r) => setTimeout(r, 50));
+    expect(Object.keys(planStore.get().babyAnswers)).toEqual([FOX]);
+  });
+
+  it("a family whose last baby was deleted on another phone: its answers and pick go", async () => {
+    family([]);
+    planStore.saveBabyAnswers(FOX, { ...answers, topics: [] });
+    planStore.pickBaby(FOX);
+    renderAt("/");
+    expect(await screen.findByRole("button", { name: t.headerButtonNoBaby })).toBeDefined();
+    await waitFor(() => {
+      expect(planStore.get().babyAnswers).toEqual({});
+    });
+    expect(planStore.get().pickedBabyId).toBeNull();
+  });
+
+  it("the answers go to the baby the questions opened for, even if the pick changes meanwhile", async () => {
+    family([baby(FOX, "fox", "clay"), baby(BEAR, "bear", "sage")]);
+    planStore.saveBabyAnswers(FOX, { ...answers, topics: [] }, "2026-12-21");
+    planStore.pickBaby(FOX);
+    renderAt("/getting-started");
+    await screen.findByText("Question 1 of 4");
+    act(() => {
+      planStore.pickBaby(BEAR);
+    });
+    next();
+    next();
+    next();
+    fireEvent.click(screen.getByRole("radio", { name: en.start.going.choices["going-well"] }));
+    fireEvent.click(screen.getByRole("button", { name: /See my plan/ }));
+    await screen.findByRole("heading", { level: 1, name: en.plan.title });
+    expect(planStore.get().babyAnswers[FOX]?.profile.going).toBe("going-well");
+    expect(planStore.get().babyAnswers[BEAR]).toBeUndefined();
+  });
+
+  it("Yes, then Back, then No leaves the age and how early unanswered", async () => {
+    family([baby(FOX, "fox", "clay")]);
+    planStore.saveBabyAnswers(FOX, { ...answers, topics: [] }, "2026-12-21");
+    renderAt("/babies/new");
+    fireEvent.click(await screen.findByRole("button", { name: t.save }));
+    fireEvent.click(await screen.findByRole("button", { name: en.start.sameAge.yes }));
+    expect(screen.getByText("Question 1 of 2")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: /Back/ }));
+    fireEvent.click(await screen.findByRole("button", { name: en.start.sameAge.no }));
+    expect(screen.getByText("Question 1 of 4")).toBeDefined();
+    for (const radio of screen.getAllByRole("radio")) {
+      expect((radio as HTMLInputElement).checked).toBe(false);
+    }
+  });
+
+  it("Whose answers: only babies with no answers are offered; when all have some, the old ones can go", async () => {
+    family([baby(FOX, "fox", "clay"), baby(BEAR, "bear", "sage")]);
+    planStore.saveBabyAnswers(FOX, { ...answers, topics: [], going: "crying" });
+    planStore.saveProfile({ ...answers, topics: [] });
+    renderAt("/");
+    const group = await screen.findByRole("group", { name: t.answersWhoseLegend });
+    expect(within(group).getAllByRole("radio")).toHaveLength(1);
+    expect(within(group).queryByRole("radio", { name: /Fox/ })).toBeNull();
+    cleanup();
+    planStore.saveBabyAnswers(BEAR, { ...answers, topics: [] });
+    renderAt("/");
+    expect(await screen.findByText(t.answersAllHave)).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: t.answersForget }));
+    await waitFor(() => {
+      expect(screen.queryByRole("heading", { name: t.answersWhoseTitle })).toBeNull();
+    });
+    expect(planStore.get().profile).toBeNull();
+    // Fox's own answers were never touched.
+    expect(planStore.get().babyAnswers[FOX]?.profile.going).toBe("crying");
+    expect(
+      screen.getAllByText(t.answersForgotten).some((p) => p.getAttribute("role") === "status"),
+    ).toBe(true);
+    // Undo, while Home is open, brings them back with their week.
+    expect(document.activeElement?.textContent).toBe(t.answersUndo);
+    fireEvent.click(screen.getByRole("button", { name: t.answersUndoName }));
+    await waitFor(() => {
+      expect(planStore.get().profile?.age).toBe("2-4m");
+    });
+    // After Undo, focus goes to the screen's heading.
+    await waitFor(() => {
+      expect(document.activeElement?.classList.contains("page-heading")).toBe(true);
+    });
+  });
+
+  it("Undo never replaces answers saved since the old ones were removed", async () => {
+    family([baby(FOX, "fox", "clay"), baby(BEAR, "bear", "sage")]);
+    planStore.saveBabyAnswers(FOX, { ...answers, topics: [] });
+    planStore.saveBabyAnswers(BEAR, { ...answers, topics: [] });
+    planStore.saveProfile({ ...answers, topics: [] });
+    renderAt("/");
+    fireEvent.click(await screen.findByRole("button", { name: t.answersForget }));
+    const undo = await screen.findByRole("button", { name: t.answersUndoName });
+    act(() => {
+      planStore.saveProfile({ ...answers, topics: [], going: "crying" });
+    });
+    fireEvent.click(undo);
+    await waitFor(() => {
+      expect(
+        screen.getAllByText(t.answersNotRestored).some((p) => p.getAttribute("role") === "status"),
+      ).toBe(true);
+    });
+    expect(planStore.get().profile?.going).toBe("crying");
+  });
+
+  it("the study's pathway event covers the one plan, and only when it changes", async () => {
+    const events: { pathways?: string[] }[] = [];
+    setRecorderDepsForTest({
+      isDemo: false,
+      participantId: () => "1c7f4a3b-6d2e-4f80-9bac-1d2e3f4a5b6c",
+      studyEnabled: () => Promise.resolve(true),
+      send: () => Promise.resolve("ok"),
+      outbox: {
+        add: (e) => {
+          events.push(e as { pathways?: string[] });
+          return Promise.resolve();
+        },
+        peek: () => Promise.resolve([]),
+        remove: () => Promise.resolve(),
+        wipe: () => Promise.resolve(),
+      },
+      now: () => new Date(),
+      newId: () => crypto.randomUUID(),
+      schedule: () => undefined,
+    });
+    family([baby(FOX, "fox", "clay"), baby(BEAR, "bear", "sage")]);
+    planStore.saveBabyAnswers(FOX, { ...answers, topics: ["spit-up"] }, "2026-12-21");
+    planStore.pickBaby(BEAR);
+    const answer = async () => {
+      renderAt("/getting-started");
+      await screen.findByText("Question 1 of 4");
+      fireEvent.click(screen.getByRole("radio", { name: en.start.age.choices["2-4m"] }));
+      next();
+      fireEvent.click(screen.getByRole("radio", { name: en.start.born.choices["28-33"] }));
+      next();
+      fireEvent.click(screen.getByRole("checkbox", { name: en.start.topics.none }));
+      next();
+      fireEvent.click(screen.getByRole("radio", { name: en.start.going.choices.some }));
+      fireEvent.click(screen.getByRole("button", { name: /See my plan/ }));
+      await screen.findByRole("heading", { level: 1, name: en.plan.title });
+      await waitFor(() => undefined);
+      cleanup();
+    };
+    // Bear's answers add nothing Fox's plan lacked: no event, so the count shows no babies.
+    await answer();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(events).toHaveLength(0);
+    // Fox's topic set to none changes the one plan: one event, with the whole plan's tags.
+    planStore.pickBaby(FOX);
+    await answer();
+    await waitFor(() => {
+      expect(events).toHaveLength(1);
+    });
+    expect(events[0]?.pathways).not.toContain("spit-up");
+    setRecorderDepsForTest(null);
+  });
+
+  it("Not now holds for this visit; the next visit asks again", async () => {
+    family([baby(FOX, "fox", "clay"), baby(BEAR, "bear", "sage")]);
+    planStore.saveProfile({ ...answers, topics: [] });
+    renderAt("/");
+    fireEvent.click(await screen.findByRole("button", { name: t.answersNotNow }));
+    await waitFor(() => {
+      expect(screen.queryByRole("heading", { name: t.answersWhoseTitle })).toBeNull();
+    });
+    cleanup();
+    renderAt("/");
+    await screen.findByRole("button", { name: /Fox|Bear/ });
+    expect(screen.queryByRole("heading", { name: t.answersWhoseTitle })).toBeNull();
+    cleanup();
+    resetVisit();
+    renderAt("/");
+    expect(await screen.findByRole("heading", { name: t.answersWhoseTitle })).toBeDefined();
+  });
+
+  it("one baby showing and one hidden: the shown baby takes the answers with nothing to ask", async () => {
+    family([baby(FOX, "fox", "clay"), baby(BEAR, "bear", "sage", true)]);
+    planStore.saveProfile({ ...answers, topics: [] });
+    renderAt("/");
+    await waitFor(() => {
+      expect(planStore.get().babyAnswers[FOX]?.profile.age).toBe("2-4m");
+    });
+    expect(screen.queryByRole("heading", { name: t.answersWhoseTitle })).toBeNull();
+  });
+
+  it("Use for this baby moves focus to the screen's heading", async () => {
+    family([baby(FOX, "fox", "clay"), baby(BEAR, "bear", "sage")]);
+    planStore.saveProfile({ ...answers, topics: [] });
+    renderAt("/");
+    fireEvent.click(await screen.findByRole("button", { name: t.answersGive }));
+    await waitFor(() => {
+      expect(document.activeElement?.classList.contains("page-heading")).toBe(true);
+    });
+  });
+
+  it("after Not now, Your plan still offers each baby its 4 questions", async () => {
+    family([baby(FOX, "fox", "clay"), baby(BEAR, "bear", "sage")]);
+    planStore.saveProfile({ ...answers, topics: [] });
+    planStore.pickBaby(FOX);
+    renderAt("/your-plan");
+    expect(await screen.findByRole("link", { name: "Answer 4 questions for Fox" })).toBeDefined();
+    expect(screen.getByRole("link", { name: "Answer 4 questions for Bear" })).toBeDefined();
+  });
+
+  it("with two babies, Your plan's lines each have their own Change, naming the baby", async () => {
+    family([baby(FOX, "fox", "clay"), baby(BEAR, "bear", "sage")]);
+    planStore.saveBabyAnswers(FOX, { ...answers, topics: [] });
+    planStore.saveBabyAnswers(BEAR, { ...answers, topics: [] });
+    renderAt("/your-plan");
+    fireEvent.click(await screen.findByRole("link", { name: "Change Bear's answers" }));
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Getting started for Bear" }),
     ).toBeDefined();
   });
 });

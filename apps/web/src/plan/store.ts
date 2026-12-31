@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { ageChoices, bornChoices } from "./corrected-age";
 import type { AgeChoice, BornChoice } from "./corrected-age";
 
 /**
@@ -37,8 +38,28 @@ export interface Activity {
   checkInClosed?: boolean;
 }
 
+/**
+ * One baby's "Getting started" answers on this phone (ADR 0026, approved 30 Dec 2026), and the
+ * week they were given, as the Monday that started it ("2026-12-28"), so the age range moves on
+ * as the weeks pass. Null for answers given before the week was kept: the app then asks once
+ * whether the age is still right.
+ */
+export interface BabyAnswers {
+  profile: Profile;
+  week: string | null;
+}
+
 export interface PlanState {
+  /**
+   * This phone's answers that belong to no baby yet: answers given signed out, before any baby,
+   * or before baby profiles. They become a baby's when the family has one baby, or when the person
+   * says whose they are (pages/home/AnswersCard.tsx).
+   */
   profile: Profile | null;
+  /** The week `profile` was given (see BabyAnswers). */
+  profileWeek: string | null;
+  /** Each baby's answers, by the baby's random ID. Never sent anywhere. */
+  babyAnswers: Record<string, BabyAnswers>;
   done: string[];
   /** Keyed by lesson ID. Only lessons with a "Try it" screen ever get an entry. */
   activities: Record<string, Activity>;
@@ -79,6 +100,18 @@ export function markCheckInShown(): void {
 export function resetVisit(): void {
   savedThisVisit.clear();
   checkInShown = false;
+  answersAskPutOff = false;
+}
+/**
+ * "Not now" on Home's "Whose are your Getting started answers?": holds for this visit only, in
+ * memory, and sign-out ("Start over") clears it too.
+ */
+let answersAskPutOff = false;
+export function answersAskIsPutOff(): boolean {
+  return answersAskPutOff;
+}
+export function putOffAnswersAsk(): void {
+  answersAskPutOff = true;
 }
 /** The app was hidden or shown. Coming back after a long time away starts a new visit. */
 export function onVisibility(hidden: boolean, now: number = Date.now()): void {
@@ -95,7 +128,79 @@ if (typeof document !== "undefined") {
   });
 }
 
-const EMPTY: PlanState = { profile: null, done: [], activities: {}, pickedBabyId: null };
+const EMPTY: PlanState = {
+  profile: null,
+  profileWeek: null,
+  babyAnswers: {},
+  done: [],
+  activities: {},
+  pickedBabyId: null,
+};
+
+/** The Monday that starts `date`'s week, on this phone's calendar, as "YYYY-MM-DD". */
+export function weekOf(date: Date): string {
+  const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `${String(d.getFullYear())}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+}
+
+/** Whole weeks from the week given to `now`'s week. 0 for unknown or a week in the future. */
+export function weeksSince(week: string | null, now: Date = new Date()): number {
+  if (week === null) return 0;
+  const [y, m, d] = week.split("-").map(Number);
+  const start = new Date(y ?? 0, (m ?? 1) - 1, d ?? 1);
+  const thisWeek = weekOf(now).split("-").map(Number);
+  const current = new Date(thisWeek[0] ?? 0, (thisWeek[1] ?? 1) - 1, thisWeek[2] ?? 1);
+  // Rounded, so a clock change inside the span cannot lose a week.
+  return Math.max(0, Math.round((current.getTime() - start.getTime()) / (7 * 86_400_000)));
+}
+
+const WEEK = /^\d{4}-\d{2}-\d{2}$/;
+function readWeek(raw: unknown): string | null {
+  return typeof raw === "string" && WEEK.test(raw) ? raw : null;
+}
+
+/** Only well-formed answers: a hand-edited or old value cannot break a screen. */
+function readProfile(raw: unknown): Profile | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  const v = raw as Record<string, unknown>;
+  if (!ageChoices.includes(v.age as AgeChoice)) return null;
+  if (!bornChoices.includes(v.born as BornChoice)) return null;
+  if (!goingChoices.includes(v.going as Going)) return null;
+  const topics = Array.isArray(v.topics)
+    ? topicChoices.filter((t) => (v.topics as unknown[]).includes(t))
+    : [];
+  return { age: v.age as AgeChoice, born: v.born as BornChoice, topics, going: v.going as Going };
+}
+
+function readBabyAnswers(raw: unknown): Record<string, BabyAnswers> {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return {};
+  const out: Record<string, BabyAnswers> = {};
+  for (const [id, value] of Object.entries(raw as Record<string, unknown>)) {
+    const babyId = readBabyId(id);
+    if (babyId === null || typeof value !== "object" || value === null) continue;
+    const v = value as Record<string, unknown>;
+    const profile = readProfile(v.profile);
+    if (profile) out[babyId] = { profile, week: readWeek(v.week) };
+  }
+  return out;
+}
+
+/** Every set of answers on this phone, for the lesson plan: lessons cover every baby. */
+export function allAnswers(s: PlanState): Profile[] {
+  return [...(s.profile ? [s.profile] : []), ...Object.values(s.babyAnswers).map((a) => a.profile)];
+}
+
+/**
+ * The answers the age line shows: the picked baby's own, or none yet; with no baby picked (no
+ * baby yet, or signed out), this phone's own. Answers that belong to no baby are never shown as
+ * the picked baby's, since they may be another baby's.
+ */
+export function currentAnswers(s: PlanState): BabyAnswers | null {
+  if (s.pickedBabyId !== null) return s.babyAnswers[s.pickedBabyId] ?? null;
+  return s.profile ? { profile: s.profile, week: s.profileWeek } : null;
+}
 
 /** Keeps only well-formed entries, so a hand-edited or old value cannot break a screen. */
 function readActivities(raw: unknown): Record<string, Activity> {
@@ -125,7 +230,9 @@ function read(): PlanState {
     if (!raw) return EMPTY;
     const parsed = JSON.parse(raw) as Partial<PlanState>;
     return {
-      profile: parsed.profile ?? null,
+      profile: readProfile(parsed.profile),
+      profileWeek: readWeek(parsed.profileWeek),
+      babyAnswers: readBabyAnswers(parsed.babyAnswers),
       done: Array.isArray(parsed.done) ? parsed.done.filter((d) => typeof d === "string") : [],
       activities: readActivities(parsed.activities),
       pickedBabyId: readBabyId(parsed.pickedBabyId),
@@ -166,8 +273,73 @@ const getState = (): PlanState => state;
 export const planStore = {
   get: getState,
   subscribe,
-  saveProfile(profile: Profile) {
-    write({ ...state, profile });
+  /**
+   * This phone's own answers (no baby yet). `week` defaults to this week; a change that keeps the
+   * age and how early passes the week they were first given, so the age does not jump back.
+   */
+  saveProfile(profile: Profile, now: Date = new Date(), week: string | null = weekOf(now)) {
+    write({ ...state, profile, profileWeek: week });
+  },
+  /** "Remove these old answers": this phone's own answers, when no baby is left to give them to. */
+  forgetOwnAnswers() {
+    if (state.profile !== null) write({ ...state, profile: null, profileWeek: null });
+  },
+  /** A baby deleted on this phone: its answers go at once. */
+  forgetAnswers(babyId: string) {
+    if (!(babyId in state.babyAnswers)) return;
+    write({
+      ...state,
+      babyAnswers: Object.fromEntries(
+        Object.entries(state.babyAnswers).filter(([id]) => id !== babyId),
+      ),
+    });
+  },
+  /**
+   * A baby's answers. `week` defaults to this week; "Same age and just as early?" passes the other
+   * baby's week, so the two ages move on together.
+   */
+  saveBabyAnswers(babyId: string, profile: Profile, week: string | null = weekOf(new Date())) {
+    const id = readBabyId(babyId);
+    if (id === null) return;
+    write({ ...state, babyAnswers: { ...state.babyAnswers, [id]: { profile, week } } });
+  },
+  /** This phone's own answers become this baby's (one baby, or the person said whose they are). */
+  giveAnswersTo(babyId: string) {
+    const id = readBabyId(babyId);
+    if (id === null || state.profile === null) return;
+    write({
+      ...state,
+      profile: null,
+      profileWeek: null,
+      babyAnswers: {
+        ...state.babyAnswers,
+        [id]: { profile: state.profile, week: state.profileWeek },
+      },
+    });
+  },
+  /** "Is 2 to 4 months still right?" Yes: the answers count from this week. */
+  confirmAnswers(babyId: string, now: Date = new Date()) {
+    const current = state.babyAnswers[babyId];
+    if (!current) return;
+    write({
+      ...state,
+      babyAnswers: { ...state.babyAnswers, [babyId]: { ...current, week: weekOf(now) } },
+    });
+  },
+  /**
+   * A baby deleted on another phone: its answers go too. Hidden babies keep theirs. Called only
+   * with a list a server with babies gave (log/engine.ts): a server from before baby profiles
+   * leaves the babies not known, so a rollback never wipes the answers. A baby deleted on this
+   * phone goes at once by forgetAnswers.
+   */
+  keepAnswersFor(babyIds: readonly string[]) {
+    const keep = new Set(babyIds);
+    const gone = Object.keys(state.babyAnswers).filter((id) => !keep.has(id));
+    if (gone.length === 0) return;
+    const babyAnswers = Object.fromEntries(
+      Object.entries(state.babyAnswers).filter(([id]) => keep.has(id)),
+    );
+    write({ ...state, babyAnswers });
   },
   markDone(lessonId: string) {
     if (!state.done.includes(lessonId)) write({ ...state, done: [...state.done, lessonId] });
@@ -193,8 +365,13 @@ export const planStore = {
     const id = babyId === null ? null : readBabyId(babyId);
     if (state.pickedBabyId !== id) write({ ...state, pickedBabyId: id });
   },
+  /** No baby left showing: no baby is picked, so no screen shows or edits a gone baby's answers. */
+  forgetPick() {
+    if (state.pickedBabyId !== null) write({ ...state, pickedBabyId: null });
+  },
   /** "Start over": forgets the answers and progress on this phone. */
   clear() {
+    answersAskPutOff = false;
     try {
       localStorage.removeItem(KEY);
     } catch {

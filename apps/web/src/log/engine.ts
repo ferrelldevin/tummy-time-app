@@ -309,7 +309,9 @@ export function createLogSync(deps: SyncDeps): LogSync {
    * baby. The list is short, so it is read whole each time: a hide or a delete on another phone
    * arrives that way.
    * - A server from before baby profiles answers 404: then there are none, and the list kept here
-   *   is dropped, so the screens stop offering a baby that server would refuse.
+   *   is dropped, so the screens stop offering a baby that server would refuse. The babies are
+   *   then not known, which is not the same as a family with no babies: answers kept on this
+   *   phone for its babies stay until a server with babies says which are gone.
    * - A sign-in that ended stops the sync, as for the times.
    * - Anything else (no signal, an answer this phone cannot read) keeps the list it has and goes
    *   on to the times: the babies must never stop the log from syncing.
@@ -323,7 +325,7 @@ export function createLogSync(deps: SyncDeps): LogSync {
     } else if (result.error === "unauthorized") {
       return failed(result.error);
     } else if (result.error === "not_found") {
-      await s.saveBabies([]);
+      await s.forgetBabies();
     }
     return "done";
   }

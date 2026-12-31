@@ -13,3 +13,6 @@ export { Basics, HowToLog } from "../caregivers/ShortStart";
 export { EntryDetail, TimesByPerson, WhoIsLogging } from "../caregivers/WhoIsLogging";
 export { AddBaby, ChangeBaby } from "../babies/BabyLook";
 export { YourBabies } from "../babies/YourBabies";
+export { AnswersCard } from "../home/AnswersCard";
+export { PlanAges } from "../start/PlanAges";
+export { GettingStartedLink } from "../start/GettingStartedLink";
