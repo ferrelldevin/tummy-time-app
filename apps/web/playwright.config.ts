@@ -39,7 +39,9 @@ export default defineConfig({
       // environment (CI makes a fresh one per run; locally it is in .env).
       env: {
         API_PORT: "3101",
-        LOG_LEVEL: "silent",
+        // Diagnostic run: every request, with its status and time, so the job log shows how many
+        // requests the suite sends a minute and whether the API refused any (429).
+        LOG_LEVEL: "info",
         NODE_ENV: "test",
         APP_ORIGIN: "http://127.0.0.1:4173",
         AUTH_PROVIDER: "family-code-pin",
@@ -49,6 +51,7 @@ export default defineConfig({
         // NODE_ENV is test, so production stays at 20 (apps/api/src/env.ts, authRateLimits).
         AUTH_SIGN_UP_MAX: "200",
       },
+      stdout: "pipe",
       reuseExistingServer: false,
     },
     {

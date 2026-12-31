@@ -21,9 +21,13 @@ export function TodayCard() {
   const allHidden = babies.picked === null && state.babies.length > 0;
   if ((babies.many && babies.picked) || allHidden) {
     const now = new Date();
-    const pickedDays = babies.picked
-      ? lastSevenDays(timesFor(state.entries, state.babies, babies.picked.id), now)
-      : null;
+    const pickedTimes = babies.picked
+      ? timesFor(state.entries, state.babies, babies.picked.id)
+      : [];
+    // The same rule as one baby: no chart until the picked baby has a time of its own. An empty
+    // week for the picked baby only repeated the "none yet" line (Dec 31 sheet review).
+    const pickedDays =
+      babies.picked && pickedTimes.length > 0 ? lastSevenDays(pickedTimes, now) : null;
     const lineBabies = babies.picked ? babies.showing : state.babies;
     return (
       <div className="stack">
@@ -47,7 +51,7 @@ export function TodayCard() {
             );
           })}
         </ul>
-        {pickedDays && state.entries.length > 0 ? (
+        {pickedDays ? (
           <>
             <WeekChart days={pickedDays} baby={babies.picked} />
             <Link to="/log">{en.home.weekLink}</Link>
@@ -57,10 +61,10 @@ export function TodayCard() {
     );
   }
   // One baby showing: that baby's times only, so a hidden baby's minutes never join the total.
-  const days = lastSevenDays(
-    babies.picked ? timesFor(state.entries, state.babies, babies.picked.id) : state.entries,
-    new Date(),
-  );
+  const times = babies.picked
+    ? timesFor(state.entries, state.babies, babies.picked.id)
+    : state.entries;
+  const days = lastSevenDays(times, new Date());
   const today = days.at(-1);
   return (
     <div className="stack">
@@ -74,7 +78,7 @@ export function TodayCard() {
       </p>
       {/* No chart until the first time: seven empty bars filled half the screen and pushed
           When to call and the lessons down (Dec 31 review). */}
-      {state.entries.length > 0 ? (
+      {times.length > 0 ? (
         <>
           <WeekChart days={days} />
           <Link to="/log">{en.home.weekLink}</Link>
