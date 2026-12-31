@@ -200,7 +200,7 @@ describe("corners follow the design studio: capsules only where the studio keeps
     return [...new Set(values)].join(" | ");
   };
 
-  it.each([".btn", ".app-header .app-header__link", ".done-toast", ".install-tabs"])(
+  it.each([".btn", ".app-header__worried", ".done-toast", ".install-tabs"])(
     "%s uses the 16 px control corner",
     (selector) => {
       expect(radiusOf(selector)).toBe("var(--radius-1)");
@@ -219,5 +219,22 @@ describe("corners follow the design studio: capsules only where the studio keeps
 
   it("a tab inside the install switcher sits inside its corner (16 px less the 4 px padding)", () => {
     expect(radiusOf(".install-tabs__tab")).toBe("calc(var(--radius-1) - 0.25rem)");
+  });
+});
+
+describe("the header row", () => {
+  it("draws Worried? in soft red words on the soft red tint, never the urgent red", () => {
+    const worried = all.find((r) => r.prelude === ".app-header__worried");
+    expect(worried?.body).toContain("background: var(--color-danger-bg)");
+    expect(worried?.body).toMatch(/(?:^|;)\s*color: var\(--color-danger\)/);
+    expect(worried?.body).not.toContain("--color-urgent");
+    expect(worried?.body).toContain("min-height: var(--target-min)");
+  });
+
+  it("makes the round button a full-size round target", () => {
+    const round = all.find((r) => r.prelude === ".app-header__account");
+    expect(round?.body).toContain("width: var(--target-min)");
+    expect(round?.body).toContain("height: var(--target-min)");
+    expect(round?.body).toContain("border-radius: 50%");
   });
 });

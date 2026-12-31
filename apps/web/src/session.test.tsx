@@ -153,7 +153,10 @@ describe("the server cannot be reached when the app opens", () => {
     ).toBeDefined();
     expect(screen.getByText(en.account.welcome.needsConnection)).toBeDefined();
     const header = screen.getByRole("banner");
-    expect(header.querySelector('a[href="/sign-in"]')?.textContent).toBe(en.account.headerSignIn);
+    // The round button: a person icon, named Sign in while signed out.
+    expect(header.querySelector('a[href="/sign-in"]')?.getAttribute("aria-label")).toBe(
+      en.account.headerSignIn,
+    );
     // Asking never made an empty database.
     expect(await databaseNames()).toEqual([]);
     expect(await axeViolations(container)).toEqual([]);

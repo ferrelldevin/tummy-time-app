@@ -9,6 +9,7 @@ import { openLogStore } from "../../log/store";
 import { timer } from "../../log/timer";
 import { planStore } from "../../plan/store";
 import { en } from "../../strings/en";
+import { worriedLink } from "../../test/worried-link";
 import { apiError, stubApi } from "../../test/api-stub";
 import { axeViolations } from "../../test/axe";
 import { rules } from "../../test/css-rules";
@@ -87,11 +88,7 @@ describe("what needs sign-in", () => {
       stubApi();
       renderAt(path);
       await screen.findByRole("heading", { level: 1 });
-      const nav = screen.getByRole("navigation", { name: en.nav.label });
-      const link = Array.from(nav.querySelectorAll("a")).find(
-        (el) => el.textContent === en.nav.whenToCall,
-      );
-      expect(link?.getAttribute("href")).toBe("/when-to-call");
+      expect(worriedLink().getAttribute("href")).toBe("/when-to-call");
     },
   );
 });

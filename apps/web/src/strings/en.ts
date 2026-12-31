@@ -15,10 +15,19 @@ export const en = {
     label: "Main",
     home: "Home",
     lessons: "Lessons",
-    // The middle tab opens the tummy time timer, as in the design studio's bar.
+    // The middle tab opens the tummy time timer. The log lives inside the Timer (Dec 30 call).
     timer: "Timer",
-    log: "Log",
+    // Read after "Timer" while the timer waits for the first lesson (the tab shows a small lock).
+    timerLocked: "opens after the first lesson",
+    // The When to call screen's short name, on links to it (the lesson end, Home's card).
     whenToCall: "When to call",
+  },
+  header: {
+    // Top right of every screen, one tap to When to call (Dec 30 call: soft red words, no phone).
+    // PENDING the client and a clinician, like the When to call wording itself. The hint is read
+    // by screen readers after the word, so the link's name starts with what is seen (WCAG 2.5.3).
+    worried: "Worried?",
+    worriedHint: "When to call",
   },
   skipLink: "Skip to main content",
   // In the Draft badge's popover in the header (components/DraftBadge.tsx), on a test site only

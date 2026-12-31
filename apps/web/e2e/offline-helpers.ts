@@ -110,7 +110,30 @@ export async function targetsAtLeast44(page: Page, scope: string, where: string)
   }
 }
 
-/** Goes to a screen with the bottom bar, as a person would (a screen change, not a reload). */
-export async function tapNav(page: Page, name: string): Promise<void> {
+/**
+ * Goes to a screen with the bottom bar, as a person would (a screen change, not a reload). The bar
+ * has three tabs: Home, Timer and Lessons.
+ */
+export async function tapNav(page: Page, name: "Home" | "Timer" | "Lessons"): Promise<void> {
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name }).click();
+}
+
+/** Goes to When to call as a person would: "Worried?" in the header, on every screen. */
+export async function tapWorried(page: Page): Promise<void> {
+  await page
+    .getByRole("banner")
+    .getByRole("link", { name: /^Worried\?/ })
+    .click();
+}
+
+/**
+ * Goes to the Log as a person would now that it lives inside the timer (no Log tab): the bar's
+ * Timer, then the timer screen's "See your log". Two screen changes, no reload. Only for a
+ * signed-in phone with the timer open (ADR 0024): signed out, the timer has no link to the log,
+ * and before the first lesson the Timer tab opens the locked screen.
+ */
+export async function tapToLog(page: Page): Promise<void> {
+  await tapNav(page, "Timer");
+  await expect(page.getByRole("heading", { level: 1, name: "Start tummy time" })).toBeVisible();
+  await page.getByRole("link", { name: "See your log" }).click();
 }

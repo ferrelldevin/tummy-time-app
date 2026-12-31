@@ -3,11 +3,10 @@ import { useEffect, useRef } from "react";
 import { Link as RouterLink, Outlet, useLocation } from "react-router";
 import { useSession } from "../session";
 import { en } from "../strings/en";
-import { Link } from "./Link";
+import { Icon } from "./Icon";
 import { useOnline } from "../useOnline";
 import { BottomBar } from "./BottomBar";
 import { BrandMark } from "./BrandMark";
-import { DraftBadgeSlot } from "./DraftBadgeSlot";
 import { NavigatedContext } from "./Page";
 import { SkipLink } from "./SkipLink";
 import { OfflineNotice } from "./StateViews";
@@ -15,8 +14,8 @@ import { UpdateNotice } from "../update/UpdateNotice";
 import { screenChanged } from "../update/updates";
 
 /**
- * The frame around every screen: skip link, header (logo, Draft badge, Sign in), main area with
- * the update and offline notices, bottom bar.
+ * The frame around every screen: skip link, header (logo, "Worried?", the round account button),
+ * main area with the update and offline notices, bottom bar.
  */
 export function AppShell() {
   const { key } = useLocation();
@@ -48,19 +47,25 @@ export function AppShell() {
                 <AppName />
               </span>
             </RouterLink>
-            {/* The Draft badge and Sign in / Account share one row with the logo. The badge comes
-                in to the left of Sign in, so Sign in never moves when it arrives. */}
+            {/* One row with the logo (Devin's pick, Dec 30): "Worried?" in soft red words, one tap
+                to When to call from every screen, then the round button, the way into sign-in or
+                the account. Signed out it is named "Sign in", signed in "Account". The Draft badge
+                moved to Home (and About keeps its section): with three pills the row did not fit
+                at 360 wide. */}
             <div className="app-header__end">
-              <DraftBadgeSlot />
-              {status === "signedIn" ? (
-                <Link to="/account" className="app-header__link">
-                  {en.account.headerAccount}
-                </Link>
-              ) : (
-                <Link to="/sign-in" className="app-header__link">
-                  {en.account.headerSignIn}
-                </Link>
-              )}
+              <RouterLink to="/when-to-call" className="app-header__worried">
+                {en.header.worried}
+                <span className="visually-hidden"> {en.header.worriedHint}</span>
+              </RouterLink>
+              <RouterLink
+                to={status === "signedIn" ? "/account" : "/sign-in"}
+                className="app-header__account"
+                aria-label={
+                  status === "signedIn" ? en.account.headerAccount : en.account.headerSignIn
+                }
+              >
+                <Icon name="user" size={22} />
+              </RouterLink>
             </div>
           </header>
           <main id="main" className="app-main" tabIndex={-1}>

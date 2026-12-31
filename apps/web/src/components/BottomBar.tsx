@@ -1,34 +1,43 @@
 import { useEffect, useRef } from "react";
-import { NavLink } from "react-router";
+import { Link as RouterLink, useLocation } from "react-router";
+import { useTimerOpen } from "../plan/timer-lock";
 import { en } from "../strings/en";
 import { Icon } from "./Icon";
 import type { IconName } from "./Icon";
 
-const items: readonly {
+interface Tab {
   to: string;
   label: string;
-  end: boolean;
   icon: IconName;
-  /** "When to call" carries its phone in a small red chip, the one mark of the urgent red. */
-  urgent?: boolean;
-}[] = [
-  { to: "/", label: en.nav.home, end: true, icon: "home" },
-  { to: "/lessons", label: en.nav.lessons, end: false, icon: "book" },
-  // The timer sits in the middle, as in the design studio's bar.
-  { to: "/start-tummy-time", label: en.nav.timer, end: false, icon: "timer" },
-  { to: "/log", label: en.nav.log, end: false, icon: "log" },
-  { to: "/when-to-call", label: en.nav.whenToCall, end: false, icon: "phone", urgent: true },
+  /** The paths that count as this tab's screens, for the "you are here" mark. */
+  owns: (path: string) => boolean;
+}
+
+const under = (base: string) => (path: string) => path === base || path.startsWith(`${base}/`);
+
+const tabs: readonly Tab[] = [
+  { to: "/", label: en.nav.home, icon: "home", owns: (path) => path === "/" },
+  // The timer sits in the middle. The log lives inside it (Dec 30 call), so the log's screens
+  // keep the Timer tab marked.
+  {
+    to: "/start-tummy-time",
+    label: en.nav.timer,
+    icon: "timer",
+    owns: (path) => under("/start-tummy-time")(path) || under("/log")(path),
+  },
+  { to: "/lessons", label: en.nav.lessons, icon: "book", owns: under("/lessons") },
 ];
 
 /**
- * Five stops, on every screen, in a floating pill (the design studio's bar), with the timer in the
- * middle. The studio's fifth tab is "Family"; here it is "When to call", which the build plan keeps
- * one tap from every screen (Block 3, step 4). The family settings stay on the Account screen.
- * Every tab looks the same: icon over a muted word, and the screen you are on gets the tinted pill.
- * "When to call" differs only by its small red icon chip, so it stands out without unbalancing
- * the bar.
+ * Three stops, on every screen, in a floating pill: Home, Timer, Lessons, all the same size
+ * (Devin's pick, Dec 30). When to call is one tap away from every screen through "Worried?" in
+ * the header (AppShell), so it no longer needs a tab. Every tab looks the same: icon over a word,
+ * and the screen you are on gets the tinted pill and the filled icon. Until the first lesson is
+ * done, the Timer tab carries a small lock and says so to screen readers (ADR 0024).
  */
 export function BottomBar() {
+  const { pathname } = useLocation();
+  const timerOpen = useTimerOpen();
   // The bar's height changes when a label wraps (narrow phones, larger text) and on short screens.
   // It is shared as --bar-height so the "Lesson done" bar can sit just above it, never on it.
   const bar = useRef<HTMLElement>(null);
@@ -48,25 +57,38 @@ export function BottomBar() {
   return (
     <nav ref={bar} className="bottom-bar" aria-label={en.nav.label}>
       <ul>
-        {items.map((item) => (
-          <li key={item.to}>
-            <NavLink
-              to={item.to}
-              end={item.end}
-              className={item.urgent ? "bar-item bar-item--call" : "bar-item"}
-            >
-              {({ isActive }) => (
-                <>
-                  {/* The screen you are on gets the filled drawing, as well as the pill. */}
-                  <span className="bar-item__icon">
-                    <Icon name={item.icon} size={item.urgent ? 18 : 24} filled={isActive} />
-                  </span>
-                  <span className="bar-item__label">{item.label}</span>
-                </>
-              )}
-            </NavLink>
-          </li>
-        ))}
+        {tabs.map((tab) => {
+          const here = tab.owns(pathname);
+          const locked = tab.to === "/start-tummy-time" && !timerOpen;
+          return (
+            <li key={tab.to}>
+              <RouterLink
+                to={tab.to}
+                className="bar-item"
+                aria-current={here ? "page" : undefined}
+                // The tab keeps the short name "Timer" (what voice control users say); the lock
+                // is its description, read after it.
+                aria-describedby={locked ? "timer-tab-lock" : undefined}
+              >
+                <span className="bar-item__icon">
+                  <Icon name={tab.icon} size={24} filled={here} />
+                  {locked ? (
+                    <span className="bar-item__lock" aria-hidden="true">
+                      <Icon name="lock" size={12} filled />
+                    </span>
+                  ) : null}
+                </span>
+                <span className="bar-item__label">{tab.label}</span>
+              </RouterLink>
+              {/* Outside the link, so it is the tab's description and not part of its name. */}
+              {locked ? (
+                <span id="timer-tab-lock" className="visually-hidden">
+                  {en.nav.timerLocked}
+                </span>
+              ) : null}
+            </li>
+          );
+        })}
       </ul>
     </nav>
   );

@@ -8,6 +8,7 @@ import {
   signIn,
   signUp,
   tapNav,
+  tapWorried,
   targetsAtLeast44,
   waitForServiceWorker,
 } from "./offline-helpers";
@@ -44,7 +45,7 @@ test("after one visit with signal, the app, a lesson and When to call open with 
   await first.click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
 
-  await tapNav(page, "When to call");
+  await tapWorried(page);
   await expect(page.getByTestId("emergency-line")).toHaveText(EMERGENCY_LINE);
 
   // An address typed or opened from a bookmark, straight to a screen, with no signal.
@@ -114,8 +115,11 @@ test("offline, sign-in and create account say they need a connection and do not 
     ),
   ).toBeVisible();
 
-  // The Log, signed out and offline, explains too.
-  await tapNav(page, "Log");
+  // The Log, signed out and offline, explains too. There is no Log tab now (the log lives inside
+  // the timer), and signed out the timer has no link to it, nor is it open before the first
+  // lesson (ADR 0024), so the Log is opened by its address, as from a bookmark. The service worker
+  // serves it with no signal, as in the first test.
+  await page.goto("/log");
   await expect(page.getByRole("heading", { level: 1, name: "Welcome" })).toBeVisible();
   await expect(
     page.getByText("You need a connection to sign in or create an account."),
@@ -167,7 +171,11 @@ test("the worker's caches hold no API answer, family code, session or log entry"
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByRole("heading", { level: 1, name: "Your account" })).toBeVisible();
-  await tapNav(page, "Log");
+  // To the Log. There is no Log tab now: a person reaches it from the timer's "See your log", but
+  // on this phone no lesson is done, so the timer is still locked (ADR 0024) and has no such link.
+  // So the Log is opened by its address, offline, from the worker's cache.
+  await page.goto("/log");
+  await expect(page.getByRole("heading", { level: 1, name: "Log" })).toBeVisible();
   await addTime(page, 10, 3);
   await context.setOffline(false);
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();
@@ -240,8 +248,12 @@ test("Add to your home screen: from Home, axe, 320 px with no sideways scroll, 4
 }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto("/");
-  // Home has no footer: the link is in the Draft badge's popover in the header.
-  await page.getByRole("button", { name: "About this draft" }).click();
+  // Home has no footer: the link is in the popover of the Draft badge at the foot of Home.
+  await page
+    .getByRole("main")
+    .locator(".home-draft")
+    .getByRole("button", { name: "About this draft" })
+    .click();
   await page.getByRole("link", { name: "Add TeleTummy to your home screen" }).click();
   await expect(
     page.getByRole("heading", { level: 1, name: "Add to your home screen" }),

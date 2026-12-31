@@ -189,15 +189,18 @@ test("two phones on one account: sign out on one leaves the other; sign out ever
   }
 });
 
-// Issue #110: a person can press Sign in and tap Log before the app moves there by itself. Each
-// case holds back one answer the sign-in waits for (the sign-in itself, then the session check
-// after it), taps Log while it is held, then lets it through. The phone must end on "Who is
-// using this phone?" either way.
+// Issue #110: a person can press Sign in and go to the Log before the app moves there by itself.
+// Each case holds back one answer the sign-in waits for (the sign-in itself, then the session
+// check after it), goes to the Log while it is held, then lets it through. The phone must end on
+// "Who is using this phone?" either way. There is no Log tab now (the log lives inside the timer,
+// and signed out the timer has no link to it), so the way to the Log here is the one a signed-out
+// person has: they came to sign in from the Log's Welcome, and press Back. Back is a screen
+// change inside the app, not a reload, so the sign-in is still in flight, as with the old tab.
 for (const [held, pin] of [
   ["/api/auth/sign-in/finish", "615273"],
   ["/api/me", "937164"],
 ] as const) {
-  test(`tapping Log while the sign-in is finishing still ends on Who is using this phone (${held})`, async ({
+  test(`going back to the Log while the sign-in is finishing still ends on Who is using this phone (${held})`, async ({
     browser,
   }) => {
     const owner = await browser.newContext();
@@ -205,7 +208,10 @@ for (const [held, pin] of [
     try {
       const code = await signUpWithKeyboard(await owner.newPage(), pin);
       const page = await helper.newPage();
-      await page.goto("/sign-in/family-code");
+      // Signed out, the Log shows Welcome in its own place; its family-code link leads to sign-in.
+      await page.goto("/log");
+      await expect(page.getByRole("heading", { level: 1, name: "Welcome" })).toBeVisible();
+      await page.getByRole("link", { name: "Sign in with a family code" }).click();
       await checkScreen(page, "Sign in with a family code");
 
       let release: () => void = () => undefined;
@@ -225,10 +231,7 @@ for (const [held, pin] of [
       await page.getByRole("button", { name: "Sign in" }).click();
       await heldRequest;
 
-      await page
-        .getByRole("navigation", { name: "Main" })
-        .getByRole("link", { name: "Log" })
-        .click();
+      await page.goBack();
       // Still signed out: the Log shows Welcome in its own place and stays at /log. (Before the
       // fix the phone was sent on to /welcome here, so these fail on the old code every time.)
       await expect(page.getByRole("heading", { level: 1, name: "Welcome" })).toBeVisible();
@@ -324,8 +327,8 @@ test("new screens hold at 320 px, have 44 px targets and keep When to call one t
       expect(box.height, `${path}: ${name} height`).toBeGreaterThanOrEqual(44);
     }
     await page
-      .getByRole("navigation", { name: "Main" })
-      .getByRole("link", { name: "When to call" })
+      .getByRole("banner")
+      .getByRole("link", { name: /^Worried\?/ })
       .click();
     await expect(page.getByRole("heading", { level: 1, name: "When to call" })).toBeVisible();
   }

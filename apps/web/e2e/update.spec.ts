@@ -7,6 +7,8 @@ import {
   buildLabel,
   signUp,
   tapNav,
+  tapToLog,
+  tapWorried,
   targetsAtLeast44,
   waitForServiceWorker,
 } from "./offline-helpers";
@@ -121,13 +123,15 @@ test("by itself: never under a running timer, even at safe moments; at the next 
   await markPage(page);
 
   // Safe moments, all held back by the running timer. The notice is at the top of each screen.
-  for (const [nav, title] of [
-    ["When to call", "When to call"],
-    ["Home", "TeleTummy"],
-    ["Log", "Log"],
-    ["Lessons", "Lessons"],
+  // When to call is "Worried?" in the header; the Log is reached through the Timer tab and the
+  // timer's "See your log" (two screen changes), as a person now gets there.
+  for (const [go, title] of [
+    [tapWorried, "When to call"],
+    [(p: Page) => tapNav(p, "Home"), "TeleTummy"],
+    [tapToLog, "Log"],
+    [(p: Page) => tapNav(p, "Lessons"), "Lessons"],
   ] as const) {
-    await tapNav(page, nav);
+    await go(page);
     await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
     await expect(page.locator("main > :first-child")).toContainText("Update available.");
     await comeBackToTheFront(page);
@@ -140,8 +144,10 @@ test("by itself: never under a running timer, even at safe moments; at the next 
   expect(await samePage(page)).toBe(true);
   expect(await buildLabel(page)).toBe(FIRST_BUILD);
 
-  // The timer is still running, on the old version.
-  await tapNav(page, "Log");
+  // The timer is still running, on the old version. To the Log (Timer, then "See your log"), and
+  // from there back to the timer, as before: more screen changes, none of them a reload.
+  await tapToLog(page);
+  await expect(page.getByRole("heading", { level: 1, name: "Log" })).toBeVisible();
   await page.getByRole("link", { name: "Start tummy time" }).first().click();
   await page.getByRole("button", { name: "Stop and save" }).click();
   await expect(page.getByText("of tummy time. Every minute counts.")).toBeVisible();
