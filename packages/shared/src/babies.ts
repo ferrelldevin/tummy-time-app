@@ -96,6 +96,19 @@ export const babyDeletedResponseSchema = z.strictObject({ deleted: z.literal(tru
  * For the phone: the same answers, read so that a field a newer server adds is ignored rather
  * than refused (an open older app keeps working). Requests stay strict.
  */
-export const babiesResponseReadSchema = z.object({
-  babies: z.array(z.object(babySchema.shape)).max(BABIES_MAX),
+/**
+ * The phone reads a baby's icon and color as plain words, not as the lists above: when the icon
+ * set changes on the server, an older app still reads the list (and draws a neutral picture for
+ * a word it does not know) instead of refusing it and stopping its sync. No limit on the list's
+ * length either, for the same reason: a newer server may allow more.
+ */
+export const babyReadSchema = z.object({
+  ...babySchema.shape,
+  icon: z.string().min(1).max(40),
+  color: z.string().min(1).max(40),
 });
+export type BabyRead = z.infer<typeof babyReadSchema>;
+export const babiesResponseReadSchema = z.object({
+  babies: z.array(babyReadSchema),
+});
+export const babyDeletedResponseReadSchema = z.object(babyDeletedResponseSchema.shape);

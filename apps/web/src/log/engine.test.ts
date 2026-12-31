@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import type { LogEntry, PutLogBody } from "@tummy/shared";
+import type { BabyRead, LogEntry, PutLogBody } from "@tummy/shared";
 import type { ApiFailure, ApiResult, Parser } from "../api";
 import { createLogSync, FIRST_RETRY_MS, MAX_RETRY_MS, retryDelay, type LogSync } from "./engine";
 import { openLogStore, type LogStore } from "./store";
@@ -21,6 +21,7 @@ function fakeServer() {
   let rev = 0;
   const rows = new Map<string, LogEntry>();
   const requests: Request[] = [];
+  const babyRequests: string[] = [];
   /** Failures to answer with instead, one per request, in order ("ok" lets one through). */
   const failNext: (ApiFailure | "ok")[] = [];
   let pageSize = 500;
@@ -28,6 +29,12 @@ function fakeServer() {
   const state = { down: false };
   /** When set, the next request is stored at once but its answer waits until this resolves. */
   let hold: Promise<void> | null = null;
+  /**
+   * The family's babies (ADR 0026), read whole before each pull. Its own failure queue, so the
+   * log tests' `failNext` keeps counting log requests only; `state.down` stops it too.
+   */
+  const babies: BabyRead[] = [];
+  const babiesFailNext: (ApiFailure | "ok")[] = [];
 
   /** Stores an entry as the server would. Who logged it is not known here, as on a new phone. */
   function write(
@@ -45,6 +52,17 @@ function fakeServer() {
     options: { method?: string; body?: unknown; ifMatch?: string } = {},
   ): Promise<ApiResult<T>> => {
     const method = options.method ?? "GET";
+    if (path === "/api/babies") {
+      babyRequests.push(method);
+      const failed = state.down ? "network" : babiesFailNext.shift();
+      if (failed !== undefined && failed !== "ok") {
+        return Promise.resolve({ ok: false, error: failed });
+      }
+      const parsed = schema.safeParse({ babies });
+      return Promise.resolve(
+        parsed.success ? { ok: true, data: parsed.data } : { ok: false, error: "unexpected" },
+      );
+    }
     requests.push({
       method,
       path,
@@ -85,7 +103,9 @@ function fakeServer() {
       }
       // As on the real server, an edit keeps who logged the entry (ADR 0015).
       const caregiverId = rows.get(id)?.caregiverId ?? null;
-      return answer(write({ id, ...body, deletedAt: null, caregiverId }));
+      // A missing babyId leaves the baby as it was (ADR 0026).
+      const babyId = body.babyId === undefined ? (rows.get(id)?.babyId ?? null) : body.babyId;
+      return answer(write({ id, ...body, babyId, deletedAt: null, caregiverId }));
     }
     const existing = rows.get(id);
     if (!existing) return Promise.resolve({ ok: false, error: "not_found" });
@@ -96,6 +116,9 @@ function fakeServer() {
   return {
     call: call as unknown as typeof import("../api").apiCall,
     requests,
+    babies,
+    babiesFailNext,
+    babyRequests,
     failNext,
     state,
     rows,
@@ -768,5 +791,211 @@ describe("pulling", () => {
     expect(s.engine.getState().entries.map((e) => e.id)).toEqual([late.id, early.id]);
     await s.engine.remove(late.id);
     expect(s.engine.getState().entries.map((e) => e.id)).toEqual([early.id]);
+  });
+});
+
+describe("babies (ADR 0026)", () => {
+  const FOX: BabyRead = {
+    id: "0b000000-0000-4000-8000-000000000001",
+    icon: "fox",
+    color: "sage",
+    hidden: false,
+    createdAt: "2026-11-10T08:00:00.000Z",
+  };
+  const CAT: BabyRead = { ...FOX, id: "0b000000-0000-4000-8000-000000000002", icon: "cat" };
+  const lastPut = (s: ReturnType<typeof setup>) =>
+    s.server.requests.filter((r) => r.method === "PUT").at(-1);
+
+  it("reads the babies before the times, keeps them on the phone, and shows them offline", async () => {
+    const s = setup();
+    s.server.babies.push(FOX);
+    s.engine.start();
+    await settle();
+    expect(s.server.babyRequests).toEqual(["GET"]);
+    expect(s.engine.getState().babies).toEqual([FOX]);
+    // A new engine on the same phone, offline: the list is still there.
+    s.engine.stop();
+    const again = setup({ online: false });
+    again.server.state.down = true;
+    again.engine.start();
+    await settle();
+    expect(again.engine.getState().babies).toEqual([FOX]);
+  });
+
+  it("a server from before baby profiles (404) means no babies: a list kept here is dropped", async () => {
+    const s = setup();
+    s.server.babies.push(FOX);
+    s.engine.start();
+    await settle();
+    expect(s.engine.getState().babies).toEqual([FOX]);
+    s.server.write({ id: "00000000-0000-4000-8000-00000000aaaa", ...body(60), deletedAt: null });
+    s.server.babiesFailNext.push("not_found");
+    s.events.document.dispatchEvent(new Event("visibilitychange"));
+    await settle();
+    expect(s.engine.getState().babies).toEqual([]);
+    expect(s.engine.getState().entries).toHaveLength(1);
+    expect(s.engine.getState().status).toBe("saved");
+  });
+
+  it("a babies answer this phone cannot read keeps the list it has and never stops the times", async () => {
+    const s = setup();
+    s.server.babies.push(FOX);
+    s.engine.start();
+    await settle();
+    s.server.write({ id: "00000000-0000-4000-8000-00000000bbbb", ...body(60), deletedAt: null });
+    s.server.babiesFailNext.push("unexpected");
+    s.events.document.dispatchEvent(new Event("visibilitychange"));
+    await settle();
+    expect(s.engine.getState().babies).toEqual([FOX]);
+    expect(s.engine.getState().entries).toHaveLength(1);
+    expect(s.engine.getState().status).toBe("saved");
+  });
+
+  it("a sign-in that ended, on the babies read, stops the sync as for the times", async () => {
+    const s = setup();
+    s.server.babiesFailNext.push("unauthorized");
+    s.engine.start();
+    await settle();
+    expect(s.unauthorized()).toBe(1);
+  });
+
+  it("a new time carries its baby; an edit sends the baby only when it changed", async () => {
+    const s = setup();
+    s.server.babies.push(FOX, CAT);
+    s.engine.start();
+    await settle();
+    const added = await s.engine.add({ ...body(60), babyId: FOX.id });
+    await settle();
+    expect(added.babyId).toBe(FOX.id);
+    expect(s.server.rows.get(added.id)?.babyId).toBe(FOX.id);
+    // Minutes only: no babyId in the request, and the server keeps the baby.
+    await s.engine.update(added.id, body(90));
+    await settle();
+    const minutes = lastPut(s);
+    expect(minutes?.body).toEqual(body(90));
+    expect(s.server.rows.get(added.id)?.babyId).toBe(FOX.id);
+    // The baby changes: it is sent.
+    await s.engine.update(added.id, { ...body(90), babyId: CAT.id });
+    await settle();
+    expect(lastPut(s)?.body).toEqual({ ...body(90), babyId: CAT.id });
+    expect(s.engine.getState().entries[0]?.babyId).toBe(CAT.id);
+  });
+
+  it("offline, a change of baby then a change of minutes still sends the baby", async () => {
+    const s = setup();
+    s.engine.start();
+    await settle();
+    const added = await s.engine.add(body(60));
+    await settle();
+    s.server.state.down = true;
+    await s.engine.update(added.id, { ...body(60), babyId: FOX.id });
+    await s.engine.update(added.id, body(120));
+    await settle();
+    s.server.state.down = false;
+    s.timers.fire();
+    await settle();
+    expect(s.server.rows.get(added.id)).toMatchObject({ durationSeconds: 120, babyId: FOX.id });
+  });
+
+  it("clearing the baby before the server confirmed the entry reaches the server (offline)", async () => {
+    const s = setup();
+    s.engine.start();
+    await settle();
+    s.server.state.down = true;
+    const added = await s.engine.add({ ...body(60), babyId: FOX.id });
+    await s.engine.update(added.id, { ...body(60), babyId: null });
+    await settle();
+    s.server.state.down = false;
+    s.timers.fire();
+    await settle();
+    expect(s.server.rows.get(added.id)?.babyId).toBeNull();
+    expect(s.engine.getState().entries[0]?.babyId).toBeNull();
+  });
+
+  it("clearing the baby while the first save is on its way reaches the server too", async () => {
+    const s = setup();
+    s.engine.start();
+    await settle();
+    const release = s.server.holdNext();
+    const added = await s.engine.add({ ...body(60), babyId: FOX.id });
+    await s.engine.update(added.id, { ...body(60), babyId: null });
+    release();
+    await settle();
+    expect(s.server.rows.get(added.id)?.babyId).toBeNull();
+    expect(s.engine.getState().entries[0]?.babyId).toBeNull();
+  });
+
+  it("a time saved with no baby sends no babyId at all, as before babies", async () => {
+    const s = setup();
+    s.engine.start();
+    await settle();
+    const added = await s.engine.add(body(60));
+    await s.engine.update(added.id, body(70));
+    await settle();
+    for (const r of s.server.requests.filter((x) => x.method === "PUT")) {
+      expect(r.body).not.toHaveProperty("babyId");
+    }
+  });
+
+  it("clear the baby, delete the time, Undo, all offline: the clear still reaches the server", async () => {
+    const s = setup();
+    s.server.babies.push(FOX);
+    s.engine.start();
+    await settle();
+    const added = await s.engine.add({ ...body(60), babyId: FOX.id });
+    await settle();
+    expect(s.server.rows.get(added.id)?.babyId).toBe(FOX.id);
+    s.server.state.down = true;
+    const cleared = await s.engine.update(added.id, { ...body(60), babyId: null });
+    if (!cleared) throw new Error("not changed");
+    const gone = await s.engine.remove(added.id);
+    if (!gone) throw new Error("not removed");
+    await s.engine.restore(gone);
+    await settle();
+    s.server.state.down = false;
+    s.timers.fire();
+    await settle();
+    expect(s.server.rows.get(added.id)?.babyId).toBeNull();
+    expect(s.engine.getState().entries[0]?.babyId).toBeNull();
+  });
+
+  it("reads a baby from a newer icon set into the state instead of refusing the list", async () => {
+    const s = setup();
+    const otter = { ...FOX, id: "0b000000-0000-4000-8000-000000000003", icon: "otter" };
+    s.server.babies.push(FOX, otter);
+    s.engine.start();
+    await settle();
+    expect(s.engine.getState().babies.map((b) => b.icon)).toEqual(["fox", "otter"]);
+  });
+
+  it("an edit before the server confirmed the entry, and an undo, carry the baby", async () => {
+    const s = setup();
+    s.engine.start();
+    await settle();
+    s.server.state.down = true;
+    const added = await s.engine.add({ ...body(60), babyId: FOX.id });
+    await s.engine.update(added.id, body(75));
+    await settle();
+    s.server.state.down = false;
+    s.timers.fire();
+    await settle();
+    expect(s.server.rows.get(added.id)).toMatchObject({ durationSeconds: 75, babyId: FOX.id });
+    const gone = await s.engine.remove(added.id);
+    await settle();
+    if (!gone) throw new Error("not removed");
+    await s.engine.restore(gone);
+    await settle();
+    expect(lastPut(s)?.body).toMatchObject({ babyId: FOX.id });
+  });
+
+  it("setBabies keeps a list a baby route answered, then syncs", async () => {
+    const s = setup();
+    s.engine.start();
+    await settle();
+    await s.engine.setBabies([FOX]);
+    expect(s.engine.getState().babies).toEqual([FOX]);
+    await settle();
+    // The sync it starts reads the server's list again.
+    expect(s.server.babyRequests.length).toBeGreaterThanOrEqual(2);
   });
 });
