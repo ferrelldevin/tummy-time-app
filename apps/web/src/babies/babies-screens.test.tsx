@@ -282,3 +282,44 @@ describe("Your babies", () => {
     ).toBeDefined();
   });
 });
+
+describe("review fixes", () => {
+  it("one baby showing and one hidden: the shown baby's totals never include the hidden baby's", async () => {
+    family([baby(FOX, "fox", "clay"), baby(BEAR, "bear", "sage", true)]);
+    await addTime(30, 600, FOX);
+    await addTime(20, 300, BEAR);
+    renderAt("/log");
+    expect((await screen.findAllByText("1 session, 10 minutes in all")).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/2 sessions, 15 minutes in all/)).toBeNull();
+  });
+
+  it("Change a time keeps a baby that another phone changed while the form was open", async () => {
+    family([baby(FOX, "fox", "clay"), baby(BEAR, "bear", "sage")]);
+    const entry = await addTime(30, 600, FOX);
+    renderAt(`/log/entries/${entry.id}/edit`);
+    await screen.findByRole("group", { name: t.forLegend });
+    // Another phone moves the time to Bear; it syncs in under the open form.
+    const sync = await startLogSync();
+    await sync.update(entry.id, {
+      startedAt: entry.startedAt,
+      durationSeconds: entry.durationSeconds,
+      babyId: BEAR,
+    });
+    logPuts = [];
+    fireEvent.change(screen.getByLabelText(en.addTime.minutesLabel), { target: { value: "12" } });
+    fireEvent.click(screen.getByRole("button", { name: en.addTime.submit }));
+    await waitFor(() => {
+      expect(logPuts.length).toBeGreaterThan(0);
+    });
+    // The form sends no baby of its own: Fox (as the form opened) is never put back.
+    expect(logPuts.at(-1)?.body.babyId).not.toBe(FOX);
+    expect(sync.getState().entries.find((e) => e.id === entry.id)?.babyId).toBe(BEAR);
+  });
+
+  it("before the babies have been read once, the header is the plain account link", async () => {
+    stubApi({ signedIn: true, replies: { "GET /api/babies": ["network-error", "network-error"] } });
+    renderAt("/");
+    expect(await screen.findByRole("link", { name: en.account.headerAccount })).toBeDefined();
+    expect(screen.queryByRole("button", { name: t.headerButtonNoBaby })).toBeNull();
+  });
+});

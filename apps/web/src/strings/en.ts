@@ -459,6 +459,8 @@ export const en = {
     deleteConfirm: "Delete for good",
     deleteKeep: "Keep",
     deleted: "Deleted.",
+    // After Stop showing, Show again or Delete worked but the list could not be read again.
+    listLater: "The list here will update when you are back online.",
     hidden: "{baby} is not showing now.",
     shown: "{baby} is showing again.",
     managerOnly: "Only the person who made the family can stop showing or delete a baby.",

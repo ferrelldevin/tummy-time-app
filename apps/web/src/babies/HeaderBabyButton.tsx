@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link as RouterLink } from "react-router";
 import { Dialog } from "../components/Dialog";
 import { Icon } from "../components/Icon";
@@ -18,11 +18,31 @@ const t = en.babies;
  * header shows the plain person button (components/AppShell.tsx).
  */
 export function HeaderBabyButton({ current }: { current: boolean }) {
-  const { showing, picked, pick } = useBabies();
+  const { showing, picked, pick, known } = useBabies();
   const [open, setOpen] = useState(false);
+  // A link in the sheet moves to another screen: focus goes to that screen, not back here.
+  const leaving = useRef(false);
   const close = () => {
     setOpen(false);
   };
+  const leave = () => {
+    leaving.current = true;
+    setOpen(false);
+  };
+  // Until the babies have been read from the server once, the plain account link, as before:
+  // a new phone must not offer "Add your baby" to a family that already has babies.
+  if (!known) {
+    return (
+      <RouterLink
+        to="/account"
+        className="app-header__account"
+        {...(current ? { "aria-current": "page" as const } : {})}
+        aria-label={en.account.headerAccount}
+      >
+        <Icon name="user" size={22} filled />
+      </RouterLink>
+    );
+  }
   return (
     <>
       <button
@@ -39,7 +59,17 @@ export function HeaderBabyButton({ current }: { current: boolean }) {
       >
         {picked ? <BabyAvatar baby={picked} size={40} /> : <Icon name="user" size={22} filled />}
       </button>
-      <Dialog open={open} onClose={close} title={t.sheetTitle} variant="sheet">
+      <Dialog
+        open={open}
+        onClose={close}
+        title={t.sheetTitle}
+        variant="sheet"
+        shouldRestoreFocus={() => {
+          const back = !leaving.current;
+          leaving.current = false;
+          return back;
+        }}
+      >
         <ul className="sheet-list" role="list">
           {showing.map((baby) => {
             const isPicked = baby.id === picked?.id;
@@ -65,7 +95,7 @@ export function HeaderBabyButton({ current }: { current: boolean }) {
             );
           })}
           <li>
-            <RouterLink to="/babies/new" className="sheet-row" onClick={close}>
+            <RouterLink to="/babies/new" className="sheet-row" onClick={leave}>
               <span className="sheet-row__icon sheet-row__icon--add">
                 <Icon name="plus" size={20} />
               </span>
@@ -81,7 +111,7 @@ export function HeaderBabyButton({ current }: { current: boolean }) {
           </li>
           {showing.length > 0 ? (
             <li>
-              <RouterLink to="/babies" className="sheet-row" onClick={close}>
+              <RouterLink to="/babies" className="sheet-row" onClick={leave}>
                 <span className="sheet-row__icon">
                   <Icon name="pencil" size={20} />
                 </span>
@@ -93,7 +123,7 @@ export function HeaderBabyButton({ current }: { current: boolean }) {
             </li>
           ) : null}
           <li>
-            <RouterLink to="/account" className="sheet-row" onClick={close}>
+            <RouterLink to="/account" className="sheet-row" onClick={leave}>
               <span className="sheet-row__icon">
                 <Icon name="user" size={20} />
               </span>

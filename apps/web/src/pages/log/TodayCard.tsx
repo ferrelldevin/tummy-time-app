@@ -20,10 +20,11 @@ export function TodayCard() {
   if (babies.many && babies.picked) {
     const now = new Date();
     const pickedDays = lastSevenDays(timesFor(state.entries, state.babies, babies.picked.id), now);
+    const lineBabies = babies.showing;
     return (
       <div className="stack">
         <ul className="today-lines" role="list">
-          {babies.showing.map((baby) => {
+          {lineBabies.map((baby) => {
             const today = lastSevenDays(timesFor(state.entries, state.babies, baby.id), now).at(-1);
             const word = babyWord(baby);
             return (
@@ -51,7 +52,11 @@ export function TodayCard() {
       </div>
     );
   }
-  const days = lastSevenDays(state.entries, new Date());
+  // One baby showing: that baby's times only, so a hidden baby's minutes never join the total.
+  const days = lastSevenDays(
+    babies.picked ? timesFor(state.entries, state.babies, babies.picked.id) : state.entries,
+    new Date(),
+  );
   const today = days.at(-1);
   return (
     <div className="stack">

@@ -167,7 +167,8 @@ export function StartTummyTime() {
       await sync.add({
         startedAt: new Date(done.startedAtMs).toISOString(),
         durationSeconds: total,
-        babyId: baby?.id ?? null,
+        // No baby (none yet, or not read yet): no babyId at all, as before babies.
+        ...(baby ? { babyId: baby.id } : {}),
       });
       setMessage(
         babies.many && baby
@@ -214,7 +215,7 @@ export function StartTummyTime() {
           </Link>
         ) : null}
       </div>
-      <RecentLog state={state} baby={babies.many ? babies.picked : null} />
+      <RecentLog state={state} baby={babies.picked} />
     </Page>
   );
 }

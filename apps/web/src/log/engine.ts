@@ -49,6 +49,12 @@ export interface SyncState {
   savedAfterWaiting: boolean;
   /** The family's babies as last read from the server, hidden ones too (ADR 0026). */
   babies: BabyRead[];
+  /**
+   * True once this phone has read the family's babies from the server at least once (now or on an
+   * earlier visit). Until then an empty list means "not known yet", not "no babies": a new phone
+   * must not offer "Add your baby" to a family that already has babies.
+   */
+  babiesKnown: boolean;
 }
 
 export interface LogSync {
@@ -150,6 +156,7 @@ export function createLogSync(deps: SyncDeps): LogSync {
     status: "saved",
     savedAfterWaiting: false,
     babies: [],
+    babiesKnown: false,
   };
   /**
    * `waited`: a send failed while changes were in the outbox, so they waited on this phone. Reset
@@ -183,10 +190,11 @@ export function createLogSync(deps: SyncDeps): LogSync {
 
   async function refresh(): Promise<void> {
     if (store === null || stopped) return;
-    const [all, pending, babies] = await Promise.all([
+    const [all, pending, babies, babiesKnown] = await Promise.all([
       store.allEntries(),
       store.pendingCount(),
       store.babies(),
+      store.babiesKnown(),
     ]);
     if (isStopped()) return;
     // Changes already waiting when this phone's copy is first read were left from before (the app
@@ -199,6 +207,7 @@ export function createLogSync(deps: SyncDeps): LogSync {
       status: statusNow(pending),
       savedAfterWaiting,
       babies,
+      babiesKnown,
     });
   }
 

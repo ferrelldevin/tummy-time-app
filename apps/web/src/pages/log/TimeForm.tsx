@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { LOG_MAX_AGE_MS, type PutLogBody } from "@tummy/shared";
 import { Button } from "../../components/Button";
 import { TextField } from "../../components/TextField";
@@ -50,6 +50,13 @@ export function TimeForm({
   baby,
 }: TimeFormProps) {
   const [babyId, setBabyId] = useState<string | null>(() => baby?.initial ?? null);
+  // Whether the person picked a baby here. Until they do, a picker that appears late (a second
+  // baby arrived while the form was open) takes its first value, and a change sends no baby.
+  const [babyTouched, setBabyTouched] = useState(false);
+  const babyInitial = baby?.initial ?? null;
+  useEffect(() => {
+    if (!babyTouched) setBabyId(babyInitial);
+  }, [babyInitial, babyTouched]);
   const [now] = useState(() => new Date());
   const [day, setDay] = useState(() => unchanged?.input.day ?? localDayKey(now));
   const [time, setTime] = useState(() => unchanged?.input.time ?? "");
@@ -80,7 +87,10 @@ export function TimeForm({
     setSaving(true);
     let problem: string | undefined;
     try {
-      problem = await onSave(baby ? { ...checked.body, babyId } : checked.body);
+      // A new time carries the baby picked. A change carries it only when the person changed it
+      // here, so a baby fixed on another phone meanwhile is not put back.
+      const sendBaby = baby !== undefined && (unchanged === undefined || babyTouched);
+      problem = await onSave(sendBaby ? { ...checked.body, babyId } : checked.body);
     } catch {
       problem = en.account.errors.unexpected;
     }
@@ -109,7 +119,10 @@ export function TimeForm({
           <BabyPicker
             babies={baby.babies}
             value={babyId}
-            onChange={setBabyId}
+            onChange={(id) => {
+              setBabyTouched(true);
+              setBabyId(id);
+            }}
             allowNone={baby.allowNone ?? false}
           />
         ) : null}

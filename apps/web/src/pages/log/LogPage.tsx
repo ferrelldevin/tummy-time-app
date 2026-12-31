@@ -56,12 +56,13 @@ export function LogPage() {
   // only matters with two or more babies showing. Never one sum over all babies.
   const babies = useBabies();
   const [filter, setFilter] = useState<string | undefined>(undefined);
-  const shownBaby: BabyRead | null = !babies.many
-    ? null
-    : filter === "everyone"
+  // With one baby showing, that baby's times (a hidden baby's times never join its totals).
+  const shownBaby: BabyRead | null =
+    babies.many && filter === "everyone"
       ? null
       : (babies.showing.find((b) => b.id === filter) ?? babies.picked);
-  const everyone = babies.many && shownBaby === null;
+  // Everyone: per-baby totals, whenever the family has babies (also when none is showing).
+  const everyone = shownBaby === null && state.babies.length > 0;
   const entries = shownBaby ? timesFor(state.entries, state.babies, shownBaby.id) : state.entries;
 
   // Arrived from "Add a time" after saving: say so in the live region (written after the
@@ -78,10 +79,10 @@ export function LogPage() {
   }, [undo]);
 
   useEffect(() => {
-    if (focusId === null || !state.entries.some((e) => e.id === focusId)) return;
+    if (focusId === null || !entries.some((e) => e.id === focusId)) return;
     document.getElementById(deleteButtonId(focusId))?.focus();
     setFocusId(null);
-  }, [focusId, state.entries]);
+  }, [focusId, entries]);
 
   async function remove(entry: LocalEntry) {
     if (sync === null) return;

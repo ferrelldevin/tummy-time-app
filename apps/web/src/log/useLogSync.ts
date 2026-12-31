@@ -9,6 +9,7 @@ const NOT_READY: SyncState = {
   status: "saved",
   savedAfterWaiting: false,
   babies: [],
+  babiesKnown: false,
 };
 const noSubscribe = () => () => undefined;
 

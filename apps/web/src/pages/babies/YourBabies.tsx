@@ -43,6 +43,8 @@ export function YourBabies() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [toDelete, setToDelete] = useState<BabyRead | null>(null);
   const manager = role !== null && role !== "helper";
+  // While the session loads, no role yet: say nothing about who may hide or delete.
+  const helper = role === "helper";
 
   const arrived = (location.state as { message?: string } | null)?.message;
   useEffect(() => {
@@ -75,8 +77,8 @@ export function YourBabies() {
     setBusyId(baby.id);
     const result = await work();
     if (result.ok) {
-      await reloadBabies(sync);
-      setMessage(done);
+      const list = await reloadBabies(sync);
+      setMessage(list === null ? `${done} ${t.listLater}` : done);
     } else {
       setProblem(problemFor(result.error ?? "unexpected"));
     }
@@ -148,7 +150,7 @@ export function YourBabies() {
         {showing.map((b) => row(b, false))}
       </ul>
       {manager && showing.length > 0 ? <p className="hint">{t.hideHint}</p> : null}
-      {!manager && showing.length > 0 ? <p className="hint">{t.managerOnly}</p> : null}
+      {helper && showing.length > 0 ? <p className="hint">{t.managerOnly}</p> : null}
       {suggestedLook(state.babies) ? (
         <Link to="/babies/new" appearance="primary" block>
           {t.addBaby}

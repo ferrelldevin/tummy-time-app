@@ -6,6 +6,11 @@ import { showingBabies } from "./rules";
 export interface BabiesView {
   /** False until this phone's copy of the log has opened. */
   ready: boolean;
+  /**
+   * True once the family's babies have been read from the server at least once. Until then the
+   * screens act as before babies: nothing asks, and nothing offers to add a first baby.
+   */
+  known: boolean;
   /** Every baby the family has, hidden ones too, in the order they were added. */
   all: BabyRead[];
   /** The babies the family shows, in the order they were added. */
@@ -33,6 +38,7 @@ export function useBabies(): BabiesView {
   const showing = showingBabies(state.babies);
   return {
     ready: state.ready,
+    known: state.babiesKnown,
     all: state.babies,
     showing,
     picked: pickedFrom(state.babies, pickedBabyId),

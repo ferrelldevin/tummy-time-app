@@ -71,12 +71,8 @@ export function EditTime() {
             }
           : {})}
         onSave={async (body) => {
-          // The baby only goes with the change when it changed: a missing babyId leaves it.
-          const { babyId, ...rest } = body;
-          const saved = await sync.update(
-            entry.id,
-            askBaby && babyId !== (entry.babyId ?? null) ? body : rest,
-          );
+          // The form adds babyId only when the person changed it: a missing one leaves it.
+          const saved = await sync.update(entry.id, body);
           if (saved === undefined) return en.caregivers.entry.notFound;
           void navigate(`/log/entries/${entry.id}`, { replace: true, state: { saved: true } });
           return undefined;
