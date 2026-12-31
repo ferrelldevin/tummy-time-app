@@ -565,7 +565,7 @@ export const studyContentIndex: StudyContentIndex = {
       },
     },
     "when-to-begin": {
-      version: 3,
+      version: 4,
       versions: {
         "1": {
           screens: 0,
@@ -585,10 +585,16 @@ export const studyContentIndex: StudyContentIndex = {
           pictures: 0,
           groups: 0,
         },
+        "4": {
+          screens: 6,
+          checks: [3],
+          pictures: 0,
+          groups: 0,
+        },
       },
     },
     "why-tummy-time": {
-      version: 4,
+      version: 5,
       versions: {
         "1": {
           screens: 0,
@@ -609,6 +615,12 @@ export const studyContentIndex: StudyContentIndex = {
           groups: 0,
         },
         "4": {
+          screens: 8,
+          checks: [3],
+          pictures: 0,
+          groups: 0,
+        },
+        "5": {
           screens: 8,
           checks: [3],
           pictures: 0,

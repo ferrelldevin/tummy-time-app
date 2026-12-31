@@ -4,7 +4,7 @@ import { createAuth } from "./auth/index.js";
 import { assertRowAccessOnly, openDb, PrivilegeError } from "./db/client.js";
 import { loadAppDbSettings } from "./db/config.js";
 import { EnvError, loadEnv } from "./env.js";
-import { authRateLimits } from "./http/security.js";
+import { authRateLimits, globalRateLimit } from "./http/security.js";
 import { loadStudySettings } from "./study/config.js";
 
 try {
@@ -13,6 +13,9 @@ try {
   // (browser tests only) raises the sign-up limit under NODE_ENV=test and stops the API here
   // anywhere else, before anything connects.
   const rateLimits = authRateLimits(env, process.env.NODE_ENV);
+  // The general limit, 300 requests a minute per address. API_RATE_LIMIT_MAX (browser tests only)
+  // raises it under NODE_ENV=test and stops the API here anywhere else.
+  const rateLimit = globalRateLimit(env, process.env.NODE_ENV);
   // Sign-in settings are checked before anything connects: a missing secret, a wrong origin or
   // dev-fake outside development and test stops the API here.
   const authSettings = loadAuthSettings();
@@ -43,6 +46,7 @@ try {
     ...env,
     db,
     appOrigin: authSettings.appOrigin,
+    rateLimit,
     auth,
     study: { enabled: study.enabled },
   });

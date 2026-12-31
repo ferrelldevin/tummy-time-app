@@ -8,8 +8,8 @@ import { openTheTimer } from "../e2e/timer-helpers";
 /**
  * A screenshot of every screen, day and night, at each phone size in playwright.demo.config.ts,
  * for a person to look through (CI keeps them as the "screen-tour" artifact). Each screen must
- * also pass axe, not scroll sideways, and have no control smaller than 44 by 44 px other than a
- * link inside a sentence (WCAG 2.2 2.5.8 lets those be smaller; our own rule is 44 px).
+ * also pass axe, not scroll sideways, and have no control smaller than 48 by 48 px other than a
+ * link inside a sentence (WCAG 2.2 2.5.8 lets those be smaller; our own rule is 48 px, the store check).
  */
 
 const OUT = resolve(import.meta.dirname, "..", "tour-shots");
@@ -26,9 +26,9 @@ const CONTROLS =
   "a[href], button, select, textarea, input:not([type=hidden]), summary, [role=button], [role=tab]";
 
 /**
- * Controls a finger has to hit that are under 44 px either way. Links inside running text are
+ * Controls a finger has to hit that are under 48 px either way. Links inside running text are
  * left out. The size is the area that takes a press, a button's tap layer included, measured by
- * the same pressBox as every other 44 px check (../e2e/layout.ts), which proves each grown edge
+ * the same pressBox as every other tap-size check (../e2e/layout.ts), which proves each grown edge
  * with the browser's own hit test.
  */
 async function smallTargets(page: Page, screen: string): Promise<SmallTarget[]> {
@@ -61,7 +61,9 @@ async function smallTargets(page: Page, screen: string): Promise<SmallTarget[]> 
     if (box.width === 0 || box.height === 0) continue;
     // The skip link sits off screen until focused.
     if (box.bottom < 0 || box.right < 0) continue;
-    if (box.width < 44 || box.height < 44) {
+    // 48 px, the store check's floor (--target-min); half a pixel allows for a box that lands on
+    // a fractional position.
+    if (box.width < 47.5 || box.height < 47.5) {
       out.push({
         screen,
         text,
@@ -105,9 +107,47 @@ for (const theme of ["light", "dark"] as const) {
     const tap = async (path: string) => {
       await page.locator(`a[href="${path}"]`).first().click();
     };
+    // The Draft badge is on Home only, at its foot in the main area, no longer in the header.
     const openBadge = async () => {
-      await page.getByRole("button", { name: "About this draft" }).click();
+      await expect(
+        page.getByRole("banner").getByRole("button", { name: "About this draft" }),
+      ).toHaveCount(0);
+      await page
+        .getByRole("main")
+        .locator(".home-draft")
+        .getByRole("button", { name: "About this draft" })
+        .click();
       await expect(page.getByRole("dialog", { name: "About this draft" })).toBeVisible();
+    };
+    // There is no Log tab now: the log lives inside the timer. Signed out, the way to Welcome is
+    // the bar's Timer, then the timer's "Sign in to keep a log" (the timer is open by then, see
+    // openTheTimer below). Signed in, the way to the Log is the bar's Timer, then "See every day".
+    const timerTab = async () => {
+      await page
+        .getByRole("navigation", { name: "Main" })
+        .getByRole("link", { name: "Timer" })
+        .click();
+      await expect(h1).toHaveText("Start tummy time");
+    };
+    const toWelcome = async () => {
+      await timerTab();
+      await tap("/welcome");
+    };
+    const toLog = async () => {
+      await timerTab();
+      await page.getByRole("link", { name: "See every day" }).click();
+    };
+    // Signed in, the header's round button opens "Who is this for?", and Your account is a row in
+    // it (ADR 0026).
+    const account = async () => {
+      await page
+        .getByRole("banner")
+        .getByRole("button", { name: /open your account/ })
+        .click();
+      await page
+        .getByRole("dialog")
+        .getByRole("link", { name: /^Your account/ })
+        .click();
     };
     const visit = async (path: string, name: string, heading: string | RegExp) => {
       await tap(path);
@@ -144,8 +184,8 @@ for (const theme of ["light", "dark"] as const) {
     await openTheTimer(page);
     await visit("/start-tummy-time", "timer-signed-out", "Start tummy time");
     await tap("/");
-    // About and Add to home screen are reached from the Draft badge in the header (Home has no
-    // footer). The open popover gets its own picture, for the same checks as a screen.
+    // About and Add to home screen are reached from the Draft badge at the foot of Home (Home has
+    // no footer). The open popover gets its own picture, for the same checks as a screen.
     await openBadge();
     await shoot("home-draft-badge-open", "TeleTummy");
     await visit("/about", "about", "About this app");
@@ -153,21 +193,23 @@ for (const theme of ["light", "dark"] as const) {
     await tap("/");
     await openBadge();
     await visit("/add-to-home-screen", "add-to-home-screen", "Add to your home screen");
-    await visit("/log", "welcome", "Welcome");
+    await toWelcome();
+    await shoot("welcome", "Welcome");
     await visit("/create-family", "create-family", "Create a family");
-    await tap("/log");
+    await toWelcome();
     await visit("/create-account", "create-account", "Start without an email");
-    await tap("/log");
+    await toWelcome();
     await visit("/sign-in", "sign-in", "Sign in");
     await visit("/forgot-password", "forgot-password", "Forgot your password?");
-    await tap("/log");
+    await toWelcome();
     await visit("/sign-in/family-code", "sign-in-code", "Sign in with a family code");
 
     // Signed in as the sample family, with its made-up week.
     await page.getByRole("textbox", { name: "Family code", exact: true }).fill("DEMQ 2345 TEST");
     await page.getByLabel("PIN", { exact: true }).fill("246810");
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
-    await visit("/log", "who-is-using", "Who is using this phone?");
+    // Signing in moves to the Log by itself, which first asks who is using the phone.
+    await shoot("who-is-using", "Who is using this phone?");
     await page.getByRole("radio", { name: "I'm new here" }).check();
     await shoot("who-is-using-new", "Who is using this phone?");
     await page.getByLabel("Your first name or a nickname", { exact: true }).fill("Robin");
@@ -180,13 +222,14 @@ for (const theme of ["light", "dark"] as const) {
     await shoot("log", "Log");
     await page.locator(".log-entry a").first().click();
     await shoot("entry", "Tummy time");
-    await tap("/log");
+    await toLog();
     await visit("/log/add", "add-a-time", "Add a time");
     await tap("/");
     await shoot("home-signed-in", "TeleTummy");
     // Still open: lesson progress stays on the phone through sign-in (openTheTimer above).
     await visit("/start-tummy-time", "timer-signed-in", "Start tummy time");
-    await visit("/account", "account", "Your account");
+    await account();
+    await shoot("account", "Your account");
     await visit("/account/who-is-logging", "who-is-logging", "Who is logging");
     // Each caregiver's card is the list item: the list draws no bullet of its own beside the
     // cards (it did, with no style for the list), and the cards do not touch.
@@ -200,10 +243,10 @@ for (const theme of ["light", "dark"] as const) {
     expect(second.y - (first.y + first.height)).toBeGreaterThan(0);
     await page.locator(".caregiver-card__name a").first().click();
     await shoot("person-times", /^Times logged by /);
-    await tap("/account");
+    await account();
     await visit("/account/who-is-using", "change-who", "Who is using this phone?");
     // Share with a caregiver is for the family's owner; the sample family code signs in a helper.
-    await tap("/account");
+    await account();
     await visit("/account/add-sign-in", "add-sign-in", "Add your own sign-in");
 
     writeFileSync(resolve(OUT, `${prefix}-small-targets.json`), JSON.stringify(small, null, 2));

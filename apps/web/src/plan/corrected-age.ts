@@ -43,10 +43,16 @@ export type CorrectedAge =
   /** A range in whole weeks. `min` may be 0 when the baby may not be past the due date yet. */
   | { kind: "range"; minWeeks: number; maxWeeks: number };
 
-export function correctedAge(age: AgeChoice, born: BornChoice): CorrectedAge {
+/**
+ * `weeksSince`: whole weeks since the answers were given (ADR 0026, the week kept with them). The
+ * baby is that much older now, so both ends of the age range move on by it.
+ */
+export function correctedAge(age: AgeChoice, born: BornChoice, weeksSince = 0): CorrectedAge {
   if (born === "not-sure") return { kind: "unknown" };
   if (born === "on-time") return { kind: "not-needed" };
-  const [ageMin, ageMax] = AGE_WEEKS[age];
+  const since = Math.max(0, Math.floor(weeksSince));
+  const ageMin = AGE_WEEKS[age][0] + since;
+  const ageMax = AGE_WEEKS[age][1] + since;
   const [earlyMin, earlyMax] = EARLY_WEEKS[born];
   const max = ageMax - earlyMin;
   if (max <= 0) return { kind: "before-due-date" };

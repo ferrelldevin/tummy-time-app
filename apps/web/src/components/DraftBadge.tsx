@@ -17,8 +17,8 @@ export function hasDraftLessons(lessons: readonly Lesson[]): boolean {
 }
 
 /**
- * The small "Draft" badge in the header, on the same row as Sign in. Tapping it opens a popover
- * with the full words: "Test site. Sample data." on a test site (build setting SITE_BANNER=test,
+ * The small "Draft" badge at the foot of Home, Lessons and each lesson screen. Tapping it opens a
+ * popover with the full words: "Test site. Sample data." on a test site (build setting SITE_BANNER=test,
  * build plan Block 8), "Draft. Not yet reviewed by a clinician." while any lesson is a draft, and
  * links to About this app and Add to home screen. With neither, it draws nothing, so the real site
  * with signed-off lessons shows no badge at all.
@@ -38,8 +38,8 @@ export function hasDraftLessons(lessons: readonly Lesson[]): boolean {
  * screen that shows the draft label itself.
  *
  * This file loads with the lesson files (pages/ContentRoutes.tsx), not with the first screen; the
- * header draws it through DraftBadgeSlot.tsx. `testSite` exists so tests can try both states
- * without rebuilding.
+ * screens draw it through DraftBadgeSlot.tsx (Home) or directly (Lessons, lesson screens).
+ * `testSite` exists so tests can try both states without rebuilding.
  */
 /**
  * What a tap is meant to focus: a link, button, field (or the label of one), or anything in the Tab

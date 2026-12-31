@@ -118,6 +118,8 @@ strong {
   align-items: center;
   gap: var(--space-2);
   min-height: var(--target-min);
+  /* Under 360 px the name leaves sight and the mark is 36 px: the link stays a full target. */
+  min-width: var(--target-min);
   color: var(--color-text);
   text-decoration: none;
   border-radius: var(--radius-1);
@@ -134,44 +136,82 @@ strong {
   letter-spacing: -0.01em;
   line-height: 1.1;
 }
-/* Sign in / Account: a quiet pill with a full-size tap target. Two classes, so it wins over
-   .link, which the same element also carries. */
-.app-header .app-header__link {
+/* "Worried?": soft red words on a soft red tint, one tap to When to call (Devin's pick, Dec 30:
+   no phone, no red circle). --color-danger on --color-danger-bg is 6.4 to 1 by day and 7.7 at
+   night (BottomBar.tabs.test.tsx). The control corner, as every button in the studio's system.
+   A full-size tap target. */
+.app-header__worried {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-height: var(--target-min);
-  min-width: var(--target-min);
   padding: 0 var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius-1);
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
   font-size: 1rem;
-  font-weight: 700;
+  font-weight: 800;
   line-height: 1.2;
   text-decoration: none;
-  border-radius: var(--radius-1);
+  white-space: nowrap;
+}
+/* The round button: the way into sign-in (signed out) or the account (signed in). Its name is
+   the word, since the person icon alone says neither. */
+.app-header__account {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--target-min);
+  height: var(--target-min);
+  border-radius: 50%;
+  border: 2px solid var(--color-primary);
   background: var(--color-surface);
-  border: 1px solid var(--color-hairline);
-  box-shadow: var(--shadow-1);
+  color: var(--color-primary);
 }
 @media (hover: hover) {
-  .app-header .app-header__link:hover {
+  .app-header__worried:hover {
     text-decoration: underline;
     text-underline-offset: 0.2em;
   }
+  .app-header__account:hover {
+    background: var(--color-teal-soft);
+  }
 }
-/* The right end of the header row: the Draft badge, then Sign in / Account. The badge's popover
-   is placed against this box, not the badge: Sign in sits to the badge's right, so a popover lined
-   up on the badge ran off the left of a 360 px screen. Lined up on the header's right edge, it
-   fits on any width, since its max-width is the screen less the header's gutters. */
+/* Under 360 px wide (a 320 px phone) the logo, its name, "Worried?" and the round button do not
+   fit on one row. The name goes from sight (the link keeps it as its name, as the Draft badge's
+   word did) and "Worried?" takes a little less side room, so the row stays one row and every
+   target stays full size. */
+@media (max-width: 22.4375rem) {
+  .brand__name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .app-header__worried {
+    padding: 0 var(--space-3);
+  }
+}
+/* The right end of the header row: "Worried?", then the round button. */
+/* It may wrap too: at 320 px with text at 200%, a wider fallback font (before Nunito loads, or
+   where it cannot) made "Worried?" and the round button 8 px wider than the row, and the page
+   scrolled sideways. Wrapped, the round button goes under "Worried?", at the right. */
 .app-header__end {
   position: relative;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
   gap: var(--space-2);
+  max-width: 100%;
   margin-left: auto;
 }
 /* The Draft badge (components/DraftBadge.tsx): a quiet tinted pill, no border and no shadow, so it
-   reads as a status mark beside the Sign in pill and not as a second button competing with it.
-   Full 44 px tap target. */
+   reads as a status mark and not as a second button competing with the ones beside it.
+   Full 48 px tap target. */
 .draft-badge {
   display: inline-flex;
   align-items: center;
@@ -199,8 +239,7 @@ strong {
     text-underline-offset: 0.2em;
   }
 }
-/* Under 360 px the logo, the word and Sign in do not fit on one row, and the row would grow when
-   the badge comes in. There the badge shows its icon only; its name for screen readers stays. */
+/* On a narrow phone the badge shows its icon only; its name for screen readers stays. */
 @media (max-width: 22.4375rem) {
   .draft-badge {
     padding: 0;
@@ -218,8 +257,9 @@ strong {
 .draft-badge-wrap {
   display: flex;
 }
-/* The popover: a soft card under the badge and Sign in, its right edge on the header's right edge
-   (see .app-header__end). It never runs past the screen: at most the screen less the gutters. */
+/* The popover: a soft card by the badge, its right edge on the badge's right edge. At the foot of
+   a screen it opens upward (.home-draft, .page-draft). It never runs past the screen: at most the
+   screen less the gutters. */
 .draft-popover {
   position: absolute;
   top: calc(100% + var(--space-2));
@@ -277,6 +317,11 @@ strong {
   align-items: center;
   min-height: var(--target-min);
 }
+/* The offline note keeps the screen's normal gap above the page; it touched the page's heading
+   (Dec 31 screen walk). */
+.offline-slot > .alert {
+  margin-bottom: var(--space-4);
+}
 .app-main {
   flex: 1;
   padding: var(--space-5) var(--space-4) var(--space-7);
@@ -301,7 +346,7 @@ strong {
   margin-top: var(--space-4);
 }
 
-/* Bottom bar: a floating pill with five tabs (the design studio's bar). It stays in the page's
+/* Bottom bar: a floating pill with three tabs, Home, Timer and Lessons (Devin's pick, Dec 30). It stays in the page's
    flow, so it never covers content, and the page shows around it. */
 .bottom-bar {
   flex: none;
@@ -314,10 +359,7 @@ strong {
   padding-left: calc(10px + env(safe-area-inset-left, 0px));
   padding-right: calc(10px + env(safe-area-inset-right, 0px));
 }
-/* One row. Each tab is as wide as its word, and the room left over is shared out evenly, so the
-   long "When to call" does not squeeze the short words and every tab keeps the same look. At 16 px
-   the five words and their padding need about 324 px, so they stay on one line from a 360 px wide
-   phone up. Narrower, "When to call" alone wraps to two lines; nothing overlaps or is cut off. */
+/* One row. The three tabs share the width evenly, so all three are the same size. */
 .bottom-bar ul {
   display: flex;
   flex-wrap: nowrap;
@@ -334,7 +376,7 @@ strong {
 }
 .bottom-bar li {
   display: flex;
-  flex: 1 1 auto;
+  flex: 1 1 0;
 }
 .bar-item {
   display: flex;
@@ -357,10 +399,9 @@ strong {
   font-weight: 700;
 }
 .bar-item__label {
-  /* When "When to call" must wrap, it wraps as "When / to call", not with one word left alone. */
   text-wrap: balance;
 }
-/* Every icon sits in a box of the same height, so the words of all five tabs line up. */
+/* Every icon sits in a box of the same height, so the words of all three tabs line up. */
 .bar-item__icon {
   display: grid;
   place-items: center;
@@ -378,15 +419,23 @@ strong {
     text-underline-offset: 0.2em;
   }
 }
-/* "When to call": the same muted word and pill as the others, with its phone in a small red chip.
-   The urgent red is used nowhere else. The chip is a shape, not text: red on the white bar is at
-   least 3:1 in both themes, and the white phone on red more. The thin ring in the bar's own color
-   keeps that edge on the tinted pill too (night red on the tinted pill alone is under 3:1). */
-.bar-item--call .bar-item__icon {
-  width: 32px;
-  border-radius: var(--radius-pill);
-  background: var(--color-urgent);
-  color: var(--color-on-urgent);
+/* The small lock on the Timer tab until the first lesson is done (ADR 0024): a round badge at the
+   icon's upper right, in the tab's own colors so it reads as part of the tab, with a ring in the
+   bar's color so it keeps an edge on the tinted pill. The words say it too (visually hidden). */
+.bar-item__icon {
+  position: relative;
+}
+.bar-item__lock {
+  position: absolute;
+  top: -4px;
+  right: -9px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--color-text-muted);
+  color: var(--color-surface);
   box-shadow: 0 0 0 2px var(--color-surface);
 }
 
@@ -426,9 +475,9 @@ strong {
     text-decoration-thickness: 0.15em;
   }
 }
-/* A button is drawn at --control-height (40 px), slimmer than the 45 px tap target. The tap
+/* A button is drawn at --control-height (40 px), slimmer than the 48 px tap target. The tap
    layer (.btn::after, below) makes up the difference, so the target a finger has to hit stays
-   45 px tall. position: relative is what that layer is measured from. */
+   48 px tall (the store check's 48 dp). position: relative is what that layer is measured from. */
 .btn {
   position: relative;
   display: inline-flex;
@@ -481,15 +530,27 @@ strong {
     background: var(--color-teal-soft);
   }
 }
+/* Soft red: an act that removes something. Danger words on the danger tint (contrast in
+   design/tokens.test.ts), with the red edge, so it reads as red without shouting. */
+.btn--danger {
+  background: var(--color-danger-bg);
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+@media (hover: hover) {
+  .btn--danger:hover {
+    background: var(--color-surface);
+  }
+}
 .btn--block {
   display: flex;
   width: 100%;
 }
 /* Two full-width buttons one under the other in a card. A card puts no space between its
-   children, so they touched; drawn at 40 px, the tap layer of each (2.5 px above and below)
+   children, so they touched; drawn at 40 px, the tap layer of each (4 px above and below)
    then reached into the other, and the lower one took the presses meant for the bottom edge of
-   the upper one (its target shrank to 42.5 px). The space is the card's own rhythm (--space-4),
-   more than the 5 px the two layers need, and it gives the pair room to breathe. */
+   the upper one (its target shrank). The space is the card's own rhythm (--space-4),
+   more than the 8 px the two layers need, and it gives the pair room to breathe. */
 .card > .btn--block + .btn--block {
   margin-top: var(--space-4);
 }
@@ -579,9 +640,27 @@ strong {
 .card li + li {
   margin-top: var(--space-2);
 }
+/* Each card opens that person's times: the name is a row with an arrow (.row-link), and the facts
+   under it are plain lines, not a bulleted list (Dec 31 screen walk). */
+.caregiver-card__name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  font-size: 1.15rem;
+}
+.card .caregiver-card__facts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  color: var(--color-text-muted);
+}
+.card .caregiver-card__facts li + li {
+  margin-top: var(--space-1);
+}
 /* Who is logging: one card per caregiver. The list itself draws no bullets (each card is the
    item; role="list" keeps it a list for Safari), and the cards keep the same gap as other stacked
-   cards. The facts inside a card keep the card's own bullets above. */
+   cards. */
 .caregiver-list {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -704,6 +783,18 @@ strong {
   display: flex;
   justify-content: flex-end;
   margin-top: var(--space-5);
+}
+/* Keep and Delete side by side, the same size, on one line (they wrap under each other only when
+   the words no longer fit, as at 200% text). */
+.dialog__actions--pair {
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.dialog__actions--pair > .btn {
+  flex: 1 1 8rem;
+  /* Less side padding than a lone button, so "Delete for good" stays on one line on a 360 px
+     phone beside Keep. */
+  padding-inline: var(--space-3);
 }
 
 /* Lessons and the "When to call" card */
@@ -894,6 +985,56 @@ strong {
   margin: 0;
   flex: 1 1 12rem;
 }
+/* The log's quieter ways in, under Start tummy time: Add a time and, for a new helper, Finish the
+   basics. One row where they fit. */
+.log-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+}
+/* The log inside the Timer: "Your log", then the latest day with clear room between the two
+   headings (Dec 30: "Your log" and "Yesterday" sat too tight), its times in one card, and
+   "See every day". */
+.recent-log {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+.recent-log__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--space-3);
+}
+.recent-log__head > h2 {
+  margin: 0;
+}
+/* Beside "Your log": no room held, since nothing below it moves when the words come. */
+.sync-status--inline {
+  min-height: 0;
+}
+/* The log's delete message stays in the page (a live region must be there before it speaks), but
+   holds no room until the person deletes a time: an empty line looked like a missing message (Dec
+   31 sheet review). It only changes when the person acts, so nothing moves under a finger. */
+.page > .log-notice:not(:has(button)):has(> p:empty) {
+  min-height: 0;
+  margin-top: 0;
+}
+.recent-log > p {
+  margin: 0;
+}
+.recent-log__day > h3 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--font-size-lead);
+}
+.recent-log__day > .log-day__total {
+  margin: 0;
+}
+.recent-log > .link {
+  justify-self: start;
+}
 .log-day > h2 {
   margin: var(--space-5) 0 var(--space-1);
   font-size: var(--font-size-h3);
@@ -915,9 +1056,13 @@ strong {
   border-radius: var(--radius-2);
   box-shadow: var(--shadow-1);
 }
+/* Baseline, so the time and "By Sam" sit on one line: the time is a link with a 48 px line box
+   for its tap target, and centring put its words lower than the plain text beside it. */
 .log-entry {
   display: flex;
   flex-wrap: wrap;
+  /* Centered, not on the baseline: a baby's picture has no baseline of its own, so on the
+     baseline the baby and "By Sam" sat a little higher than the time (Dec 31 sheet review). */
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2) var(--space-3);
@@ -932,6 +1077,81 @@ strong {
 }
 .log-entry__time {
   font-weight: 700;
+}
+/* Who logged it, also on its own in the Timer's short log: no paragraph margin, so it stays centered
+   on the time (a margin below had lifted it a few pixels, Dec 31 pictures). */
+.log-entry__by {
+  margin: 0;
+}
+/* Whose time and who logged it: one line, each part centered on the other. */
+.log-entry__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  color: var(--color-text-muted);
+}
+/* A row that opens its own screen (a time in the log, a person in Who is logging, a page from Your
+   account): the words in the text color, no underline, and an arrow at the end, like the lesson
+   rows, so it reads as a row and not as a link in a sentence (Dec 31 screen walk). The link's
+   layer covers the whole row, so a press anywhere on it opens the screen; a link inside the row
+   (a time with no baby yet) sits above that layer and keeps its own press. */
+.link.row-link {
+  color: var(--color-text);
+  text-decoration: none;
+}
+.row-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.log-entry,
+.caregiver-card,
+.row-list > li {
+  position: relative;
+}
+.log-entry__meta a {
+  position: relative;
+  z-index: 1;
+}
+.row-go {
+  display: inline-flex;
+  flex: none;
+  margin-left: auto;
+  color: var(--color-primary);
+}
+@media (hover: hover) {
+  .row-link:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 0.08em;
+    text-underline-offset: 0.2em;
+  }
+}
+/* Your account's other pages: one card, a row each. No top margin of its own, so the page's gap
+   between parts (.page > * + *) applies; it touched the Delete account card above (Dec 31 pictures). */
+.row-list {
+  list-style: none;
+  margin-inline: 0;
+  margin-bottom: 0;
+  padding: 0 var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-card-edge);
+  border-radius: var(--radius-2);
+  box-shadow: var(--shadow-1);
+}
+.row-list > li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+}
+.row-list > li + li {
+  border-top: 1px solid var(--color-hairline);
+}
+.row-list .row-link {
+  flex: 1 1 auto;
+  padding-block: var(--space-1);
 }
 .log-entry__warning {
   margin: 0;
@@ -1044,10 +1264,9 @@ strong {
   object-fit: cover;
   background: var(--color-surface-sunk);
 }
-/* Focal points: where each photo's people sit, so the widest frames (the 16:7 next-lesson card,
-   the 16:8 set-up cards) keep the baby whole and the grown-up's face in frame. The baby wins when
-   both cannot fit, so a grown-up's hair can clip at 16:7. Checked at every frame shape from the
-   72x60 row thumbnail to 16:7. Chest also shifts left so the 72x60 row thumbnail keeps the baby; crib keeps the centre. */
+/* Focal points: where each photo's people sit, so the widest frames (the 16:8 set-up cards) keep the baby whole and the grown-up's face in frame. The baby wins when
+   both cannot fit, so a grown-up's hair can clip at 16:8. Checked at every frame shape from the
+   72x60 row thumbnail to 16:8, and the square next-lesson photo. Chest also shifts left so the 72x60 row thumbnail keeps the baby; crib keeps the centre. */
 .illustration--photo[data-scene="chest"] {
   object-position: 30% 50%;
 }
@@ -1208,6 +1427,24 @@ strong {
 }
 
 /* Home */
+/* The Draft badge at the foot of Home, at the right, as it sat in the header. Its popover opens
+   upward there, so it never runs under the bottom bar. Nothing on the real site with signed-off
+   lessons: then the empty row takes no room. */
+.home-draft,
+.page-draft {
+  display: flex;
+  justify-content: flex-end;
+  position: relative;
+}
+.home-draft:empty,
+.page-draft:empty {
+  display: none;
+}
+.home-draft .draft-popover,
+.page-draft .draft-popover {
+  top: auto;
+  bottom: calc(100% + var(--space-2));
+}
 /* Home's h1 is for screen readers only (Page titleHidden), so the first thing seen in the main
    area, the next lesson card, sits at the top with no gap left over from the hidden title. */
 .page > .page-heading.visually-hidden + * {
@@ -1219,20 +1456,28 @@ strong {
    The grid fits two tiles while each can be at least 9 rem wide. With large text (200%) a rem is
    twice as wide, so two no longer fit and the tiles stack, one full-width tile per row: words
    wrap inside a tile, never spill. */
+/* Two columns while each can have 9 rem, one under the other at large text. The columns are sized
+   to their words (minmax to auto, not equal halves), so the left one takes the width "Start tummy
+   time" needs and fits on one line at 360 px, as in Devin's Dec 30 drawing. Measured in Chrome at
+   360: "Start tummy time" tile 179 px, "Baby crying?" 141 px, 9 px gap, in a 336 px row. */
 .home-lead {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), auto));
   gap: var(--space-3);
 }
+/* Slim tiles (Devin's pick, Dec 30): icon beside the words, one line where it fits, 48 px tall,
+   so a full tap target on its own. The icon is inline at the start of the label, so a long label
+   ("Start the first lesson") or big text wraps onto a second line beside it, not under it, and
+   every line stays centred in the tile. */
 .home-tile {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
   justify-content: center;
-  gap: var(--space-1);
+  gap: var(--space-2);
   min-width: 0;
-  min-height: 4.5rem;
-  padding: var(--space-3);
+  min-height: 3rem;
+  padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-2);
   font-weight: 800;
   line-height: 1.25;
@@ -1244,11 +1489,18 @@ strong {
    and hover, and gives it the tile's shape in place of the pill's. */
 .home-tile.btn {
   border-radius: var(--radius-2);
-  padding: var(--space-3);
+  padding: var(--space-2) var(--space-3);
   box-shadow: var(--shadow-2);
 }
 .home-tile__label {
   text-wrap: balance;
+}
+.home-tile__label > .icon {
+  display: inline-block;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-inline-end: var(--space-2);
+  vertical-align: -0.25em;
 }
 /* "Baby crying?": the quieter one. A lilac tint and no shadow. */
 .home-tile--crying {
@@ -1256,7 +1508,7 @@ strong {
   background: var(--color-lilac-soft);
 }
 /* Clay, not red: the urgent red belongs to "When to call" alone. Decorative; the words say it. */
-.home-tile--crying > .icon {
+.home-tile--crying .home-tile__label > .icon {
   color: var(--color-accent);
 }
 @media (hover: hover) {
@@ -1326,10 +1578,10 @@ strong {
   font-size: var(--font-size-lead);
   line-height: var(--line-height-heading);
 }
-.calm-card__hint,
-.next-card__goal {
+.calm-card__hint {
   color: var(--color-text-muted);
 }
+/* The set-up card (Lessons, and Home's base): the photo on top, full width, the words under it. */
 .setup-card {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -1343,21 +1595,58 @@ strong {
 .setup-card__art {
   aspect-ratio: 16 / 8;
 }
+/* Home's "Make it yours" (--compact): a small square photo beside the words (Devin's pick, Dec 30, "Small photo
+   beside the words"), about half the height of a photo on top. It wraps, photo above words, only
+   when the words would get less than 9 rem: never at 320 px, and at large text, where a rem is
+   wider, so the words never squeeze into a thin column. */
+.setup-card--compact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+}
+.setup-card--compact > .stack {
+  padding: 0;
+  flex: 1 1 9rem;
+  min-width: 0;
+  gap: var(--space-1);
+}
+.setup-card--compact > .stack h2 {
+  font-size: 1.15rem;
+}
+.setup-card--compact > .stack .btn {
+  align-self: flex-start;
+  margin-top: var(--space-1);
+}
+.setup-card--compact > .setup-card__art {
+  flex: 0 0 6.5rem;
+  width: 6.5rem;
+  aspect-ratio: 1 / 1;
+  border-radius: var(--radius-1);
+  overflow: hidden;
+}
 @media (hover: hover) {
   .lesson-row:hover {
     border-color: var(--color-border);
   }
 }
-/* The next lesson card: the design studio's "hero", "stacked" (the picture on top, full width,
-   then the words). With a lesson to start it is one white card with the lifted shadow; with none
-   (all done, or waiting) it is a plain section. */
+/* The next lesson card. With a lesson to start it is one white card with the lifted shadow, laid
+   out like "Make it yours" (Devin's pick for that card, Dec 30): a small square photo on the left;
+   on the right the title, the minutes and Draft, Start, and the count of lessons done. It wraps
+   (photo above words) only when the words would get less than 9 rem: never at 320 px, and at large
+   text. With no lesson to start (all done, or waiting) it is a plain section. */
 .next-card {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
 }
 .next-card--lesson {
-  gap: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3);
   overflow: hidden;
   border-radius: var(--radius-2);
   background: var(--color-surface);
@@ -1365,53 +1654,44 @@ strong {
   border: var(--border-width) solid var(--color-card-edge);
 }
 .next-card--lesson > .illustration {
-  width: 100%;
+  flex: 0 0 6.5rem;
+  width: 6.5rem;
   height: auto;
-  aspect-ratio: 16 / 7;
+  aspect-ratio: 1 / 1;
+  border-radius: var(--radius-1);
   background: var(--color-surface-sunk);
 }
 .next-card__body {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-2);
-  padding: var(--space-4) var(--space-4) var(--space-5);
+  gap: var(--space-1);
+  flex: 1 1 9rem;
+  min-width: 0;
   overflow-wrap: anywhere;
 }
-/* "Your next lesson · 3 min": the studio's small clay kicker over the title. */
+/* "Your next lesson": the studio's small clay kicker over the title. */
 .next-card__kicker {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 var(--space-2);
+  margin: 0;
+  font-size: var(--font-size-body);
   color: var(--color-accent);
   font-weight: 800;
 }
-.next-card__kicker > h2 {
-  margin: 0;
-  font-size: var(--font-size-body);
-  color: inherit;
-}
 .next-card__title,
-.next-card__goal,
 .next-card__count,
 .next-card__meta {
   margin: 0;
 }
 .next-card__title {
-  font-size: var(--font-size-h3);
-}
-.next-card__progress {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
+  font-size: 1.15rem;
+  line-height: 1.3;
 }
 .next-card__count {
   color: var(--color-text-muted);
+  font-size: var(--font-size-small);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-/* Start: a pill the size of its words, like the lead, at the card's start edge. */
+/* Start: a pill the size of its words, at the column's start edge, with room above it. */
 .next-card__start {
   justify-self: start;
   margin-top: var(--space-2);
@@ -1442,24 +1722,6 @@ strong {
 /* "See all lessons", at the end of the section's heading row. */
 .section-head__link {
   font-weight: 700;
-}
-/* Today's round play button (the studio's): starts tummy time. 48 px, above the 44 px floor. */
-.today-go {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 3rem;
-  height: 3rem;
-  margin-inline-start: auto;
-  border-radius: 50%;
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-  box-shadow: var(--shadow-1);
-}
-@media (hover: hover) {
-  .today-go:hover {
-    background: var(--color-primary-strong);
-  }
 }
 .today-line {
   margin: 0;
@@ -2185,15 +2447,19 @@ strong {
 }
 
 /* About and demo */
+/* Each label above its code, so "DEMQ 2345 TEST" stays on one line on a small phone; beside it,
+   the code broke into three lines at 360 px (Dec 31 screen walk). */
 .demo-panel__codes {
   display: grid;
-  grid-template-columns: auto 1fr;
-  gap: var(--space-2) var(--space-3);
-  align-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
   margin: 0;
 }
 .demo-panel__codes dd {
   margin: 0;
+}
+.demo-panel__codes dd:not(:last-child) {
+  margin-bottom: var(--space-3);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -2413,14 +2679,17 @@ strong {
   }
   /* The current screen's pill in the bottom bar is a fill alone: mark it with a border too. Every
      tab gets the same 2 px border, in the page's own color, so marking one does not make it
-     bigger and shift the others; the side padding gives back the 2 px, so the five words still
-     fit in one row from 360 px wide. */
+     bigger and shift the others; the side padding gives back the 2 px. */
   .bar-item {
     border: 2px solid Canvas;
     padding-inline: calc(var(--space-1) - 2px);
   }
   .bar-item[aria-current="page"] {
     border: 2px solid Highlight;
+  }
+  /* The lock's dot loses its ring (box-shadow is dropped here): give it an edge instead. */
+  .bar-item__lock {
+    border: 1px solid CanvasText;
   }
 }
 
@@ -2452,10 +2721,22 @@ strong {
   .bar-item__icon {
     display: none;
   }
-  /* Except the red chip: it is what marks "When to call" as urgent, so it stays, beside the word. */
-  .bar-item--call .bar-item__icon {
+  /* The Timer tab's lock stays, beside the word, without the timer drawing: the icons go to save
+     height, but the lock is what says the timer is not open yet. */
+  .bar-item__icon.bar-item__icon--locked {
     display: grid;
-    flex: none;
+    width: auto;
+    height: auto;
+  }
+  .bar-item__icon.bar-item__icon--locked > .icon {
+    display: none;
+  }
+  .bar-item__lock {
+    position: static;
+  }
+  .bar-item--locked {
+    flex-direction: row;
+    gap: var(--space-1);
   }
   /* With the other icons gone, a ring marks the screen you are on, as well as the pill (WCAG
      1.4.1). A ring, not heavier words: it takes no room, so no tab moves when you change screens. */
@@ -2465,10 +2746,9 @@ strong {
 }
 
 /* Large page text (the page's own text size, which a media query cannot see: its rem is the
-   browser's). When the bar is narrower than about 18 of the page's rem, the five words no longer
-   fit in one row, so the tabs wrap into rows, words may wrap, and the icons go to save height,
-   all but the red chip of "When to call", which moves beside its word so it adds no height. The
-   minimum height is in px so a tab stays a 44 px target without doubling with the text. */
+   browser's). When the bar is narrower than about 18 of the page's rem, the words may not fit in
+   one row, so the tabs wrap into rows, words may wrap, and the icons go to save height. The
+   minimum height is in px so a tab stays a 48 px target without doubling with the text. */
 @container bottom-bar (max-width: 18rem) {
   .bottom-bar ul {
     flex-wrap: wrap;
@@ -2477,21 +2757,29 @@ strong {
     flex: 1 1 4rem;
   }
   .bar-item {
-    min-height: 45px;
-    min-width: 45px;
+    min-height: 48px;
+    min-width: 48px;
     padding: var(--space-1);
   }
   .bar-item__icon {
     display: none;
   }
-  /* The chip is what marks "When to call" as urgent: it stays, beside the word, not above it. */
-  .bar-item--call {
+  /* The Timer tab's lock stays, beside the word, without the timer drawing: the icons go to save
+     height, but the lock is what says the timer is not open yet. */
+  .bar-item__icon.bar-item__icon--locked {
+    display: grid;
+    width: auto;
+    height: auto;
+  }
+  .bar-item__icon.bar-item__icon--locked > .icon {
+    display: none;
+  }
+  .bar-item__lock {
+    position: static;
+  }
+  .bar-item--locked {
     flex-direction: row;
     gap: var(--space-1);
-  }
-  .bar-item--call .bar-item__icon {
-    display: grid;
-    flex: none;
   }
   /* With the other icons gone, a ring marks the screen you are on, as well as the pill (WCAG
      1.4.1). A ring, not heavier words: it takes no room, so no tab moves when you change screens. */
@@ -2577,15 +2865,22 @@ strong {
   }
 }
 
-/* Home's "When to call" card: the urgent red marks it, as it marks the tab, and nothing else. */
+/* Home's "When to call" card: a soft red tint and a "!" in the same red words as "Worried?"
+   (Devin, Dec 30: he likes the red-tinted card; the red phone circle read as an end-call
+   button). --color-danger on --color-danger-bg is 6.4 to 1 by day and 7.7 at night. */
 .call-card {
-  background: var(--color-surface);
-  box-shadow: var(--shadow-1);
+  background: var(--color-danger-bg);
 }
 .call-card__icon {
-  background: var(--color-urgent);
-  color: var(--color-on-urgent);
+  background: transparent;
+  color: var(--color-danger);
   box-shadow: none;
+  font-size: 1.5rem;
+  font-weight: 900;
+  line-height: 1;
+}
+.call-card > .icon {
+  color: var(--color-danger);
 }
 
 /* Windows high contrast drops shadows and backgrounds: give the pill and the dots real edges. */
@@ -2705,7 +3000,8 @@ strong {
 .install-card__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
+  /* Rows apart by --button-stack-gap, so wrapped buttons keep their whole tap area. */
+  gap: var(--button-stack-gap) var(--space-2);
   margin-top: var(--space-4);
 }
 .install-card__actions > * {
@@ -2843,7 +3139,9 @@ strong {
   counter-increment: install-step;
   position: relative;
   display: grid;
-  grid-template-columns: 3rem minmax(0, 1fr);
+  /* At least 3rem; wider when the picture is a word ("Install"), which spilled out of the 3rem
+     square (Dec 31 screen walk). */
+  grid-template-columns: minmax(3rem, max-content) minmax(0, 1fr);
   align-items: start;
   gap: var(--space-4);
   margin: 0;
@@ -2872,8 +3170,12 @@ strong {
 .install-steps__visual {
   display: grid;
   place-items: center;
-  width: 3rem;
+  /* Its own width, not the column's: in the one-column layout below it would stretch into a bar. */
+  justify-self: start;
+  min-width: 3rem;
   height: 3rem;
+  padding-inline: var(--space-2);
+  box-sizing: border-box;
   border-radius: var(--radius-1);
   background: var(--color-teal-soft);
   color: var(--color-primary);
@@ -2905,4 +3207,338 @@ strong {
   .install-tabs__tab[aria-selected="true"] {
     border: 1px solid CanvasText;
   }
+}
+
+/* Baby profiles (ADR 0026): the baby's picture, the round button with it, "Who is this for?",
+   the baby chips, and the icon and color fields. Each color word has its own soft circle and
+   strong icon (design/tokens.css); every picture sits beside its word. */
+.baby-avatar {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  border-radius: 50%;
+}
+.baby-avatar svg {
+  display: block;
+}
+.baby-avatar--sage {
+  background: var(--color-baby-sage-bg);
+  color: var(--color-baby-sage-fg);
+}
+.baby-avatar--sun {
+  background: var(--color-baby-sun-bg);
+  color: var(--color-baby-sun-fg);
+}
+.baby-avatar--teal {
+  background: var(--color-baby-teal-bg);
+  color: var(--color-baby-teal-fg);
+}
+.baby-avatar--lilac {
+  background: var(--color-baby-lilac-bg);
+  color: var(--color-baby-lilac-fg);
+}
+.baby-avatar--clay {
+  background: var(--color-baby-clay-bg);
+  color: var(--color-baby-clay-fg);
+}
+.baby-avatar--sky {
+  background: var(--color-baby-sky-bg);
+  color: var(--color-baby-sky-fg);
+}
+/* The round button with the baby in it: the baby's circle fills it, with the button's ring
+   around it, so it still reads as a button. */
+button.app-header__account {
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+}
+.app-header__account--baby {
+  overflow: hidden;
+}
+
+/* "Who is this for?": a sheet that rises from the bottom on a phone. */
+.dialog--sheet {
+  margin: auto auto 0;
+  max-width: min(32rem, 100vw);
+  border-radius: var(--radius-3) var(--radius-3) 0 0;
+  padding-bottom: max(var(--space-5), env(safe-area-inset-bottom));
+}
+@media (min-width: 40rem) {
+  .dialog--sheet {
+    margin: auto;
+    border-radius: var(--radius-3);
+  }
+}
+.sheet-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.sheet-list > li + li {
+  border-top: 1px solid var(--color-hairline);
+}
+.sheet-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--target-min);
+  padding: var(--space-3) var(--space-1);
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.sheet-row__words {
+  display: grid;
+  flex: 1 1 auto;
+}
+.sheet-row__title {
+  font-weight: 700;
+}
+.sheet-row__hint {
+  color: var(--color-text-muted);
+}
+.sheet-row__mark {
+  color: var(--color-primary);
+  font-weight: 700;
+}
+.sheet-row__icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: var(--color-teal-soft);
+  color: var(--color-primary);
+}
+.sheet-row__icon--add {
+  background: none;
+  border: 2px dashed var(--color-border);
+}
+
+/* Baby chips: "This time is for", and the log's "Show times for". */
+.baby-picker {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.baby-picker__legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+  color: var(--color-text-muted);
+  font-weight: 700;
+}
+.baby-picker__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.baby-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--target-min);
+  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-weight: 700;
+  cursor: pointer;
+}
+.baby-chip:not(:has(.baby-avatar)) {
+  padding-left: var(--space-3);
+}
+.baby-chip--on {
+  border: 2px solid var(--color-primary);
+  background: var(--color-teal-soft);
+}
+.baby-chip__input,
+.look-icon__input,
+.look-color__input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.baby-chip:has(input:focus-visible),
+.look-icon:has(input:focus-visible),
+.look-color:has(input:focus-visible) {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* Add or change a baby: the icon grid and the colors. */
+.look-preview {
+  display: flex;
+  justify-content: center;
+}
+.look-field {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.look-field legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+  font-weight: 700;
+}
+.look-icons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr));
+  gap: var(--space-2);
+}
+.look-icon {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-1);
+  border: 1px solid transparent;
+  border-radius: var(--radius-2);
+  cursor: pointer;
+}
+.look-icon--on {
+  border: 2px solid var(--color-primary);
+  background: var(--color-teal-soft);
+}
+.look-icon--taken {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+.look-icon__word,
+.look-color__word {
+  font-weight: 700;
+}
+.look-colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.look-color {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--target-min);
+  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.look-color--on {
+  border: 2px solid var(--color-primary);
+}
+.look-color__swatch {
+  display: inline-block;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  /* The color's soft circle with a dot of its strong color, like a baby's picture. */
+  background-image: radial-gradient(circle, currentColor 0 30%, transparent 32%);
+}
+
+/* Your babies */
+.baby-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.baby-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) 0;
+}
+.baby-row + .baby-row {
+  border-top: 1px solid var(--color-hairline);
+}
+.baby-row__word {
+  flex: 1 1 6rem;
+  font-weight: 700;
+}
+.baby-row__actions {
+  display: flex;
+  flex-wrap: wrap;
+  /* Rows apart by --button-stack-gap, so wrapped buttons keep their whole tap area. */
+  gap: var(--button-stack-gap) var(--space-2);
+}
+.baby-rows > li + li {
+  border-top: 1px solid var(--color-hairline);
+}
+.baby-manage {
+  margin-top: var(--space-6);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-hairline);
+}
+.baby-notice:empty {
+  display: none;
+}
+
+/* Home's first section can hold a card that asks something ("Is Fox still 2 to 4 months?", "Whose
+   are your answers?") above the next lesson: they keep the screen's normal gap between parts. The
+   always-there status line is hidden, so it neither takes nor makes a gap. */
+[data-studio="hero"] > :not(.visually-hidden) ~ :not(.visually-hidden) {
+  margin-top: var(--space-5);
+}
+
+/* A logged time's own screen: its facts in one card, a row each, split by hairlines, like a day's
+   times in the log. The label sits at the start, the value at the end; a long value wraps under
+   its own column. */
+.entry-detail {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  margin: 0;
+  padding: 0 var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-card-edge);
+  border-radius: var(--radius-2);
+  box-shadow: var(--shadow-1);
+}
+.entry-detail > dt,
+.entry-detail > dd {
+  margin: 0;
+  padding: var(--space-3) 0;
+}
+.entry-detail > dt {
+  padding-right: var(--space-4);
+  color: var(--color-text-muted);
+}
+.entry-detail > dd {
+  justify-self: stretch;
+  text-align: end;
+  font-weight: 700;
+}
+.entry-detail > dt ~ dt,
+.entry-detail > dt ~ dt + dd {
+  border-top: 1px solid var(--color-hairline);
+}
+.entry-detail > dd > .entry-detail__baby {
+  justify-content: flex-end;
+}
+
+/* Babies in the log and on Home */
+.log-entry__baby,
+.entry-detail__baby,
+.today-line--baby {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+}
+.log-day__totals,
+.today-lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-1);
 }

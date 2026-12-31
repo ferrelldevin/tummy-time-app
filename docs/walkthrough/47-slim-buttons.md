@@ -49,7 +49,7 @@ The layer is `.btn::after`: absolutely placed, with no fill, border or shadow, s
 }
 ```
 
-`100%` here is the button's height inside its border (an absolutely placed box is measured from its parent's padding box). On a 40 px button with a 2 px border that is 36 px, so `top` and `bottom` are (36 - 45) / 2 = -4.5 px from the inside of the border, which is 2.5 px outside the pill: 45 px in all. On a button that is already 45 px or taller (a large button, the timer, a label that wraps at large text), the sum is 0 or more and `min(0px, ...)` keeps it at 0: the layer adds nothing. So one rule works for every size, and at 200% text, where the tokens double, the layer reaches 90 px.
+`100%` here is the button's height inside its border (an absolutely placed box is measured from its parent's padding box). On a 40 px button with a 2 px border that is 36 px, so `top` and `bottom` are (36 - 48) / 2 = -6 px from the inside of the border, which is 4 px outside the pill: 48 px in all (the target was 45 px when this chapter was written, and went to 48 px in [chapter 79](79-screen-round.md)). On a button that is already 48 px or taller (a large button, the timer, a label that wraps at large text), the sum is 0 or more and `min(0px, ...)` keeps it at 0: the layer adds nothing. So one rule works for every size, and at 200% text, where the tokens double, the layer reaches 96 px.
 
 ### Why not draw a smaller pill inside a 45 px button
 
@@ -222,7 +222,7 @@ el.scrollIntoView({ block: "center", inline: "center", behavior: "instant" });
 return result(proved());                   // scroll positions are put back afterwards
 ```
 
-**6. Tests.** `tokens.test.ts` reads the two tokens: the default is under the target but at least 36 px, and at most 8 px under it; the large one is a full target on its own and at most 52 px, so it cannot creep back to 60 unnoticed. `styles.test.ts` checks that `.btn` and `.btn--large` use the tokens, that the layer's rule is exactly as above and paints nothing, and that no other rule reuses `.btn::after`. Each was tried against a broken copy (the large token back at 3.75rem, the layer's `top` set to 0) and failed. The browser check is section 2's list, and its self-check fails the measure itself if a clipped or covered layer is counted.
+**6. Tests.** `tokens.test.ts` reads the two tokens: the default is under the target but at least 36 px, and at most 8 px under it; the large one is a full target on its own and at most 52 px, so it cannot creep back to 60 unnoticed. `styles.test.ts` checks that `.btn` and `.btn--large` use the tokens, that the layer's rule is exactly as above and paints nothing, and that no other rule reuses `.btn::after`. Since chapter 79 it also checks that every group of buttons that can wrap onto two rows keeps `--button-stack-gap` (8 px) between the rows. Each was tried against a broken copy (the large token back at 3.75rem, the layer's `top` set to 0) and failed. The browser check is section 2's list, and its self-check fails the measure itself if a clipped or covered layer is counted.
 
 **7. Room between two buttons in a card** (`apps/web/src/styles.css`, `styles.test.ts`)
 

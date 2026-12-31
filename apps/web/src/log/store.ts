@@ -1,5 +1,5 @@
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
-import type { LogEntry, PutLogBody } from "@tummy/shared";
+import type { BabyRead, LogEntry, PutLogBody } from "@tummy/shared";
 import { LOCAL_DB_NAME } from "./local-data";
 
 /**
@@ -7,7 +7,9 @@ import { LOCAL_DB_NAME } from "./local-data";
  * nothing else, and nothing in localStorage or sessionStorage:
  * - entries: this account's tummy times, as last seen here.
  * - outbox:  changes made here that the server has not taken yet. At most one per entry ID.
- * - meta:    the last rev seen from the server.
+ * - meta:    the last rev seen from the server, and the family's babies as last seen (ADR 0026).
+ *            The babies sit here, not in a store of their own, so the database version does not
+ *            go up: an older build cannot open a newer database, which would break a rollback.
  *
  * Every change is written to `entries` and `outbox` in one IndexedDB transaction, so a change
  * is never saved without being queued, or queued without being saved.
@@ -29,6 +31,11 @@ export interface LocalEntry {
    * confirms it. Null when not known; missing on entries stored before ADR 0015.
    */
   caregiverId?: string | null;
+  /**
+   * Which baby it was for (ADR 0026), or null for none. Missing on entries stored before baby
+   * profiles, which reads the same as null.
+   */
+  babyId?: string | null;
 }
 
 /**
@@ -52,13 +59,23 @@ export type NewChange = PutChange | { op: "delete" };
 interface LogDb extends DBSchema {
   entries: { key: string; value: LocalEntry };
   outbox: { key: string; value: OutboxChange; indexes: { bySeq: number } };
-  meta: { key: "lastRev"; value: number };
+  meta: { key: "lastRev"; value: number } | { key: "babies"; value: BabyRead[] };
 }
 
 export interface LogStore {
   allEntries(): Promise<LocalEntry[]>;
   pendingCount(): Promise<number>;
   lastRev(): Promise<number>;
+  /** The family's babies as last read from the server (ADR 0026). Empty before the first read. */
+  babies(): Promise<BabyRead[]>;
+  saveBabies(babies: BabyRead[]): Promise<void>;
+  /** Whether a babies list was ever kept here (read from the server at least once). */
+  babiesKnown(): Promise<boolean>;
+  /**
+   * Drops the kept list, so the babies are not known again: a server from before baby profiles.
+   * Not the same as a family with no babies (an empty list), whose deleted babies' answers go.
+   */
+  forgetBabies(): Promise<void>;
   /**
    * Saves the entry and queues the change, replacing any older queued change for the same ID.
    * An edit (`ifExists`) that replaces a queued save WITHOUT the condition (the entry's first
@@ -93,6 +110,7 @@ function fromServer(entry: LogEntry): LocalEntry {
     rev: entry.rev,
     notSaved: false,
     caregiverId: entry.caregiverId,
+    babyId: entry.babyId ?? null,
   };
 }
 
@@ -120,7 +138,19 @@ export async function openLogStore(onClosed: () => void): Promise<LogStore> {
     allEntries: () => db.getAll("entries"),
     pendingCount: () => db.count("outbox"),
     async lastRev() {
-      return (await db.get("meta", "lastRev")) ?? 0;
+      return ((await db.get("meta", "lastRev")) as number | undefined) ?? 0;
+    },
+    async babies() {
+      return ((await db.get("meta", "babies")) as BabyRead[] | undefined) ?? [];
+    },
+    async saveBabies(babies) {
+      await db.put("meta", babies, "babies");
+    },
+    async babiesKnown() {
+      return (await db.get("meta", "babies")) !== undefined;
+    },
+    async forgetBabies() {
+      await db.delete("meta", "babies");
     },
 
     async saveChange(entry, change) {
@@ -133,6 +163,16 @@ export async function openLogStore(onClosed: () => void): Promise<LogStore> {
       if (change.op === "put" && change.ifExists && queued?.op === "put" && !queued.ifExists) {
         // Still the create (or Undo) the server has not confirmed: keep it unconditional.
         next = { op: "put", body: change.body };
+      }
+      if (
+        next.op === "put" &&
+        queued?.op === "put" &&
+        queued.body.babyId !== undefined &&
+        next.body.babyId === undefined
+      ) {
+        // An edit of the minutes replaces a queued change of the baby: keep the baby, or it
+        // would never reach the server (ADR 0026: a missing babyId means "leave it").
+        next = { ...next, body: { ...next.body, babyId: queued.body.babyId } };
       }
       // The entry first, then the queued change, in the same transaction.
       await tx.objectStore("entries").put(entry);
@@ -193,7 +233,7 @@ export async function openLogStore(onClosed: () => void): Promise<LogStore> {
         }
       }
       const meta = tx.objectStore("meta");
-      const seen = (await meta.get("lastRev")) ?? 0;
+      const seen = ((await meta.get("lastRev")) as number | undefined) ?? 0;
       await meta.put(Math.max(seen, latestRev), "lastRev");
       await tx.done;
     },

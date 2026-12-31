@@ -28,9 +28,19 @@ export function tagsFor(profile: Profile): Set<string> {
  * place in the client's lesson map (ADR 0013).
  */
 export function planFor(profile: Profile, lessons: readonly Lesson[]): Lesson[] {
-  const tags = tagsFor(profile);
+  return planForAll([profile], lessons);
+}
+
+/**
+ * One plan for every baby on this phone (ADR 0026): a lesson that fits any baby is in it, so a
+ * lesson one baby needs (tubes and wires, say) never drops out because another baby is picked.
+ * Lessons are done once per grown-up, not per baby.
+ */
+export function planForAll(profiles: readonly Profile[], lessons: readonly Lesson[]): Lesson[] {
+  const tags = new Set<string>();
+  for (const p of profiles) for (const tag of tagsFor(p)) tags.add(tag);
   const matched = lessons.filter((l) => l.pathways.some((p) => tags.has(p)));
-  if (profile.going !== "crying") return matched;
+  if (!profiles.some((p) => p.going === "crying")) return matched;
   const crying = matched.filter(
     (l) => l.pathways.includes("crying") && !l.pathways.includes("core"),
   );

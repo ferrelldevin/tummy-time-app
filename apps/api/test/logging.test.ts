@@ -408,3 +408,36 @@ describe("a real owner sign-up, sign-in, password change, reset and helper leave
     }
   });
 });
+
+// A request refused for the general limit leaves one warning: the route, never the address the
+// limit counted. This is what shows a 429 in the browser tests' log (the API runs at "warn").
+describe("a request refused for the rate limit", () => {
+  const { lines, stream } = capture();
+  const app = buildApp({
+    LOG_LEVEL: "warn",
+    logStream: stream,
+    appOrigin: TEST_ORIGIN,
+    rateLimit: { max: 1, timeWindowMs: 60_000 },
+  });
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it("logs one warning per route per window, naming the route and not the address", async () => {
+    await app.inject({ method: "GET", url: "/api/health", remoteAddress: ADDRESS });
+    for (let i = 0; i < 5; i += 1) {
+      const refused = await app.inject({
+        method: "GET",
+        url: "/api/health",
+        remoteAddress: ADDRESS,
+      });
+      expect(refused.statusCode).toBe(429);
+    }
+    const warnings = lines
+      .map((line) => JSON.parse(line) as Record<string, unknown>)
+      .filter((l) => l.msg === "rate limit reached");
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]?.route).toBe("/api/health");
+    expect(lines.join("")).not.toContain(ADDRESS);
+  });
+});

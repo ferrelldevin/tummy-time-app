@@ -4,9 +4,10 @@ import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
 import { en } from "../strings/en";
 import { axeViolations } from "../test/axe";
-import { expectDraftTagsSayNotReviewed } from "../test/draft-tags";
+import { expectDraftBadgeAtFoot, expectDraftTagsSayNotReviewed } from "../test/draft-tags";
 import { LessonView } from "./LessonView";
 import { Lessons } from "./Lessons";
+import { LessonRow } from "../components/LessonRow";
 
 afterEach(cleanup);
 
@@ -47,7 +48,7 @@ describe("Lessons list", () => {
 
   it("marks only the drafts, each on its own card", () => {
     wrap(<Lessons lessons={[base, { ...approved, id: "other", title: "Other lesson" }]} />);
-    expect(screen.getAllByText(en.lessons.draftTag)).toHaveLength(1);
+    expect(document.querySelectorAll(".lesson-rows .tag--draft")).toHaveLength(1);
     const draftRow = screen.getByRole("link", { name: /^Sample lesson/ });
     // On screen the tag is one word; its text, read by screen readers as part of the link's name,
     // is the whole draft label (components/DraftTag.tsx).
@@ -63,9 +64,37 @@ describe("Lessons list", () => {
     expect(approvedRow.querySelector(".tag--draft")).toBeNull();
   });
 
-  it("has no draft box of its own, even with drafts (the header's Draft badge says it for the whole app)", () => {
-    wrap(<Lessons lessons={[base, { ...approved, id: "other", title: "Other lesson" }]} />);
+  it("keeps the Draft tag on a done lesson, beside Done, until a clinician signs it off", async () => {
+    const { container } = wrap(
+      <>
+        <LessonRow lesson={base} state={{ kind: "done" }} />
+        <LessonRow
+          lesson={{ ...approved, id: "other", title: "Other lesson" }}
+          state={{ kind: "done" }}
+        />
+      </>,
+    );
+    const draftRow = screen.getByRole("link", { name: /^Sample lesson/ });
+    expect(draftRow.querySelector(".tag--done")?.textContent).toBe(en.lessons.doneTag);
+    expect(draftRow.querySelector(".tag--draft")?.textContent).toBe(en.draftLabel);
+    // Done comes first, then Draft, in the order they are read.
+    const tags = [...draftRow.querySelectorAll(".tag")].map((t) => t.className);
+    expect(tags).toEqual(["tag tag--done", "tag tag--draft"]);
+    const approvedRow = screen.getByRole("link", { name: /^Other lesson/ });
+    expect(approvedRow.querySelector(".tag--done")).not.toBeNull();
+    expect(approvedRow.querySelector(".tag--draft")).toBeNull();
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("has no draft box, but the Draft badge at its foot opens the full sentence, only with drafts", () => {
+    const { container } = wrap(
+      <Lessons lessons={[base, { ...approved, id: "other", title: "Other lesson" }]} />,
+    );
     expect(screen.queryByText(en.draftLabel, { exact: false })).toBeNull();
+    expectDraftBadgeAtFoot(container);
+    cleanup();
+    wrap(<Lessons lessons={[approved]} />);
+    expect(document.querySelector(".page-draft")).toBeNull();
   });
 
   it("shows an empty state with no lessons", () => {
@@ -82,13 +111,15 @@ describe("Lessons list", () => {
 describe("Lesson screen", () => {
   it("marks a placeholder lesson with the Draft tag only, and an approved one not at all", () => {
     const { container } = wrap(<LessonView lesson={base} />);
-    expect(screen.getByText(en.lessons.draftTag)).toBeDefined();
+    expect(container.querySelector(".lesson-hero__meta .tag--draft")).not.toBeNull();
     expectDraftTagsSayNotReviewed(container);
-    // No draft box: the Draft badge in the header says that the lessons are drafts.
+    // No draft box: the Draft badge at the foot opens the full sentence.
     expect(screen.queryByText(en.draftLabel, { exact: false })).toBeNull();
+    expectDraftBadgeAtFoot(container);
     cleanup();
     wrap(<LessonView lesson={approved} />);
     expect(screen.queryByText(en.lessons.draftTag)).toBeNull();
+    expect(document.querySelector(".page-draft")).toBeNull();
     expect(screen.queryByText(en.draftLabel, { exact: false })).toBeNull();
   });
 

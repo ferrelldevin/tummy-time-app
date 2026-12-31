@@ -234,7 +234,6 @@ function coachSection(
     line("Button", t.again),
     line("If better, heading", t.goodTitle),
     line("If better, text", t.goodBody),
-    line("Button", t.backHome),
   ];
   return `<section class="item" id="baby-crying">
 <h2>"Baby crying? Try this" coach</h2>

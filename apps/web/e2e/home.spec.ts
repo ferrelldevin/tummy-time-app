@@ -14,11 +14,18 @@ test("home page works on a phone and has no accessibility violations", async ({ 
   expect((await health).ok()).toBe(true);
   // The server is up in these tests, so Home says nothing about it (src/pages/Home.tsx).
   await expect(page.getByText("We can't connect right now.", { exact: false })).toHaveCount(0);
-  // The lessons are drafts, so the real site's header has the Draft badge. Its popover says so,
-  // and says nothing about a test site. Home has no footer and no draft box in the page: the only
-  // place the full label is in Home's text is inside a lesson's Draft tag (Your lessons), where
-  // sighted people see "Draft" and screen readers hear the whole label.
-  const badge = page.getByRole("banner").getByRole("button", { name: "About this draft" });
+  // The lessons are drafts, so the real site's Home has the Draft badge, at the foot of Home in
+  // the main area (.home-draft), no longer in the header. Its popover says so, and says nothing
+  // about a test site. Home has no footer and no draft box in the page: the only place the full
+  // label is in Home's text is inside a lesson's Draft tag (Your lessons), where sighted people
+  // see "Draft" and screen readers hear the whole label.
+  await expect(
+    page.getByRole("banner").getByRole("button", { name: "About this draft" }),
+  ).toHaveCount(0);
+  const badge = page
+    .getByRole("main")
+    .locator(".home-draft")
+    .getByRole("button", { name: "About this draft" });
   await expect(badge).toHaveText("Draft");
   await expect(draftBoxes(page)).toHaveCount(0);
   await expectDraftTag(page.locator(".your-lessons .tag--draft").first());
@@ -34,11 +41,11 @@ test("home page works on a phone and has no accessibility violations", async ({ 
 
 test("Home, then When to call, then back (tap)", async ({ page }) => {
   await page.goto("/");
-  // Home now has two ways to When to call: the tab bar (on every screen) and a card. Tap the tab
-  // bar's, the one that is always there; then check the card leads to the same screen.
+  // Home has two ways to When to call: the header's "Worried?" link (on every screen) and a card.
+  // Tap the header's, the one that is always there; then check the card leads to the same screen.
   await page
-    .getByRole("navigation", { name: "Main" })
-    .getByRole("link", { name: "When to call" })
+    .getByRole("banner")
+    .getByRole("link", { name: /^Worried\?/ })
     .click();
   const heading = page.getByRole("heading", { level: 1, name: "When to call" });
   await expect(heading).toBeVisible();
@@ -73,18 +80,13 @@ test("keyboard only: Home, then When to call, then back", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(page.locator("#main")).toBeFocused();
 
-  // Tab through to the When to call link in the bottom bar. Home has about 18 stops before it
-  // (the lead, the studio's four sections with Today's play button and the lesson rows, the
-  // footer links, then the bar), so 24 presses leave room without hiding a lost focus.
-  const target = page.getByRole("navigation", { name: "Main" }).getByRole("link", {
-    name: "When to call",
-  });
-  for (let i = 0; i < 24; i++) {
-    await page.keyboard.press("Tab");
-    if (await target.evaluate((el) => el === document.activeElement)) {
-      break;
-    }
-  }
+  // The header's "Worried?" link comes early in the Tab order: skip link, logo, Worried?, then the
+  // round Sign in button, then main. Focus is now on main (the skip link's target), so two
+  // Shift+Tabs walk back up the header row: Sign in, then Worried?.
+  const target = page.getByRole("banner").getByRole("link", { name: /^Worried\?/ });
+  await page.keyboard.press("Shift+Tab");
+  await expect(page.getByRole("banner").getByRole("link", { name: "Sign in" })).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
   await expect(target).toBeFocused();
   // Focus must be clearly visible: a thick outline.
   const outline = await target.evaluate((el) => getComputedStyle(el).outlineWidth);
@@ -93,7 +95,9 @@ test("keyboard only: Home, then When to call, then back", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { level: 1, name: "When to call" })).toBeFocused();
 
-  // Back with the keyboard: Home in the bottom bar.
+  // Back with the keyboard: Home in the bottom bar, the first of its three tabs. Back from the
+  // heading: the header's three stops and the skip link, then focus wraps round to the bar, which
+  // comes last on the page (Lessons, Timer, Home), so 12 presses leave room.
   const home = page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Home" });
   for (let i = 0; i < 12; i++) {
     await page.keyboard.press("Shift+Tab");
@@ -121,10 +125,13 @@ test("keyboard only: Home, then When to call, then back", async ({ page }) => {
   expect((await homeHeading.boundingBox())?.height ?? 0).toBeLessThanOrEqual(1);
 });
 
-test("When to call is in the bottom bar on every screen", async ({ page }) => {
+test("When to call is one tap away in the header on every screen", async ({ page }) => {
   for (const path of ["/", "/start-tummy-time", "/baby-crying", "/lessons", "/log"]) {
     await page.goto(path);
-    await page.getByRole("navigation").getByRole("link", { name: "When to call" }).click();
+    await page
+      .getByRole("banner")
+      .getByRole("link", { name: /^Worried\?/ })
+      .click();
     await expect(page.getByRole("heading", { level: 1, name: "When to call" })).toBeVisible();
   }
 });

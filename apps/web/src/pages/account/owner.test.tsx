@@ -4,6 +4,7 @@ import type { MeResponse } from "@tummy/shared";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../App";
 import { en } from "../../strings/en";
+import { worriedLink } from "../../test/worried-link";
 import { apiError, helperMe, ownerMe, stubApi } from "../../test/api-stub";
 import { axeViolations } from "../../test/axe";
 
@@ -1206,10 +1207,7 @@ describe("new screens keep When to call one tap away", () => {
       stubApi();
       renderAt(path);
       await screen.findByRole("heading", { level: 1 });
-      const nav = screen.getByRole("navigation", { name: en.nav.label });
-      expect(within(nav).getByRole("link", { name: en.nav.whenToCall }).getAttribute("href")).toBe(
-        "/when-to-call",
-      );
+      expect(worriedLink().getAttribute("href")).toBe("/when-to-call");
     },
   );
 });

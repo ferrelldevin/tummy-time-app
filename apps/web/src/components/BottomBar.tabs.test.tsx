@@ -9,15 +9,21 @@ import type { IconName } from "./Icon";
 import { contrastRatio } from "../design/contrast";
 import { en } from "../strings/en";
 import { rules } from "../test/css-rules";
+import { planStore } from "../plan/store";
+import { TIMER_OPENS_AFTER } from "../plan/timer-lock";
 
 /**
- * The five-tab bar (walkthrough chapter 36). jsdom draws no page, so the layout itself (one row,
- * no overlap, 44 px targets from 320 to 430 px) is checked in a real browser by
- * e2e-demo/nav.spec.ts. These check the words, the timer icon, which tab is current, and the CSS
- * rules that keep "When to call" easy to spot without a red pill or red words.
+ * The three-tab bar, Home, Timer and Lessons (Devin's pick, Dec 30; walkthrough chapter 71). jsdom
+ * draws no page, so the layout itself (one row, no overlap, 44 px targets from 320 to 430 px) is
+ * checked in a real browser by e2e-demo/nav.spec.ts. These check the words, the timer icon, which
+ * tab is current (the log lives inside the Timer), the Timer tab's lock before the first lesson,
+ * and the CSS rules behind them. When to call is one tap away through "Worried?" in the header.
  */
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  planStore.clear();
+});
 
 function barAt(path: string) {
   render(
@@ -33,13 +39,12 @@ const drawn = (name: IconName, filled = false) =>
   pathOf(render(<Icon name={name} filled={filled} />).container);
 
 describe("the nav words", () => {
-  it("has a short word for each of the five tabs", () => {
+  it("has a short word for each of the three tabs, and says why the Timer is locked", () => {
     expect(en.nav).toMatchObject({
       home: "Home",
-      lessons: "Lessons",
       timer: "Timer",
-      log: "Log",
-      whenToCall: "When to call",
+      lessons: "Lessons",
+      timerLocked: "opens after the first lesson",
     });
   });
 });
@@ -66,10 +71,9 @@ describe("which tab is current", () => {
   it.each([
     ["/start-tummy-time", en.nav.timer, "timer"],
     ["/lessons/why-tummy-time", en.nav.lessons, "book"],
-    ["/log", en.nav.log, "log"],
-    // A real screen under the Log tab (App.tsx: log/add) keeps Log current.
-    ["/log/add", en.nav.log, "log"],
-    ["/when-to-call", en.nav.whenToCall, "phone"],
+    // The log lives inside the Timer (Dec 30), so its screens keep the Timer tab current.
+    ["/log", en.nav.timer, "timer"],
+    ["/log/add", en.nav.timer, "timer"],
     ["/", en.nav.home, "home"],
   ] as const)("on %s, only %s is current, with the filled icon", (path, label, icon) => {
     const nav = barAt(path);
@@ -78,14 +82,41 @@ describe("which tab is current", () => {
     expect(pathOf(within(nav).getByRole("link", { name: label }))).toBe(drawn(icon, true));
   });
 
-  it("gives every tab the same parts, and only When to call the red chip's class", () => {
+  it("marks no tab on a screen that belongs to none, such as When to call", () => {
+    const nav = barAt("/when-to-call");
+    expect(nav.querySelectorAll('[aria-current="page"]')).toHaveLength(0);
+  });
+
+  it("gives every tab the same parts", () => {
     const nav = barAt("/");
-    const calls = nav.querySelectorAll(".bar-item--call");
-    expect(Array.from(calls).map((a) => a.textContent)).toEqual([en.nav.whenToCall]);
     for (const a of nav.querySelectorAll("a")) {
       expect(a.querySelectorAll(".bar-item__icon > svg")).toHaveLength(1);
       expect(a.querySelectorAll(".bar-item__label")).toHaveLength(1);
     }
+  });
+});
+
+describe("the Timer tab's lock", () => {
+  it("before the first lesson: a small lock on the icon, named Timer, described as locked", () => {
+    const nav = barAt("/");
+    const timer = within(nav).getByRole("link", { name: en.nav.timer });
+    expect(timer.querySelectorAll(".bar-item__lock svg")).toHaveLength(1);
+    expect(timer.querySelector(".bar-item__lock")?.getAttribute("aria-hidden")).toBe("true");
+    const note = document.getElementById(timer.getAttribute("aria-describedby") ?? "");
+    expect(note?.textContent).toBe(en.nav.timerLocked);
+    // The words are the tab's description, not part of its name.
+    expect(timer.contains(note)).toBe(false);
+    // Hidden, so a screen reader stepping through the page does not read them a second time.
+    expect(note?.hidden).toBe(true);
+  });
+
+  it("after the first lesson: no lock and no description", () => {
+    planStore.markDone(TIMER_OPENS_AFTER);
+    const nav = barAt("/");
+    const timer = within(nav).getByRole("link", { name: en.nav.timer });
+    expect(timer.querySelector(".bar-item__lock")).toBeNull();
+    expect(timer.hasAttribute("aria-describedby")).toBe(false);
+    expect(within(nav).queryByText(en.nav.timerLocked)).toBeNull();
   });
 });
 
@@ -104,23 +135,9 @@ describe("the bar's CSS", () => {
       )
       .map((r) => r.body)
       .join(";");
-  const CHIP = ".bar-item--call .bar-item__icon";
-
-  it("does not paint When to call as a red pill or in red words", () => {
-    // The urgent red sits on the icon chip only; the link and its word look like the other tabs.
-    const call = all.filter((r) => r.prelude.includes(".bar-item--call") && r.prelude !== CHIP);
-    for (const r of call) expect(r.body, r.prelude).not.toMatch(/--color-urgent/);
-    expect(base(CHIP)).toMatch(/background:\s*var\(--color-urgent\)/);
-    expect(base(CHIP)).toMatch(/(?:^|;)\s*color:\s*var\(--color-on-urgent\)/);
-  });
-
-  it("rings the chip in the bar's own color, so its edge holds on the tinted pill at night", () => {
-    expect(base(CHIP)).toMatch(/box-shadow:\s*0 0 0 2px var\(--color-surface\)/);
-  });
-
-  it("keeps the tabs in one row, each as wide as its word", () => {
+  it("keeps the tabs in one row, all three the same width", () => {
     expect(base(".bottom-bar ul")).toMatch(/flex-wrap:\s*nowrap/);
-    expect(base(".bottom-bar li")).toMatch(/flex:\s*1 1 auto/);
+    expect(base(".bottom-bar li")).toMatch(/flex:\s*1 1 0/);
     // "anywhere" would let a word such as "Lessons" break inside itself to make room.
     expect(base(".bar-item")).not.toMatch(/overflow-wrap:\s*anywhere/);
   });
@@ -139,13 +156,30 @@ describe("the bar's CSS", () => {
     expect(Number(minHeight)).toBeGreaterThanOrEqual(44);
   });
 
-  // The red chip is the one mark that "When to call" is urgent. The short-screen strip (a phone
-  // on its side) and large page text hide the other icons to save room, but never the chip, and
-  // the chip sits beside the word there, so it adds no height.
+  it("in the short-screen strip, hides the icons and rings the current tab", () => {
+    const strip = all.filter(
+      (r) =>
+        r.within.some((w) => w.startsWith("@media (max-height: 30rem)")) &&
+        !r.within.some((w) => w.includes("forced-colors")),
+    );
+    const body = (selector: string) =>
+      strip
+        .filter((r) => r.prelude === selector)
+        .map((r) => r.body)
+        .join(";");
+    expect(body(".bar-item__icon")).toMatch(/display:\s*none/);
+    expect(body('.bar-item[aria-current="page"]')).toMatch(
+      /box-shadow:\s*inset 0 0 0 2px var\(--color-primary\)/,
+    );
+  });
+
+  // The lock is what says the timer is not open yet. The short-screen strip (a phone on its side)
+  // and large page text hide the other icons to save room, but never the lock, and it sits beside
+  // the word there, so it adds no height.
   it.each([
-    ["the short-screen strip", "@media (max-height: 30rem)", ".bar-item"],
-    ["large page text", "@container bottom-bar", ".bar-item--call"],
-  ] as const)("keeps the red chip, beside the word, in %s", (_, block, row) => {
+    ["the short-screen strip", "@media (max-height: 30rem)"],
+    ["large page text", "@container bottom-bar"],
+  ] as const)("keeps the lock, beside the word, in %s", (_, block) => {
     const inside = all.filter(
       (r) =>
         r.within.some((w) => w.startsWith(block)) &&
@@ -164,14 +198,18 @@ describe("the bar's CSS", () => {
         .join(";");
     // The other icons go...
     expect(body(".bar-item__icon")).toMatch(/display:\s*none/);
-    // ...but the chip's own rule, which is more specific, brings it back.
-    expect(body(CHIP)).toMatch(/display:\s*grid/);
-    expect(body(CHIP)).toMatch(/flex:\s*none/);
-    // Nothing in the block hides it again by another selector.
+    // ...but the locked tab's icon box, which is more specific (two classes), comes back with only
+    // the lock, wherever its rule stands in the block.
+    expect(body(".bar-item__icon.bar-item__icon--locked")).toMatch(/display:\s*grid/);
+    expect(body(".bar-item__icon.bar-item__icon--locked > .icon")).toMatch(/display:\s*none/);
+    expect(body(".bar-item__lock")).toMatch(/position:\s*static/);
+    // Nothing in the block hides the lock again by another selector.
     for (const r of inside) {
-      if (/display:\s*none/.test(r.body)) expect(r.prelude, block).not.toMatch(/--call/);
+      if (/display:\s*none/.test(r.body)) {
+        expect(r.prelude, block).not.toMatch(/__lock\b|--locked(?! > \.icon)/);
+      }
     }
-    expect(body(row)).toMatch(/flex-direction:\s*row/);
+    expect(body(".bar-item--locked")).toMatch(/flex-direction:\s*row/);
     // With the icons gone, the current tab gets a ring, which takes no room, and never heavier
     // words, which are wider and would move the tabs on every change of screen.
     const current = body('.bar-item[aria-current="page"]');
@@ -196,10 +234,12 @@ describe("the bar's CSS", () => {
     // The side padding gives the 2 px back, so the tabs are no wider than without the theme.
     expect(body(".bar-item")).toMatch(/padding-inline:\s*calc\(var\(--space-1\) - 2px\)/);
     expect(base(".bar-item")).toMatch(/padding:\s*var\(--space-2\) var\(--space-1\)/);
+    // The lock's ring is a box-shadow, which these themes drop: it gets a border instead.
+    expect(body(".bar-item__lock")).toMatch(/border:\s*1px solid CanvasText/);
   });
 });
 
-describe("the chip's colors", () => {
+describe("the bar's and the header's colors", () => {
   const tokens = readFileSync(join(import.meta.dirname, "..", "design", "tokens.css"), "utf8");
   const NIGHT = "@media (prefers-color-scheme: dark)";
   const read = (text: string): Record<string, string> => {
@@ -211,20 +251,30 @@ describe("the chip's colors", () => {
   };
   const day = read(tokens.slice(0, tokens.indexOf(NIGHT)));
   const night = { ...day, ...read(tokens.slice(tokens.indexOf(NIGHT))) };
+  const ratioIn = (c: Record<string, string>) => (a: string, b: string) => {
+    const x = c[a];
+    const y = c[b];
+    if (!x || !y) throw new Error(`Missing token: ${a} or ${b}`);
+    return contrastRatio(x, y);
+  };
 
   it.each([
     ["day", day],
     ["night", night],
-  ] as const)("%s: the red chip shows on the bar, the white phone on the chip (3:1)", (_, c) => {
-    const ratio = (a: string, b: string) => {
-      const x = c[a];
-      const y = c[b];
-      if (!x || !y) throw new Error(`Missing token: ${a} or ${b}`);
-      return contrastRatio(x, y);
-    };
-    // Non-text contrast (WCAG 1.4.11): the chip against the bar, or against its ring on the pill.
-    expect(ratio("--color-urgent", "--color-surface")).toBeGreaterThanOrEqual(3);
-    expect(ratio("--color-on-urgent", "--color-urgent")).toBeGreaterThanOrEqual(3);
+  ] as const)(
+    "%s: the Timer tab's lock shows on the bar and its drawing on the badge (3:1)",
+    (_, c) => {
+      const ratio = ratioIn(c);
+      expect(ratio("--color-text-muted", "--color-surface")).toBeGreaterThanOrEqual(3);
+      expect(ratio("--color-text-muted", "--color-teal-soft")).toBeGreaterThanOrEqual(3);
+    },
+  );
+
+  it.each([
+    ["day", day],
+    ["night", night],
+  ] as const)("%s: the Worried? words are text on their pill (4.5:1)", (_, c) => {
+    expect(ratioIn(c)("--color-danger", "--color-danger-bg")).toBeGreaterThanOrEqual(4.5);
   });
 
   it.each([

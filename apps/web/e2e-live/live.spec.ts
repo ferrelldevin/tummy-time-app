@@ -4,9 +4,10 @@ import { axeViolations } from "../e2e/axe";
 import { sidewaysOverflow } from "../e2e/layout";
 
 /**
- * The live demo, opened the way a person opens it. Every screen in the bottom bar is opened in
- * turn; on each one the page must show its heading, raise no errors, load every file it asks for,
- * fit the screen with no sideways scrolling, and pass axe. The day and night themes come from the
+ * The live demo, opened the way a person opens it. Every screen in the bottom bar, then every
+ * screen the header links to, is opened in turn; on each one the page must show its heading,
+ * raise no errors, load every file it asks for, fit the screen with no sideways scrolling, and
+ * pass axe. The day and night themes come from the
  * phone's own setting (each project sets it), and the page color must match that setting.
  */
 
@@ -109,6 +110,21 @@ test("every screen in the bottom bar opens, fits, matches the theme and passes a
     if (!alreadyHere) await expect(heading).not.toHaveText(before);
     await settledHeading(page);
     await checkScreen(page, testInfo, name);
+  }
+  // The header's links after the logo open screens too ("Worried?" opens When to call, which is
+  // no longer a tab, and the round button opens Sign in). Walked the same way, by position, so
+  // the check fits whichever version of the header is live.
+  const headerLinks = page.getByRole("banner").getByRole("link");
+  const count = await headerLinks.count();
+  for (let i = 1; i < count; i++) {
+    const link = headerLinks.nth(i);
+    const label = (await link.getAttribute("aria-label")) ?? (await link.innerText()).trim();
+    const heading = page.getByRole("heading", { level: 1 }).first();
+    const before = await heading.innerText();
+    await link.click();
+    await expect(heading).not.toHaveText(before);
+    await settledHeading(page);
+    await checkScreen(page, testInfo, `header: ${label}`);
   }
   expect(problems).toEqual([]);
 });

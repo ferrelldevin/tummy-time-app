@@ -88,11 +88,11 @@
     "sha256": "a04cb9f22d6589c6861a7016fc26bd45fd5c1343d05efe6be3deab2ab04d4e8d"
   },
   "when-to-begin.md": {
-    "version": 3,
-    "sha256": "4d1e5cb7e0660fe1ef953e4be117e9505de181da14ad9e73a94b48e71d8b7df6"
+    "version": 4,
+    "sha256": "ed846f54745a557226b0033c6a03577bcbb6e0ca36b3a85fc831e753d60878cf"
   },
   "why-tummy-time.md": {
-    "version": 4,
-    "sha256": "71508f90242aca681e401d50aa90677d57389f3c2ea49f5b76b3cfe6e6988b66"
+    "version": 5,
+    "sha256": "c00b10f3d4a5d78611946dd8f29ec3788ffeea41ac769f16bfed0e7876a29ba6"
   }
 }

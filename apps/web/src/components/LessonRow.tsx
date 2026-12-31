@@ -109,11 +109,9 @@ export function LessonRow({
         <span className="lesson-row__title">{lesson.title}</span>
         <span className="lesson-row__meta">
           {fill(en.plan.minutes, { n: lesson.minutes })}
-          {done ? (
-            <span className="tag tag--done">{en.lessons.doneTag}</span>
-          ) : lesson.status === "placeholder" ? (
-            <DraftTag />
-          ) : null}
+          {done ? <span className="tag tag--done">{en.lessons.doneTag}</span> : null}
+          {/* A done lesson is still a draft until a clinician signs it off, so both tags show. */}
+          {lesson.status === "placeholder" ? <DraftTag /> : null}
         </span>
       </span>
       <Icon name="arrowRight" />

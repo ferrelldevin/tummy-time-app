@@ -393,7 +393,7 @@ describe("Add TeleTummy to your home screen: the card on Home", () => {
     stubApi({ signedIn: false });
     await homeAfterALesson();
     expect(card()).toBeNull();
-    // Home has no footer any more: the steps page is linked from the Draft badge in the header.
+    // Home has no footer any more: the steps page is linked from the Draft badge at Home's foot.
     fireEvent.click(await screen.findByRole("button", { name: en.draftBadge.label }));
     fireEvent.click(screen.getByRole("link", { name: en.home.addToHomeScreen }));
     expect(await screen.findByRole("heading", { level: 1, name: en.install.title })).toBeDefined();

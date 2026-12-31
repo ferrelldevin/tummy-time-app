@@ -1,3 +1,4 @@
+import { clearSaved, takeDeleted } from "./deleted-handoff";
 import type { LogSync, SyncStatus } from "./engine";
 
 /**
@@ -14,7 +15,10 @@ import type { LogSync, SyncStatus } from "./engine";
  * data on a phone that is no longer signed in.
  */
 
-/** The app's IndexedDB database: this account's entries, the outbox, and the last rev seen. */
+/**
+ * The app's IndexedDB database: this account's entries, the outbox, the last rev seen, and the
+ * family's babies (icon and color, ADR 0026).
+ */
 export const LOCAL_DB_NAME = "tummy-time";
 
 let running: Promise<LogSync> | null = null;
@@ -128,6 +132,9 @@ function deleteDatabase(name: string): Promise<void> {
  */
 export async function wipeLocalData(): Promise<void> {
   caregiverId = null;
+  // A time handed to the log for its Undo is this account's data too.
+  takeDeleted();
+  clearSaved();
   const engine = running;
   running = null;
   loaded = null;

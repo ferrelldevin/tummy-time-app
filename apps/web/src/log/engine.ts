@@ -1,4 +1,11 @@
-import { logEntrySchema, logsPageSchema, type LogEntry, type PutLogBody } from "@tummy/shared";
+import {
+  babiesResponseReadSchema,
+  logEntryReadSchema,
+  logsPageReadSchema,
+  type BabyRead,
+  type LogEntry,
+  type PutLogBody,
+} from "@tummy/shared";
 import { apiCall, type ApiFailure, type ApiResult } from "../api";
 import { openLogStore, type LocalEntry, type LogStore, type OutboxChange } from "./store";
 import { recordEvent } from "../study/recorder";
@@ -32,6 +39,22 @@ export interface SyncState {
   /** Changes waiting to be sent. */
   pending: number;
   status: SyncStatus;
+  /**
+   * True when a change had to wait on this phone (a send failed: offline, or the server could not
+   * be reached) and has now been taken by the server. The Log says "Saved" only then: a time that
+   * went straight through already has its own "Saved" message, and on an empty log there was no
+   * save to report. False again after a refusal, or once a later change goes straight through.
+   * Kept in memory only; never stored.
+   */
+  savedAfterWaiting: boolean;
+  /** The family's babies as last read from the server, hidden ones too (ADR 0026). */
+  babies: BabyRead[];
+  /**
+   * True once this phone has read the family's babies from the server at least once (now or on an
+   * earlier visit). Until then an empty list means "not known yet", not "no babies": a new phone
+   * must not offer "Add your baby" to a family that already has babies.
+   */
+  babiesKnown: boolean;
 }
 
 export interface LogSync {
@@ -58,6 +81,11 @@ export interface LogSync {
   update(id: string, body: PutLogBody): Promise<LocalEntry | undefined>;
   /** Undo: puts a deleted entry back exactly as it was. */
   restore(entry: LocalEntry): Promise<void>;
+  /**
+   * Stores the family's babies after a baby was added, changed, hidden or deleted here
+   * (src/babies/api.ts), then syncs: a deleted baby's times come back changed from the server.
+   */
+  setBabies(babies: BabyRead[]): Promise<void>;
   /** Tries once, now, to send everything queued. Answers how many changes are still unsent. */
   sendNow(): Promise<number>;
   /**
@@ -121,7 +149,22 @@ export function createLogSync(deps: SyncDeps): LogSync {
   let store: LogStore | null = null;
   let opening: Promise<LogStore> | null = null;
   let stopped = false;
-  let state: SyncState = { ready: false, entries: [], pending: 0, status: "saved" };
+  let state: SyncState = {
+    ready: false,
+    entries: [],
+    pending: 0,
+    status: "saved",
+    savedAfterWaiting: false,
+    babies: [],
+    babiesKnown: false,
+  };
+  /**
+   * `waited`: a send failed while changes were in the outbox, so they waited on this phone. Reset
+   * when the outbox is empty. `savedAfterWaiting`: set by a real success that follows a wait,
+   * never by the outbox emptying (a refused change also leaves it). In memory only.
+   */
+  let waited = false;
+  let savedAfterWaiting = false;
   const listeners = new Set<() => void>();
   /** stop() can run while a request is out, so this is read again after every wait. */
   const isStopped = () => stopped;
@@ -147,9 +190,25 @@ export function createLogSync(deps: SyncDeps): LogSync {
 
   async function refresh(): Promise<void> {
     if (store === null || stopped) return;
-    const [all, pending] = await Promise.all([store.allEntries(), store.pendingCount()]);
+    const [all, pending, babies, babiesKnown] = await Promise.all([
+      store.allEntries(),
+      store.pendingCount(),
+      store.babies(),
+      store.babiesKnown(),
+    ]);
     if (isStopped()) return;
-    emit({ ready: true, entries: visible(all), pending, status: statusNow(pending) });
+    // Changes already waiting when this phone's copy is first read were left from before (the app
+    // closed offline, or a sign-in check stopped the last sync): they have waited.
+    if (!state.ready && pending > 0) waited = true;
+    emit({
+      ready: true,
+      entries: visible(all),
+      pending,
+      status: statusNow(pending),
+      savedAfterWaiting,
+      babies,
+      babiesKnown,
+    });
   }
 
   function getStore(): Promise<LogStore> {
@@ -178,9 +237,9 @@ export function createLogSync(deps: SyncDeps): LogSync {
   function send(change: OutboxChange): Promise<ApiResult<LogEntry>> {
     const path = `/api/logs/${change.id}`;
     if (change.op === "delete") {
-      return call(path, logEntrySchema, { method: "DELETE", signal: signal() });
+      return call(path, logEntryReadSchema, { method: "DELETE", signal: signal() });
     }
-    return call(path, logEntrySchema, {
+    return call(path, logEntryReadSchema, {
       method: "PUT",
       body: change.body,
       signal: signal(),
@@ -198,6 +257,8 @@ export function createLogSync(deps: SyncDeps): LogSync {
       return "stopped";
     }
     unreachable = true;
+    // Out of reach again: an earlier "Saved" is old news, and must not come back when it clears.
+    savedAfterWaiting = false;
     return "retry";
   }
 
@@ -205,14 +266,19 @@ export function createLogSync(deps: SyncDeps): LogSync {
     for (;;) {
       if (stopped) return "stopped";
       const change = await s.nextChange();
-      if (change === undefined) return "done";
+      if (change === undefined) {
+        waited = false;
+        return "done";
+      }
       const result = await send(change);
       if (isStopped()) return "stopped";
       if (result.ok) {
         await s.changeSent(change, result.data);
+        savedAfterWaiting = waited;
       } else if (change.op === "delete" && result.error === "not_found") {
         // Not on the server for this account: the delete has nothing left to do.
         await s.changeSent(change, null);
+        savedAfterWaiting = waited;
       } else if (
         change.op === "put" &&
         change.ifExists === true &&
@@ -222,10 +288,15 @@ export function createLogSync(deps: SyncDeps): LogSync {
         // delete wins: drop the edit and the entry here. Waiting for the pull is not enough: a
         // pull made while the edit was queued may already have passed that delete's rev.
         await s.changeSent(change, null);
+        savedAfterWaiting = false;
       } else if (isPermanent(result.error)) {
         await s.changeRefused(change);
+        savedAfterWaiting = false;
       } else {
-        return failed(result.error);
+        const step = failed(result.error);
+        // Only a send that failed makes a change wait; a failed pull with nothing to send does not.
+        if (step === "retry") waited = true;
+        return step;
       }
       unreachable = false;
       failures = 0;
@@ -233,11 +304,37 @@ export function createLogSync(deps: SyncDeps): LogSync {
     }
   }
 
+  /**
+   * Reads the family's babies (ADR 0026), before the times, so a time never arrives before its
+   * baby. The list is short, so it is read whole each time: a hide or a delete on another phone
+   * arrives that way.
+   * - A server from before baby profiles answers 404: then there are none, and the list kept here
+   *   is dropped, so the screens stop offering a baby that server would refuse. The babies are
+   *   then not known, which is not the same as a family with no babies: answers kept on this
+   *   phone for its babies stay until a server with babies says which are gone.
+   * - A sign-in that ended stops the sync, as for the times.
+   * - Anything else (no signal, an answer this phone cannot read) keeps the list it has and goes
+   *   on to the times: the babies must never stop the log from syncing.
+   */
+  async function pullBabies(s: LogStore): Promise<Step> {
+    if (stopped) return "stopped";
+    const result = await call("/api/babies", babiesResponseReadSchema, { signal: signal() });
+    if (isStopped()) return "stopped";
+    if (result.ok) {
+      await s.saveBabies(result.data.babies);
+    } else if (result.error === "unauthorized") {
+      return failed(result.error);
+    } else if (result.error === "not_found") {
+      await s.forgetBabies();
+    }
+    return "done";
+  }
+
   async function pullAll(s: LogStore): Promise<Step> {
     for (;;) {
       if (stopped) return "stopped";
       const since = await s.lastRev();
-      const result = await call(`/api/logs?since=${String(since)}`, logsPageSchema, {
+      const result = await call(`/api/logs?since=${String(since)}`, logsPageReadSchema, {
         signal: signal(),
       });
       if (isStopped()) return "stopped";
@@ -267,6 +364,7 @@ export function createLogSync(deps: SyncDeps): LogSync {
     if (stopped) return;
     let step = await flushOutbox(s);
     // Pull once the outbox is empty, so a pull never overwrites a change still waiting to go.
+    if (step === "done") step = await pullBabies(s);
     if (step === "done") step = await pullAll(s);
     await refresh();
     if (step === "retry") scheduleRetry();
@@ -379,6 +477,7 @@ export function createLogSync(deps: SyncDeps): LogSync {
         rev: null,
         notSaved: false,
         caregiverId: deps.currentCaregiverId?.() ?? null,
+        babyId: body.babyId ?? null,
       };
       await change(entry, { op: "put", body });
       // Research event (Block 10): how long, never when. Nothing unless the study is on.
@@ -399,29 +498,65 @@ export function createLogSync(deps: SyncDeps): LogSync {
       const entry = (await s.allEntries()).find((e) => e.id === id && e.deletedAt === null);
       if (entry === undefined) return undefined;
       // No research event: an edit is the same tummy time, not a new one.
+      const before = entry.babyId ?? null;
+      const babyId = body.babyId === undefined ? before : body.babyId;
       const edited: LocalEntry = {
         ...entry,
         startedAt: body.startedAt,
         durationSeconds: body.durationSeconds,
         notSaved: false,
+        babyId,
       };
-      // rev is set once the server has confirmed the entry. Until then this edit must create it.
-      // (The store also keeps it a plain PUT while the first save is still queued.)
+      const times = { startedAt: body.startedAt, durationSeconds: body.durationSeconds };
+      // rev is set once the server has confirmed the entry. Until then this edit must create it,
+      // so it carries the baby. An edit of a confirmed entry sends the baby only when it changed,
+      // so two people fixing two things both win (ADR 0026). (The store also keeps it a plain PUT
+      // while the first save is still queued, and keeps a queued baby change.)
       await change(
         edited,
-        entry.rev === null ? { op: "put", body } : { op: "put", body, ifExists: true },
+        entry.rev === null
+          ? // A baby, or a baby cleared (null must reach the server, or a queued create would keep
+            // the old one). With no baby before or after, none is sent, as before babies.
+            {
+              op: "put",
+              body: { ...times, ...((babyId !== null || before !== null) && { babyId }) },
+            }
+          : {
+              op: "put",
+              body: { ...times, ...(babyId !== before && { babyId }) },
+              ifExists: true,
+            },
       );
       return edited;
     },
 
     async restore(entry) {
+      // Undo carries the baby as this phone has it: it may have to create the entry again (its
+      // first save never reached the server), and the delete it undoes may have replaced a queued
+      // change of the baby (a clear included) in the outbox. With no baby, it sends null whenever
+      // this family has babies, so a cleared baby stays cleared; a server from before babies
+      // (no babies here, after its 404) gets no babyId, as before.
+      const familyHasBabies = (await (await getStore()).babies()).length > 0;
+      const babyId = entry.babyId ?? null;
       await change(
         { ...entry, deletedAt: null, notSaved: false },
         {
           op: "put",
-          body: { startedAt: entry.startedAt, durationSeconds: entry.durationSeconds },
+          body: {
+            startedAt: entry.startedAt,
+            durationSeconds: entry.durationSeconds,
+            ...((babyId !== null || familyHasBabies) && { babyId }),
+          },
         },
       );
+    },
+
+    async setBabies(babies) {
+      const s = await getStore();
+      if (stopped) return;
+      await s.saveBabies(babies);
+      await refresh();
+      sync();
     },
 
     async sendNow() {
