@@ -51,6 +51,12 @@ export const logParamsSchema = z.strictObject({ id: logIdSchema });
 export const putLogBodySchema = z.strictObject({
   startedAt: isoTime,
   durationSeconds: z.number().int().min(LOG_MIN_DURATION_SECONDS).max(LOG_MAX_DURATION_SECONDS),
+  /**
+   * Which baby it was for (ADR 0026). Missing means "leave it as it is" (an edit of the minutes
+   * keeps the baby; a new entry gets none). Null means no baby. A baby that is not in this family,
+   * or was deleted, is stored as no baby: the time is never lost.
+   */
+  babyId: logIdSchema.nullable().optional(),
 });
 export type PutLogBody = z.infer<typeof putLogBodySchema>;
 
@@ -86,6 +92,11 @@ export const logEntrySchema = z.strictObject({
    * never from the phone. Null for entries saved before that, or before the person picked.
    */
   caregiverId: z.uuid().nullable(),
+  /**
+   * Which baby it was for (ADR 0026), or null. The server always sends it; it is optional so a
+   * phone can still read a server from before baby profiles.
+   */
+  babyId: z.uuid().nullable().optional(),
 });
 export type LogEntry = z.infer<typeof logEntrySchema>;
 
@@ -99,3 +110,16 @@ export const logsPageSchema = z.strictObject({
   more: z.boolean(),
 });
 export type LogsPage = z.infer<typeof logsPageSchema>;
+
+/**
+ * For the phone: the same answers, read so that a field a newer server adds is ignored rather
+ * than refused, so an open older app keeps syncing when the server gains a field (ADR 0026:
+ * the server will add which baby each time was for). This ships one step before the server
+ * changes, so rolling the server change back lands on a phone that already reads loosely.
+ * The API itself still answers with the strict schemas above, and requests stay strict.
+ */
+export const logEntryReadSchema = z.object(logEntrySchema.shape);
+export const logsPageReadSchema = z.object({
+  ...logsPageSchema.shape,
+  entries: z.array(logEntryReadSchema).max(LOG_PAGE_SIZE),
+});

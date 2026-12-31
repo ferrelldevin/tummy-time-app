@@ -71,6 +71,10 @@ function messageFor(code: ApiErrorCode): string {
       return "This family already has as many caregivers as it can hold.";
     case "precondition_failed":
       return "That entry is no longer there to change.";
+    case "too_many_babies":
+      return "This family already shows as many babies as it can hold.";
+    case "icon_taken":
+      return "Another baby in this family already has that picture.";
   }
 }
 

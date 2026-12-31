@@ -1050,7 +1050,8 @@ export const en = {
     intro: "This page says what TeleTummy keeps, where it keeps it, and who can see it.",
     savedTitle: "What we save with your family",
     saved: {
-      log: "Each tummy time: when it started, how long it lasted, and who logged it.",
+      log: "Each tummy time: when it started, how long it lasted, which baby it was for, and who logged it.",
+      babies: "An icon and a color for each baby, so you can tell their times apart.",
       people:
         "The first name or nickname of each person in your family. Also who they are to the baby, and if they did the short start.",
       code: "Your family code and PIN, locked. No one can read the PIN back. Only someone who signs in with an email, Google or Microsoft can see the code again.",

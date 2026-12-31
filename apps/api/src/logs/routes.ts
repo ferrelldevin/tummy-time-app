@@ -36,6 +36,10 @@ import { ApiError } from "../http/api-rules.js";
  * PUT, and 412 on an edit, the same as an ID nobody has; that entry is never read or changed
  * (threat model #8).
  *
+ * Each entry can say which baby it was for (ADR 0026). A baby ID that is not one of this
+ * family's babies (deleted, or another family's) is stored as no baby: the time is kept, and the
+ * answer is the same either way, so it says nothing about another family.
+ *
  * A new entry is tagged with the caregiver using this phone, if they have said who they are
  * (ADR 0015). The phone cannot set or change that tag.
  *
@@ -55,6 +59,7 @@ function toWire(row: TummyLog): LogEntry {
     rev: row.rev,
     deletedAt: row.deletedAt ? row.deletedAt.toISOString() : null,
     caregiverId: row.caregiverId,
+    babyId: row.babyId,
   };
 }
 
@@ -97,7 +102,12 @@ export function registerLogRoutes(app: FastifyInstance, deps: LogRouteDeps): voi
         }
         return answer(
           await account.logs.edit(
-            { id: params.id, startedAt, durationSeconds: body.durationSeconds },
+            {
+              id: params.id,
+              startedAt,
+              durationSeconds: body.durationSeconds,
+              babyId: body.babyId,
+            },
             now,
           ),
         );
@@ -108,6 +118,8 @@ export function registerLogRoutes(app: FastifyInstance, deps: LogRouteDeps): voi
             id: params.id,
             startedAt,
             durationSeconds: body.durationSeconds,
+            // Which baby (ADR 0026): missing leaves it, null clears it, another family's is none.
+            babyId: body.babyId,
             // Who logged it comes from the session, never from the phone, and is kept only when
             // the entry is new: an edit or undo by someone else leaves it as it was (ADR 0015).
             caregiverId: (await currentCaregiver(account, session))?.id ?? null,

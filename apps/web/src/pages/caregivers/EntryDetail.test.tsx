@@ -20,6 +20,7 @@ const NOT_READY: SyncState = {
   pending: 0,
   status: "saved",
   savedAfterWaiting: false,
+  babies: [],
 };
 const READY: SyncState = {
   ready: true,
@@ -37,6 +38,7 @@ const READY: SyncState = {
   pending: 0,
   status: "saved",
   savedAfterWaiting: false,
+  babies: [],
 };
 
 const held = vi.hoisted(() => ({ state: null as SyncState | null, failed: false }));

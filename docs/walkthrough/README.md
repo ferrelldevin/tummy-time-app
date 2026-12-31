@@ -73,6 +73,9 @@ A study guide for the project, written for a CS student. One chapter per build b
 | Design | [The logo, redrawn: First lift as one shape](66-logo-redrawn.md) | Written. Logo files, three color tokens and tests; no other style changes; unit tests, lint, types, build, size check; day and night pictures of the header, install card and icons; not tried on a real phone |
 | Design | [The header and the bar: "Worried?" at the top, three tabs below](71-header-and-bar.md) | Written. Draft pull request; unit tests with axe, lint, types; browser tests rewritten and run in GitHub's checks; day and night pictures at 360 wide; not tried on a real phone |
 | Design | [Home to Devin's pick, and the log inside the Timer](72-home-and-log-in-timer.md) | Written. Draft pull request on top of the header and bar; unit tests with axe, lint, types; browser tests updated and run in GitHub's checks; day and night pictures at 360 wide; not tried on a real phone |
+| Baby profiles, part 1 | [The data map, the table and one list of icons](73-baby-profiles-data.md) | Written. Draft pull request; shared and API unit tests against a real PostgreSQL database; nothing on screen yet |
+| Baby profiles, part 2 | [The server routes, the baby on each time, and changes that never bring a baby back](74-baby-profiles-server.md) | Written. Draft pull request on top of part 1; shared, API (real PostgreSQL) and web unit tests; nothing on screen yet |
+| Baby profiles, part 3 | [The phone keeps the babies and the baby on each time](75-baby-profiles-phone.md) | Written. Draft pull request on top of part 2; web unit tests with IndexedDB; nothing on screen yet |
 
 ## Open the project on your own computer
 

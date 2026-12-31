@@ -1,8 +1,12 @@
 import { sql } from "drizzle-orm";
 import {
+  BABY_COLORS,
+  BABY_ICONS,
   CAREGIVER_NAME_MAX,
   bornEarlyBands,
   childrenCountChoices,
+  type BabyColor,
+  type BabyIcon,
   firstChildChoices,
   infantAgeBands,
   languageChoices,
@@ -12,6 +16,7 @@ import {
 import {
   bigint,
   check,
+  foreignKey,
   index,
   type AnyPgColumn,
   integer,
@@ -138,6 +143,12 @@ export const tummyLogs = pgTable(
     caregiverId: uuid("caregiver_id").references((): AnyPgColumn => caregivers.id, {
       onDelete: "set null",
     }),
+    // Which baby it was for (ADR 0026), picked on the phone. Empty for times saved before baby
+    // profiles. The key below makes it a baby of the same family. A baby with times pointing at
+    // it, deleted ones included, cannot be deleted: under the account lock the route first marks
+    // each of its times deleted AND clears baby_id, with a new rev, so every phone hears of it,
+    // then deletes the baby. (A silent ON DELETE SET NULL would change rows without a rev.)
+    babyId: uuid("baby_id"),
   },
   (t) => [
     // "Everything for this account after rev N": the one query sync runs on every pull.
@@ -146,6 +157,14 @@ export const tummyLogs = pgTable(
     uniqueIndex("tummy_logs_rev_key").on(t.rev),
     // Same limits Block 6 validates in the API (1 second to 2 hours). The database is the backstop.
     check("tummy_logs_duration_range", sql`${t.durationSeconds} BETWEEN 1 AND 7200`),
+    // The baby belongs to the same family (ADR 0026). NO ACTION, checked at the end of the
+    // statement, so deleting a whole family still works. An empty baby_id skips the check.
+    foreignKey({
+      name: "tummy_logs_baby_same_family_fk",
+      columns: [t.accountId, t.babyId],
+      foreignColumns: [babies.accountId, babies.id],
+    }),
+    index("tummy_logs_account_id_baby_id_idx").on(t.accountId, t.babyId),
   ],
 );
 
@@ -277,6 +296,39 @@ export const caregivers = pgTable(
     check("caregivers_display_name_one_line", sql`${t.displayName} !~ '[[:cntrl:]]'`),
     check("caregivers_display_name_trimmed", sql`${t.displayName} = btrim(${t.displayName})`),
     check("caregivers_relationship", sql`${t.relationship} IN ${oneOf(relationshipChoices)}`),
+  ],
+);
+
+/**
+ * One row per baby in a family (ADR 0026): an icon and a color, no name, no birth date, no age.
+ * The allowed words are one list each in packages/shared/src/babies.ts. The database checks the
+ * same lists, so swapping the icon set is one list change plus the migration db:generate writes.
+ */
+export const babies = pgTable(
+  "babies",
+  {
+    // Made on the phone (a random UUID), like a tummy time, so a resend is harmless.
+    id: uuid("id").primaryKey(),
+    accountId: uuid("account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    icon: text("icon").$type<BabyIcon>().notNull(),
+    color: text("color").$type<BabyColor>().notNull(),
+    // Set when the family chose "Stop showing this baby". The app never asks why.
+    hiddenAt: timestamptz("hidden_at"),
+    createdAt: timestamptz("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    // The target of tummy_logs' same-family key (account_id, baby_id). Also serves "this family's
+    // babies", so no separate account_id index.
+    uniqueIndex("babies_account_id_id_key").on(t.accountId, t.id),
+    // An icon is used once among a family's showing babies, so color is never the only way to
+    // tell two babies apart. A hidden baby frees its icon.
+    uniqueIndex("babies_account_id_icon_showing_key")
+      .on(t.accountId, t.icon)
+      .where(sql`${t.hiddenAt} IS NULL`),
+    check("babies_icon", sql`${t.icon} IN ${oneOf(BABY_ICONS)}`),
+    check("babies_color", sql`${t.color} IN ${oneOf(BABY_COLORS)}`),
   ],
 );
 

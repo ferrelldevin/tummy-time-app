@@ -97,8 +97,8 @@ describe("the comparison itself (it must bite both ways)", () => {
   });
 
   it("fails on a database table the map does not list", () => {
-    expect(compareToMap(t({ tummy_logs: ["id", "rev"], babies: ["name"] }), map)).toEqual([
-      'table "babies" is in the database but not in docs/data-map.md',
+    expect(compareToMap(t({ tummy_logs: ["id", "rev"], baby_names: ["name"] }), map)).toEqual([
+      'table "baby_names" is in the database but not in docs/data-map.md',
     ]);
   });
 
@@ -118,10 +118,11 @@ describe("the live database matches docs/data-map.md", () => {
   // eslint-disable-next-line security/detect-non-literal-fs-filename -- docs/data-map.md, a path fixed in this file; no outside input reaches it.
   const { tables: map, auditTypes } = parseDataMap(readFileSync(dataMapPath, "utf8"));
 
-  it("the map names the skeleton tables, the two study tables (Block 10), the owner sign-in tables (Block 11) and caregivers (ADR 0015)", () => {
+  it("the map names the skeleton tables, the two study tables (Block 10), the owner sign-in tables (Block 11), caregivers (ADR 0015) and babies (ADR 0026)", () => {
     expect([...map.keys()].sort()).toEqual([
       "accounts",
       "audit_events",
+      "babies",
       "caregivers",
       "login_identities",
       "logins",
