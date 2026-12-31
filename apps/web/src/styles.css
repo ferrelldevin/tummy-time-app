@@ -310,6 +310,11 @@ strong {
   align-items: center;
   min-height: var(--target-min);
 }
+/* The offline note keeps the screen's normal gap above the page; it touched the page's heading
+   (Dec 31 screen walk). */
+.offline-slot > .alert {
+  margin-bottom: var(--space-4);
+}
 .app-main {
   flex: 1;
   padding: var(--space-5) var(--space-4) var(--space-7);
@@ -636,6 +641,24 @@ strong {
 /* Who is logging: one card per caregiver. The list itself draws no bullets (each card is the
    item; role="list" keeps it a list for Safari), and the cards keep the same gap as other stacked
    cards. The facts inside a card keep the card's own bullets above. */
+/* Each card opens that person's times: the name is a row with an arrow (.row-link), and the facts
+   under it are plain lines, not a bulleted list (Dec 31 screen walk). */
+.caregiver-card__name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  font-size: 1.15rem;
+}
+.card .caregiver-card__facts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  color: var(--color-text-muted);
+}
+.card .caregiver-card__facts li + li {
+  margin-top: var(--space-1);
+}
 .caregiver-list {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -1066,6 +1089,66 @@ strong {
   gap: var(--space-1) var(--space-3);
   margin: 0;
   color: var(--color-text-muted);
+}
+/* A row that opens its own screen (a time in the log, a person in Who is logging, a page from Your
+   account): the words in the text color, no underline, and an arrow at the end, like the lesson
+   rows, so it reads as a row and not as a link in a sentence (Dec 31 screen walk). The link's
+   layer covers the whole row, so a press anywhere on it opens the screen; a link inside the row
+   (a time with no baby yet) sits above that layer and keeps its own press. */
+.link.row-link {
+  color: var(--color-text);
+  text-decoration: none;
+}
+.row-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.log-entry,
+.caregiver-card,
+.row-list > li {
+  position: relative;
+}
+.log-entry__meta a,
+.log-entry__warning {
+  position: relative;
+  z-index: 1;
+}
+.row-go {
+  display: inline-flex;
+  flex: none;
+  margin-left: auto;
+  color: var(--color-primary);
+}
+@media (hover: hover) {
+  .row-link:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 0.08em;
+    text-underline-offset: 0.2em;
+  }
+}
+/* Your account's other pages: one card, a row each. */
+.row-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-card-edge);
+  border-radius: var(--radius-2);
+  box-shadow: var(--shadow-1);
+}
+.row-list > li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+}
+.row-list > li + li {
+  border-top: 1px solid var(--color-hairline);
+}
+.row-list .row-link {
+  flex: 1 1 auto;
+  padding-block: var(--space-1);
 }
 .log-entry__warning {
   margin: 0;
@@ -2375,15 +2458,16 @@ strong {
 }
 
 /* About and demo */
+/* Each label above its code, so "DEMQ 2345 TEST" stays on one line on a small phone; beside it,
+   the code broke into three lines at 360 px (Dec 31 screen walk). */
 .demo-panel__codes {
   display: grid;
-  grid-template-columns: auto 1fr;
-  gap: var(--space-2) var(--space-3);
-  align-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
   margin: 0;
 }
 .demo-panel__codes dd {
-  margin: 0;
+  margin: 0 0 var(--space-3);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -3055,7 +3139,9 @@ strong {
   counter-increment: install-step;
   position: relative;
   display: grid;
-  grid-template-columns: 3rem minmax(0, 1fr);
+  /* At least 3rem; wider when the picture is a word ("Install"), which spilled out of the 3rem
+     square (Dec 31 screen walk). */
+  grid-template-columns: minmax(3rem, max-content) minmax(0, 1fr);
   align-items: start;
   gap: var(--space-4);
   margin: 0;
@@ -3084,8 +3170,10 @@ strong {
 .install-steps__visual {
   display: grid;
   place-items: center;
-  width: 3rem;
+  min-width: 3rem;
   height: 3rem;
+  padding-inline: var(--space-2);
+  box-sizing: border-box;
   border-radius: var(--radius-1);
   background: var(--color-teal-soft);
   color: var(--color-primary);

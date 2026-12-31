@@ -9,6 +9,7 @@ import { Alert } from "../../components/Alert";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { Link } from "../../components/Link";
+import { RowArrow } from "../../components/RowArrow";
 import { Page } from "../../components/Page";
 import { PasswordField } from "../../components/PasswordField";
 import { PinField } from "../../components/PinField";
@@ -256,17 +257,28 @@ export function Account() {
           </form>
         </Card>
       ) : null}
-      <p>
-        <Link to="/add-to-home-screen">{t.addToHomeScreen}</Link>
-      </p>
-      <p>
-        <Link to="/privacy">{en.privacy.link}</Link>
-      </p>
-      {/* Always here: the Draft badge, the other way to About, goes once every lesson is
-          signed off. */}
-      <p>
-        <Link to="/about">{en.about.link}</Link>
-      </p>
+      {/* The app's other pages, as rows in one card. About is always here: the Draft badge, the
+          other way to About, goes once every lesson is signed off. */}
+      <ul className="row-list" role="list">
+        <li>
+          <Link to="/add-to-home-screen" className="row-link">
+            {t.addToHomeScreen}
+          </Link>
+          <RowArrow />
+        </li>
+        <li>
+          <Link to="/privacy" className="row-link">
+            {en.privacy.link}
+          </Link>
+          <RowArrow />
+        </li>
+        <li>
+          <Link to="/about" className="row-link">
+            {en.about.link}
+          </Link>
+          <RowArrow />
+        </li>
+      </ul>
     </Page>
   );
 }

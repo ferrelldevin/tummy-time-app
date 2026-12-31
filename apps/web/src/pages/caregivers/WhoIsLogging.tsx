@@ -5,8 +5,8 @@ import { Alert } from "../../components/Alert";
 import { Button } from "../../components/Button";
 import { handOverDeleted, takeSaved } from "../../log/deleted-handoff";
 import { returnToLog } from "../../log/return-to-log";
-import { Card } from "../../components/Card";
 import { Link } from "../../components/Link";
+import { RowArrow } from "../../components/RowArrow";
 import { Page } from "../../components/Page";
 import { ErrorState, LoadingState } from "../../components/StateViews";
 import {
@@ -138,13 +138,14 @@ function CaregiverCard({
   const week = entries?.filter((e) => now.getTime() - Date.parse(e.startedAt) < WEEK_MS) ?? [];
   const last = entries?.[0];
   return (
-    <Card>
+    <div className="card caregiver-card">
       <h2 className="caregiver-card__name">
-        <Link to={`/account/who-is-logging/${caregiver.id}`}>
+        <Link to={`/account/who-is-logging/${caregiver.id}`} className="row-link">
           {nameWithRelationship(caregiver)}
         </Link>
+        <RowArrow />
       </h2>
-      <ul className="caregiver-card__facts">
+      <ul className="caregiver-card__facts" role="list">
         {caregiver.isOwner ? <li>{t.whoLogging.manager}</li> : null}
         {/* Null when the server keeps it from this phone (only the owner's view has it). */}
         {caregiver.basicsDone === null ? null : (
@@ -161,7 +162,7 @@ function CaregiverCard({
           </>
         )}
       </ul>
-    </Card>
+    </div>
   );
 }
 
@@ -195,9 +196,12 @@ export function TimesByPerson() {
               <ul className="log-list" role="list">
                 {mine.map((e) => (
                   <li key={e.id} className="log-entry">
-                    <Link to={`/log/entries/${e.id}`}>
-                      {whenText(e.startedAt, now)}, {lengthText(e.durationSeconds)}
-                    </Link>
+                    <p className="log-entry__text">
+                      <Link to={`/log/entries/${e.id}`} className="row-link">
+                        {whenText(e.startedAt, now)}, {lengthText(e.durationSeconds)}
+                      </Link>
+                    </p>
+                    <RowArrow />
                   </li>
                 ))}
               </ul>
