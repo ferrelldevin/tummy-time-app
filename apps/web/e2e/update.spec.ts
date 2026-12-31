@@ -158,7 +158,9 @@ test("by itself: never under a running timer, even at safe moments; at the next 
   await page.getByRole("link", { name: "Start tummy time" }).first().click();
   await page.getByRole("button", { name: "Stop and save" }).click();
   await expect(page.getByText("of tummy time. Every minute counts.")).toBeVisible();
-  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  // No "Saved" line repeats the timer's message; the line beside "Your log" speaks only while a
+  // time waits on this phone. The two entries checked at the end prove it reached the server.
+  await expect(page.locator(".recent-log .sync-status")).toHaveText("");
   expect(await samePage(page)).toBe(true);
 
   // Stopped and saved: the next screen change is a safe moment, and it switches.

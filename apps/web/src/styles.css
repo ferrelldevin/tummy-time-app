@@ -946,8 +946,19 @@ strong {
   gap: var(--space-3);
   margin-top: var(--space-4);
 }
-.recent-log > h2 {
+.recent-log__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--space-3);
+}
+.recent-log__head > h2 {
   margin: 0;
+}
+/* Beside "Your log": no room held, since nothing below it moves when the words come. */
+.sync-status--inline {
+  min-height: 0;
 }
 .recent-log > p {
   margin: 0;
@@ -983,10 +994,12 @@ strong {
   border-radius: var(--radius-2);
   box-shadow: var(--shadow-1);
 }
+/* Baseline, so the time and "By Sam" sit on one line: the time is a link with a 45 px line box
+   for its tap target, and centring put its words lower than the plain text beside it. */
 .log-entry {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   gap: var(--space-2) var(--space-3);
   padding: var(--space-3) 0;
@@ -1288,9 +1301,13 @@ strong {
    The grid fits two tiles while each can be at least 9 rem wide. With large text (200%) a rem is
    twice as wide, so two no longer fit and the tiles stack, one full-width tile per row: words
    wrap inside a tile, never spill. */
+/* Two columns while each can have 9 rem, one under the other at large text. The columns are sized
+   to their words (minmax to auto, not equal halves), so the left one takes the width "Start tummy
+   time" needs and fits on one line at 360 px, as in Devin's Dec 30 drawing. Measured in Chrome at
+   360: "Start tummy time" tile 179 px, "Baby crying?" 141 px, 9 px gap, in a 336 px row. */
 .home-lead {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), auto));
   gap: var(--space-3);
 }
 /* Slim tiles (Devin's pick, Dec 30): icon beside the words, one line where it fits, 48 px tall,

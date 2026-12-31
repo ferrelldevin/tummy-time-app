@@ -16,6 +16,15 @@ import { axeViolations } from "../../test/axe";
  * The real API, a real browser and two phones are in e2e/log.spec.ts.
  */
 
+/**
+ * The timer's crying coach link: "Baby crying?" on screen, "Try this." for screen readers only
+ * (jsdom joins the two without the space a browser keeps, hence the \s*).
+ */
+const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const COACH_LINK = new RegExp(
+  `^${escape(en.home.babyCrying)}\\s*${escape(en.home.babyCryingTry)}$`,
+);
+
 function renderAt(path: string) {
   return render(
     <MemoryRouter initialEntries={[path]}>
@@ -116,9 +125,9 @@ describe("Start tummy time", () => {
       stubApi({ signedIn });
       const { container } = renderAt("/start-tummy-time");
       await screen.findByRole("heading", { level: 1, name: en.startTummyTime.title });
-      expect(screen.queryByRole("link", { name: en.babyCrying.title })).toBeNull();
+      expect(screen.queryByRole("link", { name: COACH_LINK })).toBeNull();
       fireEvent.click(screen.getByRole("button", { name: en.startTummyTime.start }));
-      const coach = screen.getByRole("link", { name: en.babyCrying.title });
+      const coach = screen.getByRole("link", { name: COACH_LINK });
       expect(coach.getAttribute("href")).toBe("/baby-crying");
       expect(await axeViolations(container)).toEqual([]);
       fireEvent.click(coach);
@@ -198,6 +207,8 @@ describe("Start tummy time", () => {
     expect(screen.getByText(en.startTummyTime.lastLabel)).toBeDefined();
     const button = screen.getByRole("button", { name: en.startTummyTime.start });
     expect(button.closest(".timer-panel")?.textContent).toContain("Saved 5 minutes");
+    // The timer's message is the one "saved": no "Saved" line repeats it on this screen.
+    expect(screen.queryByText(en.log.sync.saved)).toBeNull();
     now.mockRestore();
     const sync = await startLogSync();
     expect(sync.getState().entries.map((e) => e.durationSeconds)).toEqual([300]);
@@ -243,7 +254,7 @@ describe("Start tummy time", () => {
       await act(async () => {
         await Promise.resolve();
       });
-      fireEvent.click(screen.getByRole("link", { name: en.babyCrying.title }));
+      fireEvent.click(screen.getByRole("link", { name: COACH_LINK }));
       await screen.findByRole("heading", { level: 1, name: en.babyCrying.title });
       expect(release).not.toHaveBeenCalled();
       fireEvent.click(screen.getByRole("link", { name: en.babyCrying.backToTimer }));
@@ -363,6 +374,38 @@ describe("the log", () => {
     ).toBeDefined();
     expect(screen.getByText("3 sessions, 16 minutes 30 seconds in all")).toBeDefined();
     expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("Home shows no week chart until the first time, then shows it", async () => {
+    stubApi({ signedIn: true });
+    logWritesFail();
+    renderAt("/");
+    expect(await screen.findByText(en.home.todayNone)).toBeDefined();
+    // Seven empty bars took half the screen; they wait for a first time.
+    expect(screen.queryByRole("heading", { level: 2, name: en.week.title })).toBeNull();
+    expect(screen.queryByRole("link", { name: en.home.weekLink })).toBeNull();
+    await act(async () => {
+      await addEntry(10, 300);
+    });
+    expect(await screen.findByRole("heading", { level: 2, name: en.week.title })).toBeDefined();
+    expect(screen.getByRole("link", { name: en.home.weekLink })).toBeDefined();
+  });
+
+  it('the week chart says "<1" over a day with less than a minute, not "0"', async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 2, 15, 12, 0));
+    stubApi({ signedIn: true });
+    logWritesFail();
+    await addEntry(30, 40);
+    await addEntry(24 * 60, 150);
+    renderAt("/");
+    await screen.findByRole("heading", { level: 2, name: en.week.title });
+    const values = [...document.querySelectorAll(".week-chart__value")].map((v) => v.textContent);
+    // Yesterday 2 minutes 30 seconds rounds to 3; today 40 seconds is under one.
+    expect(values.slice(-2)).toEqual(["3", en.week.underOne]);
+    // Screen readers hear the real length, not the sign.
+    const lastBar = [...document.querySelectorAll(".week-chart__day")].at(-1);
+    expect(lastBar?.querySelector(".visually-hidden")?.textContent).toContain("40 seconds");
   });
 
   it("the week chart shows sessions per day and steps back and forth a week at a time", async () => {
@@ -523,6 +566,24 @@ describe("the log inside the Timer", () => {
 });
 
 describe("the sync line", () => {
+  it('on the Timer, sits beside "Your log" and speaks only while a time waits here', async () => {
+    planStore.markDone(TIMER_OPENS_AFTER);
+    stubApi({ signedIn: true });
+    logWritesFail();
+    renderAt("/start-tummy-time");
+    await syncReady();
+    const head = (
+      await screen.findByRole("heading", { level: 2, name: en.startTummyTime.yourLog })
+    ).closest(".recent-log__head");
+    if (!head) throw new Error("no head on Your log");
+    await act(async () => {
+      await addEntry(5, 120);
+    });
+    expect(await within(head as HTMLElement).findByText(en.log.sync.unreachable)).toBeDefined();
+    // Not above the timer any more: the only sync line on the screen is this one.
+    expect(document.querySelectorAll(".sync-status")).toHaveLength(1);
+  });
+
   it('says "Saved" only once a change has gone through, and not after one is refused', async () => {
     stubApi({ signedIn: true });
     logWritesSucceed();

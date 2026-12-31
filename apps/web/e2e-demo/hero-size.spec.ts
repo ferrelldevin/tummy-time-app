@@ -5,7 +5,7 @@ import { openTheTimer } from "../e2e/timer-helpers";
 /**
  * The timer's Start button is the size of its words and sits in the middle of the screen, not
  * stretched edge to edge with the words off to one side (chapter 34, section 7). Home's two quick
- * actions, "Start tummy time" and "Baby crying?", share one row as two half-width tiles (Devin's
+ * actions, "Start tummy time" and "Baby crying?", share one row as two tiles sized to their words (Devin's
  * later call, chapter 49), with their words in the middle of each. Checked at three phone widths:
  * 360 (small Android), 390 (iPhone 13 to 16) and 430 (the big phones). The sizes are set here, so
  * this runs in one project only.
@@ -144,7 +144,7 @@ for (const width of WIDTHS) {
     await settle(page);
 
     // One row: the two tiles have the same top and height, Start on the left, and together they
-    // fill the row, each about half of it.
+    // fill the row.
     const row = await page.evaluate(() => {
       const lead = document.querySelector<HTMLElement>(".home-lead");
       const tiles = [...document.querySelectorAll<HTMLElement>(".home-lead > .home-tile")];
@@ -169,7 +169,17 @@ for (const width of WIDTHS) {
       Math.abs(row.b.right - row.lead.right),
       "the row ends at the column's edge",
     ).toBeLessThanOrEqual(1);
-    expect(Math.abs(row.a.width - row.b.width), "each tile is half the row").toBeLessThanOrEqual(1);
+    // The columns are sized to their words (Dec 30 drawing), so Start, the longer label, is the
+    // wider one and "Start tummy time" sits on one line at every width checked here.
+    expect(row.a.width, "Start is at least as wide as Baby crying").toBeGreaterThanOrEqual(
+      row.b.width - 1,
+    );
+    const startLines = await page
+      .locator(".home-lead > .home-tile:first-child .home-tile__label")
+      .evaluate((l) =>
+        Math.round(l.getBoundingClientRect().height / parseFloat(getComputedStyle(l).lineHeight)),
+      );
+    expect(startLines, '"Start tummy time" is one line').toBe(1);
 
     // Each tile: its icon and words in its middle, and big enough to tap. Slim since Devin's
     // Dec 30 pick (walkthrough chapter 72): drawn at least 48 px tall, over the 44 px minimum.

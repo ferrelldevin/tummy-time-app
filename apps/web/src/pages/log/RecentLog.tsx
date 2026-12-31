@@ -4,6 +4,7 @@ import { dayTotalText, fill, lengthText, timeOfDayText } from "../../log/format"
 import type { SyncState } from "../../log/engine";
 import { en } from "../../strings/en";
 import { byDay } from "./by-day";
+import { SyncStatusLine } from "./SyncStatusLine";
 
 const t = en.startTummyTime;
 
@@ -22,7 +23,12 @@ export function RecentLog({ state }: { state: SyncState }) {
   const [latest] = byDay(state.entries, new Date());
   return (
     <section className="recent-log" aria-labelledby="recent-log-title">
-      <h2 id="recent-log-title">{t.yourLog}</h2>
+      <div className="recent-log__head">
+        <h2 id="recent-log-title">{t.yourLog}</h2>
+        {/* Only "Saved on this phone" or "Can't reach the server": the timer's message already
+            says when a time was saved. */}
+        <SyncStatusLine state={state} showSaved={false} inline />
+      </div>
       {latest ? (
         <>
           <div className="recent-log__day">

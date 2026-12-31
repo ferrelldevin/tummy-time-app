@@ -111,7 +111,15 @@ test("keyboard only: start and stop the timer, hear it is saved, and see it in t
   await expect(
     page.getByRole("status").filter({ hasText: "of tummy time. Every minute counts." }),
   ).toBeVisible();
-  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  // The timer's own message says it was saved, so no "Saved" line repeats it. It reached the
+  // server, and nothing waits on this phone, so the sync line beside "Your log" is empty.
+  await expect
+    .poll(async () => {
+      const answer = await page.request.get("/api/logs?since=0");
+      return ((await answer.json()) as { entries: unknown[] }).entries.length;
+    })
+    .toBe(1);
+  await expect(page.locator(".recent-log .sync-status")).toHaveText("");
 
   await tabTo(page, page.getByRole("link", { name: "See every day" }));
   await page.keyboard.press("Enter");

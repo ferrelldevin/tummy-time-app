@@ -420,6 +420,89 @@ New:
 - `pages/timer-lock.test.tsx`: the Baby crying tile's name still starts with "Baby crying?" and includes "Try this".
 - Browser tests: "See your log" became "See every day"; Home's tiles are checked at 48 px, not 56; signing up waits for the sync line to be ready, and checks that it does not say "Saved".
 
+### 3.9 Tidy-up after the first look at the pictures
+
+The first real-Chrome pictures went to review, and eight small things came back.
+
+**Lesson photos.** Lesson 1a showed the turtle drawing, and 1b and 1c showed the same mat photo. The turtle removal (PR 158) is merged into this branch, and 1b and 1c get their own photos, in `content/lessons/why-tummy-time.md` and `when-to-begin.md`. Each version number goes up by one, since its words changed.
+
+```yaml
+illustration: mat
+```
+
+```yaml
+illustration: idea # why-tummy-time; when-to-begin uses lap
+```
+
+**Home's tiles sized to their words.** Old: two equal halves.
+
+```css
+grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+```
+
+New: each column at least 9 rem, then as wide as its words need. Measured in Chrome at 360 wide, the "Start tummy time" tile needs 179 px and "Baby crying?" 141 px. With the 9 px gap that is 329 px of the row's 336, so "Start tummy time" fits on one line. At large text, two 9 rem columns no longer fit, so the tiles still stack.
+
+```css
+grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), auto));
+```
+
+**No week chart before the first time** (`TodayCard.tsx`). Old: the chart and "See your week" always showed. New:
+
+```tsx
+{state.entries.length > 0 ? (
+  <>
+    <WeekChart days={days} />
+    <Link to="/log">{en.home.weekLink}</Link>
+  </>
+) : null}
+```
+
+**"Saved" beside "Your log", not above the timer.** The timer's own message already says "Saved 5 minutes of tummy time", so a "Saved" line above it said the same thing twice, and when empty it left a hole. `SyncStatusLine` takes two new options, `showSaved` and `inline`, and the Timer uses it in RecentLog's heading row:
+
+```tsx
+<div className="recent-log__head">
+  <h2 id="recent-log-title">{t.yourLog}</h2>
+  <SyncStatusLine state={state} showSaved={false} inline />
+</div>
+```
+
+There it shows only "Saved on this phone" or "Can't reach the server", and holds no space when it has nothing to say. The Log screen keeps its line at the top.
+
+**Log rows on one line.** The time is a link with a 45 px line box for its tap target. Centring the row put its words lower than "By Sam". Old -> new in `.log-entry`:
+
+```css
+align-items: center;
+```
+
+```css
+align-items: baseline;
+```
+
+**"Baby crying?" on the running timer** matches Home. "Try this." is still heard by screen readers:
+
+```tsx
+{en.home.babyCrying}
+<span className="visually-hidden">{` ${en.home.babyCryingTry}`}</span>
+```
+
+**Under a minute in the week chart.** A day with 40 seconds showed "0" over a filled bar. Old:
+
+```tsx
+{d.seconds > 0 ? String(Math.round(d.seconds / 60)) : ""}
+```
+
+New: `"<1"` (`en.week.underOne`) under a minute. Screen readers still hear the real length from the bar's hidden words.
+
+```tsx
+{d.seconds <= 0
+  ? ""
+  : d.seconds < 60
+    ? en.week.underOne
+    : String(Math.round(d.seconds / 60))}
+```
+
+New tests cover each one: no chart before the first time, "<1" in the chart, no "Saved" under the timer's message, and the Timer's sync line beside "Your log".
+
 ## 4. Build it yourself, and run it
 
 Runs in: a terminal, in the repo folder

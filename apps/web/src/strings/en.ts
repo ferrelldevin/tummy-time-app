@@ -1020,6 +1020,9 @@ export const en = {
     // heading above already says which week, so this line does not repeat it. Sessions come
     // first, in the same words as each day's total on the Log list.
     total: "{sessions}, {time} in all",
+    // Over a day's bar, for a day with tummy time that came to less than a minute. "0" over a
+    // filled bar read as nothing; screen readers hear the real length from the bar's words.
+    underOne: "<1",
     // The same, for an earlier week. Kept as its own key in case a language needs other words.
     totalEarlier: "{sessions}, {time} in all",
     previous: "Previous week",

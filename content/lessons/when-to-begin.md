@@ -1,13 +1,13 @@
 ---
 id: when-to-begin
-version: 3
+version: 4
 title: When Should Tummy Time Begin?
 goal: Learn when to begin tummy time with your baby.
 status: placeholder
 order: 3
 code: 1c
 minutes: 2
-illustration: mat
+illustration: lap
 pathways:
   - core
 opensAfter:

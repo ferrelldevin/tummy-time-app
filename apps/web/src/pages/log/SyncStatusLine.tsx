@@ -11,13 +11,27 @@ import { en } from "../../strings/en";
  * change, after what it is reading now. Retries do not change the words, so they are not
  * announced again and again. data-ready marks that this phone's copy has been read, for tests.
  */
-export function SyncStatusLine({ state }: { state: SyncState }) {
+export function SyncStatusLine({
+  state,
+  showSaved = true,
+  inline = false,
+}: {
+  state: SyncState;
+  /** False where something else already says the time was saved (the timer's own message). */
+  showSaved?: boolean;
+  /** Beside a heading, holding no room of its own when it has nothing to say. */
+  inline?: boolean;
+}) {
   const words =
-    !state.ready || (state.status === "saved" && !state.sentThisVisit)
+    !state.ready || (state.status === "saved" && (!state.sentThisVisit || !showSaved))
       ? ""
       : en.log.sync[state.status];
   return (
-    <p role="status" className="sync-status" data-ready={state.ready ? "true" : undefined}>
+    <p
+      role="status"
+      className={inline ? "sync-status sync-status--inline" : "sync-status"}
+      data-ready={state.ready ? "true" : undefined}
+    >
       {words}
     </p>
   );

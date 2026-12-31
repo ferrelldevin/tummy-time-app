@@ -113,7 +113,7 @@ export function Home() {
     ),
   };
 
-  // The two quick actions, one row, each half the width (Devin: on two rows they took too
+  // The two quick actions, one row, each as wide as its words need (Devin: on two rows they took too
   // much of the screen). Start is the filled one; Baby crying is the tinted, quieter one. The
   // Baby crying hint is no longer drawn, but stays in the link's name for screen readers, so its
   // name is unchanged. With large text the row cannot fit two, so the tiles stack (styles.css).
