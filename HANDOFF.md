@@ -28,7 +28,7 @@ Eleven draft PRs now sit in one line (159 and 161 start from `main` and join thr
 | 6 | 163 | Nothing on screen: the phone keeps the babies, also offline |
 | 7 | 164 | The round button shows the picked baby and opens "Who is this for?"; add, switch and hide babies; per-baby totals |
 | 8 | 165 | Each baby has its own Getting started answers and corrected age; "Same age and just as early?" for twins |
-| 9 | 166 | A time's own screen in a card; the next lesson card laid out like Make it yours; 48 px taps; log rows and Who is logging as rows; Delete my account in soft red; no "Go to Home" on Baby crying; the Android "Start tummy time" shortcut; no focus box after a tap in Safari; the short "Lesson done" message slides down under the header instead of covering Next lesson |
+| 9 | 166 | A time's own screen in a card; the next lesson card laid out like Make it yours; 48 px taps; log rows and Who is logging as rows; Delete my account in soft red; no "Go to Home" on Baby crying; the Android "Start tummy time" shortcut; no focus box after a tap in Safari; the short "Lesson done" message slides down under the header instead of covering Next lesson; "Add TeleTummy to your home screen" is a normal card under Your lessons once the first lesson is done, instead of a box over Start lesson |
 | 10 | 155 | A finished draft lesson keeps its Draft tag beside Done |
 | 11 | 152 | Lesson 1a as four photo story cards with short lines; after Lesson 1a, "Start tummy time" first |
 
