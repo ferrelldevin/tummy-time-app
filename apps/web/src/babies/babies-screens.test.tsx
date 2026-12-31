@@ -160,7 +160,10 @@ describe("the round button and Who is this for?", () => {
     expect(
       await screen.findByRole("button", { name: en.babies.headerButton.replace("{baby}", "Bear") }),
     ).toBeDefined();
-    const chips = screen.getByRole("group", { name: t.forLegend });
+    // The timer screen is lazy-loaded: on a busy machine the header's button can update before
+    // the screen under it has drawn its chips, so wait for them (a getBy here failed about one
+    // run in five under load, Dec 31).
+    const chips = await screen.findByRole("group", { name: t.forLegend });
     expect(within(chips).getByRole<HTMLInputElement>("radio", { name: /Bear/ }).checked).toBe(true);
     expect(planStore.get().pickedBabyId).toBe(BEAR);
   });

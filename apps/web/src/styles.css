@@ -63,6 +63,12 @@ strong {
   outline: var(--focus-width) solid var(--color-focus);
   outline-offset: 0.125rem;
 }
+/* After a tap, no outline ring where the app moved the focus itself (src/input-modality.ts):
+   Safari draws it then, because a tapped button never takes the focus. Any key brings it back.
+   A field keeps its ring: it shows where the typing goes. */
+:root[data-input="pointer"] :focus-visible:not(input, textarea, select) {
+  outline: none;
+}
 
 /* Page frame */
 /*
