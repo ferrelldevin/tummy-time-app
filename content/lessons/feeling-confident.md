@@ -1,18 +1,18 @@
 ---
 id: feeling-confident
-version: 3
+version: 4
 title: When You Do Not Feel Confident Performing Tummy Time With Your Baby
 goal: Feel sure that you can do tummy time with your baby.
 status: placeholder
 order: 25
 code: 4d
 minutes: 3
-illustration: guide
+illustration: welcome
 pathways:
   - core
 screens:
   - type: intro
-    picture: guide
+    picture: welcome
     text: Many caregivers feel unsure about tummy time at first. That is normal.
   - type: learn
     heading: It is OK to feel unsure
@@ -50,6 +50,6 @@ screens:
     picture: idea
     text: Think of one thing about tummy time that makes you feel unsure. Write it down. Ask your baby's care team about it.
   - type: finish
-    picture: guide
+    picture: path
     text: You are learning, one try at a time. Every minute counts.
 ---
