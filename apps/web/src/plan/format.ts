@@ -7,8 +7,11 @@ function fill(template: string, values: Record<string, string | number>): string
 }
 
 /** The corrected age as words, for the plan card and the home chip. */
-export function correctedAgeText(profile: Profile): { short: string | null; long: string } {
-  const result = correctedAge(profile.age, profile.born);
+export function correctedAgeText(
+  profile: Profile,
+  weeksSince = 0,
+): { short: string | null; long: string } {
+  const result = correctedAge(profile.age, profile.born, weeksSince);
   switch (result.kind) {
     case "not-needed":
       return { short: null, long: en.plan.correctedNotNeeded };

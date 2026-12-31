@@ -6,6 +6,7 @@ import { fill } from "../log/format";
 import { en } from "../strings/en";
 import { BabyAvatar, babyWord } from "./BabyAvatar";
 import { useBabies } from "./useBabies";
+import { useAnswersHousekeeping } from "./useAnswersHousekeeping";
 
 const t = en.babies;
 
@@ -18,7 +19,8 @@ const t = en.babies;
  * header shows the plain person button (components/AppShell.tsx).
  */
 export function HeaderBabyButton({ current }: { current: boolean }) {
-  const { showing, picked, pick, known } = useBabies();
+  const { showing, picked, pick, known, all } = useBabies();
+  useAnswersHousekeeping(known, all);
   const [open, setOpen] = useState(false);
   // A link in the sheet moves to another screen: focus goes to that screen, not back here.
   const leaving = useRef(false);

@@ -2,8 +2,8 @@ import type { Lesson } from "@tummy/shared";
 import { LessonRow } from "../../components/LessonRow";
 import { Link } from "../../components/Link";
 import { lessonState, nextLesson } from "../../plan/path";
-import { planFor } from "../../plan/pathways";
-import { usePlan } from "../../plan/store";
+import { planForAll } from "../../plan/pathways";
+import { allAnswers, usePlan } from "../../plan/store";
 import { en } from "../../strings/en";
 
 /** How many lesson rows Home shows; "See all lessons" opens the rest. The studio shows four. */
@@ -16,8 +16,10 @@ export const YOUR_LESSONS_SHOWN = 4;
  * are two). Before there is a plan, the first four lessons.
  */
 export function YourLessons({ lessons }: { lessons: readonly Lesson[] }) {
-  const { profile, done } = usePlan();
-  const plan = profile ? planFor(profile, lessons) : [];
+  const planState = usePlan();
+  const { done } = planState;
+  const answers = allAnswers(planState);
+  const plan = answers.length > 0 ? planForAll(answers, lessons) : [];
   const list = plan.length > 0 ? plan : lessons;
   if (list.length === 0) return null;
   const upNext = plan.length > 0 ? nextLesson(plan, done, lessons) : undefined;

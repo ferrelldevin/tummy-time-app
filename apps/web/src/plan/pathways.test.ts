@@ -1,7 +1,7 @@
 import { studyPathwayTags, type Lesson } from "@tummy/shared";
 import { describe, expect, it } from "vitest";
 import { ageChoices, bornChoices } from "./corrected-age";
-import { planFor, tagsFor } from "./pathways";
+import { planFor, planForAll, tagsFor } from "./pathways";
 import { goingChoices, topicChoices, type Profile } from "./store";
 
 function lesson(id: string, pathways: string[], order: number): Lesson {
@@ -59,6 +59,27 @@ describe("plan", () => {
     const ids = planFor({ ...base, going: "crying" }, lessons).map((l) => l.id);
     expect(ids.slice(0, 2)).toEqual(["why", "cries"]);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
+describe("one plan for every baby (ADR 0026)", () => {
+  it("a lesson that fits any baby is in it, whichever baby is picked", () => {
+    const fox: Profile = { ...base, born: "on-time", topics: ["equipment"] };
+    const bear: Profile = { ...base, born: "28-33", topics: [] };
+    const ids = planForAll([fox, bear], lessons).map((l) => l.id);
+    expect(ids).toContain("tubes");
+    expect(ids).toContain("corrected");
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("is the same as one baby's plan for one set of answers, and empty for none", () => {
+    expect(planForAll([base], lessons)).toEqual(planFor(base, lessons));
+    expect(planForAll([], lessons)).toEqual([]);
+  });
+
+  it("moves the crying lesson up when any baby cries", () => {
+    const ids = planForAll([base, { ...base, going: "crying" }], lessons).map((l) => l.id);
+    expect(ids.slice(0, 2)).toEqual(["why", "cries"]);
   });
 });
 
