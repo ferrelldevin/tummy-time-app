@@ -8,7 +8,7 @@ At the review Devin picked a Home drawing: a small photo beside "Make it yours",
 
 | Place | Old | New | File |
 | --- | --- | --- | --- |
-| Make it yours | Big photo on top, title, two lines, button | Small square photo beside the title, one line and the button | `Home.tsx`, `styles.css` |
+| Make it yours | Big photo on top, title, two lines, button | Small square photo beside the title, one line and the button (Home only; the Lessons card keeps its photo on top) | `Home.tsx`, `styles.css` |
 | Home's two tiles | 72 px tall, icon over the words | 48 px tall, icon beside the words; words drop under the icon only when they do not fit | `styles.css` |
 | Baby crying tile | "Baby crying? Try this" | "Baby crying?"; screen readers still hear "Try this." after it | `Home.tsx`, `en.ts` |
 | Tile before lesson 1a | Lock icon, "Timer opens after the first lesson" | Book icon, "Start the first lesson" | `Home.tsx`, `en.ts` |
@@ -17,7 +17,7 @@ At the review Devin picked a Home drawing: a small photo beside "Make it yours",
 | When to call card | Red phone in a red circle | Soft red card, a red "!" with no circle | `Home.tsx`, `styles.css` |
 | Timer screen | A "See your log" button | "Your log": the latest day, its sessions and minutes, its newest three times, "See every day". Empty: "No tummy time logged yet." and "Add a time" | `RecentLog.tsx`, `StartTummyTime.tsx` |
 | Log screen buttons | "Finish the basics", "Start tummy time", "Add a time", all full width | "Start tummy time" first and filled; "Add a time" and "Finish the basics" smaller, in one row under it | `LogPage.tsx`, `styles.css` |
-| "Saved" line | Shown whenever nothing was waiting, even on an empty log | Shown only once a change made on this phone has reached the server since the app opened | `engine.ts`, `SyncStatusLine.tsx` |
+| "Saved" line | Shown whenever nothing was waiting, even on an empty log | Shown only when the last change this phone sent was taken by the server (not on open, not after a refusal) | `engine.ts`, `SyncStatusLine.tsx` |
 
 ## 2. Why this way
 
@@ -29,8 +29,10 @@ At the review Devin picked a Home drawing: a small photo beside "Make it yours",
 - **No play button by Today.** It only opened the timer, which the tile just above already does. Two controls for one place is one too many.
 - **"!" and no red circle.** Devin liked the red tint, and said the red circle "looks like an end call button". The "!" is hidden from screen readers; the card's words carry the meaning.
 - **The log lives in the Timer.** After a session, the parent sees it land in "Your log" right under the timer. The whole log (week chart, older days, delete and undo) is one tap away. Only the latest day shows, at most three times, so the timer stays the main thing on the screen.
-- **"Saved" only when true.** "Saved" used to mean "nothing waiting". On an empty log or under a running timer that is not news, and it reads as if something was saved. Now the sync engine remembers, in memory only, that a change waited and then went. Nothing new is stored. "Saved on this phone" and "Can't reach the server" still show whenever they are true, because a parent needs to know those.
-- **The sync line stays in the page.** It is a live region. When it has nothing to say it is shrunk out of sight, not removed, so a screen reader still hears the words when they arrive.
+- **"Saved" only when true.** "Saved" used to mean "nothing waiting". On an empty log or under a running timer that is not news, and it reads as if something was saved. Now the sync engine remembers, in memory only, whether the last change it sent was taken by the server. A change the server refuses for good also leaves the outbox, so an empty outbox alone does not prove a save. Nothing new is stored. "Saved on this phone" and "Can't reach the server" still show whenever they are true, because a parent needs to know those.
+- **The sync line keeps its room.** It is a live region, always in the page, so a screen reader hears the words when they arrive. Its height stays reserved even when it is empty, so when "Saved on this phone" appears the timer button and the Undo button do not jump under the parent's finger.
+- **Only Home's card changes.** The Lessons page uses the same set-up card with a different photo. The small layout is a modifier class, `setup-card--compact`, on Home alone, so Lessons keeps the photo on top that was already reviewed.
+- **A warning the parent can act on.** A time the server refused shows a warning. On the Log it says to delete it and add it again. The Timer's short log has no Delete, so there it says to open See every day.
 - **One filled button on the Log.** The main action comes first and looks like it. The other two are real buttons, but smaller, so the eye goes to Start.
 
 ## 3. The steps, in order, old -> new
@@ -99,8 +101,10 @@ When to call card, old -> new:
 ```
 
 ```tsx
-!
+{en.whenToCall.mark}
 ```
+
+The mark is `"!"`, kept in `en.ts` with every other word on screen.
 
 The tile before lesson 1a, old -> new:
 
@@ -186,29 +190,30 @@ Make it yours, old: the photo on top, full width, and the words under it.
 }
 ```
 
-New: the photo and the words side by side, wrapping under each other only on a very narrow screen.
+New: a modifier class, used on Home only, puts the photo and the words side by side. They wrap, photo above words, only when the words would get less than 9 rem, which happens at very large text but never at 320 px.
 
 ```css
-.setup-card {
+.setup-card--compact {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-3);
 }
-.setup-card > .stack {
+.setup-card--compact > .stack {
+  padding: 0;
   flex: 1 1 9rem;
   min-width: 0;
   gap: var(--space-1);
 }
-.setup-card > .stack h2 {
+.setup-card--compact > .stack h2 {
   font-size: 1.15rem;
 }
-.setup-card > .stack .btn {
+.setup-card--compact > .stack .btn {
   align-self: flex-start;
   margin-top: var(--space-1);
 }
-.setup-card__art {
+.setup-card--compact > .setup-card__art {
   flex: 0 0 6.5rem;
   width: 6.5rem;
   aspect-ratio: 1 / 1;
@@ -297,7 +302,7 @@ The styles give "Your log" clear room above the day's heading:
 The engine's state gets one more field, held in memory and never stored:
 
 ```ts
-/** True once a change waiting on this phone has reached the server since the log was opened here. */
+/** True when the last change this phone sent since sync started was taken by the server. */
 sentThisVisit: boolean;
 ```
 
@@ -310,9 +315,25 @@ emit({ ready: true, entries: visible(all), pending, status: statusNow(pending) }
 New:
 
 ```ts
-if (pending > 0) sawWaiting = true;
-else if (sawWaiting) sentThisVisit = true;
-emit({ ready: true, entries: visible(all), pending, status: statusNow(pending), sentThisVisit });
+emit({
+  ready: true,
+  entries: visible(all),
+  pending,
+  status: statusNow(pending),
+  sentThisVisit: lastChangeSent,
+});
+```
+
+`lastChangeSent` is set where the answer is known, in `flushOutbox`: `true` when the server took the change (or a delete found nothing left to delete), `false` when it refused it for good or the edit was dropped because the entry is gone.
+
+```ts
+if (result.ok) {
+  await s.changeSent(change, result.data);
+  lastChangeSent = true;
+} else if (isPermanent(result.error)) {
+  await s.changeRefused(change);
+  lastChangeSent = false;
+}
 ```
 
 Old, in `SyncStatusLine.tsx`:
@@ -334,18 +355,7 @@ const words =
 </p>
 ```
 
-When it is empty, the line takes no room but stays in the page:
-
-```css
-.sync-status:empty {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  min-height: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-```
+The line keeps its `min-height: 1.5em` when empty, so the screen does not move when words appear.
 
 Many tests waited for "Saved" to know the log had loaded. They now wait for `data-ready` instead, through one helper, `src/test/sync-ready.ts`, and the browser tests wait for `.sync-status[data-ready="true"]`.
 
@@ -387,9 +397,9 @@ New:
 
 ### 3.8 Tests
 
-- `log/engine.test.ts`: a new test proves `sentThisVisit` is false on open and while a change waits, and true once it is sent.
-- `pages/log/log.test.tsx`: the log inside the Timer with no times and with five (only the newest day, its newest three, and See every day), both with axe; the sync line says nothing on open and "Saved" after a save; the Log's button order.
-- `pages/home/home-order.test.tsx`: the signed-out Sign in is an outlined button, not a link in the sentence; the When to call card's mark is "!" with no icon.
+- `log/engine.test.ts`: new tests prove `sentThisVisit` is false on open and while a change waits, true once it is sent, and false again after the server refuses one.
+- `pages/log/log.test.tsx`: the log inside the Timer with no times and with five (only the newest day, its newest three, and See every day), both with axe; the sync line says nothing on open, "Saved" after a save, and never "Saved" after a refusal; the Timer's short log shows the warning that points to See every day; the Log's button order.
+- `pages/home/home-order.test.tsx`: the signed-out Sign in is an outlined button, not a link in the sentence; the When to call card's mark is the `whenToCall.mark` string with no icon.
 - `pages/timer-lock.test.tsx`: the Baby crying tile's name still starts with "Baby crying?" and includes "Try this".
 - Browser tests: "See your log" became "See every day"; Home's tiles are checked at 48 px, not 56; signing up waits for the sync line to be ready, and checks that it does not say "Saved".
 

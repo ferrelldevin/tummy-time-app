@@ -178,6 +178,9 @@ export const en = {
   },
   whenToCall: {
     title: "When to call",
+    // The mark on Home's When to call card. Decorative (hidden from screen readers); the title
+    // says what the card is.
+    mark: "!",
     // Fixed text. The screen shows this constant, never the copy in the content file.
     emergencyLine: EMERGENCY_LINE,
     // GAP: the list heading is a stand-in. The real "when to call" wording, and the items under
@@ -387,6 +390,8 @@ export const en = {
     undo: "Undo",
     putBack: "Put back {entry}.",
     notSaved: "This time could not be saved. Delete it, then use Add a time to put it back.",
+    // The same warning in the Timer's short log, which has no Delete: it points to the whole log.
+    notSavedShort: "This time could not be saved. Open See every day to fix it.",
     savedFlash: "Saved. Every minute counts.",
     // Lengths. {n} is a number of 2 or more.
     minuteOne: "1 minute",

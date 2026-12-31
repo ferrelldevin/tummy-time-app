@@ -50,7 +50,9 @@ export function RecentLog({ state }: { state: SyncState }) {
                     name: loggedByName(caregivers, entry.caregiverId),
                   })}
                 </p>
-                {entry.notSaved ? <p className="log-entry__warning">{en.log.notSaved}</p> : null}
+                {entry.notSaved ? (
+                  <p className="log-entry__warning">{en.log.notSavedShort}</p>
+                ) : null}
               </li>
             ))}
           </ul>

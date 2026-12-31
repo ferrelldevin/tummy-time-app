@@ -138,7 +138,7 @@ for (const width of WIDTHS) {
     // The timer is open once the first lesson is done (ADR 0024); this test is about the tiles
     // and the timer, so it starts there.
     await openTheTimer(page);
-    // The lead tile (Today's play button shares its name, so the locator looks in the lead).
+    // The lead tile, found inside the lead so no other "Start tummy time" can match.
     const start = page.locator(".home-lead").getByRole("link", { name: "Start tummy time" });
     await expect(start).toBeVisible();
     await settle(page);

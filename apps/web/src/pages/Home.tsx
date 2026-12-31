@@ -55,7 +55,10 @@ export function Home() {
     hero: profile ? (
       <NextLesson />
     ) : (
-      <section className="soft-card soft-card--teal setup-card" aria-labelledby="setup-title">
+      <section
+        className="soft-card soft-card--teal setup-card setup-card--compact"
+        aria-labelledby="setup-title"
+      >
         {/* Drawn 6.5rem square, so the phone fetches the small file. */}
         <Illustration scene="welcome" className="setup-card__art" sizes="6.5rem" />
         <div className="stack">
@@ -94,7 +97,7 @@ export function Home() {
       // "!" in place of the red phone circle, which read as an end-call button.
       <RouterLink to="/when-to-call" className="calm-card call-card">
         <span className="calm-card__icon call-card__icon" aria-hidden="true">
-          !
+          {en.whenToCall.mark}
         </span>
         <span className="calm-card__text">
           <span className="calm-card__title">{en.whenToCall.title}</span>

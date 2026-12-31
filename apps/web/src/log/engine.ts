@@ -33,9 +33,10 @@ export interface SyncState {
   pending: number;
   status: SyncStatus;
   /**
-   * True once a change waiting on this phone has reached the server since the log was opened
-   * here. Only then does "Saved" tell a parent something true: on an empty log, or with nothing
-   * changed, there was no save to report. Kept in memory only; never stored.
+   * True when the last change this phone sent since sync started here was taken by the server
+   * (false again after one is refused). Only then does "Saved" tell a parent something true: on
+   * an empty log, or with nothing changed, there was no save to report. Kept in memory only;
+   * never stored.
    */
   sentThisVisit: boolean;
 }
@@ -134,9 +135,12 @@ export function createLogSync(deps: SyncDeps): LogSync {
     status: "saved",
     sentThisVisit: false,
   };
-  /** Set when a read saw a change waiting to go; a later read with none waiting means it went. */
-  let sawWaiting = false;
-  let sentThisVisit = false;
+  /**
+   * Whether the last change that left the outbox was taken by the server. Set only by a real
+   * success, never by the outbox emptying: a refused change also leaves it, and must not read as
+   * "Saved". In memory only.
+   */
+  let lastChangeSent = false;
   const listeners = new Set<() => void>();
   /** stop() can run while a request is out, so this is read again after every wait. */
   const isStopped = () => stopped;
@@ -164,14 +168,12 @@ export function createLogSync(deps: SyncDeps): LogSync {
     if (store === null || stopped) return;
     const [all, pending] = await Promise.all([store.allEntries(), store.pendingCount()]);
     if (isStopped()) return;
-    if (pending > 0) sawWaiting = true;
-    else if (sawWaiting) sentThisVisit = true;
     emit({
       ready: true,
       entries: visible(all),
       pending,
       status: statusNow(pending),
-      sentThisVisit,
+      sentThisVisit: lastChangeSent,
     });
   }
 
@@ -233,9 +235,11 @@ export function createLogSync(deps: SyncDeps): LogSync {
       if (isStopped()) return "stopped";
       if (result.ok) {
         await s.changeSent(change, result.data);
+        lastChangeSent = true;
       } else if (change.op === "delete" && result.error === "not_found") {
         // Not on the server for this account: the delete has nothing left to do.
         await s.changeSent(change, null);
+        lastChangeSent = true;
       } else if (
         change.op === "put" &&
         change.ifExists === true &&
@@ -245,8 +249,10 @@ export function createLogSync(deps: SyncDeps): LogSync {
         // delete wins: drop the edit and the entry here. Waiting for the pull is not enough: a
         // pull made while the edit was queued may already have passed that delete's rev.
         await s.changeSent(change, null);
+        lastChangeSent = false;
       } else if (isPermanent(result.error)) {
         await s.changeRefused(change);
+        lastChangeSent = false;
       } else {
         return failed(result.error);
       }

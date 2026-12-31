@@ -244,6 +244,22 @@ describe("the outbox", () => {
     expect(s.engine.getState().sentThisVisit).toBe(true);
   });
 
+  it("does not call a change the server refused for good sent, though the outbox is empty", async () => {
+    const s = setup();
+    s.engine.start();
+    await settle();
+    await s.engine.add(body(60));
+    await settle();
+    expect(s.engine.getState().sentThisVisit).toBe(true);
+    s.server.failNext.push("bad_request");
+    const refused = await s.engine.add(body(90));
+    await settle();
+    expect(s.engine.getState().pending).toBe(0);
+    expect(s.engine.getState().entries.find((e) => e.id === refused.id)?.notSaved).toBe(true);
+    // The last change did not get through, so the sync line must not say "Saved".
+    expect(s.engine.getState().sentThisVisit).toBe(false);
+  });
+
   it("saves on the phone first, then sends, in order, one at a time", async () => {
     const s = setup();
     s.engine.start();

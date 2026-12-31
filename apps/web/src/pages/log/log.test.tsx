@@ -37,6 +37,22 @@ async function databaseNames(): Promise<string[]> {
   return (await indexedDB.databases()).map((d) => d.name ?? "");
 }
 
+/** Wraps the stubbed fetch so the server takes every log write (the plain stub answers 404). */
+function logWritesSucceed(): void {
+  const inner = globalThis.fetch;
+  vi.stubGlobal("fetch", (input: RequestInfo | URL, init: RequestInit = {}) => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    if (url.startsWith("/api/logs/") && init.method === "PUT") {
+      const body = JSON.parse(typeof init.body === "string" ? init.body : "{}") as object;
+      const id = url.slice("/api/logs/".length);
+      return Promise.resolve(
+        Response.json({ id, ...body, rev: 1, deletedAt: null, caregiverId: null }),
+      );
+    }
+    return inner(input, init);
+  });
+}
+
 /** Wraps the stubbed fetch so log writes fail as if there were no network. */
 function logWritesFail(): void {
   const inner = globalThis.fetch;
@@ -493,6 +509,12 @@ describe("the log inside the Timer", () => {
     ).toEqual(["5 minutes", "1 minute 30 seconds", "3 minutes"]);
     // Older days, delete and the week chart are on the whole log, one tap away.
     expect(section.queryByRole("button")).toBeNull();
+    // These writes were refused (the plain stub answers 404), so each shows a warning. Here it
+    // points to the whole log, since this short log has no Delete to do what the long one says.
+    await waitFor(() => {
+      expect(section.getAllByText(en.log.notSavedShort)).toHaveLength(3);
+    });
+    expect(section.queryByText(en.log.notSaved)).toBeNull();
     expect(
       section.getByRole("link", { name: en.startTummyTime.seeEveryDay }).getAttribute("href"),
     ).toBe("/log");
@@ -501,8 +523,9 @@ describe("the log inside the Timer", () => {
 });
 
 describe("the sync line", () => {
-  it('says "Saved" only once a change it saw waiting has gone through', async () => {
+  it('says "Saved" only once a change has gone through, and not after one is refused', async () => {
     stubApi({ signedIn: true });
+    logWritesSucceed();
     renderAt("/log");
     await syncReady();
     expect(screen.queryByText(en.log.sync.saved)).toBeNull();
@@ -510,6 +533,18 @@ describe("the sync line", () => {
       await addEntry(5, 120);
     });
     expect(await screen.findByText(en.log.sync.saved)).toBeDefined();
+  });
+
+  it('a change the server refuses for good never reads as "Saved"', async () => {
+    // The plain stub answers 404 to a log write: refused for good, so the time is marked.
+    stubApi({ signedIn: true });
+    renderAt("/log");
+    await syncReady();
+    await act(async () => {
+      await addEntry(5, 120);
+    });
+    expect(await screen.findByText(en.log.notSaved)).toBeDefined();
+    expect(screen.queryByText(en.log.sync.saved)).toBeNull();
   });
 });
 

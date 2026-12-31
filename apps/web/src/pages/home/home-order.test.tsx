@@ -85,7 +85,7 @@ const isSection: Record<HomeSection, (el: HTMLElement, hasPlan: boolean) => void
     expect(link.getAttribute("href")).toBe("/when-to-call");
     const mark = link.querySelector(".call-card__icon");
     if (!mark) throw new Error("no mark on the When to call card");
-    expect(mark.textContent.trim()).toBe("!");
+    expect(mark.textContent.trim()).toBe(en.whenToCall.mark);
     expect(mark.getAttribute("aria-hidden")).toBe("true");
     expect(mark.querySelector("svg")).toBeNull();
   },
