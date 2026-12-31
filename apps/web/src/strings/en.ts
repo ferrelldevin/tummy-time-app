@@ -405,6 +405,7 @@ export const en = {
     answersUndo: "Undo",
     answersUndoName: "Undo: bring back the older answers",
     answersRestored: "The older answers are back.",
+    answersNotRestored: "Newer answers are already here, so the older ones stay removed.",
     answersNotNowDone: "OK. Home will ask again next time.",
     // Home, when a baby's answers do not say which week they were given. {age} is an age choice
     // such as "2 to 4 months".

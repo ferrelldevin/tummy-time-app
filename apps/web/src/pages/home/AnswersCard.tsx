@@ -51,7 +51,8 @@ export function AnswersCard() {
   useEffect(() => {
     if (done === "") return;
     // After Remove, focus is on Undo, as after deleting a time; else on the screen's heading.
-    (undoRef.current ?? document.querySelector<HTMLElement>(".page-heading"))?.focus();
+    const onUndo = done.startsWith(t.answersForgotten) ? undoRef.current : null;
+    (onUndo ?? document.querySelector<HTMLElement>(".page-heading"))?.focus();
   }, [done]);
 
   function answered(message: string) {
@@ -74,11 +75,10 @@ export function AnswersCard() {
         aria-label={t.answersUndoName}
         onClick={() => {
           // Only if nothing has taken their place since (another tab, or Getting started).
-          if (planStore.get().profile === null) {
-            planStore.saveProfile(removed.profile, new Date(), removed.week);
-          }
+          const free = planStore.get().profile === null;
+          if (free) planStore.saveProfile(removed.profile, new Date(), removed.week);
           setRemoved(null);
-          answered(t.answersRestored);
+          answered(free ? t.answersRestored : t.answersNotRestored);
         }}
       >
         {t.answersUndo}

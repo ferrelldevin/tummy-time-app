@@ -637,6 +637,30 @@ describe("each baby's own answers: review fixes", () => {
     await waitFor(() => {
       expect(planStore.get().profile?.age).toBe("2-4m");
     });
+    // After Undo, focus goes to the screen's heading.
+    await waitFor(() => {
+      expect(document.activeElement?.classList.contains("page-heading")).toBe(true);
+    });
+  });
+
+  it("Undo never replaces answers saved since the old ones were removed", async () => {
+    family([baby(FOX, "fox", "clay"), baby(BEAR, "bear", "sage")]);
+    planStore.saveBabyAnswers(FOX, { ...answers, topics: [] });
+    planStore.saveBabyAnswers(BEAR, { ...answers, topics: [] });
+    planStore.saveProfile({ ...answers, topics: [] });
+    renderAt("/");
+    fireEvent.click(await screen.findByRole("button", { name: t.answersForget }));
+    const undo = await screen.findByRole("button", { name: t.answersUndoName });
+    act(() => {
+      planStore.saveProfile({ ...answers, topics: [], going: "crying" });
+    });
+    fireEvent.click(undo);
+    await waitFor(() => {
+      expect(
+        screen.getAllByText(t.answersNotRestored).some((p) => p.getAttribute("role") === "status"),
+      ).toBe(true);
+    });
+    expect(planStore.get().profile?.going).toBe("crying");
   });
 
   it("the study's pathway event covers the one plan, and only when it changes", async () => {
