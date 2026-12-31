@@ -135,6 +135,18 @@ for (const theme of ["light", "dark"] as const) {
       await timerTab();
       await page.getByRole("link", { name: "See every day" }).click();
     };
+    // Signed in, the header's round button opens "Who is this for?", and Your account is a row in
+    // it (ADR 0026).
+    const account = async () => {
+      await page
+        .getByRole("banner")
+        .getByRole("button", { name: /open your account/ })
+        .click();
+      await page
+        .getByRole("dialog")
+        .getByRole("link", { name: /^Your account/ })
+        .click();
+    };
     const visit = async (path: string, name: string, heading: string | RegExp) => {
       await tap(path);
       await shoot(name, heading);
@@ -214,7 +226,8 @@ for (const theme of ["light", "dark"] as const) {
     await shoot("home-signed-in", "TeleTummy");
     // Still open: lesson progress stays on the phone through sign-in (openTheTimer above).
     await visit("/start-tummy-time", "timer-signed-in", "Start tummy time");
-    await visit("/account", "account", "Your account");
+    await account();
+    await shoot("account", "Your account");
     await visit("/account/who-is-logging", "who-is-logging", "Who is logging");
     // Each caregiver's card is the list item: the list draws no bullet of its own beside the
     // cards (it did, with no style for the list), and the cards do not touch.
@@ -228,10 +241,10 @@ for (const theme of ["light", "dark"] as const) {
     expect(second.y - (first.y + first.height)).toBeGreaterThan(0);
     await page.locator(".caregiver-card__name a").first().click();
     await shoot("person-times", /^Times logged by /);
-    await tap("/account");
+    await account();
     await visit("/account/who-is-using", "change-who", "Who is using this phone?");
     // Share with a caregiver is for the family's owner; the sample family code signs in a helper.
-    await tap("/account");
+    await account();
     await visit("/account/add-sign-in", "add-sign-in", "Add your own sign-in");
 
     writeFileSync(resolve(OUT, `${prefix}-small-targets.json`), JSON.stringify(small, null, 2));

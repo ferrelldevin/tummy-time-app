@@ -257,7 +257,15 @@ test("the whole demo click path works, passes axe on every screen, with no error
 
   // Account keeps its own About row, which stays once the Draft badge goes (every lesson signed
   // off): a plain link, at least 44 px tall.
-  await page.getByRole("banner").getByRole("link", { name: "Account" }).click();
+  // Signed in, the header's round button opens "Who is this for?"; Your account is a row in it.
+  await page
+    .getByRole("banner")
+    .getByRole("button", { name: /open your account/ })
+    .click();
+  await page
+    .getByRole("dialog")
+    .getByRole("link", { name: /^Your account/ })
+    .click();
   const aboutRow = page.locator("main").getByRole("link", { name: "About this app" });
   await expect(aboutRow).toBeVisible();
   expect((await aboutRow.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);

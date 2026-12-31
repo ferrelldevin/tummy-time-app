@@ -338,8 +338,14 @@ test("the Log lives inside the timer: its screen keeps the Timer tab marked", as
   expectLock(m, where);
   expect(m.current, where).toEqual(["Timer"]);
   expect(await sidewaysOverflow(page), where).toBeLessThanOrEqual(0);
-  // Signed in now, the header's round button is the way to the account.
-  await expect(page.getByRole("banner").getByRole("link", { name: "Account" })).toBeVisible();
+  // Signed in now, the header's round button is the way to the account (ADR 0026).
+  // Before the babies are first read it is the plain Account link.
+  const banner = page.getByRole("banner");
+  await expect(
+    banner
+      .getByRole("button", { name: /open your account/ })
+      .or(banner.getByRole("link", { name: "Account", exact: true })),
+  ).toBeVisible();
 });
 
 test("the bottom bar at 360 x 780, 390 x 844 and 430 x 932", async ({ page }, testInfo) => {

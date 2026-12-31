@@ -292,11 +292,20 @@ async function toWelcome(page: Page): Promise<void> {
   await open(page, "/welcome", "Welcome");
 }
 
-/** Opens the Log signed in: the bar's Timer, then the timer's "See every day" (no Log tab now). */
-async function toLog(page: Page): Promise<void> {
-  await tab(page, "Timer", "Start tummy time");
-  await page.getByRole("link", { name: "See every day" }).click();
-  await titled(page, "Log");
+/**
+ * Opens Your account. Signed in, the header's round button opens "Who is this for?", and Your
+ * account is a row in it (ADR 0026); the header has no Account link any more.
+ */
+async function account(page: Page): Promise<void> {
+  await page
+    .getByRole("banner")
+    .getByRole("button", { name: /open your account/ })
+    .click();
+  await page
+    .getByRole("dialog")
+    .getByRole("link", { name: /^Your account/ })
+    .click();
+  await titled(page, "Your account");
 }
 
 /** Taps the first link to a screen anywhere, the header and the bottom bar included. */
@@ -464,31 +473,32 @@ for (const theme of THEMES) {
         await page.getByRole("button", { name: "Done" }).click();
         await titled(page, "Log");
         await check(page, "Log", where, tally);
-        // Delete one time: Undo shows beside the notice, among the other buttons.
-        await page.locator(".log-entry .btn").first().click();
-        await expect(page.getByRole("button", { name: "Undo" })).toBeVisible();
-        await check(page, "Log, after a delete", where, tally);
+        // A logged time's own screen, where Delete lives; after Delete the Log shows Undo beside
+        // its notice, among the other buttons.
         await page.locator(".log-entry a").first().click();
         await titled(page, "Tummy time");
         await check(page, "A logged time", where, tally);
-        await toLog(page);
+        await page.getByRole("button", { name: "Delete this time" }).click();
+        await titled(page, "Log");
+        await expect(page.getByRole("button", { name: "Undo" })).toBeVisible();
+        await check(page, "Log, after a delete", where, tally);
         await visit(page, "/log/add", "Add a time");
         await check(page, "Add a time", where, tally);
         await visit(page, "/", "TeleTummy");
         await check(page, "Home, signed in", where, tally);
         await visit(page, "/start-tummy-time", "Start tummy time");
         await check(page, "Timer, signed in", where, tally);
-        await visit(page, "/account", "Your account");
+        await account(page);
         await check(page, "Your account", where, tally);
         await visit(page, "/account/who-is-logging", "Who is logging");
         await check(page, "Who is logging", where, tally);
         await page.locator(".caregiver-card__name a").first().click();
         await titled(page, /^Times logged by /);
         await check(page, "Times logged by", where, tally);
-        await visit(page, "/account", "Your account");
+        await account(page);
         await visit(page, "/account/who-is-using", "Who is using this phone?");
         await check(page, "Change who is using", where, tally);
-        await visit(page, "/account", "Your account");
+        await account(page);
         await visit(page, "/account/add-sign-in", "Add your own sign-in");
         await check(page, "Add your own sign-in", where, tally);
         printTable("Signed in", tally);
