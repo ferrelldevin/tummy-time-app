@@ -25,17 +25,18 @@ const t = en.editTime;
 export function EditTime() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const routerState: unknown = useLocation().state;
+  const location = useLocation();
+  const routerState: unknown = location.state;
   const back = returnToLog(routerState);
   // Opened with Change on the time's own screen: Save and Cancel go back one step to that same
   // screen, so the history never holds a second copy of it (a copy that, after a Delete, Back
   // would open as "not found").
-  // Only when there is a step to go back to (React Router numbers history entries from 0).
+  // Only when there is a step to go back to: the first entry of a visit has the key "default".
   const fromEntry =
     typeof routerState === "object" &&
     routerState !== null &&
     (routerState as { fromEntry?: unknown }).fromEntry === true &&
-    ((window.history.state as { idx?: unknown } | null)?.idx ?? 0) !== 0;
+    location.key !== "default";
   const { sync, state, failed } = useLogSync();
   if (failed) {
     return (
