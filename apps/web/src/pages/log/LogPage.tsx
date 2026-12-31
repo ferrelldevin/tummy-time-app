@@ -21,6 +21,7 @@ import { loggedBefore, weekDays } from "../../log/week";
 import { byDay } from "./by-day";
 import { SyncStatusLine } from "./SyncStatusLine";
 import { WeekChart, weekTotalText } from "./WeekChart";
+import { DayTotalsByBaby } from "./DayTotalsByBaby";
 import type { BabyRead } from "@tummy/shared";
 import { BabyAvatar, babyWord } from "../../babies/BabyAvatar";
 import { BabyPicker } from "../../babies/BabyPicker";
@@ -56,9 +57,12 @@ export function LogPage() {
   // only matters with two or more babies showing. Never one sum over all babies.
   const babies = useBabies();
   const [filter, setFilter] = useState<string | undefined>(undefined);
-  // With one baby showing, that baby's times (a hidden baby's times never join its totals).
+  // The filter shows with two or more babies, and also with a hidden baby, so a hidden baby's
+  // times can still be seen and moved (under Everyone). With one baby showing, that baby's times
+  // only by default, so a hidden baby's minutes never join its totals.
+  const offerFilter = babies.many || babies.all.some((b) => b.hidden);
   const shownBaby: BabyRead | null =
-    babies.many && filter === "everyone"
+    offerFilter && filter === "everyone"
       ? null
       : (babies.showing.find((b) => b.id === filter) ?? babies.picked);
   // Everyone: per-baby totals, whenever the family has babies (also when none is showing).
@@ -140,7 +144,7 @@ export function LogPage() {
       <section key={group.key} aria-labelledby={`day-${group.key}`} className="log-day">
         <h2 id={`day-${group.key}`}>{group.heading}</h2>
         {everyone ? (
-          <DayTotalsByBaby entries={group.entries} babies={state.babies} showing={babies.showing} />
+          <DayTotalsByBaby entries={group.entries} babies={state.babies} />
         ) : (
           <p className="log-day__total">
             {dayTotalText(
@@ -209,7 +213,7 @@ export function LogPage() {
           </Button>
         ) : null}
       </div>
-      {babies.many && babies.picked ? (
+      {offerFilter && babies.showing.length > 0 ? (
         <BabyPicker
           legend={en.babies.showLegend}
           babies={babies.showing}
@@ -263,41 +267,6 @@ function LogWeekChart({
         announcement,
       }}
     />
-  );
-}
-
-/**
- * Under each day in the Everyone view: one total per baby, in the order the babies were added,
- * and one for times with no baby. Never one sum over all babies.
- */
-function DayTotalsByBaby({
-  entries,
-  babies,
-  showing,
-}: {
-  entries: LocalEntry[];
-  babies: BabyRead[];
-  showing: BabyRead[];
-}) {
-  const groups: { key: string; label: string; list: LocalEntry[] }[] = [];
-  const order = [...showing, ...babies.filter((b) => b.hidden)];
-  for (const baby of order) {
-    const list = entries.filter((e) => babyFor(e, babies)?.id === baby.id);
-    if (list.length > 0) groups.push({ key: baby.id, label: babyWord(baby), list });
-  }
-  const none = entries.filter((e) => babyFor(e, babies) === null);
-  if (none.length > 0) groups.push({ key: "none", label: en.babies.noBaby, list: none });
-  return (
-    <ul className="log-day__totals" role="list">
-      {groups.map((g) => (
-        <li key={g.key} className="log-day__total">
-          {`${g.label}: ${dayTotalText(
-            g.list.length,
-            g.list.reduce((sum, e) => sum + e.durationSeconds, 0),
-          )}`}
-        </li>
-      ))}
-    </ul>
   );
 }
 

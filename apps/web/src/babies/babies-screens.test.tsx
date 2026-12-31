@@ -288,9 +288,22 @@ describe("review fixes", () => {
     family([baby(FOX, "fox", "clay"), baby(BEAR, "bear", "sage", true)]);
     await addTime(30, 600, FOX);
     await addTime(20, 300, BEAR);
-    renderAt("/log");
+    const { unmount } = renderAt("/log");
     expect((await screen.findAllByText("1 session, 10 minutes in all")).length).toBeGreaterThan(0);
     expect(screen.queryByText(/2 sessions, 15 minutes in all/)).toBeNull();
+    // The hidden baby's times are still there, under Everyone, with their own total.
+    const show = screen.getByRole("group", { name: t.showLegend });
+    fireEvent.click(within(show).getByRole("radio", { name: t.everyone }));
+    expect(await screen.findByText("Bear: 1 session, 5 minutes in all")).toBeDefined();
+    unmount();
+    // Home and the Timer's short log: Fox's alone too.
+    renderAt("/");
+    expect(
+      await screen.findByText(/1 session of tummy time today, 10 minutes in all/),
+    ).toBeDefined();
+    cleanup();
+    renderAt("/start-tummy-time");
+    expect((await screen.findAllByText("1 session, 10 minutes in all")).length).toBeGreaterThan(0);
   });
 
   it("Change a time keeps a baby that another phone changed while the form was open", async () => {
@@ -308,11 +321,12 @@ describe("review fixes", () => {
     logPuts = [];
     fireEvent.change(screen.getByLabelText(en.addTime.minutesLabel), { target: { value: "12" } });
     fireEvent.click(screen.getByRole("button", { name: en.addTime.submit }));
+    // The form's own save (12 minutes) carries no baby: Fox, as the form opened, is never put back.
     await waitFor(() => {
-      expect(logPuts.length).toBeGreaterThan(0);
+      expect(logPuts.some((p) => p.body.durationSeconds === 720)).toBe(true);
     });
-    // The form sends no baby of its own: Fox (as the form opened) is never put back.
-    expect(logPuts.at(-1)?.body.babyId).not.toBe(FOX);
+    const formSave = logPuts.find((p) => p.body.durationSeconds === 720);
+    expect(formSave?.body.babyId).not.toBe(FOX);
     expect(sync.getState().entries.find((e) => e.id === entry.id)?.babyId).toBe(BEAR);
   });
 

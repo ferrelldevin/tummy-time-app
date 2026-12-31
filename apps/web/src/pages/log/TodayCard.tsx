@@ -17,10 +17,14 @@ export function TodayCard() {
   if (!state.ready) return <p className="today-line">{en.states.loading}</p>;
   // Two or more babies: one line per baby, in the order they were added, and the week chart for
   // the picked baby. Never one sum over babies (ADR 0026).
-  if (babies.many && babies.picked) {
+  // With no baby showing but babies kept (all hidden), one line per kept baby and no chart.
+  const allHidden = babies.picked === null && state.babies.length > 0;
+  if ((babies.many && babies.picked) || allHidden) {
     const now = new Date();
-    const pickedDays = lastSevenDays(timesFor(state.entries, state.babies, babies.picked.id), now);
-    const lineBabies = babies.showing;
+    const pickedDays = babies.picked
+      ? lastSevenDays(timesFor(state.entries, state.babies, babies.picked.id), now)
+      : null;
+    const lineBabies = babies.picked ? babies.showing : state.babies;
     return (
       <div className="stack">
         <ul className="today-lines" role="list">
@@ -43,7 +47,7 @@ export function TodayCard() {
             );
           })}
         </ul>
-        {state.entries.length > 0 ? (
+        {pickedDays && state.entries.length > 0 ? (
           <>
             <WeekChart days={pickedDays} />
             <Link to="/log">{en.home.weekLink}</Link>

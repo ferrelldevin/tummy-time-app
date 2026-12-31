@@ -184,6 +184,18 @@ export function AddBaby() {
     );
   if (!state.ready || sync === null) return <LoadingState />;
 
+  // Not read from the server yet (a new phone, offline): adding now could repeat a baby the
+  // family already has, so wait for a connection.
+  if (!state.babiesKnown) {
+    return (
+      <Page title={t.addTitle}>
+        <Alert kind="info">{t.needsConnection}</Alert>
+        <Link to="/" appearance="secondary" block>
+          {t.cancel}
+        </Link>
+      </Page>
+    );
+  }
   const suggested = suggestedLook(state.babies);
   if (suggested === null) {
     return (

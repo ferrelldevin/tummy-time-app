@@ -151,7 +151,8 @@ export function YourBabies() {
       </ul>
       {manager && showing.length > 0 ? <p className="hint">{t.hideHint}</p> : null}
       {helper && showing.length > 0 ? <p className="hint">{t.managerOnly}</p> : null}
-      {suggestedLook(state.babies) ? (
+      {!state.babiesKnown ? <Alert kind="info">{t.needsConnection}</Alert> : null}
+      {state.babiesKnown && suggestedLook(state.babies) ? (
         <Link to="/babies/new" appearance="primary" block>
           {t.addBaby}
         </Link>

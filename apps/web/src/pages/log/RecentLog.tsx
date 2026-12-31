@@ -7,6 +7,7 @@ import { byDay } from "./by-day";
 import type { BabyRead } from "@tummy/shared";
 import { timesFor } from "../../babies/rules";
 import { SyncStatusLine } from "./SyncStatusLine";
+import { DayTotalsByBaby } from "./DayTotalsByBaby";
 
 const t = en.startTummyTime;
 
@@ -38,12 +39,17 @@ export function RecentLog({ state, baby = null }: { state: SyncState; baby?: Bab
         <>
           <div className="recent-log__day">
             <h3>{latest.heading}</h3>
-            <p className="log-day__total">
-              {dayTotalText(
-                latest.entries.length,
-                latest.entries.reduce((sum, e) => sum + e.durationSeconds, 0),
-              )}
-            </p>
+            {baby === null && state.babies.length > 0 ? (
+              // No baby showing but babies kept: a total per baby, never one sum.
+              <DayTotalsByBaby entries={latest.entries} babies={state.babies} />
+            ) : (
+              <p className="log-day__total">
+                {dayTotalText(
+                  latest.entries.length,
+                  latest.entries.reduce((sum, e) => sum + e.durationSeconds, 0),
+                )}
+              </p>
+            )}
           </div>
           <ul className="log-list" role="list">
             {latest.entries.slice(0, RECENT_MAX).map((entry) => (
