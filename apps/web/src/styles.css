@@ -2904,44 +2904,31 @@ strong {
   margin: 0;
 }
 
-/* The card on Home: as wide as its words need, centered just above the tab bar (BottomBar
-   measures --bar-height), never edge to edge. */
+/* Home's spot for the card (install/slot.ts). Empty, it takes no room and no page gap. */
+.home-install:empty {
+  display: none;
+}
+/* The card on Home: in the page under Your lessons, like Home's other cards, so it covers
+   nothing (Devin, Dec 31: floating above the tab bar it covered Start lesson). */
 .install-card {
-  position: fixed;
-  z-index: 19;
-  left: 50%;
-  bottom: calc(var(--bar-height, calc(6.5rem + env(safe-area-inset-bottom, 0px))) + var(--space-2));
-  transform: translateX(-50%);
-  width: max-content;
-  max-width: min(23rem, calc(100vw - 2 * var(--space-4)));
-  /* A short screen or large text: the card scrolls inside itself rather than leaving the screen. */
-  max-height: calc(100dvh - var(--bar-height, 6.5rem) - 2 * var(--space-4));
-  overflow-y: auto;
-  padding: var(--space-5);
+  padding: var(--space-4);
   background: var(--color-surface);
   color: var(--color-text);
   border-radius: var(--radius-2);
-  box-shadow:
-    var(--shadow-3),
-    0 0 0 1px var(--color-hairline);
+  box-shadow: var(--shadow-2);
+  border: var(--border-width) solid var(--color-card-edge);
 }
-/* The card fades in and grows up from its own bottom edge. Its bottom edge stays where it rests
-   for the whole entrance, so not even the first frame sits on the tab bar (a slide up from 1rem
-   lower started 16 px down, on the bar, and a browser test caught it mid-slide). */
 @media (prefers-reduced-motion: no-preference) {
   .install-card {
-    transform-origin: 50% 100%;
     animation: install-card-in 0.25s ease-out both;
   }
 }
 @keyframes install-card-in {
   from {
     opacity: 0;
-    transform: translateX(-50%) scale(0.96);
   }
   to {
     opacity: 1;
-    transform: translateX(-50%) scale(1);
   }
 }
 .install-card__head {
@@ -2997,15 +2984,6 @@ strong {
 }
 .install-card__actions > * {
   flex: 1 1 auto;
-}
-/* While the card shows, the page gets room at its end and focus scrolls clear of the card. */
-[data-install-card] .app-scroll {
-  scroll-padding-bottom: calc(var(--install-card-space, 0px) + var(--space-4));
-}
-[data-install-card] .app-scroll::after {
-  content: "";
-  flex: none;
-  height: calc(var(--install-card-space, 0px) + var(--space-4));
 }
 
 /* A button that is only a word on the phone ("Add", "Install"), drawn as that word. */

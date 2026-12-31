@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { useLocation } from "react-router";
 import { en } from "../strings/en";
 import InstallCard from "./InstallCard";
 import { install, useCanInstall, useInstalledNow } from "./install-offer";
+import { installSlot } from "./slot";
 import {
   canAddByHandOnIos,
   isIosInApp,
@@ -17,10 +19,11 @@ const t = en.install.prompt;
 type Phase = "offer" | "later" | "closed";
 
 /**
- * "Add TeleTummy to your home screen": one small card on Home, just above the tab bar. Loaded
- * and drawn only after the person has done something during this visit (a lesson finished or a
- * tummy time timed; install/moment.ts and InstallPromptWhenReady.tsx), never on the first
- * screen. It shows at most once a visit: after Not now, Close, Escape, or leaving Home while it
+ * "Add TeleTummy to your home screen": one card on Home, in the page under Your lessons, so it
+ * covers nothing (Devin, Dec 31: floating above the tab bar it covered Start lesson). This logic
+ * stays mounted in App.tsx and draws the card into Home's spot for it (slot.ts). Loaded only
+ * once the first lesson is done (install/moment.ts and InstallPromptWhenReady.tsx). It shows at
+ * most once a visit: after Not now, Close, Escape, or leaving Home while it
  * shows, it is gone until the app is opened again. Never when the app is already on the home
  * screen.
  *
@@ -32,10 +35,10 @@ type Phase = "offer" | "later" | "closed";
  * - Any other browser, or Chrome before it offers (the demo has no service worker, so Chrome may
  *   never offer there): no card. The Add to your home screen page still has the steps.
  *
- * It is not a modal: it takes no focus when it appears, so a person reading Home is not pulled
- * away. A screen reader hears one short line when it appears, from a hidden status line outside
- * the card (the card itself is not a live region, so a change inside it is not read twice). The
- * Tab key reaches it after the tab bar, and Escape closes it. Focus that was inside it goes to
+ * It takes no focus when it appears, so a person reading Home is not pulled away. A screen reader
+ * hears one short line when it appears, from a hidden status line outside the card (the card
+ * itself is not a live region, so a change inside it is not read twice). The Tab key reaches it
+ * in page order, after Your lessons, and Escape closes it. Focus that was inside it goes to
  * the main area when it closes, never to the top of the page.
  */
 export default function InstallPrompt() {
@@ -43,6 +46,7 @@ export default function InstallPrompt() {
   const canInstall = useCanInstall();
   const installedNow = useInstalledNow();
   const dismissed = useSyncExternalStore(promptMemory.subscribe, promptMemory.dismissed);
+  const slot = useSyncExternalStore(installSlot.subscribe, installSlot.get);
   const [phase, setPhase] = useState<Phase>("offer");
   const [busy, setBusy] = useState(false);
   // The hidden status line's words. Set once when the card appears (and on "No problem" only
@@ -62,7 +66,7 @@ export default function InstallPrompt() {
           standalone: isStandalone(window),
           installedNow,
           dismissed,
-          // This file only loads once the person has done something this visit.
+          // This file only loads once the first lesson is done.
           didSomething: true,
           canInstall,
           iosByHand: canAddByHandOnIos(navigator),
@@ -71,7 +75,8 @@ export default function InstallPrompt() {
   // "later" outlives the browser's offer (it was used), so it does not wait on `kind`.
   const later = phase === "later" && onHome && !installedNow;
   // While the browser's question is open the offer is already used; keep the card as it was.
-  const shown = later ? "later" : busy ? "install" : kind;
+  // Drawn only where Home has its spot for it.
+  const shown = slot ? (later ? "later" : busy ? "install" : kind) : null;
 
   // Said once, after the empty status line is already on the page, so screen readers hear it.
   useEffect(() => {
@@ -122,20 +127,21 @@ export default function InstallPrompt() {
       <p className="visually-hidden install-status" role="status" data-install-status="">
         {said}
       </p>
-      <div className="install-slot">
-        {shown ? (
-          <InstallCard
-            shown={shown}
-            device={device}
-            busy={busy}
-            cardRef={card}
-            focusLater={focusLater}
-            onInstall={() => void onInstall()}
-            onNotNow={showLater}
-            onClose={close}
-          />
-        ) : null}
-      </div>
+      {shown && slot
+        ? createPortal(
+            <InstallCard
+              shown={shown}
+              device={device}
+              busy={busy}
+              cardRef={card}
+              focusLater={focusLater}
+              onInstall={() => void onInstall()}
+              onNotNow={showLater}
+              onClose={close}
+            />,
+            slot,
+          )
+        : null}
     </>
   );
 }

@@ -12,6 +12,7 @@ import { useServerStatus } from "../health-status";
 import { useSession } from "../session";
 import { en } from "../strings/en";
 import { useOnline } from "../useOnline";
+import { installSlot } from "../install/slot";
 import { HOME_ORDER, LEAD_AFTER, type HomeSection } from "./home/order";
 
 // Each loads its own files, so Home stays small: the lesson files and the log code.
@@ -207,6 +208,10 @@ export function Home() {
         ))}
       </Suspense>
 
+      {/* The spot for "Add TeleTummy to your home screen", once the first lesson is done
+          (install/slot.ts): a card in the page under Your lessons, never over a button (Devin,
+          Dec 31). Empty, it takes no room. */}
+      <div className="home-install" ref={installSlot.set} />
       {/* The Draft badge, at the foot of Home since the header row became the logo, "Worried?" and
           the round button (Dec 30). At the foot, not the top, so the next lesson card stays the
           first thing on Home and the first stop for the keyboard. The same badge and popover: the

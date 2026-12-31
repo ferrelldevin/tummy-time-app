@@ -9,6 +9,7 @@
 - **Baby crying**: the "Go to Home" link is gone, because the Home tab does the same job.
 - **Focus ring in Safari**: after a tap, a blue box no longer shows on a sheet's first row or a new screen's heading. Keyboard users still get the ring.
 - **"Lesson done" message**: it now slides down just under the header instead of sitting over the last step's Next lesson button.
+- **Add TeleTummy to your home screen**: a normal card in the page under Your lessons, shown once the first lesson is done, instead of a box floating above the tab bar that covered Start lesson.
 - **A steadier API test**: the check that no tummy-time length reaches the server logs no longer trips on the logger's own process ID.
 - **WebKit walk in CI**: Playwright drives the WebKit engine (the one inside iPhone Safari) at three iPhone sizes, in day and night, through the main screens, and keeps a picture of each step.
 
@@ -194,6 +195,38 @@ expect(withoutOwn).not.toMatch(/:\s*(4321|3333|98765)\b/);
 ```
 
 Only the top-level fields go, so a length logged under a nested key named `time` is still caught.
+
+### 3.8 The home screen card moves into the page
+
+The WebKit pictures showed the floating card covering Start lesson, the main thing to press on Home. Three changes:
+
+1. **Where:** Home now has an empty spot under Your lessons, `<div className="home-install" ref={installSlot.set} />`. `install/slot.ts` holds that element. The card's logic still lives in `App.tsx` for the whole visit (so "at most once a visit" still works after leaving Home) and draws the card into the spot with React's `createPortal`:
+
+```tsx
+// old (InstallPrompt.tsx)
+<div className="install-slot">
+  {shown ? <InstallCard ... /> : null}
+</div>
+
+// new
+{shown && slot ? createPortal(<InstallCard ... />, slot) : null}
+```
+
+2. **Look:** `.install-card` loses `position: fixed`, its centring transform, its inner scroll and the extra room it reserved at the end of the page. It is a card like the next lesson card: surface colour, radius 2, soft shadow. It is a `<section>` named by its title, not an `<aside>`, since it now sits inside `<main>`. Empty, `.home-install:empty { display: none; }` takes no room.
+
+3. **When:** `moment.ts` used to wait for something done during this visit (a lesson finished or a tummy time timed), so it never appeared over the first screen. Now that it covers nothing, it waits for the first lesson done, on any visit:
+
+```ts
+export function watchForFirstLesson(onReady: () => void): () => void {
+  const check = () => {
+    if (planStore.get().done.length > 0) onReady();
+  };
+  check();
+  return planStore.subscribe(check);
+}
+```
+
+Not now, Close and Escape still end it for the rest of the visit, as before. The tests in `InstallPrompt.test.tsx` and `moment.test.ts` were rewritten for the new rule, and `home-order.test.tsx` allows the one new spot.
 
 ## 4. How to build it yourself
 
