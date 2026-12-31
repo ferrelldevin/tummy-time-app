@@ -84,8 +84,11 @@ export function LogPage() {
   useEffect(() => {
     if (!arrivedSaved) return;
     setNotice(t.savedFlash);
-    void navigate(location.pathname, { replace: true, state: null });
-  }, [arrivedSaved, navigate, location.pathname]);
+    void navigate(
+      { pathname: location.pathname, search: location.search },
+      { replace: true, state: null },
+    );
+  }, [arrivedSaved, navigate, location.pathname, location.search]);
 
   // Arrived from a time's own screen after Delete: say so and offer Undo, which takes focus.
   // Taken once from memory (log/deleted-handoff.ts), so a reload does not offer it again.
@@ -117,7 +120,13 @@ export function LogPage() {
   async function putBack() {
     if (sync === null || undo === null) return;
     const entry = undo;
-    await sync.restore(entry);
+    try {
+      await sync.restore(entry);
+    } catch {
+      // This phone could not write it back (storage full or blocked): say so, keep Undo.
+      setNotice(t.undoFailed);
+      return;
+    }
     setUndo(null);
     setFocusId(entry.id);
     setNotice(
@@ -179,7 +188,7 @@ export function LogPage() {
                   <Link
                     to={`/log/entries/${entry.id}`}
                     id={entryLinkId(entry.id)}
-                    state={{ fromLog: true }}
+                    state={{ from: `/log${location.search}`, direct: true }}
                   >
                     <span className="log-entry__time">{timeOfDayText(start)}</span>{" "}
                     <span>{lengthText(entry.durationSeconds)}</span>

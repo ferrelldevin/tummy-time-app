@@ -322,6 +322,45 @@ describe("Delete on a time's own screen", () => {
     });
   });
 
+  it("after Change and its save, Delete still comes back to Everyone", async () => {
+    family([baby(FOX, "fox", "clay"), baby(BEAR, "bear", "sage")]);
+    await addTime(30, 600, FOX);
+    await addTime(20, 300, BEAR);
+    renderAt("/log");
+    const show = await screen.findByRole("group", { name: t.showLegend });
+    fireEvent.click(within(show).getByRole("radio", { name: t.everyone }));
+    fireEvent.click(await screen.findByRole("link", { name: / 5 minutes$/ }));
+    fireEvent.click(await screen.findByRole("link", { name: en.caregivers.entry.change }));
+    fireEvent.click(await screen.findByRole("button", { name: en.addTime.submit }));
+    expect(await screen.findByText(en.caregivers.entry.saved)).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: en.caregivers.entry.delete }));
+    const undo = await screen.findByRole("button", { name: en.log.undo });
+    const again = screen.getByRole("group", { name: t.showLegend });
+    expect(within(again).getByRole<HTMLInputElement>("radio", { name: t.everyone }).checked).toBe(
+      true,
+    );
+    fireEvent.click(undo);
+    const back = await screen.findByRole("link", { name: / 5 minutes$/ });
+    await waitFor(() => {
+      expect(document.activeElement).toBe(back);
+    });
+  });
+
+  it("Undo of a time not in the times shown puts focus on the heading", async () => {
+    family([baby(FOX, "fox", "clay"), baby(BEAR, "bear", "sage")]);
+    await addTime(30, 600, FOX);
+    const bears = await addTime(20, 300, BEAR);
+    // Opened straight from its address: the log comes back on the picked baby, Fox.
+    renderAt(`/log/entries/${bears.id}`);
+    fireEvent.click(await screen.findByRole("button", { name: en.caregivers.entry.delete }));
+    fireEvent.click(await screen.findByRole("button", { name: en.log.undo }));
+    const heading = screen.getByRole("heading", { level: 1, name: en.log.title });
+    await waitFor(() => {
+      expect(document.activeElement).toBe(heading);
+    });
+    expect(screen.queryByRole("link", { name: / 5 minutes$/ })).toBeNull();
+  });
+
   it("a delete this phone cannot save says so and keeps the time", async () => {
     family([baby(FOX, "fox", "clay")]);
     const entry = await addTime(30, 600, FOX);

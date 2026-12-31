@@ -12,7 +12,7 @@ The first pictures of the baby screens showed five things to fix: an empty week 
 | A soft red button variant, and a dialog that asks before a delete: Keep (filled) and Delete (soft red) side by side | `components/Button.tsx`, `components/Dialog.tsx`, `styles.css` |
 | The Delete-a-baby box rises from the bottom, like "Who is this for?" | `pages/babies/YourBabies.tsx` |
 | No empty line above Start tummy time: the sync line sits beside Add a time, and the delete message takes no room until someone deletes | `pages/log/LogPage.tsx`, `styles.css` |
-| Log rows: the baby and "By Sam" centered on the time; Delete moved to the time's own screen, with Undo back on the Log | `pages/log/LogPage.tsx`, `pages/caregivers/WhoIsLogging.tsx`, `log/deleted-handoff.ts` |
+| Log rows: the baby and "By Sam" centered on the time; Delete moved to the time's own screen, with Undo back on the Log | `pages/log/LogPage.tsx`, `pages/caregivers/WhoIsLogging.tsx`, `pages/log/EditTime.tsx`, `log/deleted-handoff.ts`, `log/return-to-log.ts` |
 | A test-only general request limit, and a warning in the log for every refused request | `apps/api/src/env.ts`, `http/security.ts`, `server.ts`, `apps/web/playwright.config.ts` |
 | Tests | `babies-screens.test.tsx`, `log.test.tsx`, `apps/api/test/env.test.ts`, `logging.test.ts`, and the browser tests that used the old Delete |
 
@@ -105,7 +105,7 @@ New: the row is the time's link and one line under it:
 <p className="log-entry__meta">{baby}<span className="log-entry__by">By Sam</span></p>
 ```
 
-The time's screen (`WhoIsLogging.tsx`, `EntryDetail`) gains "Delete this time". It calls `sync.remove(id)`, hands the deleted time over with `handOverDeleted(removed)` (`log/deleted-handoff.ts`, memory only, cleared at sign-out), then goes back: `navigate(-1)` when the Log opened it (the row link passes `state={{ fromLog: true }}`), else `navigate("/log", { replace: true })`. If this phone cannot save the delete, the screen says so and the time stays. The Log calls `takeDeleted()` once as it appears and sets the Undo and the message. After Undo, focus goes to the time's link, or to the heading if the time belongs to a baby not shown.
+The time's screen (`WhoIsLogging.tsx`, `EntryDetail`) gains "Delete this time". It calls `sync.remove(id)`, hands the deleted time over with `handOverDeleted(removed)` (`log/deleted-handoff.ts`, memory only, cleared at sign-out), then goes back. The row link passes `state={{ from: "/log?show=…", direct: true }}` (`log/return-to-log.ts`, which accepts only a log address). With `direct`, the Log is one Back away, so the screen calls `navigate(-1)`. After Change a time and its save, the screen keeps `from` but not `direct`, so it replaces itself with `from`. Opened any other way, it replaces itself with `/log`. Until the Log appears, the screen keeps showing the time it is deleting, so "not found" never flashes. If this phone cannot save the delete, the screen says so and the time stays. The Log calls `takeDeleted()` once as it appears (a hand-over older than ten seconds is dropped) and sets the Undo and the message. After Undo, focus goes to the time's link, or to the heading if the time belongs to a baby not shown. If Undo cannot be saved, the Log says so and keeps Undo.
 
 ### 3.5 The test-only request limit
 

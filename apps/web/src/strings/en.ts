@@ -499,6 +499,8 @@ export const en = {
     deleted: "Deleted {entry}.",
     undo: "Undo",
     putBack: "Put back {entry}.",
+    // Undo could not be saved on this phone; the Undo button stays.
+    undoFailed: "We could not put that time back. Please try Undo again.",
     notSaved: "This time could not be saved. Delete it, then use Add a time to put it back.",
     // The same warning in the Timer's short log, which has no Delete: it points to the whole log.
     notSavedShort: "This time could not be saved. Open See every day to fix it.",

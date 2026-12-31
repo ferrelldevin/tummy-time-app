@@ -1,10 +1,11 @@
-import { useNavigate, useParams } from "react-router";
+import { useLocation, useNavigate, useParams } from "react-router";
 import { Alert } from "../../components/Alert";
 import { Link } from "../../components/Link";
 import { Page } from "../../components/Page";
 import { ErrorState, LoadingState } from "../../components/StateViews";
 import { inputFor } from "../../log/add-time-rules";
 import { fill, lengthText } from "../../log/format";
+import { returnToLog } from "../../log/return-to-log";
 import { useLogSync } from "../../log/useLogSync";
 import { en } from "../../strings/en";
 import { TimeForm } from "./TimeForm";
@@ -23,6 +24,7 @@ const t = en.editTime;
 export function EditTime() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const back = returnToLog(useLocation().state);
   const { sync, state, failed } = useLogSync();
   if (failed) {
     return (
@@ -74,7 +76,11 @@ export function EditTime() {
           // The form adds babyId only when the person changed it: a missing one leaves it.
           const saved = await sync.update(entry.id, body);
           if (saved === undefined) return en.caregivers.entry.notFound;
-          void navigate(`/log/entries/${entry.id}`, { replace: true, state: { saved: true } });
+          // Saved: back to the time's own screen, still knowing which log view to return to.
+          void navigate(`/log/entries/${entry.id}`, {
+            replace: true,
+            state: { saved: true, ...(back ? { from: back.from } : {}) },
+          });
           return undefined;
         }}
       />

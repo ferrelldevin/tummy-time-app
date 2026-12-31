@@ -4,6 +4,7 @@ import type { CaregiverListItem } from "@tummy/shared";
 import { Alert } from "../../components/Alert";
 import { Button } from "../../components/Button";
 import { handOverDeleted } from "../../log/deleted-handoff";
+import { returnToLog } from "../../log/return-to-log";
 import { Card } from "../../components/Card";
 import { Link } from "../../components/Link";
 import { Page } from "../../components/Page";
@@ -242,15 +243,21 @@ export function EntryDetail() {
   const [notice, setNotice] = useState("");
   const [deleting, setDeleting] = useState(false);
   const [deleteFailed, setDeleteFailed] = useState(false);
-  const entry = state.ready ? state.entries.find((e) => e.id === id) : undefined;
+  // The time being deleted, kept on screen until the log appears: between the delete and the
+  // move, the entry has already left the log, and "not found" flashed with focus dropped.
+  const [leaving, setLeaving] = useState<LocalEntry | null>(null);
+  const entry = state.ready
+    ? (state.entries.find((e) => e.id === id) ?? leaving ?? undefined)
+    : undefined;
 
   // Delete lives here, not under every row of the log (Dec 31 sheet review: a button under each
   // time made the list long). The log then says it was deleted and offers Undo, with focus on it.
-  // Opened from the log, this screen goes back one step, so the log comes back as it was (its
-  // "Show times for" choice is in its address) and Back does not open a time that is gone.
-  // Opened any other way, the log replaces it. The deleted time goes to the log in memory only
-  // (log/deleted-handoff.ts), never in the history.
-  const fromLog = (location.state as { fromLog?: boolean } | null)?.fromLog === true;
+  // The log comes back as it was left (its "Show times for" choice, log/return-to-log.ts). When
+  // the log is one Back away, this screen goes back, so Back afterwards does not open a time that
+  // is gone; otherwise (after Change, or opened another way) the log replaces this screen. The
+  // deleted time goes to the log in memory only (log/deleted-handoff.ts), never in the history.
+  const back = returnToLog(location.state);
+  const backFrom = back?.from;
   async function remove(target: LocalEntry) {
     if (sync === null || deleting) return;
     setDeleting(true);
@@ -260,8 +267,9 @@ export function EntryDetail() {
       // Already gone (deleted on another phone): the screen shows "not found" by itself.
       if (removed === undefined) return;
       handOverDeleted(removed);
-      if (fromLog) void navigate(-1);
-      else void navigate("/log", { replace: true });
+      setLeaving(target);
+      if (back?.direct) void navigate(-1);
+      else void navigate(back?.from ?? "/log", { replace: true });
     } catch {
       // This phone could not write the change (storage full or blocked). Nothing was deleted.
       setDeleteFailed(true);
@@ -281,8 +289,12 @@ export function EntryDetail() {
   useEffect(() => {
     if (!arrivedSaved || !settled) return;
     if (found) setNotice(t.entry.saved);
-    void navigate(location.pathname, { replace: true, state: null });
-  }, [arrivedSaved, settled, found, navigate, location.pathname]);
+    // Keep where to go back to; this entry is no longer one Back from the log.
+    void navigate(location.pathname, {
+      replace: true,
+      state: backFrom ? { from: backFrom } : null,
+    });
+  }, [arrivedSaved, settled, found, navigate, location.pathname, backFrom]);
 
   // "Saved" is true only while the entry is still here. If the server then refuses the change
   // because another phone deleted the entry (ADR 0016), the entry leaves this phone and the line
@@ -342,10 +354,15 @@ export function EntryDetail() {
         ) : null}
       </dl>
       {entry.notSaved ? <p className="log-entry__warning">{en.log.notSaved}</p> : null}
-      <Link to={`/log/entries/${entry.id}/edit`} appearance="primary" block>
+      <Link
+        to={`/log/entries/${entry.id}/edit`}
+        state={back ? { from: back.from } : undefined}
+        appearance="primary"
+        block
+      >
         {t.entry.change}
       </Link>
-      <Link to="/log" appearance="secondary" block>
+      <Link to={back?.from ?? "/log"} appearance="secondary" block>
         {t.entry.back}
       </Link>
       {deleteFailed ? <Alert kind="error">{t.entry.deleteFailed}</Alert> : null}
