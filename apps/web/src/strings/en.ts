@@ -1120,7 +1120,7 @@ export const en = {
       computerBody: "Then it opens in its own window, like any app.",
       // Said once by a screen reader when the card appears, before the card's title. The card
       // itself is not read out.
-      announce: "Tip at the bottom of the screen:",
+      announce: "New tip under Your lessons:",
       install: "Install",
       notNow: "Not now",
       iphoneBody: "Add it from Safari in a few taps:",

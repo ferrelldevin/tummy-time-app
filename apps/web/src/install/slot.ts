@@ -15,6 +15,12 @@ export const installSlot = {
     spot = node;
     for (const l of listeners) l();
   },
+  /** Clears the spot only if it is still this node, so an old Home cannot wipe a new one's. */
+  clear: (node: HTMLElement): void => {
+    if (spot !== node) return;
+    spot = null;
+    for (const l of listeners) l();
+  },
   get: (): HTMLElement | null => spot,
   subscribe: (listener: () => void): (() => void) => {
     listeners.add(listener);

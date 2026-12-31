@@ -40,10 +40,13 @@ describe("when the install card may come: once the first lesson is done", () => 
     expect(onReady).not.toHaveBeenCalled();
   });
 
-  it("stores nothing", () => {
+  it("stores nothing, also when it fires", () => {
+    planStore.markDone(EARLIER);
     const keys = () => Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i));
     const before = keys();
-    stop = watchForFirstLesson(vi.fn());
+    const onReady = vi.fn();
+    stop = watchForFirstLesson(onReady);
+    expect(onReady).toHaveBeenCalled();
     expect(keys()).toEqual(before);
     expect(sessionStorage.length).toBe(0);
   });

@@ -64,6 +64,8 @@ function finishALessonNow() {
 const card = () => screen.queryByRole("region", { name: t.title });
 /** What the status line says when the card appears on a phone. */
 const SAID = `${t.announce} ${t.title}`;
+/** The Your lessons heading, just above the card on Home. */
+const journeyHeading = () => screen.getByRole("heading", { level: 2, name: en.home.journeyTitle });
 /** The one hidden status line that speaks for the card. */
 const statusLine = () => document.querySelector<HTMLElement>("[data-install-status]");
 
@@ -164,11 +166,13 @@ describe("Add TeleTummy to your home screen: the card on Home", () => {
     await screen.findByRole("heading", { level: 1, name: en.lessons.title });
     expect(card()).toBeNull();
 
-    // At most once a visit: back on Home, it does not come back.
+    // Back on Home it is there again, in the page like any other card: only Not now, Close or
+    // Escape end it for the visit (leaving Home no longer does, since it covers nothing). It is
+    // not said again.
     fireEvent.click(screen.getByRole("link", { name: en.nav.home }));
     await screen.findByRole("heading", { level: 1, name: en.home.title });
     await settle();
-    expect(card()).toBeNull();
+    expect(card()).not.toBeNull();
     expect(status?.textContent).toBe(SAID);
   });
 
@@ -186,7 +190,8 @@ describe("Add TeleTummy to your home screen: the card on Home", () => {
     });
     expect(event.prompt).toHaveBeenCalledTimes(1);
     expect(card()).toBeNull();
-    expect(document.activeElement).toBe(document.getElementById("main"));
+    // Focus goes to the Your lessons heading just above, not to the top of Home.
+    expect(document.activeElement).toBe(journeyHeading());
   });
 
   it("if the person says no in the browser's question, the card points to the steps", async () => {
@@ -229,7 +234,8 @@ describe("Add TeleTummy to your home screen: the card on Home", () => {
     );
     fireEvent.keyDown(later, { key: "Escape" });
     expect(screen.queryByRole("heading", { level: 2, name: t.laterTitle })).toBeNull();
-    expect(document.activeElement).toBe(document.getElementById("main"));
+    // Focus goes to the Your lessons heading just above, not to the top of Home.
+    expect(document.activeElement).toBe(journeyHeading());
 
     // Away and back, with a new offer and another lesson: still nothing this visit.
     fireEvent.click(screen.getByRole("link", { name: en.nav.lessons }));
@@ -276,7 +282,8 @@ describe("Add TeleTummy to your home screen: the card on Home", () => {
     fireEvent.keyDown(install, { key: "Escape" });
     expect(card()).toBeNull();
     expect(screen.queryByRole("heading", { level: 2, name: t.laterTitle })).toBeNull();
-    expect(document.activeElement).toBe(document.getElementById("main"));
+    // Focus goes to the Your lessons heading just above, not to the top of Home.
+    expect(document.activeElement).toBe(journeyHeading());
   });
 
   it("never shows when the app is already on the home screen", async () => {
@@ -324,7 +331,8 @@ describe("Add TeleTummy to your home screen: the card on Home", () => {
     await screen.findByRole("heading", { level: 1, name: en.home.title });
     await settle();
     expect(card()).not.toBeNull();
-    expect(statusLine()?.textContent).toBe(SAID);
+    // It came with Home, as part of the page, so nothing is said about it.
+    expect(statusLine()?.textContent ?? "").toBe("");
   });
 
   it("on a computer it says install on your computer, not home screen", async () => {
@@ -357,7 +365,8 @@ describe("Add TeleTummy to your home screen: the card on Home", () => {
     expect(within(shown).getByRole("link", { name: t.allSteps }).getAttribute("href")).toBe(
       "/add-to-home-screen",
     );
-    expect(statusLine()?.textContent).toBe(SAID);
+    // On an iPhone it needs no offer, so it is drawn with the rest of Home and not said.
+    expect(statusLine()?.textContent ?? "").toBe("");
     expect(await axeViolations(container)).toEqual([]);
     fireEvent.click(within(shown).getByRole("button", { name: t.notNow }));
     expect(card()).toBeNull();
