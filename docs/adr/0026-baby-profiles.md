@@ -32,7 +32,7 @@ Status: Proposed (Dec 31, 2026). Devin approved the stored items on 30 Dec 2026:
 - Phones will **ignore unknown fields in answers** before the server adds `babyId` to them, so an older open app keeps syncing. Requests stay strict.
 
 ### Never
-- Names, birth dates, photos, "twin" or "triplet", or anything that ties a baby to the study. No study event carries a baby ID, and `babies` is never joined to the study tables.
+- Names, birth dates, photos (the data map's older phone row that allowed a typed baby name, never built, is removed in this change), "twin" or "triplet", or anything that ties a baby to the study. No study event carries a baby ID, and `babies` is never joined to the study tables.
 - Ranking or comparing babies. Totals are per baby or "Everyone"; never one sum that reads 10 minutes each as 20.
 - Asking why a family hid a baby.
 
