@@ -346,6 +346,44 @@ describe("Delete on a time's own screen", () => {
     });
   });
 
+  it("Cancel on Change, then Delete, still comes back to Everyone; Back to the log keeps it", async () => {
+    family([baby(FOX, "fox", "clay"), baby(BEAR, "bear", "sage")]);
+    await addTime(30, 600, FOX);
+    await addTime(20, 300, BEAR);
+    renderAt("/log");
+    const show = await screen.findByRole("group", { name: t.showLegend });
+    fireEvent.click(within(show).getByRole("radio", { name: t.everyone }));
+    fireEvent.click(await screen.findByRole("link", { name: / 5 minutes$/ }));
+    // Back to the log keeps Everyone.
+    fireEvent.click(await screen.findByRole("link", { name: en.caregivers.entry.back }));
+    const shown = await screen.findByRole("group", { name: t.showLegend });
+    expect(within(shown).getByRole<HTMLInputElement>("radio", { name: t.everyone }).checked).toBe(
+      true,
+    );
+    fireEvent.click(await screen.findByRole("link", { name: / 5 minutes$/ }));
+    fireEvent.click(await screen.findByRole("link", { name: en.caregivers.entry.change }));
+    fireEvent.click(await screen.findByRole("link", { name: en.editTime.cancel }));
+    fireEvent.click(await screen.findByRole("button", { name: en.caregivers.entry.delete }));
+    await screen.findByRole("button", { name: en.log.undo });
+    const again = screen.getByRole("group", { name: t.showLegend });
+    expect(within(again).getByRole<HTMLInputElement>("radio", { name: t.everyone }).checked).toBe(
+      true,
+    );
+  });
+
+  it("an Undo this phone cannot save says so and keeps Undo", async () => {
+    family([baby(FOX, "fox", "clay")]);
+    const entry = await addTime(30, 600, FOX);
+    const sync = await startLogSync();
+    renderAt(`/log/entries/${entry.id}`);
+    fireEvent.click(await screen.findByRole("button", { name: en.caregivers.entry.delete }));
+    const undo = await screen.findByRole("button", { name: en.log.undo });
+    vi.spyOn(sync, "restore").mockRejectedValue(new Error("storage full"));
+    fireEvent.click(undo);
+    expect(await screen.findByText(en.log.undoFailed)).toBeDefined();
+    expect(screen.getByRole("button", { name: en.log.undo })).toBeDefined();
+  });
+
   it("Undo of a time not in the times shown puts focus on the heading", async () => {
     family([baby(FOX, "fox", "clay"), baby(BEAR, "bear", "sage")]);
     await addTime(30, 600, FOX);

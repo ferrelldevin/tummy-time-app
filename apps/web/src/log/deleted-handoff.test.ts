@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { LocalEntry } from "./store";
-import { handOverDeleted, HANDOFF_MS, takeDeleted } from "./deleted-handoff";
+import {
+  handOverDeleted,
+  handOverSaved,
+  HANDOFF_MS,
+  takeDeleted,
+  takeSaved,
+} from "./deleted-handoff";
 import { returnToLog } from "./return-to-log";
 
 const entry = { id: "a" } as LocalEntry;
@@ -15,6 +21,17 @@ describe("the deleted time handed to the log", () => {
   it("is dropped if the log did not take it right away", () => {
     handOverDeleted(entry, 1000);
     expect(takeDeleted(1000 + HANDOFF_MS + 1)).toBeNull();
+  });
+});
+
+describe("a change saved, handed back to the time's own screen", () => {
+  it("is taken once, only for that time, and only right away", () => {
+    handOverSaved("a", 1000);
+    expect(takeSaved("b", 1100)).toBe(false);
+    expect(takeSaved("a", 1100)).toBe(true);
+    expect(takeSaved("a", 1200)).toBe(false);
+    handOverSaved("a", 1000);
+    expect(takeSaved("a", 1000 + HANDOFF_MS + 1)).toBe(false);
   });
 });
 

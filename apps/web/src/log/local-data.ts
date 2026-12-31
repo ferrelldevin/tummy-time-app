@@ -1,4 +1,4 @@
-import { takeDeleted } from "./deleted-handoff";
+import { clearSaved, takeDeleted } from "./deleted-handoff";
 import type { LogSync, SyncStatus } from "./engine";
 
 /**
@@ -134,6 +134,7 @@ export async function wipeLocalData(): Promise<void> {
   caregiverId = null;
   // A time handed to the log for its Undo is this account's data too.
   takeDeleted();
+  clearSaved();
   const engine = running;
   running = null;
   loaded = null;

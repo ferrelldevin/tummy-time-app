@@ -6,6 +6,7 @@ import { ErrorState, LoadingState } from "../../components/StateViews";
 import { inputFor } from "../../log/add-time-rules";
 import { fill, lengthText } from "../../log/format";
 import { returnToLog } from "../../log/return-to-log";
+import { handOverSaved } from "../../log/deleted-handoff";
 import { useLogSync } from "../../log/useLogSync";
 import { en } from "../../strings/en";
 import { TimeForm } from "./TimeForm";
@@ -24,7 +25,15 @@ const t = en.editTime;
 export function EditTime() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const back = returnToLog(useLocation().state);
+  const routerState: unknown = useLocation().state;
+  const back = returnToLog(routerState);
+  // Opened with Change on the time's own screen: Save and Cancel go back one step to that same
+  // screen, so the history never holds a second copy of it (a copy that, after a Delete, Back
+  // would open as "not found").
+  const fromEntry =
+    typeof routerState === "object" &&
+    routerState !== null &&
+    (routerState as { fromEntry?: unknown }).fromEntry === true;
   const { sync, state, failed } = useLogSync();
   if (failed) {
     return (
@@ -76,15 +85,30 @@ export function EditTime() {
           // The form adds babyId only when the person changed it: a missing one leaves it.
           const saved = await sync.update(entry.id, body);
           if (saved === undefined) return en.caregivers.entry.notFound;
-          // Saved: back to the time's own screen, still knowing which log view to return to.
-          void navigate(`/log/entries/${entry.id}`, {
-            replace: true,
-            state: { saved: true, ...(back ? { from: back.from } : {}) },
-          });
+          // Saved: back to the time's own screen, which says so.
+          if (fromEntry) {
+            handOverSaved(entry.id);
+            void navigate(-1);
+          } else {
+            void navigate(`/log/entries/${entry.id}`, {
+              replace: true,
+              state: { saved: true, ...(back ? { from: back.from } : {}) },
+            });
+          }
           return undefined;
         }}
       />
-      <Link to={`/log/entries/${entry.id}`} appearance="secondary" block>
+      <Link
+        to={`/log/entries/${entry.id}`}
+        state={back ? { from: back.from } : undefined}
+        appearance="secondary"
+        block
+        onClick={(event) => {
+          if (!fromEntry) return;
+          event.preventDefault();
+          void navigate(-1);
+        }}
+      >
         {t.cancel}
       </Link>
     </Page>

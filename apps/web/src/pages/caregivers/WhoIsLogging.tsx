@@ -3,7 +3,7 @@ import { useLocation, useNavigate, useParams } from "react-router";
 import type { CaregiverListItem } from "@tummy/shared";
 import { Alert } from "../../components/Alert";
 import { Button } from "../../components/Button";
-import { handOverDeleted } from "../../log/deleted-handoff";
+import { handOverDeleted, takeSaved } from "../../log/deleted-handoff";
 import { returnToLog } from "../../log/return-to-log";
 import { Card } from "../../components/Card";
 import { Link } from "../../components/Link";
@@ -247,7 +247,7 @@ export function EntryDetail() {
   // move, the entry has already left the log, and "not found" flashed with focus dropped.
   const [leaving, setLeaving] = useState<LocalEntry | null>(null);
   const entry = state.ready
-    ? (state.entries.find((e) => e.id === id) ?? leaving ?? undefined)
+    ? (state.entries.find((e) => e.id === id) ?? (leaving?.id === id ? leaving : undefined))
     : undefined;
 
   // Delete lives here, not under every row of the log (Dec 31 sheet review: a button under each
@@ -265,15 +265,18 @@ export function EntryDetail() {
     try {
       const removed = await sync.remove(target.id);
       // Already gone (deleted on another phone): the screen shows "not found" by itself.
-      if (removed === undefined) return;
+      if (removed === undefined) {
+        setDeleting(false);
+        return;
+      }
       handOverDeleted(removed);
+      // Stays "deleting" (no second tap, no Change) until the log replaces this screen.
       setLeaving(target);
       if (back?.direct) void navigate(-1);
       else void navigate(back?.from ?? "/log", { replace: true });
     } catch {
       // This phone could not write the change (storage full or blocked). Nothing was deleted.
       setDeleteFailed(true);
-    } finally {
       setDeleting(false);
     }
   }
@@ -284,6 +287,17 @@ export function EntryDetail() {
   // screen in every state (loading too), and the words go in only once the entry is showing, so
   // a screen reader hears them change rather than finding them already there. If the entry is
   // gone by then (deleted on another phone), there is no "saved" to say.
+  // Back from Change by one step (log/deleted-handoff.ts) or, opened another way, by its state.
+  const [savedHere, setSavedHere] = useState(false);
+  useEffect(() => {
+    if (id !== undefined && takeSaved(id)) setSavedHere(true);
+  }, [id]);
+  useEffect(() => {
+    if (savedHere && (state.ready || failed)) {
+      if (state.entries.some((e) => e.id === id)) setNotice(t.entry.saved);
+      setSavedHere(false);
+    }
+  }, [savedHere, state.ready, state.entries, failed, id]);
   const arrivedSaved = (location.state as { saved?: boolean } | null)?.saved === true;
   const settled = state.ready || failed;
   useEffect(() => {
@@ -354,14 +368,17 @@ export function EntryDetail() {
         ) : null}
       </dl>
       {entry.notSaved ? <p className="log-entry__warning">{en.log.notSaved}</p> : null}
-      <Link
-        to={`/log/entries/${entry.id}/edit`}
-        state={back ? { from: back.from } : undefined}
-        appearance="primary"
-        block
-      >
-        {t.entry.change}
-      </Link>
+      {/* While the time is being deleted, it can no longer be changed. */}
+      {leaving ? null : (
+        <Link
+          to={`/log/entries/${entry.id}/edit`}
+          state={{ ...(back ? { from: back.from } : {}), fromEntry: true }}
+          appearance="primary"
+          block
+        >
+          {t.entry.change}
+        </Link>
+      )}
       <Link to={back?.from ?? "/log"} appearance="secondary" block>
         {t.entry.back}
       </Link>

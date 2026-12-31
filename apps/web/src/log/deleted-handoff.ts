@@ -21,3 +21,26 @@ export function takeDeleted(now = Date.now()): LocalEntry | null {
   deleted = null;
   return handed && now - handed.at <= HANDOFF_MS ? handed.entry : null;
 }
+
+let saved: { id: string; at: number } | null = null;
+
+/**
+ * "Change a time" saved and went back one step to the time's own screen (so the history holds no
+ * second copy of that screen); the time's screen then says "Saved your change." Memory only, like
+ * the deleted time, and taken once for that time.
+ */
+export function handOverSaved(id: string, now = Date.now()): void {
+  saved = { id, at: now };
+}
+
+export function takeSaved(id: string, now = Date.now()): boolean {
+  const handed = saved;
+  if (handed?.id !== id) return false;
+  saved = null;
+  return now - handed.at <= HANDOFF_MS;
+}
+
+/** Sign-out: forget a hand-over that was never taken. */
+export function clearSaved(): void {
+  saved = null;
+}
