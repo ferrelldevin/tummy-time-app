@@ -1,7 +1,9 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
 import { App } from "./App";
+import { Icon } from "./components/Icon";
 import { planStore } from "./plan/store";
 import { TIMER_OPENS_AFTER } from "./plan/timer-lock";
 import { stubApi } from "./test/api-stub";
@@ -154,6 +156,11 @@ describe("When to call is one tap away from every screen", () => {
       expect(button().getAttribute("href")).toBe("/account");
     });
     expect(button().getAttribute("aria-current")).toBe("page");
+    // Signed in, the person is drawn filled; signed out (session.test.tsx), in outline.
+    const drawn = (filled: boolean) =>
+      /d="([^"]+)"/.exec(renderToStaticMarkup(<Icon name="user" filled={filled} />))?.[1];
+    expect(button().querySelector("path")?.getAttribute("d")).toBe(drawn(true));
+    expect(drawn(true)).not.toBe(drawn(false));
     cleanup();
     renderAt("/");
     await screen.findByRole("heading", { level: 1 });

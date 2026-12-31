@@ -93,10 +93,12 @@ New:
     className="app-header__account"
     aria-label={status === "signedIn" ? en.account.headerAccount : en.account.headerSignIn}
   >
-    <Icon name="user" size={22} />
+    <Icon name="user" size={22} filled={status === "signedIn"} />
   </RouterLink>
 </div>
 ```
+
+The person is drawn in outline signed out and filled signed in, so the button shows which way it leads at a glance.
 
 ### 3.3 The bar (`apps/web/src/components/BottomBar.tsx`)
 

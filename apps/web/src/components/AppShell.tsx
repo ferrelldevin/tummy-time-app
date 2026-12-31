@@ -72,7 +72,8 @@ export function AppShell() {
                   status === "signedIn" ? en.account.headerAccount : en.account.headerSignIn
                 }
               >
-                <Icon name="user" size={22} />
+                {/* Filled once signed in, so the button shows which way it leads at a glance. */}
+                <Icon name="user" size={22} filled={status === "signedIn"} />
               </RouterLink>
             </div>
           </header>
