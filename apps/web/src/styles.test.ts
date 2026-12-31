@@ -248,6 +248,12 @@ describe("the header row", () => {
     );
   });
 
+  it("lets the right side wrap, so a wide fallback font at 200% text cannot push the page sideways", () => {
+    const end = all.find((r) => r.prelude === ".app-header__end" && r.within.length === 0)?.body;
+    expect(end).toContain("flex-wrap: wrap");
+    expect(end).toContain("max-width: 100%");
+  });
+
   it("makes the round button a full-size round target", () => {
     const round = all.find((r) => r.prelude === ".app-header__account");
     expect(round?.body).toContain("width: var(--target-min)");
