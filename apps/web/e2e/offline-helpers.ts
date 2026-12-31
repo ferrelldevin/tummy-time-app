@@ -140,10 +140,13 @@ export async function tapToLog(page: Page): Promise<void> {
 }
 
 /**
- * Waits until no change waits on this phone: every time and delete has reached the server. A time
+ * Waits until no change waits on this phone and none was refused: every time and delete has reached
+ * the server. A time
  * that goes straight through gets no "Saved" line (its own message says so; "Saved" is only for a
  * time that waited offline), so tests wait on the sync line's count instead.
  */
 export async function nothingWaiting(page: Page): Promise<void> {
   await expect(page.locator('.sync-status[data-pending="0"]').first()).toBeAttached();
+  // A change the server refused also leaves the outbox: make sure none was refused.
+  await expect(page.getByText(/could not be saved/)).toHaveCount(0);
 }

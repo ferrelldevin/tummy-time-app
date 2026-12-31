@@ -255,6 +255,40 @@ describe("the outbox", () => {
     expect(s.engine.getState().savedAfterWaiting).toBe(false);
   });
 
+  it('a failed pull alone is no wait, and an old "Saved" does not come back after a blip', async () => {
+    const s = setup();
+    s.engine.start();
+    await settle();
+    // Nothing to send while the server is out of reach: no change waited.
+    const again = () => s.events.document.dispatchEvent(new Event("visibilitychange"));
+    s.server.state.down = true;
+    again();
+    await settle();
+    expect(s.engine.getState().status).toBe("unreachable");
+    s.server.state.down = false;
+    await s.engine.add(body(30));
+    await settle();
+    expect(s.engine.getState().pending).toBe(0);
+    expect(s.engine.getState().savedAfterWaiting).toBe(false);
+    // A real wait gives "Saved"; a later blip with nothing to send takes it away for good.
+    s.server.state.down = true;
+    await s.engine.add(body(60));
+    await settle();
+    s.server.state.down = false;
+    s.timers.fire();
+    await settle();
+    expect(s.engine.getState().savedAfterWaiting).toBe(true);
+    s.server.state.down = true;
+    again();
+    await settle();
+    expect(s.engine.getState().savedAfterWaiting).toBe(false);
+    s.server.state.down = false;
+    again();
+    await settle();
+    expect(s.engine.getState().status).toBe("saved");
+    expect(s.engine.getState().savedAfterWaiting).toBe(false);
+  });
+
   it("does not call a refused change saved, even after a wait", async () => {
     const s = setup();
     s.engine.start();

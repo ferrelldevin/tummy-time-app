@@ -228,7 +228,8 @@ export function createLogSync(deps: SyncDeps): LogSync {
       return "stopped";
     }
     unreachable = true;
-    waited = true;
+    // Out of reach again: an earlier "Saved" is old news, and must not come back when it clears.
+    savedAfterWaiting = false;
     return "retry";
   }
 
@@ -263,7 +264,10 @@ export function createLogSync(deps: SyncDeps): LogSync {
         await s.changeRefused(change);
         savedAfterWaiting = false;
       } else {
-        return failed(result.error);
+        const step = failed(result.error);
+        // Only a send that failed makes a change wait; a failed pull with nothing to send does not.
+        if (step === "retry") waited = true;
+        return step;
       }
       unreachable = false;
       failures = 0;

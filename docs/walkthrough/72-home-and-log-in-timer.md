@@ -519,11 +519,21 @@ New:
 savedAfterWaiting: boolean; // a change waited on this phone and has now been taken
 ```
 
-Two flags in `engine.ts` track it, both in memory only. A failed send sets `waited`:
+Two flags in `engine.ts` track it, both in memory only. Only a failed send sets `waited`, in `flushOutbox` (a failed pull with nothing to send is no wait):
+
+```ts
+} else {
+  const step = failed(result.error);
+  if (step === "retry") waited = true;
+  return step;
+}
+```
+
+Any failure clears an earlier "Saved", in `failed()`, so it can't come back when the server is reachable again:
 
 ```ts
 unreachable = true;
-waited = true;
+savedAfterWaiting = false;
 return "retry";
 ```
 
@@ -556,6 +566,8 @@ The browser tests used "Saved" to know a straight-through time had reached the s
 ```ts
 export async function nothingWaiting(page: Page): Promise<void> {
   await expect(page.locator('.sync-status[data-pending="0"]').first()).toBeAttached();
+  // A change the server refused also leaves the outbox: make sure none was refused.
+  await expect(page.getByText(/could not be saved/)).toHaveCount(0);
 }
 ```
 
