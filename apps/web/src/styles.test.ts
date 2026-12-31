@@ -239,6 +239,10 @@ describe("the header row", () => {
     // Hidden from sight only: display none or visibility hidden would take the name from the link.
     expect(name).toContain("clip-path: inset(50%)");
     expect(name).not.toMatch(/display:\s*none|visibility:\s*hidden/);
+    // With only the 36 px mark left, the logo link is still a full-size target.
+    expect(all.find((r) => r.prelude === ".brand" && r.within.length === 0)?.body).toContain(
+      "min-width: var(--target-min)",
+    );
     expect(narrow.find((r) => r.prelude === ".app-header__worried")?.body).toContain(
       "padding: 0 var(--space-3)",
     );
