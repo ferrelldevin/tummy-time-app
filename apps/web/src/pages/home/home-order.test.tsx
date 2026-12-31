@@ -132,6 +132,8 @@ function childKind(el: Element): string {
   if (el.matches("p.chip")) return "chip";
   if (el.matches("ul.footer-links, p.fine-print, .server-slot, .home-draft")) return "footer";
   if (el.matches("[data-home-lead]")) return "lead";
+  // The spot for "Add TeleTummy to your home screen", under Your lessons (install/slot.ts).
+  if (el.matches(".home-install")) return "install";
   if (el instanceof HTMLElement && el.dataset.studio) return `studio:${el.dataset.studio}`;
   // Anything else is a section Home was not meant to have: named so the failure says what it is.
   return `unexpected <${el.tagName.toLowerCase()} class="${el.className}">`;
@@ -146,14 +148,17 @@ function checkHome(drawn: [string, HTMLElement][], hasPlan: boolean) {
   const page = screen.getByRole("main").querySelector(".page");
   if (!page) throw new Error("no page on Home");
   const kinds = [...page.children].map(childKind);
-  expect(kinds.filter((k) => !["h1", "chip", "footer"].includes(k))).toEqual(
+  expect(kinds.filter((k) => !["h1", "chip", "footer", "install"].includes(k))).toEqual(
     picks.studio.order.flatMap((key) =>
       key === LEAD_AFTER ? [`studio:${key}`, "lead"] : [`studio:${key}`],
     ),
   );
   // And no section heading sits outside them either (for one tucked into the footer block).
   for (const h2 of page.querySelectorAll("h2")) {
-    expect(h2.closest("[data-studio], [data-home-lead]"), h2.textContent).not.toBeNull();
+    expect(
+      h2.closest("[data-studio], [data-home-lead], .home-install"),
+      h2.textContent,
+    ).not.toBeNull();
   }
   // Each one is the section the studio means by that key.
   for (const [key, el] of drawn) isSection[key as HomeSection](el, hasPlan);
