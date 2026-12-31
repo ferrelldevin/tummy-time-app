@@ -49,7 +49,7 @@ export function TodayCard() {
         </ul>
         {pickedDays && state.entries.length > 0 ? (
           <>
-            <WeekChart days={pickedDays} />
+            <WeekChart days={pickedDays} baby={babies.picked} />
             <Link to="/log">{en.home.weekLink}</Link>
           </>
         ) : null}

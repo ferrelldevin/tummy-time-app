@@ -1122,6 +1122,9 @@ export const en = {
     title: "This week",
     // The chart's heading when it shows an earlier week (Previous week on the Log screen).
     titleEarlier: "An earlier week",
+    // With two or more babies the chart shows one baby's week. {baby} is an icon word.
+    titleFor: "{baby}'s week",
+    titleEarlierFor: "{baby}: an earlier week",
     // The days the chart covers. {start} and {end} are days such as "December 8".
     range: "{start} to {end}",
     // {sessions} is a count such as "9 sessions", {time} a length such as "25 minutes". The

@@ -228,6 +228,7 @@ export function LogPage() {
       ) : null}
       {state.ready && entries.length > 0 && !everyone ? (
         <LogWeekChart
+          baby={babies.many ? shownBaby : null}
           entries={entries}
           weeksBack={weeksBack}
           announcement={weekNotice}
@@ -240,11 +241,13 @@ export function LogPage() {
 }
 
 function LogWeekChart({
+  baby,
   entries,
   weeksBack,
   announcement,
   onShow,
 }: {
+  baby: BabyRead | null;
   entries: LocalEntry[];
   weeksBack: number;
   announcement: string;
@@ -255,6 +258,7 @@ function LogWeekChart({
   return (
     <WeekChart
       days={days}
+      baby={baby}
       nav={{
         weeksBack,
         canGoBack: first ? loggedBefore(entries, first.date) : false,
