@@ -40,6 +40,9 @@ test("the main screens in WebKit at iPhone sizes", async ({ page, context }, inf
     await page.screenshot({
       path: resolve(OUT, `${prefix}-${String(n).padStart(2, "0")}-${step}.png`),
       fullPage: full,
+      // "initial", not the default "hide": hiding the caret adds a style element, which the
+      // app's Content Security Policy refuses (one console error per picture in WebKit).
+      caret: "initial",
     });
     const sideways = await sidewaysOverflow(page);
     // How far the bottom bar's bottom edge sits above the bottom of the screen (it floats).
@@ -161,9 +164,9 @@ test("the main screens in WebKit at iPhone sizes", async ({ page, context }, inf
   await page.waitForTimeout(1500);
   await shoot("timer-after-five-minutes-away");
   const shown = (await page.locator(".timer-panel").innerText()).replace(/\s+/g, " ");
-  expect.soft(shown, "the timer counts the time it was away").toMatch(/\b5:0\d\b/);
+  expect.soft(shown, "the timer counts the time it was away").toMatch(/Time so far 5:0\d/);
   await page.getByRole("button", { name: "Stop and save" }).click();
-  await expect(page.getByText(/^Saved /)).toBeVisible();
+  await expect(page.locator(".timer-panel__message")).toHaveText(/^Saved /);
   await shoot("timer-saved");
   await page.getByRole("link", { name: "See every day" }).click();
   await shoot("log-after-save");
