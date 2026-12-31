@@ -767,6 +767,9 @@ strong {
 }
 .dialog__actions--pair > .btn {
   flex: 1 1 8rem;
+  /* Less side padding than a lone button, so "Delete for good" stays on one line on a 360 px
+     phone beside Keep. */
+  padding-inline: var(--space-3);
 }
 
 /* Lessons and the "When to call" card */
@@ -1049,6 +1052,11 @@ strong {
 }
 .log-entry__time {
   font-weight: 700;
+}
+/* Who logged it, also on its own in the Timer's short log: no paragraph margin, so it stays centered
+   on the time (a margin below had lifted it a few pixels, Dec 31 pictures). */
+.log-entry__by {
+  margin: 0;
 }
 /* Whose time and who logged it: one line, each part centered on the other. */
 .log-entry__meta {
