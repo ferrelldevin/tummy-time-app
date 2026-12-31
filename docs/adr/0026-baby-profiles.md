@@ -56,3 +56,7 @@ Status: Proposed (Dec 31, 2026). Devin approved the stored items on 30 Dec 2026:
 2. Server and demo server: routes, the family check, the limit, and phones ignoring unknown fields.
 3. Phone: sync (babies before times), old entries, joining a family.
 4. Screens, built with the profile button Devin chose on Dec 30 and the swappable icon list. The privacy page's lines about the phone and about hiding or deleting a baby ship here, when they become true. The two server lines (a baby's icon and color; which baby each time was for) ship in part 1, because a test fails the build when a server table has no line on the privacy page.
+
+## As built
+- Part 1 (data map, table, column, shared lists, privacy page's two server lines): draft PR 161.
+- Part 2 (routes, the baby on each time, phones reading answers loosely, demo server): `GET /api/babies`, `PUT /api/babies/:id`, `POST /api/babies/:id/hide` and `/show`, `DELETE /api/babies/:id`. Errors `too_many_babies` (400) and `icon_taken` (409). A family also holds at most 40 baby rows in all (`BABIES_MAX`), hidden ones counted, so adding and hiding cannot fill the table.
