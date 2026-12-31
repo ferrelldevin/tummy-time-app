@@ -272,6 +272,10 @@ export const en = {
     correctedNotNeeded: "Your baby was born on time, so use your baby's age.",
     correctedUnknown: "Ask your baby's care team for your baby's corrected age.",
     correctedBeforeDue: "Your baby may not be past their due date yet.",
+    // The same, as one baby's line on Your plan (ADR 0026), after "Fox:".
+    lineNotNeeded: "born on time, so use their age",
+    lineUnknown: "ask the care team",
+    lineBeforeDue: "may not be past their due date yet",
     correctedRough:
       "This is a rough range from your answers. Your baby's care team can tell you for sure.",
     weeksRange: "{min} to {max} weeks",

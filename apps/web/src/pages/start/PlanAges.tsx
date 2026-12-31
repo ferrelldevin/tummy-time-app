@@ -36,7 +36,7 @@ export function PlanAges({ single }: { single: ReactNode }) {
                 <>
                   <span>
                     <strong>{word}:</strong>{" "}
-                    {correctedAgeText(answers.profile, weeksSince(answers.week)).long}
+                    {correctedAgeText(answers.profile, weeksSince(answers.week)).line}
                   </span>
                   <Link
                     to="/getting-started"
