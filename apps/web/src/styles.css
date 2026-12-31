@@ -1294,12 +1294,12 @@ strong {
   gap: var(--space-3);
 }
 /* Slim tiles (Devin's pick, Dec 30): icon beside the words, one line where it fits, 48 px tall,
-   so above the 44 px tap minimum. When the words do not fit beside the icon (a long label, big
-   text), they wrap onto their own line under it, so every line stays centred in the tile. */
+   so above the 44 px tap minimum. The icon is inline at the start of the label, so a long label
+   ("Start the first lesson") or big text wraps onto a second line beside it, not under it, and
+   every line stays centred in the tile. */
 .home-tile {
   display: flex;
   flex-direction: row;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
@@ -1323,10 +1323,12 @@ strong {
 .home-tile__label {
   text-wrap: balance;
 }
-.home-tile > .icon {
+.home-tile__label > .icon {
+  display: inline-block;
   width: 1.25rem;
   height: 1.25rem;
-  flex: none;
+  margin-inline-end: var(--space-2);
+  vertical-align: -0.25em;
 }
 /* "Baby crying?": the quieter one. A lilac tint and no shadow. */
 .home-tile--crying {
@@ -1334,7 +1336,7 @@ strong {
   background: var(--color-lilac-soft);
 }
 /* Clay, not red: the urgent red belongs to "When to call" alone. Decorative; the words say it. */
-.home-tile--crying > .icon {
+.home-tile--crying .home-tile__label > .icon {
   color: var(--color-accent);
 }
 @media (hover: hover) {

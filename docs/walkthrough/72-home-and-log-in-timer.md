@@ -9,7 +9,7 @@ At the review Devin picked a Home drawing: a small photo beside "Make it yours",
 | Place | Old | New | File |
 | --- | --- | --- | --- |
 | Make it yours | Big photo on top, title, two lines, button | Small square photo beside the title, one line and the button (Home only; the Lessons card keeps its photo on top) | `Home.tsx`, `styles.css` |
-| Home's two tiles | 72 px tall, icon over the words | 48 px tall, icon beside the words; words drop under the icon only when they do not fit | `styles.css` |
+| Home's two tiles | 72 px tall, icon over the words | 48 px tall, icon at the start of the words; a long label wraps to a second line beside it | `Home.tsx`, `styles.css` |
 | Baby crying tile | "Baby crying? Try this" | "Baby crying?"; screen readers still hear "Try this." after it | `Home.tsx`, `en.ts` |
 | Tile before lesson 1a | Lock icon, "Timer opens after the first lesson" | Book icon, "Start the first lesson" | `Home.tsx`, `en.ts` |
 | Today, signed out | A sentence with a link inside it | The sentence, then an outlined "Sign in or make an account" button | `Home.tsx` |
@@ -22,7 +22,7 @@ At the review Devin picked a Home drawing: a small photo beside "Make it yours",
 ## 2. Why this way
 
 - **Make it yours takes less room.** Devin said the card "takes up a lot of space". A small photo beside the words keeps the photo he liked and frees the top of Home for the next lesson.
-- **Slim tiles, words centred.** Two slim tiles side by side match the drawing. At big text sizes the words move under the icon, so every line stays in the middle of its tile. 48 px is still over the 44 px tap minimum.
+- **Slim tiles, words centred.** Two slim tiles side by side match the drawing. The icon sits inside the label, at the start of the first line, so "Start the first lesson" wraps to two short lines instead of stacking under the icon, and every line stays in the middle of its tile at any text size. 48 px is still over the 44 px tap minimum. The first pictures, with the icon as its own flex item, showed the tile growing to about 80 px; this is the fix.
 - **"Try this" is still heard.** It made the tile two lines on small phones. A screen reader user gets it after the tile's words, so the link's name still starts with what is seen (WCAG 2.5.3).
 - **"Start the first lesson" names the action.** "Timer opens after the first lesson" read like a locked button. The tile now says what tapping it does, with the same words as the button on the locked Timer screen. The lock stays on the Timer tab.
 - **Sign in is a button.** Devin: it "just looks like a link". Outlined, so "Start tummy time" stays the one filled action on Home.
@@ -136,9 +136,25 @@ The small photo asks for the small file, old -> new:
 <Illustration scene="welcome" className="setup-card__art" sizes="6.5rem" />
 ```
 
-### 3.3 Home's styles (`apps/web/src/styles.css`)
+### 3.3 Home's styles (`apps/web/src/styles.css`, and the tiles in `Home.tsx`)
 
-Tiles, old:
+Tiles, old markup: the icon was the tile's own flex item, beside or over the label.
+
+```tsx
+<Icon name="clock" />
+<span className="home-tile__label">{en.home.startTummyTime}</span>
+```
+
+New: the icon is inside the label, so it flows with the first line of words.
+
+```tsx
+<span className="home-tile__label">
+  <Icon name="clock" />
+  {en.home.startTummyTime}
+</span>
+```
+
+Tiles, old CSS:
 
 ```css
 .home-tile {
@@ -158,17 +174,18 @@ New:
 .home-tile {
   display: flex;
   flex-direction: row;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
   min-height: 3rem;
   padding: var(--space-2) var(--space-3);
 }
-.home-tile > .icon {
+.home-tile__label > .icon {
+  display: inline-block;
   width: 1.25rem;
   height: 1.25rem;
-  flex: none;
+  margin-inline-end: var(--space-2);
+  vertical-align: -0.25em;
 }
 ```
 

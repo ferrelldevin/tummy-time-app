@@ -117,12 +117,16 @@ export function Home() {
   // much of the screen). Start is the filled one; Baby crying is the tinted, quieter one. The
   // Baby crying hint is no longer drawn, but stays in the link's name for screen readers, so its
   // name is unchanged. With large text the row cannot fit two, so the tiles stack (styles.css).
+  // Each icon sits inside its label, at the start of the first line, so a label that wraps
+  // stays compact and every line is centred in the tile (Dec 30 drawing: slim tiles).
   const lead = (
     <div className="home-lead" data-home-lead="">
       {timerOpen ? (
         <Link to="/start-tummy-time" appearance="primary" className="home-tile">
-          <Icon name="clock" />
-          <span className="home-tile__label">{en.home.startTummyTime}</span>
+          <span className="home-tile__label">
+            <Icon name="clock" />
+            {en.home.startTummyTime}
+          </span>
         </Link>
       ) : (
         // Before the first lesson: the same filled tile, in the same place, but it goes to that
@@ -130,15 +134,19 @@ export function Home() {
         // the Timer tab). The hint is for screen readers only, after the words on the tile, so
         // the link's name starts with what is seen (WCAG 2.5.3).
         <Link to={`/lessons/${TIMER_OPENS_AFTER}`} appearance="primary" className="home-tile">
-          <Icon name="book" />
-          <span className="home-tile__label">{en.timerLock.tile}</span>
+          <span className="home-tile__label">
+            <Icon name="book" />
+            {en.timerLock.tile}
+          </span>
           {/* The full stop ends the tile's words, so the two are heard as two sentences. */}
           <span className="visually-hidden">. {en.timerLock.tileHint}</span>
         </Link>
       )}
       <RouterLink to="/baby-crying" className="home-tile home-tile--crying">
-        <Icon name="heart" />
-        <span className="home-tile__label">{en.home.babyCrying}</span>
+        <span className="home-tile__label">
+          <Icon name="heart" />
+          {en.home.babyCrying}
+        </span>
         {/* "Try this" left the tile to keep it one line (Devin, Dec 30); screen readers still
             hear it, after the words on the tile. */}
         <span className="visually-hidden">{` ${en.home.babyCryingTry} ${en.home.babyCryingHint}`}</span>

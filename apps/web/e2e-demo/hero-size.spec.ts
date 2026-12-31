@@ -333,14 +333,14 @@ for (const width of WIDTHS) {
       tops[1]?.top ?? 0,
       "at 200% text the Baby crying tile sits under Start",
     ).toBeGreaterThanOrEqual(tops[0]?.bottom ?? Infinity);
-    // The icon sits on its own line over the words. At the smallest width the words themselves
-    // must wrap too (icon plus at least two lines of words), so the check above measured wrapped
-    // words line by line, not just one line under an icon.
+    // The icon sits at the start of the first line (inline, since the Dec 30 slim tiles). At the
+    // smallest width the words must wrap, so the check above measured wrapped lines one by one,
+    // not just a single line.
     if (width === 360) {
       expect(
         Math.max(start.lineCentres.length, chip.lineCentres.length),
         "at 360 px and 200% text a tile's words wrap onto more than one line",
-      ).toBeGreaterThan(2);
+      ).toBeGreaterThan(1);
     }
     expect(await sidewaysOverflow(page), `${String(width)} px at 200% text`).toBeLessThanOrEqual(0);
   });
