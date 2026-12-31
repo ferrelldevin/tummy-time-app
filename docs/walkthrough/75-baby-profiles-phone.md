@@ -26,7 +26,7 @@ Parts 1 and 2 gave the server babies and a baby on each tummy time. This part te
 
 **An older phone reads a newer icon set.** The phone reads a baby's icon and color as plain words (`babyReadSchema`), not as the fixed lists, and puts no limit on the list's length. A word it does not know gets a neutral picture on screen (part 4) and never counts as a taken icon.
 
-**Send the baby only when it changed.** An edit of a time the server already has sends `babyId` only if it changed, so one person fixing the minutes and another fixing the baby both win. A save that may have to create the entry (its first save not confirmed yet) sends the baby, and sends `null` when the baby was just cleared. Only a time that never had a baby sends no `babyId` at all, as before babies. A first draft dropped the `null`; the review showed the queued create then kept the old baby, so the clear never reached the server. Undo carries the baby.
+**Send the baby only when it changed.** An edit of a time the server already has sends `babyId` only if it changed, so one person fixing the minutes and another fixing the baby both win. A save that may have to create the entry (its first save not confirmed yet) sends the baby, and sends `null` when the baby was just cleared. Only a time that never had a baby sends no `babyId` at all, as before babies. A first draft dropped the `null`; the review showed the queued create then kept the old baby, so the clear never reached the server. Undo carries the baby as this phone has it, and sends `null` when the family has babies: the delete it undoes may have replaced a queued clear in the outbox (the second review caught that one).
 
 **A queued baby change is never dropped.** The outbox keeps one change per entry: a newer change replaces an older one. Change the baby offline, then the minutes, and the second change would replace the first without the baby. The store now carries a queued `babyId` into the change that replaces it.
 
@@ -100,7 +100,7 @@ The engine tests cover:
 - an edit before confirmation and an Undo carrying the baby;
 - `setBabies`.
 
-The review round added tests for clearing a baby before the server confirmed the time (offline and in flight), a time with no baby sending no `babyId`, a 404 dropping a kept list, an unreadable babies answer not stopping the times, and a sign-in that ended. `babies.test.ts` covers the rules, `giveTimesTo`, an older phone reading a newer icon set, and checks that no research event has a field for a baby.
+The review rounds added tests for clear, delete and Undo offline; a newer-set icon read into the state; clearing a baby before the server confirmed the time (offline and in flight), a time with no baby sending no `babyId`, a 404 dropping a kept list, an unreadable babies answer not stopping the times, and a sign-in that ended. `babies.test.ts` covers the rules, `giveTimesTo`, an older phone reading a newer icon set, and checks that no research event has a field for a baby.
 
 ## 4. Build it yourself, and run it
 

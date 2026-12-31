@@ -937,6 +937,37 @@ describe("babies (ADR 0026)", () => {
     }
   });
 
+  it("clear the baby, delete the time, Undo, all offline: the clear still reaches the server", async () => {
+    const s = setup();
+    s.server.babies.push(FOX);
+    s.engine.start();
+    await settle();
+    const added = await s.engine.add({ ...body(60), babyId: FOX.id });
+    await settle();
+    expect(s.server.rows.get(added.id)?.babyId).toBe(FOX.id);
+    s.server.state.down = true;
+    const cleared = await s.engine.update(added.id, { ...body(60), babyId: null });
+    if (!cleared) throw new Error("not changed");
+    const gone = await s.engine.remove(added.id);
+    if (!gone) throw new Error("not removed");
+    await s.engine.restore(gone);
+    await settle();
+    s.server.state.down = false;
+    s.timers.fire();
+    await settle();
+    expect(s.server.rows.get(added.id)?.babyId).toBeNull();
+    expect(s.engine.getState().entries[0]?.babyId).toBeNull();
+  });
+
+  it("reads a baby from a newer icon set into the state instead of refusing the list", async () => {
+    const s = setup();
+    const otter = { ...FOX, id: "0b000000-0000-4000-8000-000000000003", icon: "otter" };
+    s.server.babies.push(FOX, otter);
+    s.engine.start();
+    await settle();
+    expect(s.engine.getState().babies.map((b) => b.icon)).toEqual(["fox", "otter"]);
+  });
+
   it("an edit before the server confirmed the entry, and an undo, carry the baby", async () => {
     const s = setup();
     s.engine.start();

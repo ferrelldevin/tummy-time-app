@@ -476,6 +476,13 @@ export function createLogSync(deps: SyncDeps): LogSync {
     },
 
     async restore(entry) {
+      // Undo carries the baby as this phone has it: it may have to create the entry again (its
+      // first save never reached the server), and the delete it undoes may have replaced a queued
+      // change of the baby (a clear included) in the outbox. With no baby, it sends null whenever
+      // this family has babies, so a cleared baby stays cleared; a server from before babies
+      // (no babies here, after its 404) gets no babyId, as before.
+      const familyHasBabies = (await (await getStore()).babies()).length > 0;
+      const babyId = entry.babyId ?? null;
       await change(
         { ...entry, deletedAt: null, notSaved: false },
         {
@@ -483,9 +490,7 @@ export function createLogSync(deps: SyncDeps): LogSync {
           body: {
             startedAt: entry.startedAt,
             durationSeconds: entry.durationSeconds,
-            // Undo may have to create the entry again (its first save never reached the
-            // server), so it carries the baby. On the server a missing baby would keep it too.
-            ...(entry.babyId != null && { babyId: entry.babyId }),
+            ...((babyId !== null || familyHasBabies) && { babyId }),
           },
         },
       );
