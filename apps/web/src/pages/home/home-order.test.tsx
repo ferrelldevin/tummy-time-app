@@ -153,6 +153,10 @@ function checkHome(drawn: [string, HTMLElement][], hasPlan: boolean) {
       key === LEAD_AFTER ? [`studio:${key}`, "lead"] : [`studio:${key}`],
     ),
   );
+  // The spot for the home screen card comes right after Your lessons, the last studio section.
+  const withSpot = kinds.filter((k) => !["h1", "chip", "footer"].includes(k));
+  expect(withSpot.at(-1)).toBe("install");
+  expect(withSpot.at(-2)).toBe(`studio:${String(picks.studio.order.at(-1))}`);
   // And no section heading sits outside them either (for one tucked into the footer block).
   for (const h2 of page.querySelectorAll("h2")) {
     expect(

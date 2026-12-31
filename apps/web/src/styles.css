@@ -2924,16 +2924,9 @@ strong {
 .home-install:empty {
   display: none;
 }
-/* The card on Home: in the page under Your lessons, like Home's other cards, so it covers
-   nothing (Devin, Dec 31: floating above the tab bar it covered Start lesson). */
-.install-card {
-  padding: var(--space-4);
-  background: var(--color-surface);
-  color: var(--color-text);
-  border-radius: var(--radius-2);
-  box-shadow: var(--shadow-2);
-  border: var(--border-width) solid var(--color-card-edge);
-}
+/* The card on Home: in the page under Your lessons, wearing the usual .card look (InstallCard
+   adds the class), so it covers nothing (Devin, Dec 31: floating above the tab bar it covered
+   Start lesson). Only its fade-in is its own. */
 @media (prefers-reduced-motion: no-preference) {
   .install-card {
     animation: install-card-in 0.25s ease-out both;

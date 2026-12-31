@@ -198,9 +198,9 @@ Only the top-level fields go, so a length logged under a nested key named `time`
 
 ### 3.8 The home screen card moves into the page
 
-The WebKit pictures showed the floating card covering Start lesson, the main thing to press on Home. Three changes:
+The WebKit pictures showed the floating card covering Start lesson, the main thing to press on Home. Five changes:
 
-1. **Where:** Home now has an empty spot under Your lessons, `<div className="home-install" ref={installSlot.set} />`. `install/slot.ts` holds that element. The card's logic still lives in `App.tsx` for the whole visit (so "at most once a visit" still works after leaving Home) and draws the card into the spot with React's `createPortal`:
+1. **Where:** Home has an empty spot under Your lessons, inside the same `<Suspense>` as the sections, so it only exists once they are drawn and the card can never show first at the top and then jump down. `install/slot.ts` holds that element; the ref's cleanup clears only its own node. The card's logic still lives in `App.tsx` and draws the card into the spot with React's `createPortal`:
 
 ```tsx
 // old (InstallPrompt.tsx)
@@ -212,9 +212,9 @@ The WebKit pictures showed the floating card covering Start lesson, the main thi
 {shown && slot ? createPortal(<InstallCard ... />, slot) : null}
 ```
 
-2. **Look:** `.install-card` loses `position: fixed`, its centring transform, its inner scroll and the extra room it reserved at the end of the page. It is a card like the next lesson card: surface colour, radius 2, soft shadow. It is a `<section>` named by its title, not an `<aside>`, since it now sits inside `<main>`. Empty, `.home-install:empty { display: none; }` takes no room.
+2. **Look:** `.install-card` loses `position: fixed`, its centring transform, its inner scroll and the room it reserved at the end of the page. It now wears Home's usual `.card` class, and only its fade-in is its own (it used to grow up from its bottom edge). It is a `<section>` named by its title, not an `<aside>`, since it sits inside `<main>`. Empty, `.home-install:empty { display: none; }` takes no room.
 
-3. **When:** `moment.ts` used to wait for something done during this visit (a lesson finished or a tummy time timed), so it never appeared over the first screen. Now that it covers nothing, it waits for the first lesson done, on any visit:
+3. **When:** `moment.ts` used to wait for something done during this visit (a lesson finished or a tummy time timed). Now that it covers nothing, it waits for the first lesson done, on any visit:
 
 ```ts
 export function watchForFirstLesson(onReady: () => void): () => void {
@@ -226,13 +226,18 @@ export function watchForFirstLesson(onReady: () => void): () => void {
 }
 ```
 
-Not now, Close and Escape still end it for the rest of the visit, as before. The tests in `InstallPrompt.test.tsx` and `moment.test.ts` were rewritten for the new rule, and `home-order.test.tsx` allows the one new spot.
+4. **What screen readers hear:** nothing, when the card is simply part of Home as it opens. Only when it appears on a Home that is already open (Chrome offering late) does the hidden status line say "New tip under Your lessons:" and the title. It used to say "Tip at the bottom of the screen:" every time.
+
+5. **Closing:** Not now, Close and Escape still end it for the visit. Leaving Home no longer does, since the card covers nothing and was often below the fold. When it closes with focus inside, focus goes to the Your lessons heading just above it, not to the top of Home.
+
+Tests: `InstallPrompt.test.tsx` and `moment.test.ts` were rewritten for the new rule; `home-order.test.tsx` checks the spot comes right after Your lessons; the demo browser test `e2e-demo/install.spec.ts` now checks the card is a named section in main after Your lessons, overlapping nothing, with day and night pictures. Chapter 46 tells the earlier design.
 
 ## 4. How to build it yourself
 
 1. Lay out the card as a flex row: the photo at a fixed 6.5rem, the body taking the rest. Check it with the order test.
 2. For any app that moves focus itself, track the last input on `<html>` and hide the ring only for pointer use, never on fields.
-3. Copy the WebKit config, choose your devices from `playwright.devices`, and put the walk in its own folder so the Chromium e2e run doesn't pick it up.
+3. To put a "tip" card on a page without covering anything, give the page an empty spot inside its loading boundary and portal the card into it.
+4. Copy the WebKit config, choose your devices from `playwright.devices`, and put the walk in its own folder so the Chromium e2e run doesn't pick it up.
 
 ## 5. How to run it
 

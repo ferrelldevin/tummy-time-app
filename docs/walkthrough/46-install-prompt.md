@@ -1,23 +1,25 @@
 # Adding the app to the home screen: one tap where the browser allows it
 
+> Update (chapter 80, section 3.8): the card no longer floats above the tab bar. It is a card in Home's page under Your lessons, shown once the first lesson is done. This chapter tells the earlier design.
+
 Devin added TeleTummy to his home screen from the demo and liked it. He asked for the same thing without the hunt: the app offers, the person says yes or no, and a "no" leads to clear steps. He also asked that things size to their content instead of stretching across the screen.
 
 **Where this stands.** Branch for review. Unit tests with axe, lint, types, build and size check pass locally; the demo browser checks run in CI. Not yet tried on a real iPhone or Android phone. One part is held back on purpose: remembering "Not now" across visits needs a new stored key, which is not in `docs/data-map.md` (see step 6).
 
 ## 1. What was built
 
-| Change | Where |
-|---|---|
-| The rules: which device, already installed or not, inside another app's browser or not, and which card to show | `apps/web/src/install/rules.ts` |
-| The moment: a lesson finished or a tummy time timed during this visit (first load, tiny) | `apps/web/src/install/moment.ts`, `InstallPromptWhenReady.tsx` |
-| The card on Home, loaded only once the moment comes | `apps/web/src/install/InstallPrompt.tsx`, `InstallCard.tsx`, `InstallScreens.tsx` |
-| The browser's install offer: kept at start (first load), and what the screens use of it (loaded with them) | `apps/web/src/install/install-prompt.ts`, `install-offer.ts` |
-| Numbered steps with a small picture of each button | `apps/web/src/install/InstallSteps.tsx`, `InstallIcons.tsx` |
-| The Add to your home screen page, redone with one tab per device | `apps/web/src/pages/AddToHomeScreen.tsx`, `install/InstallGuide.tsx` |
-| One line in `App.tsx` to mount the card's watcher | `apps/web/src/App.tsx` |
-| Words for the card, the tabs and the steps | `apps/web/src/strings/en.ts` (`install` group) |
-| Styles, in their own block at the end | `apps/web/src/styles.css` |
-| Tests | `install/rules.test.ts`, `install/moment.test.ts`, `install/InstallPrompt.test.tsx`, `pages/AddToHomeScreen.test.tsx`, `e2e/offline.spec.ts`, `e2e-demo/install.spec.ts` |
+| Change                                                                                                         | Where                                                                                                                                                                    |
+| -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The rules: which device, already installed or not, inside another app's browser or not, and which card to show | `apps/web/src/install/rules.ts`                                                                                                                                          |
+| The moment: a lesson finished or a tummy time timed during this visit (first load, tiny)                       | `apps/web/src/install/moment.ts`, `InstallPromptWhenReady.tsx`                                                                                                           |
+| The card on Home, loaded only once the moment comes                                                            | `apps/web/src/install/InstallPrompt.tsx`, `InstallCard.tsx`, `InstallScreens.tsx`                                                                                        |
+| The browser's install offer: kept at start (first load), and what the screens use of it (loaded with them)     | `apps/web/src/install/install-prompt.ts`, `install-offer.ts`                                                                                                             |
+| Numbered steps with a small picture of each button                                                             | `apps/web/src/install/InstallSteps.tsx`, `InstallIcons.tsx`                                                                                                              |
+| The Add to your home screen page, redone with one tab per device                                               | `apps/web/src/pages/AddToHomeScreen.tsx`, `install/InstallGuide.tsx`                                                                                                     |
+| One line in `App.tsx` to mount the card's watcher                                                              | `apps/web/src/App.tsx`                                                                                                                                                   |
+| Words for the card, the tabs and the steps                                                                     | `apps/web/src/strings/en.ts` (`install` group)                                                                                                                           |
+| Styles, in their own block at the end                                                                          | `apps/web/src/styles.css`                                                                                                                                                |
+| Tests                                                                                                          | `install/rules.test.ts`, `install/moment.test.ts`, `install/InstallPrompt.test.tsx`, `pages/AddToHomeScreen.test.tsx`, `e2e/offline.spec.ts`, `e2e-demo/install.spec.ts` |
 
 ## 2. Why this way
 
@@ -139,8 +141,8 @@ The "three dots" hint is for newer iPhones, where Safari can tuck Share into its
 
 "Not now" should be remembered across visits, and "second visit" needs a count of visits. Both need a new `localStorage` key. CLAUDE.md does not allow a stored field that is not in `docs/data-map.md`, and adding one needs Devin's OK. So both live in memory only: "Not now" lasts until the app is opened fresh. A proposed row for the map, if Devin agrees:
 
-| Where | What | Why | Cleared when |
-|---|---|---|---|
+| Where                        | What                                                                              | Why                            | Cleared when                                     |
+| ---------------------------- | --------------------------------------------------------------------------------- | ------------------------------ | ------------------------------------------------ |
 | localStorage `tummy-install` | Only whether "Not now" was picked on the add-to-home-screen card. No date or time | Do not ask again on this phone | Clearing the browser, "Start over on this phone" |
 
 ### Step 7: two fixes after the first CI run
@@ -150,13 +152,25 @@ The "three dots" hint is for newer iPhones, where Safari can tuck Share into its
 ```css
 /* old */
 @keyframes install-card-in {
-  from { opacity: 0; transform: translate(-50%, 1rem); }
-  to   { opacity: 1; transform: translate(-50%, 0); }
+  from {
+    opacity: 0;
+    transform: translate(-50%, 1rem);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
 }
 /* new: transform-origin: 50% 100% on .install-card, so scale() keeps the bottom edge still */
 @keyframes install-card-in {
-  from { opacity: 0; transform: translateX(-50%) scale(0.96); }
-  to   { opacity: 1; transform: translateX(-50%) scale(1); }
+  from {
+    opacity: 0;
+    transform: translateX(-50%) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+  }
 }
 ```
 
@@ -227,10 +241,10 @@ useEffect(() => {
 ```tsx
 // old (App.tsx)
 import { InstallPrompt } from "./install/InstallPrompt";
-<InstallPrompt />
+<InstallPrompt />;
 // new (App.tsx)
 import { InstallPromptWhenReady } from "./install/InstallPromptWhenReady";
-<InstallPromptWhenReady />
+<InstallPromptWhenReady />;
 // new (InstallPromptWhenReady.tsx)
 const InstallPrompt = lazy(() =>
   import("./InstallScreens").then((m) => ({ default: m.InstallPrompt })),
@@ -292,10 +306,10 @@ build: {
 },
 ```
 
-| First load (gzipped), merged with main | Files | Size |
-|---|---|---|
-| Before (Rolldown's own cuts) | 14 | 150.04 KB (153,637 bytes), over |
-| After (one entry file) | 1 | 143.86 KB (147,309 bytes) |
+| First load (gzipped), merged with main | Files | Size                            |
+| -------------------------------------- | ----- | ------------------------------- |
+| Before (Rolldown's own cuts)           | 14    | 150.04 KB (153,637 bytes), over |
+| After (one entry file)                 | 1     | 143.86 KB (147,309 bytes)       |
 
 One small function moves into the first load: `isSafetyBasics` (about 0.5 KB before gzip), because the shared package's index file re-exports it and that file is on the first-load chain. Everything else loaded later stays later.
 
