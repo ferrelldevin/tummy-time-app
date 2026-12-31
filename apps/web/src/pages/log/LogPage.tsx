@@ -58,6 +58,13 @@ export function LogPage() {
   const undoRef = useRef<HTMLButtonElement>(null);
   // One Undo at a time: a double tap must not put the time back twice.
   const undoing = useRef(false);
+  const failTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(
+    () => () => {
+      clearTimeout(failTimer.current);
+    },
+    [],
+  );
   // Which times to show (ADR 0026): one baby, or Everyone (null). Starts on the picked baby, and
   // only matters with two or more babies showing. Never one sum over all babies.
   const babies = useBabies();
@@ -122,6 +129,7 @@ export function LogPage() {
   async function putBack() {
     if (sync === null || undo === null || undoing.current) return;
     undoing.current = true;
+    clearTimeout(failTimer.current);
     const entry = undo;
     try {
       await sync.restore(entry);
@@ -129,7 +137,7 @@ export function LogPage() {
       // This phone could not write it back (storage full or blocked): say so, keep Undo. Cleared
       // first, so the same words are announced again on a second failure.
       setNotice("");
-      setTimeout(() => {
+      failTimer.current = setTimeout(() => {
         setNotice(t.undoFailed);
       }, 50);
       return;

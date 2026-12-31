@@ -27,9 +27,12 @@ describe("the deleted time handed to the log", () => {
 describe("a change saved, handed back to the time's own screen", () => {
   it("is taken once, only for that time, and only right away", () => {
     handOverSaved("a", 1000);
-    expect(takeSaved("b", 1100)).toBe(false);
     expect(takeSaved("a", 1100)).toBe(true);
     expect(takeSaved("a", 1200)).toBe(false);
+    // One for another time is stale and is dropped.
+    handOverSaved("a", 1000);
+    expect(takeSaved("b", 1100)).toBe(false);
+    expect(takeSaved("a", 1100)).toBe(false);
     handOverSaved("a", 1000);
     expect(takeSaved("a", 1000 + HANDOFF_MS + 1)).toBe(false);
   });

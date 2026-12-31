@@ -30,10 +30,12 @@ export function EditTime() {
   // Opened with Change on the time's own screen: Save and Cancel go back one step to that same
   // screen, so the history never holds a second copy of it (a copy that, after a Delete, Back
   // would open as "not found").
+  // Only when there is a step to go back to (React Router numbers history entries from 0).
   const fromEntry =
     typeof routerState === "object" &&
     routerState !== null &&
-    (routerState as { fromEntry?: unknown }).fromEntry === true;
+    (routerState as { fromEntry?: unknown }).fromEntry === true &&
+    ((window.history.state as { idx?: unknown } | null)?.idx ?? 0) !== 0;
   const { sync, state, failed } = useLogSync();
   if (failed) {
     return (
@@ -104,7 +106,10 @@ export function EditTime() {
         appearance="secondary"
         block
         onClick={(event) => {
-          if (!fromEntry) return;
+          // A plain click only: Ctrl, Cmd or Shift still opens the time in a new tab or window.
+          if (!fromEntry || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+            return;
+          }
           event.preventDefault();
           void navigate(-1);
         }}

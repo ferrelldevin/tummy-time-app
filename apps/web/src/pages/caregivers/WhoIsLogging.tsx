@@ -369,7 +369,7 @@ export function EntryDetail() {
       </dl>
       {entry.notSaved ? <p className="log-entry__warning">{en.log.notSaved}</p> : null}
       {/* While the time is being deleted, it can no longer be changed. */}
-      {leaving ? null : (
+      {deleting || leaving ? null : (
         <Link
           to={`/log/entries/${entry.id}/edit`}
           state={{ ...(back ? { from: back.from } : {}), fromEntry: true }}

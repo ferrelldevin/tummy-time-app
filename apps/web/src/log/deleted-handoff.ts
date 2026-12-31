@@ -35,8 +35,9 @@ export function handOverSaved(id: string, now = Date.now()): void {
 
 export function takeSaved(id: string, now = Date.now()): boolean {
   const handed = saved;
-  if (handed?.id !== id) return false;
+  // Taken or not, a hand-over is used once: one for another time is stale.
   saved = null;
+  if (handed?.id !== id) return false;
   return now - handed.at <= HANDOFF_MS;
 }
 
