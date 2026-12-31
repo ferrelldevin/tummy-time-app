@@ -8,6 +8,8 @@
 - **Delete my account**: both buttons use the soft red `danger` style, like Delete for a time and for a baby.
 - **Baby crying**: the "Go to Home" link is gone, because the Home tab does the same job.
 - **Focus ring in Safari**: after a tap, a blue box no longer shows on a sheet's first row or a new screen's heading. Keyboard users still get the ring.
+- **"Lesson done" message**: it now slides down just under the header instead of sitting over the last step's Next lesson button.
+- **A steadier API test**: the check that no tummy-time length reaches the server logs no longer trips on the logger's own process ID.
 - **WebKit walk in CI**: Playwright drives the WebKit engine (the one inside iPhone Safari) at three iPhone sizes, in day and night, through the main screens, and keeps a picture of each step.
 
 ## 2. Why
@@ -82,7 +84,9 @@ New `src/input-modality.ts`:
 const MODIFIER_KEYS = new Set(["Alt", "AltGraph", "Meta", "Control", "Shift", "CapsLock", "Fn"]);
 
 export function trackInputModality(root: HTMLElement = document.documentElement): () => void {
-  const pointer = () => { root.dataset.input = "pointer"; };
+  const pointer = () => {
+    root.dataset.input = "pointer";
+  };
   const key = (event: KeyboardEvent) => {
     if (MODIFIER_KEYS.has(event.key)) return;
     if ((event.metaKey || event.ctrlKey) && event.key !== "Tab") return;
@@ -90,7 +94,9 @@ export function trackInputModality(root: HTMLElement = document.documentElement)
   };
   window.addEventListener("pointerdown", pointer, true);
   window.addEventListener("keydown", key, true);
-  return () => { /* removes both */ };
+  return () => {
+    /* removes both */
+  };
 }
 ```
 
@@ -112,8 +118,82 @@ Fields keep their ring, because a ring on a text box shows where the typing will
 
 What the walk taught us about itself:
 
-- Playwright's screenshot adds a style element while it captures. The app's Content Security Policy refuses it, which logs one console line per picture. Those lines come from the test tool, so the walk counts them apart. Any other console error still fails the walk.
+- In WebKit, Playwright adds and at once removes a `<style>body {}</style>` on every picture, to keep animations in step. The app's Content Security Policy refuses it, which logs exactly one console line per picture. Those lines come from the test tool, so the walk counts them apart and then checks there was exactly one per picture (`expect.soft(toolNotes).toBe(n)`). A refused style of the app's own during a picture makes the count too high and fails the walk. Any other console error fails it too.
 - `fullPage` pictures show nothing more, because the app scrolls inside `.app-scroll`, not the page.
+
+### 3.6 The "Lesson done" message
+
+The walk at iPhone SE size showed the 3.5-second message covering the Next lesson button on the last step. `styles.css`, old:
+
+```css
+.done-toast {
+  position: fixed;
+  bottom: calc(var(--bar-height, calc(6.5rem + env(safe-area-inset-bottom, 0px))) + var(--space-2));
+  ...
+}
+@keyframes done-toast { 0% { opacity: 0; transform: translate(-50%, 1rem); } ... }
+```
+
+new:
+
+```css
+.done-toast {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 4.5rem); /* until DoneToast measures the header */
+  ...
+}
+@keyframes done-toast { 0% { opacity: 0; transform: translate(-50%, -1rem); } ... }
+```
+
+`DoneToast.tsx` measures where the header ends and sets `top` to just below it. The header scrolls with the page, so the bar never goes above the top of the scrolling area (which stays clear of the status bar and notch), and it measures again as the page scrolls, for example when focus moves to the done note:
+
+```tsx
+useLayoutEffect(() => {
+  const header = document.querySelector(".app-header");
+  if (!header) return;
+  const scroller = header.closest(".app-scroll");
+  let frame = 0;
+  const measure = () => {
+    frame = 0;
+    const floor = scroller ? scroller.getBoundingClientRect().top : 0;
+    setTop(Math.max(floor, header.getBoundingClientRect().bottom));
+  };
+  measure();
+  const onScroll = () => {
+    if (!frame) frame = window.requestAnimationFrame(measure);
+  };
+  scroller?.addEventListener("scroll", onScroll, { passive: true });
+  return () => {
+    /* removes the listener and any waiting frame */
+  };
+}, []);
+```
+
+React sets the `style` through the browser's style object, which the `style-src 'self'` policy allows. `Dots.tsx` does the same.
+
+### 3.7 The log test and the process ID
+
+`apps/api/test/logs/logging.test.ts` checks that the made-up lengths 4321, 3333 and 98765 never appear in a log line. In one CI run the machine's process ID happened to be 4321, so pino's own `"pid":4321` matched. old:
+
+```ts
+expect(all).not.toMatch(/:\s*(4321|3333|98765)\b/);
+```
+
+new:
+
+```ts
+const ownFields = ["pid", "time", "hostname"];
+const withoutOwn = lines
+  .map((line) => {
+    const entry = JSON.parse(line) as Record<string, unknown>;
+    for (const field of ownFields) Reflect.deleteProperty(entry, field);
+    return JSON.stringify(entry);
+  })
+  .join("\n");
+expect(withoutOwn).not.toMatch(/:\s*(4321|3333|98765)\b/);
+```
+
+Only the top-level fields go, so a length logged under a nested key named `time` is still caught.
 
 ## 4. How to build it yourself
 
@@ -133,5 +213,4 @@ Run in: Git Bash or any terminal, in the repo folder. The WebKit walk needs Play
 
 ## 6. Left for later
 
-- The short "Lesson done" message can cover part of the Next lesson button for a moment.
 - Safe areas, the home-screen install and the timer coming back after a real lock screen need a real iPhone.

@@ -27,10 +27,12 @@ test("the main screens in WebKit at iPhone sizes", async ({ page, context }, inf
   const prefix = info.project.name;
   const errors: string[] = [];
   let n = 0;
-  // Playwright's WebKit adds a style element of its own while it takes a picture, which the app's
-  // Content Security Policy refuses: one "Refused to apply a stylesheet" line per picture, at line
-  // 0 of the page, with the caret left alone (Dec 31 runs). Those are the tool's, not the app's,
-  // so they are counted apart; any other error, or one outside a picture, still fails the walk.
+  // In WebKit, Playwright adds and at once removes a <style>body {}</style> on every picture (to
+  // keep animations in step), which the app's Content Security Policy refuses: exactly one
+  // "Refused to apply a stylesheet" line per picture, at line 0. Those are the tool's, so they are
+  // counted apart, and the walk then checks there was exactly one per picture: a refused style of
+  // the app's own during a picture makes the count too high and fails it. Any other error, or one
+  // outside a picture, fails the walk as before.
   let capturing = false;
   let toolNotes = 0;
   page.on("pageerror", (e) => errors.push(`page: ${e.message}`));
@@ -61,9 +63,6 @@ test("the main screens in WebKit at iPhone sizes", async ({ page, context }, inf
     await page.screenshot({
       path: resolve(OUT, `${prefix}-${String(n).padStart(2, "0")}-${step}.png`),
       fullPage: full,
-      // "initial", not the default "hide": hiding the caret adds a style element, which the
-      // app's Content Security Policy refuses (one console error per picture in WebKit).
-      caret: "initial",
     });
     await page.waitForTimeout(100);
     capturing = false;
@@ -210,4 +209,7 @@ test("the main screens in WebKit at iPhone sizes", async ({ page, context }, inf
     JSON.stringify({ notes, errors, toolNotes, timerAfterAway: shown }, null, 2),
   );
   expect.soft(errors, "no script errors").toEqual([]);
+  expect
+    .soft(toolNotes, "one refused tool style per picture, and no refused style of the app's")
+    .toBe(n);
 });
