@@ -146,6 +146,7 @@ export function registerSecurity(
   // Counts requests per client network address, in this process's memory only: the count is
   // never written to the database or a log, and it is gone when the window ends or the API
   // restarts. (IPv6 addresses are grouped by their network prefix, the plugin's default.)
+  const lastWarned = new Map<string, number>();
   void app.register(rateLimit, {
     global: true,
     max: limit.max,
@@ -153,9 +154,16 @@ export function registerSecurity(
     errorResponseBuilder: () => new ApiError(429, "rate_limited"),
     // A refusal is worth a warning in the log: the route only, never the address it counted.
     // In the browser tests this is what shows a request refused for the limit (the API runs at
-    // "warn" there), where a silent 429 had looked like a screen that never loaded.
+    // "warn" there), where a silent 429 had looked like a screen that never loaded. At most one
+    // line per route per window, so a flood of refused requests cannot fill the log. The map is
+    // keyed by route, never by address, and holds one time per route.
     onExceeded: (request) => {
-      request.log.warn({ route: request.routeOptions.url }, "rate limit reached");
+      const route = request.routeOptions.url ?? "(no route)";
+      const now = Date.now();
+      const last = lastWarned.get(route);
+      if (last !== undefined && now - last < limit.timeWindowMs) return;
+      lastWarned.set(route, now);
+      request.log.warn({ route }, "rate limit reached");
     },
   });
 

@@ -299,6 +299,43 @@ describe("Your babies", () => {
   });
 });
 
+describe("Delete on a time's own screen", () => {
+  it("coming back keeps Everyone, and Undo puts focus back on that time", async () => {
+    family([baby(FOX, "fox", "clay"), baby(BEAR, "bear", "sage")]);
+    await addTime(30, 600, FOX);
+    await addTime(20, 300, BEAR);
+    renderAt("/log");
+    const show = await screen.findByRole("group", { name: t.showLegend });
+    fireEvent.click(within(show).getByRole("radio", { name: t.everyone }));
+    fireEvent.click(await screen.findByRole("link", { name: / 5 minutes$/ }));
+    fireEvent.click(await screen.findByRole("button", { name: en.caregivers.entry.delete }));
+    const undo = await screen.findByRole("button", { name: en.log.undo });
+    // Still Everyone: Bear's time would not show under Fox (the picked baby).
+    const again = screen.getByRole("group", { name: t.showLegend });
+    expect(within(again).getByRole<HTMLInputElement>("radio", { name: t.everyone }).checked).toBe(
+      true,
+    );
+    fireEvent.click(undo);
+    const back = await screen.findByRole("link", { name: / 5 minutes$/ });
+    await waitFor(() => {
+      expect(document.activeElement).toBe(back);
+    });
+  });
+
+  it("a delete this phone cannot save says so and keeps the time", async () => {
+    family([baby(FOX, "fox", "clay")]);
+    const entry = await addTime(30, 600, FOX);
+    const sync = await startLogSync();
+    vi.spyOn(sync, "remove").mockRejectedValue(new Error("storage full"));
+    renderAt(`/log/entries/${entry.id}`);
+    fireEvent.click(await screen.findByRole("button", { name: en.caregivers.entry.delete }));
+    expect(await screen.findByText(en.caregivers.entry.deleteFailed)).toBeDefined();
+    expect(
+      screen.getByRole("heading", { level: 1, name: en.caregivers.entry.title }),
+    ).toBeDefined();
+  });
+});
+
 describe("review fixes", () => {
   it("one baby showing and one hidden: the shown baby's totals never include the hidden baby's", async () => {
     family([baby(FOX, "fox", "clay"), baby(BEAR, "bear", "sage", true)]);

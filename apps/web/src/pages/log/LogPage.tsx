@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { useLocation, useNavigate } from "react-router";
+import { useLocation, useNavigate, useSearchParams } from "react-router";
+import { takeDeleted } from "../../log/deleted-handoff";
 import { Button } from "../../components/Button";
 import { Link } from "../../components/Link";
 import { Page } from "../../components/Page";
@@ -58,7 +59,13 @@ export function LogPage() {
   // Which times to show (ADR 0026): one baby, or Everyone (null). Starts on the picked baby, and
   // only matters with two or more babies showing. Never one sum over all babies.
   const babies = useBabies();
-  const [filter, setFilter] = useState<string | undefined>(undefined);
+  // In the address (?show=everyone or a baby's ID), so coming back from a time's own screen keeps
+  // it, and focus can go back to that time after Undo.
+  const [search, setSearch] = useSearchParams();
+  const filter = search.get("show") ?? undefined;
+  const setFilter = (next: string) => {
+    setSearch({ show: next }, { replace: true, preventScrollReset: true });
+  };
   // The filter shows with two or more babies, and also with a hidden baby, so a hidden baby's
   // times can still be seen and moved (under Everyone). With one baby showing, that baby's times
   // only by default, so a hidden baby's minutes never join its totals.
@@ -80,29 +87,32 @@ export function LogPage() {
     void navigate(location.pathname, { replace: true, state: null });
   }, [arrivedSaved, navigate, location.pathname]);
 
-  // Arrived from a time's own screen after Delete: say so, offer Undo (which takes focus), and
-  // forget it so a reload does not offer it again.
-  const arrivedDeleted = (location.state as { deleted?: LocalEntry } | null)?.deleted;
+  // Arrived from a time's own screen after Delete: say so and offer Undo, which takes focus.
+  // Taken once from memory (log/deleted-handoff.ts), so a reload does not offer it again.
   useEffect(() => {
-    if (!arrivedDeleted) return;
-    setUndo(arrivedDeleted);
+    const deleted = takeDeleted();
+    if (!deleted) return;
+    setUndo(deleted);
     setNotice(
-      fill(t.deleted, {
-        entry: entryText(new Date(arrivedDeleted.startedAt), arrivedDeleted.durationSeconds),
-      }),
+      fill(t.deleted, { entry: entryText(new Date(deleted.startedAt), deleted.durationSeconds) }),
     );
-    void navigate(location.pathname, { replace: true, state: null });
-  }, [arrivedDeleted, navigate, location.pathname]);
+  }, []);
 
   useEffect(() => {
     if (undo) undoRef.current?.focus();
   }, [undo]);
 
   useEffect(() => {
-    if (focusId === null || !entries.some((e) => e.id === focusId)) return;
-    document.getElementById(entryLinkId(focusId))?.focus();
-    setFocusId(null);
-  }, [focusId, entries]);
+    if (focusId === null) return;
+    if (entries.some((e) => e.id === focusId)) {
+      document.getElementById(entryLinkId(focusId))?.focus();
+      setFocusId(null);
+    } else if (state.entries.some((e) => e.id === focusId)) {
+      // Back, but not in the times shown (another baby's): focus the heading, never the page.
+      document.querySelector<HTMLElement>(".page-heading")?.focus();
+      setFocusId(null);
+    }
+  }, [focusId, entries, state.entries]);
 
   async function putBack() {
     if (sync === null || undo === null) return;
@@ -166,7 +176,11 @@ export function LogPage() {
               <li key={entry.id} className="log-entry">
                 {/* The time opens its own screen, which holds Change and Delete. */}
                 <p className="log-entry__text">
-                  <Link to={`/log/entries/${entry.id}`} id={entryLinkId(entry.id)}>
+                  <Link
+                    to={`/log/entries/${entry.id}`}
+                    id={entryLinkId(entry.id)}
+                    state={{ fromLog: true }}
+                  >
                     <span className="log-entry__time">{timeOfDayText(start)}</span>{" "}
                     <span>{lengthText(entry.durationSeconds)}</span>
                   </Link>
@@ -191,7 +205,6 @@ export function LogPage() {
 
   return (
     <Page title={t.title}>
-      <SyncStatusLine state={state} />
       {/* Start tummy time first, the one filled button; the other ways in sit under it, quieter
           (Dec 31 review: three full-width buttons, with "Finish the basics" above the main one). */}
       <Link to="/start-tummy-time" appearance="primary" block large>
@@ -206,11 +219,23 @@ export function LogPage() {
             {en.caregivers.finishBasics}
           </Link>
         ) : null}
+        {/* Beside Add a time, like the Timer's line beside "Your log": no empty line above Start
+            tummy time, and nothing above the buttons moves when the words come and go. */}
+        <SyncStatusLine state={state} inline />
       </div>
       <div className="log-notice">
-        <p role="status">{notice}</p>
+        <p role="status" id="log-notice">
+          {notice}
+        </p>
         {undo ? (
-          <Button variant="secondary" ref={undoRef} onClick={() => void putBack()}>
+          <Button
+            variant="secondary"
+            ref={undoRef}
+            // Read with the button, in case the status line's words were not read out as focus
+            // moved here.
+            aria-describedby="log-notice"
+            onClick={() => void putBack()}
+          >
             {t.undo}
           </Button>
         ) : null}

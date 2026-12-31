@@ -11,8 +11,8 @@ The first pictures of the baby screens showed five things to fix: an empty week 
 | No week chart until the picked baby has a time (two or more babies) | `apps/web/src/pages/log/TodayCard.tsx` |
 | A soft red button variant, and a dialog that asks before a delete: Keep (filled) and Delete (soft red) side by side | `components/Button.tsx`, `components/Dialog.tsx`, `styles.css` |
 | The Delete-a-baby box rises from the bottom, like "Who is this for?" | `pages/babies/YourBabies.tsx` |
-| The Log's two message lines hold no room while empty | `styles.css` |
-| Log rows: the baby and "By Sam" centered on the time; Delete moved to the time's own screen, with Undo back on the Log | `pages/log/LogPage.tsx`, `pages/caregivers/WhoIsLogging.tsx` |
+| No empty line above Start tummy time: the sync line sits beside Add a time, and the delete message takes no room until someone deletes | `pages/log/LogPage.tsx`, `styles.css` |
+| Log rows: the baby and "By Sam" centered on the time; Delete moved to the time's own screen, with Undo back on the Log | `pages/log/LogPage.tsx`, `pages/caregivers/WhoIsLogging.tsx`, `log/deleted-handoff.ts` |
 | A test-only general request limit, and a warning in the log for every refused request | `apps/api/src/env.ts`, `http/security.ts`, `server.ts`, `apps/web/playwright.config.ts` |
 | Tests | `babies-screens.test.tsx`, `log.test.tsx`, `apps/api/test/env.test.ts`, `logging.test.ts`, and the browser tests that used the old Delete |
 
@@ -20,9 +20,9 @@ The first pictures of the baby screens showed five things to fix: an empty week 
 
 **The easy choice is the filled one.** In a box that asks "Delete Fox?", most taps should be "Keep". So Keep is the filled button and comes first, and takes focus when the box opens. Delete for good is soft red: red words on a pale red tint with a red edge. It reads as red without pulling the eye. The two sit side by side and the same width, and stack only when the words no longer fit (200% text).
 
-**Delete lives on the time's own screen.** A button under every time made the list twice as long. Tapping a time already opened its screen, with "Change this time". Delete now sits there too. After a delete the app goes back to the Log, says which time was deleted, and puts focus on Undo. Undo still has no time limit. The Log replaces the time's screen in the history, so Back never opens a time that is gone.
+**Delete lives on the time's own screen.** A button under every time made the list twice as long. Tapping a time already opened its screen, with "Change this time". Delete now sits there too. After a delete the app goes back to the Log, says which time was deleted, and puts focus on Undo. Undo still has no time limit. Opened from the Log, the time's screen goes back one step, so the Log comes back with the same "Show times for" choice (it now lives in the address, `?show=`), and Back never opens a time that is gone. The deleted time goes to the Log in the page's memory, never in the browser history: a copy of a family's time must not stay behind after sign-out wipes the phone's copy.
 
-**A live region must stay in the page, but needs no room.** Screen readers only announce changes to a live region that was already there, so the Log's "Saved" line and its "Deleted" line cannot be added and removed. They stay, and CSS takes away their height and margin while they are empty.
+**A live region must stay in the page, but need not hold an empty line.** Screen readers only announce changes to a live region that was already there, so the Log's sync line ("Saved on this phone") and its "Deleted" line cannot be added and removed. The sync line moved into the row beside Add a time, as on the Timer, where its words come and go without moving the buttons. The "Deleted" line takes no room until the person deletes a time; it only changes when they act, so nothing jumps under a finger.
 
 **Centered, not on the baseline.** The row used `align-items: baseline`. A baby's picture has no text baseline, so the flex row lined it up by its bottom edge, and the baby and "By Sam" sat higher than the time. The row now centers its parts.
 
@@ -34,7 +34,7 @@ The API runs every route behind a general limit: 300 requests a minute from one 
 
 One diagnostic run logged every request (method, path, status and time; never an address or a body). Counted the way the limiter counts (a window that starts at the first request and lasts a minute), the first minute held 299 requests. That run passed by one request. The failed runs had both failures in the last seconds of that first minute. This pull request makes every signed-in screen read the babies, so the suite sends more requests than before, and some runs crossed the line.
 
-The fix gives the test API its own budget, the same way the sign-up limit already does. Production keeps 300 a minute: the API refuses to start with the setting unless `NODE_ENV` is `test`. The browser tests now also run the API at "warn" and show its output, and the API logs a warning for every refused request, with the route and never the address. A future 429 shows in the job log instead of looking like a screen that never loaded.
+The fix gives the test API its own budget, the same way the sign-up limit already does. Production keeps 300 a minute: the API refuses to start with the setting unless `NODE_ENV` is `test`. The browser tests now also run the API at "warn" and show its output, and the API logs a warning for every refused request, with the route and never the address. A future 429 shows in the job log instead of looking like a screen that never loaded. It logs at most one line per route per minute, so a flood of refused requests on a real server cannot fill the log.
 
 ## 3. The steps, in order
 
@@ -79,12 +79,13 @@ New: the dialog takes a `confirm` and draws both buttons in its action row.
 
 In `Dialog.tsx`, with a `confirm` the close button becomes `variant="primary"` and the confirm button is `variant="danger"`, in a row with `.dialog__actions--pair` (both buttons `flex: 1 1 8rem`).
 
-### 3.3 Empty message lines take no room
+### 3.3 No empty line above Start tummy time
 
-New (`styles.css`):
+Old (`LogPage.tsx`): `<SyncStatusLine state={state} />` sat right under the title, keeping one empty line.
+
+New: `<SyncStatusLine state={state} inline />` sits inside `.log-more`, after Add a time. And in `styles.css`:
 
 ```css
-.page > .sync-status:empty,
 .page > .log-notice:not(:has(button)):has(> p:empty) {
   min-height: 0;
   margin-top: 0;
@@ -104,7 +105,7 @@ New: the row is the time's link and one line under it:
 <p className="log-entry__meta">{baby}<span className="log-entry__by">By Sam</span></p>
 ```
 
-The time's screen (`WhoIsLogging.tsx`, `EntryDetail`) gains "Delete this time". It calls `sync.remove(id)` and goes back with `navigate("/log", { replace: true, state: { deleted } })`. The Log reads `location.state.deleted` once, sets the Undo and the message, and clears the state so a reload does not offer Undo again. After Undo, focus goes to the time's link.
+The time's screen (`WhoIsLogging.tsx`, `EntryDetail`) gains "Delete this time". It calls `sync.remove(id)`, hands the deleted time over with `handOverDeleted(removed)` (`log/deleted-handoff.ts`, memory only, cleared at sign-out), then goes back: `navigate(-1)` when the Log opened it (the row link passes `state={{ fromLog: true }}`), else `navigate("/log", { replace: true })`. If this phone cannot save the delete, the screen says so and the time stays. The Log calls `takeDeleted()` once as it appears and sets the Undo and the message. After Undo, focus goes to the time's link, or to the heading if the time belongs to a baby not shown.
 
 ### 3.5 The test-only request limit
 

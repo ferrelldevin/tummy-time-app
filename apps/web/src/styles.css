@@ -987,10 +987,9 @@ strong {
 .sync-status--inline {
   min-height: 0;
 }
-/* The log's two live regions stay in the page, but hold no room while they have nothing to say:
-   an empty line between the title and Start tummy time looked like a missing message (Dec 31
-   sheet review). Like the Timer's "Your log" line. */
-.page > .sync-status:empty,
+/* The log's delete message stays in the page (a live region must be there before it speaks), but
+   holds no room until the person deletes a time: an empty line looked like a missing message (Dec
+   31 sheet review). It only changes when the person acts, so nothing moves under a finger. */
 .page > .log-notice:not(:has(button)):has(> p:empty) {
   min-height: 0;
   margin-top: 0;

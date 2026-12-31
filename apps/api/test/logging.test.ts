@@ -423,10 +423,16 @@ describe("a request refused for the rate limit", () => {
     await app.close();
   });
 
-  it("logs a warning that names the route and not the address", async () => {
+  it("logs one warning per route per window, naming the route and not the address", async () => {
     await app.inject({ method: "GET", url: "/api/health", remoteAddress: ADDRESS });
-    const refused = await app.inject({ method: "GET", url: "/api/health", remoteAddress: ADDRESS });
-    expect(refused.statusCode).toBe(429);
+    for (let i = 0; i < 5; i += 1) {
+      const refused = await app.inject({
+        method: "GET",
+        url: "/api/health",
+        remoteAddress: ADDRESS,
+      });
+      expect(refused.statusCode).toBe(429);
+    }
     const warnings = lines
       .map((line) => JSON.parse(line) as Record<string, unknown>)
       .filter((l) => l.msg === "rate limit reached");

@@ -631,6 +631,8 @@ export const en = {
       change: "Change this time",
       // Deletes this time and goes back to the log, which offers Undo.
       delete: "Delete this time",
+      // Shown on the time's own screen when the delete could not be saved on this phone.
+      deleteFailed: "We could not delete this time. Please try again.",
       // Status line after "Change a time" saved.
       saved: "Saved your change.",
     },
