@@ -145,8 +145,9 @@ export const tummyLogs = pgTable(
     }),
     // Which baby it was for (ADR 0026), picked on the phone. Empty for times saved before baby
     // profiles. The key below makes it a baby of the same family. A baby with times pointing at
-    // it cannot be deleted: the route first deletes or clears those times with a new rev, so every
-    // phone hears of it (a silent ON DELETE SET NULL would change rows without a rev).
+    // it, deleted ones included, cannot be deleted: under the account lock the route first marks
+    // each of its times deleted AND clears baby_id, with a new rev, so every phone hears of it,
+    // then deletes the baby. (A silent ON DELETE SET NULL would change rows without a rev.)
     babyId: uuid("baby_id"),
   },
   (t) => [

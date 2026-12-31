@@ -67,20 +67,31 @@ describe("babies table", () => {
     expect(await state(addTime, [randomUUID(), mine, null])).toBe("ok");
   });
 
-  it("a baby with times cannot be deleted until those times are dealt with (so every phone hears)", async () => {
+  it("a baby with times, even deleted ones, cannot be deleted until each is marked and cleared", async () => {
     const account = await family();
     const baby = randomUUID();
     const time = randomUUID();
     await pool.query(addBaby, [baby, account, "frog", "clay"]);
     await pool.query(addTime, [time, account, baby]);
-    expect(await state("DELETE FROM babies WHERE id = $1", [baby])).toBe(FOREIGN_KEY);
-    const { rows } = await pool.query<{ baby_id: string | null }>(
-      "SELECT baby_id FROM tummy_logs WHERE id = $1",
+    const deleteBaby = "DELETE FROM babies WHERE id = $1";
+    expect(await state(deleteBaby, [baby])).toBe(FOREIGN_KEY);
+    // A deleted time stays as a marked row (so offline phones hear of it) and still holds the baby.
+    await pool.query(
+      "UPDATE tummy_logs SET deleted_at = now(), rev = nextval('tummy_logs_rev_seq') WHERE id = $1",
       [time],
     );
-    expect(rows[0]?.baby_id).toBe(baby);
-    await pool.query("DELETE FROM tummy_logs WHERE id = $1", [time]);
-    expect(await state("DELETE FROM babies WHERE id = $1", [baby])).toBe("ok");
+    expect(await state(deleteBaby, [baby])).toBe(FOREIGN_KEY);
+    // The route's way: mark deleted and clear baby_id with a new rev, then delete the baby.
+    await pool.query(
+      "UPDATE tummy_logs SET baby_id = NULL, rev = nextval('tummy_logs_rev_seq') WHERE id = $1",
+      [time],
+    );
+    expect(await state(deleteBaby, [baby])).toBe("ok");
+    const { rows } = await pool.query<{ deleted: boolean }>(
+      "SELECT deleted_at IS NOT NULL AS deleted FROM tummy_logs WHERE id = $1",
+      [time],
+    );
+    expect(rows[0]?.deleted).toBe(true);
   });
 
   it("deleting a family removes its babies and their times", async () => {

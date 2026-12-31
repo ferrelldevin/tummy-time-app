@@ -59,7 +59,7 @@ One row per tummy time.
 | updated_at | When it last changed | Sync, support | No |
 | deleted_at | Set when deleted | Lets a delete reach the other phone | No |
 | caregiver_id | Who logged it. **Set by the server from the session when the entry is first saved, never from what the phone sends;** an edit or undo never changes it. Empty for entries saved before this change | Show who did each tummy time; the owner's view | Low: points at a first name inside the family |
-| baby_id | Which baby this tummy time was for, picked on the phone (ADR 0026). The server checks that the baby belongs to the same family, and the database holds it to that. Empty for entries saved before baby profiles, until the family says whose they are. Deleting a baby deletes that baby's times first; a time that arrives later for a deleted baby is kept with no baby | Keep each baby's times and totals apart | Low: points at an icon and a color inside the family |
+| baby_id | Which baby this tummy time was for, picked on the phone (ADR 0026). The server checks that the baby belongs to the same family, and the database holds it to that. Empty for entries saved before baby profiles, until the family says whose they are. Deleting a baby first marks each of that baby's times deleted and clears this field, with a new rev, so every phone hears of it; a time that arrives later for a deleted baby is kept with no baby | Keep each baby's times and totals apart | Low: points at an icon and a color inside the family |
 
 ### audit_events
 A security record of account events.
@@ -243,7 +243,7 @@ Request method, path, status, duration, a random request ID. Never: PIN, family 
 | Audit events | 180 days, removed by the daily cleanup once it is scheduled on the server |
 | Owner sign-in and linked providers (ADR 0014) | Deleted with the family |
 | Caregivers: first name or nickname, who they are to the baby, basics done (ADR 0015) | Deleted with the family. One caregiver cannot be removed or renamed on their own yet |
-| Babies: icon and color (ADR 0026) | Until the family deletes that baby, or the family. Deleting a baby deletes that baby's tummy times first, so every phone hears of it. Hiding a baby keeps both |
+| Babies: icon and color (ADR 0026) | Until the family deletes that baby, or the family. Deleting a baby deletes that baby's tummy times first (marked deleted, with no baby), so every phone hears of it. Hiding a baby keeps both |
 | Password reset links (ADR 0014) | Removed by the daily cleanup once they have run out (30 minutes) or been used |
 | Backups | In a private folder on the server's disk. 30 days, then the backup script deletes them (to confirm with whoever runs the server). Unencrypted until that is decided |
 

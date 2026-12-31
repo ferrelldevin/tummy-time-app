@@ -30,7 +30,7 @@ A family with twins or triplets needs each baby's tummy times kept apart. This c
 
 **The database keeps a time's baby in the same family.** The key is on two columns, `(account_id, baby_id)`, pointing at `babies (account_id, id)`. A time can never point at another family's baby, even if a route forgot to check. An empty `baby_id` skips the check (the SQL rule called `MATCH SIMPLE`).
 
-**A baby with times cannot be deleted.** A first draft emptied `baby_id` with `ON DELETE SET NULL`. The review found the catch: sync sends "everything after rev N", and that silent change gives the row no new `rev`, so other phones would never hear of it. Now the key is `NO ACTION`. The delete route (next pull request) deletes that baby's times the normal way first, each with a new `rev`. `NO ACTION` is checked at the end of the statement, so deleting a whole family, which removes times and babies together, still works.
+**A baby with times cannot be deleted.** A first draft emptied `baby_id` with `ON DELETE SET NULL`. The review found the catch: sync sends "everything after rev N", and that silent change gives the row no new `rev`, so other phones would never hear of it. Now the key is `NO ACTION`. A deleted time still points at its baby: it stays as a marked row so phones that were offline hear of the delete. So the delete route (next pull request), under the account lock, does one write per time that marks it deleted and clears `baby_id`, with a new `rev`, then deletes the baby row. A second review caught that "delete the times the normal way" would never be enough. `NO ACTION` is checked at the end of the statement, so deleting a whole family, which removes times and babies together, still works.
 
 ## 3. The steps, in order
 
@@ -149,7 +149,7 @@ New:
 
 The SQL pattern in the same file gains `|babies`. `data-map.test.ts` now expects `babies` in its table list. One of its own self-tests used a made-up table called `babies` to prove the check bites; it now uses `baby_names`, a table that must never exist.
 
-A new file, `test/db/babies.test.ts`, proves what the database refuses on its own, with made-up rows: a name in the icon or color column; a second showing baby with the same icon (a hidden one frees it); a time pointing at another family's baby; deleting a baby that still has times. And deleting a family removes its babies and their times.
+A new file, `test/db/babies.test.ts`, proves what the database refuses on its own, with made-up rows: a name in the icon or color column; a second showing baby with the same icon (a hidden one frees it); a time pointing at another family's baby; deleting a baby that still has times, even times already marked deleted. Marking them deleted and clearing `baby_id` lets the baby go. And deleting a family removes its babies and their times.
 
 ## 4. Build it yourself, and run it
 

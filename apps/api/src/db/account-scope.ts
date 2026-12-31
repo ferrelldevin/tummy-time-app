@@ -15,6 +15,7 @@ import { z } from "zod";
 import { CAREGIVERS_MAX, type CaregiverRelationship } from "@tummy/shared";
 import type { Queryable } from "./client.js";
 import {
+  babies,
   accounts,
   auditEvents,
   caregivers,
@@ -624,14 +625,16 @@ export function forAccount(db: Queryable, accountId: AccountId) {
     },
 
     /**
-     * Deletes this account for good, in one transaction: its tummy logs, its study rows, its
-     * sessions and the account itself. Its audit events stay, unlinked (account_id becomes null), with an
+     * Deletes this account for good, in one transaction: its tummy logs, its babies, its study
+     * rows, its sessions and the account itself. Its audit events stay, unlinked (account_id becomes null), with an
      * account_deleted event among them, for the audit retention period (docs/data-map.md).
      */
     async deleteAccount(): Promise<void> {
       await db.transaction(async (tx) => {
         await tx.insert(auditEvents).values({ type: "account_deleted", accountId });
         await tx.delete(tummyLogs).where(eq(tummyLogs.accountId, accountId));
+        // Its babies (ADR 0026), after the logs that point at them. The account would cascade too.
+        await tx.delete(babies).where(eq(babies.accountId, accountId));
         // Its study participants, and with them their events (the foreign key cascades).
         // Keeping study data after an account is deleted is an IRB decision for Block 15.
         await tx.delete(studyParticipants).where(eq(studyParticipants.accountId, accountId));
