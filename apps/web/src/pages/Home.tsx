@@ -206,12 +206,22 @@ export function Home() {
             {key === LEAD_AFTER ? lead : null}
           </Fragment>
         ))}
+        {/* The spot for "Add TeleTummy to your home screen", once the first lesson is done
+            (install/slot.ts): a card in the page under Your lessons, never over a button (Devin,
+            Dec 31). Inside this boundary, so the spot only exists once the sections above it are
+            drawn and the card never shows first at the top. Empty, it takes no room. */}
+        <div
+          className="home-install"
+          ref={(node) => {
+            if (!node) return;
+            installSlot.set(node);
+            return () => {
+              installSlot.clear(node);
+            };
+          }}
+        />
       </Suspense>
 
-      {/* The spot for "Add TeleTummy to your home screen", once the first lesson is done
-          (install/slot.ts): a card in the page under Your lessons, never over a button (Devin,
-          Dec 31). Empty, it takes no room. */}
-      <div className="home-install" ref={installSlot.set} />
       {/* The Draft badge, at the foot of Home since the header row became the logo, "Worried?" and
           the round button (Dec 30). At the foot, not the top, so the next lesson card stays the
           first thing on Home and the first stop for the keyboard. The same badge and popover: the

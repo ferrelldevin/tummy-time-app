@@ -7,7 +7,7 @@ import { sidewaysOverflow } from "../e2e/layout";
 
 /**
  * "Add to your home screen" on the demo build: the guide page's tabs at three phone widths, and
- * the "Add TeleTummy to your home screen" card on Home, day and night. Pictures go next to the
+ * the "Add TeleTummy to your home screen" card in Home's page, day and night. Pictures go next to the
  * screen tour's (the "screen-tour" artifact), named install-*.
  *
  * The demo has no service worker, so Chrome may never offer to install it. These tests stand in
@@ -59,9 +59,9 @@ async function openGuide(page: Page) {
 }
 
 /**
- * A made-up plan with lessons done on an earlier visit, stored before the app opens. It must
- * NOT bring the card: only something done during this visit does. The first lesson is among them,
- * so the timer is open (ADR 0024) and timeATummyTime can time one.
+ * A made-up plan with lessons done on an earlier visit, stored before the app opens. Since Dec 31
+ * the card comes once the first lesson is done, on any visit, as a card in Home's page under Your
+ * lessons (it used to float above the tab bar and covered Start lesson).
  */
 async function doneOnAnEarlierVisit(page: Page) {
   await page.addInitScript(() => {
@@ -76,55 +76,38 @@ async function doneOnAnEarlierVisit(page: Page) {
   });
 }
 
-/** Times a short tummy time during this visit, the way a person does, then goes back to Home. */
-async function timeATummyTime(page: Page) {
-  const nav = page.getByRole("navigation", { name: "Main" });
-  await nav.getByRole("link", { name: "Timer" }).click();
-  await page.getByRole("button", { name: "Start", exact: true }).click();
-  await page.getByRole("button", { name: /^Stop/ }).click();
-  await nav.getByRole("link", { name: "Home" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "TeleTummy" })).toBeVisible();
-}
-
-/** The card never comes on the first screen, even with an offer and a lesson from before. */
-async function noCardOnFirstScreen(page: Page) {
-  await page.waitForTimeout(1500);
-  await expect(page.locator(".install-card")).toHaveCount(0);
-}
+const CARD = "Add TeleTummy to your home screen";
 
 /**
- * Watches every frame from the moment the card first appears until its entrance has long ended,
- * and keeps the most the card's bottom edge ever went past the top of the tab bar (0 or less:
- * never on the bar). One measure after the card is visible can miss the first frames.
+ * The card is in Home's page: a named section inside main, right after Your lessons, and it
+ * overlaps neither the next lesson card nor any button above it.
  */
-async function watchCardOverBar(page: Page) {
-  await page.addInitScript(() => {
-    const w = window as unknown as { __cardOverBar: number | null };
-    w.__cardOverBar = null;
-    let firstSeen = 0;
-    const frame = (now: number) => {
-      const card = document.querySelector(".install-card");
-      const bar = document.querySelector("nav.bottom-bar");
-      if (card && bar) {
-        if (!firstSeen) firstSeen = now;
-        const over = card.getBoundingClientRect().bottom - bar.getBoundingClientRect().top;
-        w.__cardOverBar = Math.max(w.__cardOverBar ?? over, over);
-      }
-      if (!firstSeen || now - firstSeen < 1000) requestAnimationFrame(frame);
+async function checkInPage(page: Page) {
+  const card = page.getByRole("main").getByRole("region", { name: CARD });
+  await expect(card).toBeVisible();
+  const placed = await page.evaluate(() => {
+    const el = document.querySelector(".install-card");
+    const lessons = document.querySelector('[data-studio="journey"]');
+    const spot = el?.parentElement;
+    if (!el || !lessons || !spot) return { afterLessons: false, overlaps: ["missing"] };
+    const box = el.getBoundingClientRect();
+    const overlaps = [
+      ...document.querySelectorAll<HTMLElement>(".next-card, .home-lead a, [data-studio] a"),
+    ]
+      .filter((other) => !el.contains(other))
+      .filter((other) => {
+        const r = other.getBoundingClientRect();
+        return r.bottom > box.top && r.top < box.bottom && r.right > box.left && r.left < box.right;
+      })
+      .map((other) => other.textContent.trim().slice(0, 40));
+    return {
+      afterLessons:
+        spot.previousElementSibling === lessons && spot.classList.contains("home-install"),
+      overlaps,
     };
-    requestAnimationFrame(frame);
   });
-}
-
-/** The worst frame seen by watchCardOverBar, once the entrance is over. */
-async function cardOverBar(page: Page): Promise<number> {
-  await expect
-    .poll(() =>
-      page.evaluate(() => (window as unknown as { __cardOverBar: number | null }).__cardOverBar),
-    )
-    .not.toBeNull();
-  await page.waitForTimeout(1100);
-  return page.evaluate(() => (window as unknown as { __cardOverBar: number }).__cardOverBar);
+  expect(placed).toEqual({ afterLessons: true, overlaps: [] });
+  return card;
 }
 
 /** Chrome's "you may offer to install" event, made up, with the answer the person gives. */
@@ -199,36 +182,41 @@ for (const theme of THEMES) {
     expect(await axeViolations(page)).toEqual([]);
   });
 
-  test(`the card on Home: Install, then No problem, then the steps, ${theme}`, async ({ page }) => {
+  test(`before the first lesson there is no card, ${theme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: theme });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1, name: "TeleTummy" })).toBeVisible();
+    await offerInstall(page, "accepted");
+    await page.waitForTimeout(1500);
+    await expect(page.locator(".install-card")).toHaveCount(0);
+  });
+
+  test(`the card on Home: in the page under Your lessons, Install, then No problem, then the steps, ${theme}`, async ({
+    page,
+  }) => {
     await page.emulateMedia({ colorScheme: theme });
     await page.setViewportSize({ width: 390, height: 844 });
     await doneOnAnEarlierVisit(page);
-    await watchCardOverBar(page);
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1, name: "TeleTummy" })).toBeVisible();
     await offerInstall(page, "dismissed");
-    await noCardOnFirstScreen(page);
-    await timeATummyTime(page);
-    const card = page.getByRole("complementary", { name: "Add TeleTummy to your home screen" });
-    await expect(card).toBeVisible();
-    await expect(page.getByRole("button", { name: "Install", exact: true })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Not now" })).toBeVisible();
-
-    // Sized to its words and above the tab bar: not edge to edge, not on the bar.
-    const box = await card.boundingBox();
-    const bar = await page.getByRole("navigation", { name: "Main" }).boundingBox();
-    if (!box || !bar) throw new Error("card and tab bar expected");
-    expect(box.x).toBeGreaterThan(0);
-    expect(box.x + box.width).toBeLessThan(390);
-    expect(box.y + box.height).toBeLessThanOrEqual(bar.y);
-    // Not on the bar in any frame of its entrance either.
-    expect(await cardOverBar(page)).toBeLessThanOrEqual(0);
+    const card = await checkInPage(page);
+    await expect(card.getByRole("button", { name: "Install", exact: true })).toBeVisible();
+    await expect(card.getByRole("button", { name: "Not now" })).toBeVisible();
+    // The main thing to press at the top of Home stays clear: the card is lower in the page.
+    await page.evaluate(() => {
+      document.querySelector(".app-scroll")?.scrollTo(0, 0);
+    });
+    await expect(page.locator(".home-lead a").first()).toBeVisible();
     expect(await sidewaysOverflow(page)).toBeLessThanOrEqual(0);
     expect(await axeViolations(page)).toEqual([]);
+    await page.screenshot({ path: resolve(OUT, `install-card-home-top-${theme}-390.png`) });
+    await card.scrollIntoViewIfNeeded();
     await page.screenshot({ path: resolve(OUT, `install-card-${theme}-390.png`) });
 
     // No in the browser's question: the card points to the steps, and focus goes with it.
-    await page.getByRole("button", { name: "Install", exact: true }).click();
+    await card.getByRole("button", { name: "Install", exact: true }).click();
     const later = page.getByRole("heading", { level: 2, name: "No problem" });
     await expect(later).toBeFocused();
     expect(await axeViolations(page)).toEqual([]);
@@ -240,21 +228,17 @@ for (const theme of THEMES) {
     await expect(later).toHaveCount(0);
   });
 
-  test(`Escape closes the card and focus stays in the page, ${theme}`, async ({ page }) => {
+  test(`Escape closes the card and focus goes to Your lessons, ${theme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: theme });
-    // Opens the timer (ADR 0024); done on an earlier visit, it does not bring the card itself.
     await doneOnAnEarlierVisit(page);
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1, name: "TeleTummy" })).toBeVisible();
     await offerInstall(page, "accepted");
-    await timeATummyTime(page);
     const notNow = page.getByRole("button", { name: "Not now" });
     await notNow.focus();
     await page.keyboard.press("Escape");
-    await expect(
-      page.getByRole("complementary", { name: "Add TeleTummy to your home screen" }),
-    ).toHaveCount(0);
-    await expect(page.locator("#main")).toBeFocused();
+    await expect(page.getByRole("region", { name: CARD })).toHaveCount(0);
+    await expect(page.getByRole("heading", { level: 2, name: "Your lessons" })).toBeFocused();
   });
 }
 
@@ -268,22 +252,14 @@ test.describe("on an iPhone", () => {
       await page.emulateMedia({ colorScheme: theme });
       await page.setViewportSize({ width: 390, height: 844 });
       await doneOnAnEarlierVisit(page);
-      await watchCardOverBar(page);
       await page.goto("/");
       await expect(page.getByRole("heading", { level: 1, name: "TeleTummy" })).toBeVisible();
-      await noCardOnFirstScreen(page);
-      await timeATummyTime(page);
-      const card = page.getByRole("complementary", { name: "Add TeleTummy to your home screen" });
-      await expect(card).toBeVisible();
+      const card = await checkInPage(page);
       await expect(card.getByRole("listitem")).toHaveCount(3);
       await expect(card.getByRole("button", { name: "Install", exact: true })).toHaveCount(0);
-      const box = await card.boundingBox();
-      const bar = await page.getByRole("navigation", { name: "Main" }).boundingBox();
-      if (!box || !bar) throw new Error("card and tab bar expected");
-      expect(box.y + box.height).toBeLessThanOrEqual(bar.y);
-      expect(await cardOverBar(page)).toBeLessThanOrEqual(0);
       expect(await sidewaysOverflow(page)).toBeLessThanOrEqual(0);
       expect(await axeViolations(page)).toEqual([]);
+      await card.scrollIntoViewIfNeeded();
       await page.screenshot({ path: resolve(OUT, `install-card-iphone-${theme}-390.png`) });
 
       await card.getByRole("link", { name: "See all the steps" }).click();
