@@ -43,7 +43,7 @@ Eleven draft PRs now sit in one line, each on top of the one before, so one yes 
 
 **Before merging, worth knowing:**
 
-- 161 to 163 add a database table and a migration. Nothing runs it until the API is deployed, and no server is deployed yet; a revert before that leaves nothing behind.
+- 161 to 163 add a database table and a migration (`apps/api/drizzle/0004_babies.sql`). It runs only when the API starts against a database; the public demo is a static build with no server, and this repo deploys no API yet. A revert before any server runs it leaves nothing behind.
 - Still open on the review board and not settled by merging: the lessons list layout, the lesson screen style, the locked Timer, the sign-in design and the baby icon set (164 uses the "Solid animals" set until Devin picks).
 - Not tried on a real phone. The WebKit walk (`.github/workflows/webkit-walk.yml`) is Safari's engine at iPhone sizes, not an iPhone.
 
