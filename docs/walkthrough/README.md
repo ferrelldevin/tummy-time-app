@@ -71,6 +71,7 @@ A study guide for the project, written for a CS student. One chapter per build b
 | Audit follow-ups | [The reset link is checked before the hash, and tests for no-owner families and every cross-site route](62-audit-api-fixes.md) | Written. Branch for review; one route reordered and tests added; API unit tests on a real database, lint, types; not tried on a real server. The per-address sign-in limit is left for a decision |
 | Turtle out | [The turtle drawing comes out of the lessons](68-turtle-out.md) | Written. Draft for review; web tests pass; the photos are samples the client approves |
 | Design | [The logo, redrawn: First lift as one shape](66-logo-redrawn.md) | Written. Logo files, three color tokens and tests; no other style changes; unit tests, lint, types, build, size check; day and night pictures of the header, install card and icons; not tried on a real phone |
+| Done keeps Draft                   | [A finished lesson keeps its Draft tag](67-done-keeps-draft.md)                                                                | Written. Draft for review; a test checks both tags and axe; not yet tried on a real phone                                                                                                                                                                                                                                                                                                                                                            |
 | Design | [The header and the bar: "Worried?" at the top, three tabs below](71-header-and-bar.md) | Written. Draft pull request; unit tests with axe, lint, types; browser tests rewritten and run in GitHub's checks; day and night pictures at 360 wide; not tried on a real phone |
 | Design | [Home to Devin's pick, and the log inside the Timer](72-home-and-log-in-timer.md) | Written. Draft pull request on top of the header and bar; unit tests with axe, lint, types; browser tests updated and run in GitHub's checks; day and night pictures at 360 wide; not tried on a real phone |
 | Baby profiles, part 1 | [The data map, the table and one list of icons](73-baby-profiles-data.md) | Written. Draft pull request; shared and API unit tests against a real PostgreSQL database; nothing on screen yet |
@@ -87,6 +88,7 @@ A study guide for the project, written for a CS student. One chapter per build b
 You need Git ([git-scm.com](https://git-scm.com/downloads)) and an editor such as VS Code ([code.visualstudio.com](https://code.visualstudio.com/)).
 
 Runs in: Git Bash (or PowerShell)
+
 ```bash
 git clone https://github.com/ferrelldevin/tummy-time-app.git
 cd tummy-time-app
@@ -101,15 +103,15 @@ In VS Code, open any `.md` file and press `Ctrl+Shift+V` to read it formatted in
 
 ## Words used in every chapter
 
-| Word | Meaning |
-|---|---|
-| Repo | The project folder plus its full history, tracked by Git |
-| Commit | One saved step in that history, with a message saying what changed |
-| Branch | A separate line of work, so unfinished changes do not disturb the main copy |
-| `main` | The branch that holds the accepted version |
+| Word              | Meaning                                                                     |
+| ----------------- | --------------------------------------------------------------------------- |
+| Repo              | The project folder plus its full history, tracked by Git                    |
+| Commit            | One saved step in that history, with a message saying what changed          |
+| Branch            | A separate line of work, so unfinished changes do not disturb the main copy |
+| `main`            | The branch that holds the accepted version                                  |
 | Pull request (PR) | A request to merge a branch into `main`, where the change is reviewed first |
-| CI | Continuous integration: checks that run automatically on every pull request |
-| ADR | Architecture decision record: one page on one big decision and why |
-| Block | One unit of the build plan, with its own steps and checks |
+| CI                | Continuous integration: checks that run automatically on every pull request |
+| ADR               | Architecture decision record: one page on one big decision and why          |
+| Block             | One unit of the build plan, with its own steps and checks                   |
 
 Written with AI assistance and reviewed by Devin Ferrell.
