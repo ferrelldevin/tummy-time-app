@@ -156,6 +156,10 @@
      A large button (the screen's main action) is 48 px, a full-size target on its own. */
   --control-height: 2.5rem;
   --control-height-large: 3rem;
+  /* The least gap between two slim buttons that wrap onto two rows: each one's tap layer reaches
+     half the difference above and below it, so less than this and the layers overlap and the
+     lower button takes presses meant for the upper one. 8 px today. */
+  --button-stack-gap: calc(var(--target-min) - var(--control-height));
   --focus-width: 0.1875rem;
   --border-width: 0.125rem;
   --measure: 40rem;

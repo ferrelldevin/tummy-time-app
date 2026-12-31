@@ -638,9 +638,6 @@ strong {
 .card li + li {
   margin-top: var(--space-2);
 }
-/* Who is logging: one card per caregiver. The list itself draws no bullets (each card is the
-   item; role="list" keeps it a list for Safari), and the cards keep the same gap as other stacked
-   cards. The facts inside a card keep the card's own bullets above. */
 /* Each card opens that person's times: the name is a row with an arrow (.row-link), and the facts
    under it are plain lines, not a bulleted list (Dec 31 screen walk). */
 .caregiver-card__name {
@@ -659,6 +656,9 @@ strong {
 .card .caregiver-card__facts li + li {
   margin-top: var(--space-1);
 }
+/* Who is logging: one card per caregiver. The list itself draws no bullets (each card is the
+   item; role="list" keeps it a list for Safari), and the cards keep the same gap as other stacked
+   cards. */
 .caregiver-list {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -1109,8 +1109,7 @@ strong {
 .row-list > li {
   position: relative;
 }
-.log-entry__meta a,
-.log-entry__warning {
+.log-entry__meta a {
   position: relative;
   z-index: 1;
 }
@@ -2467,7 +2466,10 @@ strong {
   margin: 0;
 }
 .demo-panel__codes dd {
-  margin: 0 0 var(--space-3);
+  margin: 0;
+}
+.demo-panel__codes dd:not(:last-child) {
+  margin-bottom: var(--space-3);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -3001,7 +3003,8 @@ strong {
 .install-card__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
+  /* Rows apart by --button-stack-gap, so wrapped buttons keep their whole tap area. */
+  gap: var(--button-stack-gap) var(--space-2);
   margin-top: var(--space-4);
 }
 .install-card__actions > * {
@@ -3170,6 +3173,8 @@ strong {
 .install-steps__visual {
   display: grid;
   place-items: center;
+  /* Its own width, not the column's: in the one-column layout below it would stretch into a bar. */
+  justify-self: start;
   min-width: 3rem;
   height: 3rem;
   padding-inline: var(--space-2);
@@ -3466,7 +3471,8 @@ button.app-header__account {
 .baby-row__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
+  /* Rows apart by --button-stack-gap, so wrapped buttons keep their whole tap area. */
+  gap: var(--button-stack-gap) var(--space-2);
 }
 .baby-rows > li + li {
   border-top: 1px solid var(--color-hairline);
