@@ -498,6 +498,27 @@ export function forAccount(db: Queryable, accountId: AccountId) {
       },
 
       /**
+       * PUT /api/babies/:id with If-Match: * (as ADR 0016 does for times): change the icon or
+       * color of a baby this family has, and never add one. A change queued on an offline phone
+       * therefore cannot bring back a baby the manager deleted. not_found when the family has no
+       * such baby, the same for another family's ID.
+       */
+      async edit(
+        id: string,
+        values: { icon: BabyIcon; color: BabyColor },
+      ): Promise<BabyWriteResult> {
+        return babyWrite(async (tx) => {
+          const rows = await tx
+            .update(babies)
+            .set({ icon: values.icon, color: values.color })
+            .where(ownBaby(eq(babies.id, id)))
+            .returning();
+          const baby = rows[0];
+          return baby ? { outcome: "written", baby } : { outcome: "not_found" };
+        });
+      },
+
+      /**
        * "Stop showing this baby" (hidden true) or "Show again" (hidden false). The times stay.
        * Showing again must fit under the showing limit, and the icon must still be free.
        */

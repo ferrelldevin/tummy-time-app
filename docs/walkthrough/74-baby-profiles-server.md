@@ -1,6 +1,6 @@
 # Baby profiles, part 2: the server routes, the baby on each time, and phones that ignore new fields
 
-Part 1 (chapter 73) added the `babies` table and `tummy_logs.baby_id`. This part lets the API use them: list, add, change, hide, show and delete babies, and say which baby a tummy time was for. The demo's pretend server follows the same rules. The phone learns to read an answer with a field it does not know yet, so an open older app keeps syncing once the server sends `babyId`. No screen changes.
+Part 1 (chapter 73) added the `babies` table and `tummy_logs.baby_id`. This part lets the API use them: list, add, change, hide, show and delete babies, and say which baby a tummy time was for. The demo's pretend server follows the same rules. No screen changes.
 
 **Where this stands.** Draft pull request on top of part 1. Checked with the shared, API (real PostgreSQL 16) and web unit tests, types, lint and formatting. Not tried on a real server.
 
@@ -8,12 +8,11 @@ Part 1 (chapter 73) added the `babies` table and `tummy_logs.baby_id`. This part
 
 | Item | Where |
 |---|---|
-| Request and answer shapes for babies; `babyId` on a time; read schemas that ignore new fields | `packages/shared/src/babies.ts`, `packages/shared/src/logs.ts` |
+| Request and answer shapes for babies; `babyId` on a time | `packages/shared/src/babies.ts`, `packages/shared/src/logs.ts` |
 | Two error codes: `too_many_babies` (400), `icon_taken` (409) | `packages/shared/src/api-error.ts`, `apps/api/src/http/api-rules.ts` |
 | The database side: list, add or change, hide or show, delete with its times; a time's baby checked inside the lock | `apps/api/src/db/account-scope.ts` |
 | The routes | `apps/api/src/babies/routes.ts`, registered in `apps/api/src/app.ts` |
 | `babyId` in and out of the log routes | `apps/api/src/logs/routes.ts` |
-| The phone reads log answers with the loose schemas | `apps/web/src/log/engine.ts` |
 | The demo's pretend server | `apps/web/src/demo/demo-server.ts` |
 | Tests | `apps/api/test/babies/babies.test.ts`, `packages/shared/test/logs.test.ts`, `apps/web/src/demo/demo-server.test.ts`, one line in `apps/api/test/logs/routes.test.ts` |
 | Threat model row 7m, and row 8 now covers baby IDs | `docs/threat-model.md` |
@@ -28,7 +27,9 @@ Part 1 (chapter 73) added the `babies` table and `tummy_logs.baby_id`. This part
 
 **Deleting a baby.** One `UPDATE` marks each of the baby's times deleted (keeping an earlier delete time), clears its baby and gives it a new rev, then the baby row goes. Every phone hears of each time through the normal sync. Part 1's database key refuses the delete if any time still points at the baby, so a route that forgot this step would fail loudly, not quietly.
 
-**Phones ignore new fields in answers; requests stay strict.** The phone used to read every answer with a strict schema. The day the server added `babyId`, an open older app would refuse every page of the log and stop syncing. `logEntryReadSchema` and `logsPageReadSchema` are the same shapes read with `z.object`, which drops a field it does not know. The API still answers with the strict ones, and every request body stays strict, so a phone still cannot send a field the server does not expect.
+**Phones already ignore new fields in answers (part 1).** The phone used to read every answer with a strict schema, so the day the server sends `babyId` an open older app would stop syncing. Part 1 switched the phone to `logEntryReadSchema` and `logsPageReadSchema`, one step before this part adds the field. A first draft put that switch in this pull request; the review showed that rolling this part back would then leave saved answers with `babyId` that the older, strict phone refuses. Requests stay strict.
+
+**A change cannot bring a deleted baby back.** PUT adds a baby. A change sent later from an offline phone uses `If-Match: *`, as ADR 0016 does for times: the server changes the baby only if the family still has it, and answers 412 otherwise. Without this, a queued color change would re-create a baby the manager had deleted for good.
 
 ## 3. The steps, in order
 
@@ -62,15 +63,7 @@ New, one more line:
   babyId: logIdSchema.nullable().optional(),
 ```
 
-`logEntrySchema` gains `babyId: z.uuid().nullable().optional()` (optional so the phone can read a server from before), and two read schemas follow it:
-
-```ts
-export const logEntryReadSchema = z.object(logEntrySchema.shape);
-export const logsPageReadSchema = z.object({
-  ...logsPageSchema.shape,
-  entries: z.array(logEntryReadSchema).max(LOG_PAGE_SIZE),
-});
-```
+`logEntrySchema` gains `babyId: z.uuid().nullable().optional()` (optional so the phone can read a server from before). The read schemas from part 1 follow it, so the phone now keeps `babyId` too.
 
 ### 3.2 The database side (`account-scope.ts`)
 
@@ -117,13 +110,14 @@ await tx.delete(babies).where(ownBaby(eq(babies.id, id)));
 | Route | Who | Answers |
 |---|---|---|
 | `GET /api/babies` | Anyone in the family | `{ babies }`, hidden ones too |
-| `PUT /api/babies/:id` | Anyone | The baby; 409 `icon_taken`; 400 `too_many_babies`; 404 for another family's ID |
+| `PUT /api/babies/:id` | Anyone | Adds a baby. The baby; 409 `icon_taken`; 400 `too_many_babies`; 404 for another family's ID |
+| `PUT /api/babies/:id` with `If-Match: *` | Anyone | Changes a baby the family has, never adds one. 412 for any other ID, another family's included |
 | `POST /api/babies/:id/hide`, `/show` | Owner, or anyone in a family with no owner | The baby; 403 for a helper |
 | `DELETE /api/babies/:id` | Same | `{ deleted: true }` |
 
 ### 3.4 The phone and the demo
 
-`engine.ts` reads log answers with `logEntryReadSchema` and `logsPageReadSchema`. The phone sends no `babyId` yet, so every edit leaves the baby as it is (part 3 adds it). The demo server mirrors the routes and the rules above, so the demo runs with no real server.
+The phone sends no `babyId` yet, so every edit leaves the baby as it is (part 3 adds it). The demo server mirrors the routes and the rules above, so the demo runs with no real server.
 
 ### 3.5 Tests
 
@@ -138,7 +132,7 @@ await tx.delete(babies).where(ownBaby(eq(babies.id, id)));
 - another family's baby, as a baby and as a time's baby;
 - a missing `babyId` keeps the baby through an edit and an undo.
 
-`logs.test.ts` proves the read schemas drop an unknown field while the strict one refuses it.
+`logs.test.ts` adds that the read schemas keep `babyId`, and that a request with an unknown field is refused. The baby tests also cover a change with `If-Match: *` (never adds; 412 for a new, deleted or other family's ID).
 
 ## 4. Build it yourself, and run it
 
@@ -164,7 +158,7 @@ await fetch("/api/babies/" + crypto.randomUUID(), {
 
 ## 5. To take it back
 
-Revert this pull request. Part 1's table stays, empty. A phone running this build reads answers loosely, which is harmless with an older server.
+Revert this pull request. Part 1's table stays, empty. The phone already reads log answers loosely from part 1, so stored answers that carry `babyId` (in the demo's saved data, for one) still read after the revert. Reverting part 1 too would leave the demo's saved data unreadable for log sync until "Reset the demo"; revert part 2 alone.
 
 ## 6. Left open
 

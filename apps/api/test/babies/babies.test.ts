@@ -185,6 +185,51 @@ describe("adding and changing a baby", () => {
   });
 });
 
+describe("a change sent with If-Match: *", () => {
+  it("changes a baby the family has, never adds one, and cannot bring back a deleted baby", async () => {
+    const { token } = await signUp(t);
+    const change = (id: string, icon: BabyIcon, ifMatch = "*") =>
+      t.app.inject({
+        method: "PUT",
+        url: `/api/babies/${id}`,
+        headers: { ...SAME_SITE, ...cookieHeader(token), "if-match": ifMatch },
+        payload: { icon, color: "teal" },
+      });
+    const dog = await addBaby(token, "dog");
+    const changed = await change(dog.id, "cat");
+    expect(changed.statusCode, changed.body).toBe(200);
+    expect(babySchema.parse(changed.json())).toMatchObject({
+      id: dog.id,
+      icon: "cat",
+      color: "teal",
+    });
+    // A new ID: nothing is added.
+    const fresh = await change(newId(), "fox");
+    expect(fresh.statusCode).toBe(412);
+    expect(errorCode(fresh)).toBe("precondition_failed");
+    // Only "*" can match.
+    expect((await change(dog.id, "fox", '"abc"')).statusCode).toBe(412);
+    // Deleted on another phone, then a late change arrives: it stays deleted.
+    expect((await send("DELETE", `/api/babies/${dog.id}`, token)).statusCode).toBe(200);
+    expect((await change(dog.id, "fox")).statusCode).toBe(412);
+    expect(await babies(token)).toEqual([]);
+  });
+
+  it("answers another family's baby exactly like an ID nobody has", async () => {
+    const a = await signUp(t);
+    const b = await signUp(t);
+    const theirs = await addBaby(b.token, "whale");
+    const res = await t.app.inject({
+      method: "PUT",
+      url: `/api/babies/${theirs.id}`,
+      headers: { ...SAME_SITE, ...cookieHeader(a.token), "if-match": "*" },
+      payload: { icon: "fox", color: "sage" },
+    });
+    expect(res.statusCode).toBe(412);
+    expect(await babies(b.token)).toEqual([theirs]);
+  });
+});
+
 describe("hiding and deleting", () => {
   it("hiding keeps the times and frees the icon; showing again fails if the icon was taken", async () => {
     const { token } = await signUp(t);

@@ -835,6 +835,23 @@ describe("demo server: baby profiles (ADR 0026)", () => {
     const back = await call("POST", `/api/babies/${id(1)}/show`);
     expect(back.status).toBe(409);
     expect((await call("POST", `/api/babies/${id(9)}/hide`)).status).toBe(404);
+    // Addresses that are not routes answer 404, as the API does.
+    expect((await call("PUT", "/api/babies", { icon: "cat", color: "sun" })).status).toBe(404);
+    expect((await call("POST", `/api/babies/${id(1)}`)).status).toBe(404);
+    expect((await call("GET", `/api/babies/${id(1)}`)).status).toBe(404);
+  });
+
+  it("a change with If-Match: * never adds a baby", async () => {
+    await newFamily();
+    const change = (n: number) =>
+      handle("PUT", new URL(`/api/babies/${id(n)}`, base), {
+        body: JSON.stringify({ icon: "cat", color: "sun" }),
+        headers: { "if-match": "*" },
+      });
+    expect(change(3).status).toBe(412);
+    await call("PUT", `/api/babies/${id(3)}`, { icon: "dog", color: "sun" });
+    expect(change(3).status).toBe(200);
+    expect((await call("GET", "/api/babies")).body).toMatchObject({ babies: [{ icon: "cat" }] });
   });
 
   it("keeps a time's baby when the edit leaves it out, and deleting a baby deletes its times", async () => {

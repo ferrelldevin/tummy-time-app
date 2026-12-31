@@ -693,28 +693,39 @@ export function handle(method: string, url: URL, init?: RequestInit): Response {
   if (path === "/api/babies" || path.startsWith("/api/babies/")) {
     if (!account) return fail("unauthorized", 401, "Please sign in.");
     const babies = (account.babies ??= []);
-    if (path === "/api/babies" && method === "GET") return json({ babies });
+    if (path === "/api/babies") {
+      return method === "GET" ? json({ babies }) : fail("not_found", 404, "Not found.");
+    }
     const match = /^\/api\/babies\/([^/]+?)(?:\/(hide|show))?$/.exec(path);
-    const params = babyParamsSchema.safeParse({ id: match?.[1] });
-    if (!match || !params.success) return fail("bad_request", 400, "Bad request.");
-    const action = match[2];
+    const action = match?.[2];
+    // Only the four routes the API has; anything else is "not found", before any other check.
+    const known =
+      match !== null &&
+      ((action === undefined && (method === "PUT" || method === "DELETE")) ||
+        (action !== undefined && method === "POST"));
+    if (!known) return fail("not_found", 404, "Not found.");
+    const params = babyParamsSchema.safeParse({ id: match[1] });
+    if (!params.success) return fail("bad_request", 400, "Bad request.");
     const id = params.data.id;
     const existing = babies.find((b) => b.id === id);
     const showing = babies.filter((b) => !b.hidden);
     const iconTaken = (icon: string) => showing.some((b) => b.icon === icon && b.id !== id);
-    if (method === "PUT" && action === undefined) {
+    const tooMany = () =>
+      fail("too_many_babies", 400, "This family already shows as many babies as it can hold.");
+    const taken = () =>
+      fail("icon_taken", 409, "Another baby in this family already has that picture.");
+    if (method === "PUT") {
       const parsed = putBabyBodySchema.safeParse(body);
       if (!parsed.success) return fail("bad_request", 400, "Bad request.");
+      // With If-Match: * it only changes a baby the family has (never adds one back).
+      const ifMatch = new Headers(init?.headers).get("if-match");
+      if (ifMatch !== null && (ifMatch.trim() !== LOG_EDIT_IF_MATCH || !existing)) {
+        return fail("precondition_failed", 412, "That entry is no longer there to change.");
+      }
       if (!existing && (babies.length >= BABIES_MAX || showing.length >= BABIES_SHOWING_MAX)) {
-        return fail(
-          "too_many_babies",
-          400,
-          "This family already shows as many babies as it can hold.",
-        );
+        return tooMany();
       }
-      if (!existing?.hidden && iconTaken(parsed.data.icon)) {
-        return fail("icon_taken", 409, "Another baby in this family already has that picture.");
-      }
+      if (!existing?.hidden && iconTaken(parsed.data.icon)) return taken();
       const baby: Baby = existing
         ? { ...existing, ...parsed.data }
         : { id, ...parsed.data, hidden: false, createdAt: new Date().toISOString() };
@@ -725,38 +736,28 @@ export function handle(method: string, url: URL, init?: RequestInit): Response {
     // Hiding, showing and deleting are the manager's: the owner, or anyone with no owner.
     if (roleOf(account) === "helper") return fail("forbidden", 403, "Only the owner can do that.");
     if (!existing) return fail("not_found", 404, "Not found.");
-    if (method === "POST" && action !== undefined) {
+    if (method === "POST") {
       const hidden = action === "hide";
       if (!hidden && existing.hidden) {
-        if (showing.length >= BABIES_SHOWING_MAX) {
-          return fail(
-            "too_many_babies",
-            400,
-            "This family already shows as many babies as it can hold.",
-          );
-        }
-        if (iconTaken(existing.icon)) {
-          return fail("icon_taken", 409, "Another baby in this family already has that picture.");
-        }
+        if (showing.length >= BABIES_SHOWING_MAX) return tooMany();
+        if (iconTaken(existing.icon)) return taken();
       }
       const baby: Baby = { ...existing, hidden };
       account.babies = babies.map((b) => (b.id === id ? baby : b));
       save();
       return json(baby);
     }
-    if (method === "DELETE" && action === undefined) {
-      // Each of the baby's times is marked deleted with no baby and a new rev, then the baby goes.
-      const now = new Date().toISOString();
-      account.entries = account.entries.map((e) => {
-        if (e.babyId !== id) return e;
-        account.rev += 1;
-        return { ...e, babyId: null, deletedAt: e.deletedAt ?? now, rev: account.rev };
-      });
-      account.babies = babies.filter((b) => b.id !== id);
-      save();
-      return json({ deleted: true });
-    }
-    return fail("not_found", 404, "Not found.");
+    // DELETE: each of the baby's times is marked deleted with no baby and a new rev, then the
+    // baby goes.
+    const now = new Date().toISOString();
+    account.entries = account.entries.map((e) => {
+      if (e.babyId !== id) return e;
+      account.rev += 1;
+      return { ...e, babyId: null, deletedAt: e.deletedAt ?? now, rev: account.rev };
+    });
+    account.babies = babies.filter((b) => b.id !== id);
+    save();
+    return json({ deleted: true });
   }
 
   if (path === "/api/logs" && method === "GET") {
