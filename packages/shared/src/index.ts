@@ -162,13 +162,24 @@ export {
 
 export { isSafetyBasics } from "./safety-basics.js";
 export {
+  BABIES_MAX,
   BABIES_SHOWING_MAX,
   BABY_COLORS,
   BABY_ICONS,
+  babiesResponseReadSchema,
+  babiesResponseSchema,
   babyColorSchema,
+  babyDeletedResponseSchema,
   babyIconSchema,
+  babyIdSchema,
+  babyParamsSchema,
+  babySchema,
   isBabyColor,
   isBabyIcon,
+  putBabyBodySchema,
+  type BabiesResponse,
+  type Baby,
   type BabyColor,
   type BabyIcon,
+  type PutBabyBody,
 } from "./babies.js";

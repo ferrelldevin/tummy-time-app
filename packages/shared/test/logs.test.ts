@@ -107,6 +107,7 @@ describe("answers the phone reads (ADR 0026)", () => {
     expect(logEntrySchema.safeParse(newer).success).toBe(false);
     const read = logEntryReadSchema.parse(newer);
     expect(read).not.toHaveProperty("somethingNew");
+    expect(read.babyId).toBeNull();
     const page = logsPageReadSchema.parse({
       entries: [newer],
       latestRev: 1,
@@ -116,8 +117,20 @@ describe("answers the phone reads (ADR 0026)", () => {
     expect(page.entries[0]).not.toHaveProperty("somethingNew");
   });
 
+  it("reads an answer from a server from before baby profiles, with no babyId", () => {
+    expect(logEntryReadSchema.parse(entry).babyId).toBeUndefined();
+    expect(logEntrySchema.safeParse(entry).success).toBe(true);
+  });
+
   it("still checks the fields it knows", () => {
     expect(logEntryReadSchema.safeParse({ ...entry, durationSeconds: 0 }).success).toBe(false);
     expect(logEntryReadSchema.safeParse({ ...entry, rev: undefined }).success).toBe(false);
+  });
+
+  it("keeps requests strict: a PUT with an unknown field is refused", () => {
+    const body = { startedAt: entry.startedAt, durationSeconds: 60 };
+    expect(putLogBodySchema.safeParse({ ...body, babyId: entry.id }).success).toBe(true);
+    expect(putLogBodySchema.safeParse({ ...body, babyId: null }).success).toBe(true);
+    expect(putLogBodySchema.safeParse({ ...body, babyName: "Olivia" }).success).toBe(false);
   });
 });

@@ -30,6 +30,9 @@ export const apiErrorCodes = [
   "too_many_caregivers",
   // ADR 0016: an edit (PUT with If-Match: *) of an entry that is not live for this account.
   "precondition_failed",
+  // ADR 0026: baby profiles.
+  "too_many_babies",
+  "icon_taken",
 ] as const;
 
 export type ApiErrorCode = (typeof apiErrorCodes)[number];
