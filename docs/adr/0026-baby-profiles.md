@@ -29,7 +29,7 @@ Status: Proposed (Dec 31, 2026). Devin approved the stored items on 30 Dec 2026:
 ### On the phone
 - The family's babies (ID, icon, color, order, hidden or not) sit in the existing `meta` store, and each entry gains a baby ID. **The phone database version does not go up**: an older build cannot open a newer database, so a rollback would break the log (as in ADR 0016).
 - Each baby has its own "Getting started" answers (ranges only, as today) with the week they were given, so the age range can move on. The baby picked last is kept too. These stay on the phone, as today: they include oxygen and feeding tubes, and the app promises "Your answers stay on this phone."
-- Phones will **ignore unknown fields in answers** before the server adds `babyId` to them, so an older open app keeps syncing. Requests stay strict.
+- Phones **ignore unknown fields in log answers** (part 1), one step before the server adds `babyId` to them (part 2). So an open older app keeps syncing, and rolling part 2 back lands on a phone that already reads loosely. Requests stay strict.
 
 ### Never
 - Names, birth dates, photos (the data map's older phone row that allowed a typed baby name, never built, is removed in this change), "twin" or "triplet", or anything that ties a baby to the study. No study event carries a baby ID, and `babies` is never joined to the study tables.
@@ -52,7 +52,7 @@ Status: Proposed (Dec 31, 2026). Devin approved the stored items on 30 Dec 2026:
 - The server cannot yet tell a hidden baby's times from a showing one's in a report; there is no report.
 
 ## Built in four draft pull requests
-1. Data map, this record, the shared lists, and the `babies` table and `tummy_logs.baby_id` column (migration 0004). The data map test compares the live database with the map both ways, so the table ships with the map.
+1. Data map, this record, the shared lists, and the `babies` table and `tummy_logs.baby_id` column (migration 0004). The data map test compares the live database with the map both ways, so the table ships with the map. The phone also starts reading log answers loosely here.
 2. Server and demo server: routes, the family check, the limit, and phones ignoring unknown fields.
 3. Phone: sync (babies before times), old entries, joining a family.
 4. Screens, built with the profile button Devin chose on Dec 30 and the swappable icon list. The privacy page's lines about the phone and about hiding or deleting a baby ship here, when they become true. The two server lines (a baby's icon and color; which baby each time was for) ship in part 1, because a test fails the build when a server table has no line on the privacy page.
