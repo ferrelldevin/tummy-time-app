@@ -410,7 +410,8 @@ export const en = {
     // Home, when a baby's answers do not say which week they were given. {age} is an age choice
     // such as "2 to 4 months".
     stillRightTitle: "Is {baby} still {age}?",
-    stillRightBody: "From now on, the age moves on by itself as the weeks go by.",
+    stillRightBody:
+      "That is the age you gave, counted from birth, not the corrected age. Once you say yes, both move on by themselves as the weeks go by.",
     stillRightYes: "Yes, still right",
     stillRightChange: "Change the answers",
     stillRightKept: "Thanks. {baby}'s age will move on from this week.",
