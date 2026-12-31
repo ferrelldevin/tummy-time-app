@@ -60,8 +60,8 @@ function finishALessonNow() {
   });
 }
 
-/** The card: a "complementary" landmark (an <aside>) named by its title. */
-const card = () => screen.queryByRole("complementary", { name: t.title });
+/** The card: a named <section> (a "region") in Home's page. */
+const card = () => screen.queryByRole("region", { name: t.title });
 /** What the status line says when the card appears on a phone. */
 const SAID = `${t.announce} ${t.title}`;
 /** The one hidden status line that speaks for the card. */
@@ -102,8 +102,7 @@ afterEach(() => {
 });
 
 describe("Add TeleTummy to your home screen: the card on Home", () => {
-  it("is not on the first screen, even with lessons done on an earlier visit and the browser offering", async () => {
-    doneOnAnEarlierVisit();
+  it("waits for the first lesson: before any lesson is done there is no card, not even loaded", async () => {
     stubApi({ signedIn: false });
     renderAt("/");
     await screen.findByRole("heading", { level: 1 });
@@ -111,11 +110,28 @@ describe("Add TeleTummy to your home screen: the card on Home", () => {
     await settle();
     expect(card()).toBeNull();
     expect(screen.queryByRole("button", { name: t.install })).toBeNull();
-    // Not even loaded: the card's code waits for something done during this visit.
+    // Not even loaded: the card's code waits for the first lesson.
     expect(statusLine()).toBeNull();
   });
 
-  it("shows after a lesson is finished during this visit, with Install and Not now, passes axe, and only on Home", async () => {
+  it("with a lesson done on an earlier visit, it is in the page at once, under Your lessons", async () => {
+    doneOnAnEarlierVisit();
+    stubApi({ signedIn: false });
+    renderAt("/");
+    await screen.findByRole("heading", { level: 1 });
+    offerInstall();
+    await settle();
+    const shown = card();
+    if (!shown) throw new Error("card expected");
+    // A card in Home's page, after the Your lessons section: it covers nothing (Devin, Dec 31).
+    const spot = shown.parentElement;
+    expect(spot?.classList.contains("home-install")).toBe(true);
+    const lessons = document.querySelector('[data-studio="journey"]');
+    if (!lessons) throw new Error("no Your lessons section");
+    expect(lessons.compareDocumentPosition(shown) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("shows once the first lesson is finished during this visit, with Install and Not now, passes axe, and only on Home", async () => {
     stubApi({ signedIn: false });
     const { container } = renderAt("/");
     await screen.findByRole("heading", { level: 1 });
@@ -130,11 +146,11 @@ describe("Add TeleTummy to your home screen: the card on Home", () => {
     expect(within(shown).getByText(t.body)).toBeDefined();
     expect(within(shown).getByRole("button", { name: t.install })).toBeDefined();
     expect(within(shown).getByRole("button", { name: t.notNow })).toBeDefined();
-    // Not a modal: it takes no focus when it appears.
+    // It takes no focus when it appears.
     expect(shown.contains(document.activeElement)).toBe(false);
-    // Outside <main>, so it is a landmark of its own (axe "region": all content in landmarks).
-    expect(shown.tagName).toBe("ASIDE");
-    expect(shown.closest("main")).toBeNull();
+    // In Home's page, inside <main>, as a named section: never floating over a button.
+    expect(shown.tagName).toBe("SECTION");
+    expect(shown.closest("main")).not.toBeNull();
     // Said once, by one hidden status line outside the card. The card itself is not a live
     // region, so a change inside it is not read out again.
     expect(shown.closest('[role="status"], [role="alert"], [aria-live]')).toBeNull();
@@ -142,14 +158,11 @@ describe("Add TeleTummy to your home screen: the card on Home", () => {
     expect(status?.getAttribute("role")).toBe("status");
     expect(status?.contains(shown)).toBe(false);
     expect(status?.textContent).toBe(SAID);
-    // Leaves room at the end of the page so it covers nothing there.
-    expect(document.documentElement.dataset.installCard).toBe("");
     expect(await axeViolations(container)).toEqual([]);
 
     fireEvent.click(screen.getByRole("link", { name: en.nav.lessons }));
     await screen.findByRole("heading", { level: 1, name: en.lessons.title });
     expect(card()).toBeNull();
-    expect(document.documentElement.dataset.installCard).toBeUndefined();
 
     // At most once a visit: back on Home, it does not come back.
     fireEvent.click(screen.getByRole("link", { name: en.nav.home }));
@@ -295,32 +308,23 @@ describe("Add TeleTummy to your home screen: the card on Home", () => {
     expect(card()).toBeNull();
   });
 
-  it("opening the timer is not enough; timing a tummy time during this visit is", async () => {
-    // The first lesson, done on an earlier visit, so the timer is open (ADR 0024). Done before
-    // this visit, it is not itself the moment.
+  it("opened on another screen, it waits for Home: nothing there, then the card on Home", async () => {
+    // The first lesson, done on an earlier visit, so the timer is open (ADR 0024) and the card's
+    // code is loaded. Timing a tummy time is no longer the trigger; only the first lesson is.
     planStore.markDone(TIMER_OPENS_AFTER);
     stubApi({ signedIn: false });
     renderAt("/start-tummy-time");
     await screen.findByRole("heading", { level: 1, name: en.startTummyTime.title });
     offerInstall();
-    fireEvent.click(screen.getByRole("link", { name: en.nav.home }));
-    await screen.findByRole("heading", { level: 1, name: en.home.title });
     await settle();
     expect(card()).toBeNull();
-
-    fireEvent.click(screen.getByRole("link", { name: en.nav.timer }));
-    await screen.findByRole("heading", { level: 1, name: en.startTummyTime.title });
-    fireEvent.click(screen.getByRole("button", { name: en.startTummyTime.start }));
-    // Running is not the moment: the card waits until tummy time is over.
-    await settle();
-    expect(statusLine()).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: en.startTummyTime.stopSignedOut }));
-    await settle();
-    expect(statusLine()).not.toBeNull();
+    // Nothing is said away from Home: there is no card to speak for.
+    expect(statusLine()?.textContent ?? "").toBe("");
     fireEvent.click(screen.getByRole("link", { name: en.nav.home }));
     await screen.findByRole("heading", { level: 1, name: en.home.title });
     await settle();
     expect(card()).not.toBeNull();
+    expect(statusLine()?.textContent).toBe(SAID);
   });
 
   it("on a computer it says install on your computer, not home screen", async () => {
@@ -329,7 +333,7 @@ describe("Add TeleTummy to your home screen: the card on Home", () => {
     const { container } = await homeAfterALesson();
     offerInstall();
     await settle();
-    const shown = screen.getByRole("complementary", { name: t.computerTitle });
+    const shown = screen.getByRole("region", { name: t.computerTitle });
     expect(within(shown).getByText(t.computerBody)).toBeDefined();
     expect(within(shown).getByRole("button", { name: t.install })).toBeDefined();
     expect(shown.textContent).not.toMatch(/home screen/i);
