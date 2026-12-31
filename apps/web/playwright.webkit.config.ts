@@ -22,7 +22,8 @@ export default defineConfig({
   projects: phones.flatMap((phone) =>
     (["light", "dark"] as const).map((colorScheme) => ({
       name: `${phone.name}-${colorScheme === "light" ? "day" : "night"}`,
-      use: { ...phone.device, colorScheme },
+      // Reduced motion, so a picture never catches a screen halfway through its fade in.
+      use: { ...phone.device, colorScheme, reducedMotion: "reduce" as const },
     })),
   ),
   webServer: {
