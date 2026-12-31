@@ -523,6 +523,18 @@ strong {
     background: var(--color-teal-soft);
   }
 }
+/* Soft red: an act that removes something. Danger words on the danger tint (contrast in
+   design/tokens.test.ts), with the red edge, so it reads as red without shouting. */
+.btn--danger {
+  background: var(--color-danger-bg);
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+@media (hover: hover) {
+  .btn--danger:hover {
+    background: var(--color-surface);
+  }
+}
 .btn--block {
   display: flex;
   width: 100%;
@@ -747,6 +759,15 @@ strong {
   justify-content: flex-end;
   margin-top: var(--space-5);
 }
+/* Keep and Delete side by side, the same size, on one line (they wrap under each other only when
+   the words no longer fit, as at 200% text). */
+.dialog__actions--pair {
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.dialog__actions--pair > .btn {
+  flex: 1 1 8rem;
+}
 
 /* Lessons and the "When to call" card */
 .draft-note {
@@ -966,6 +987,14 @@ strong {
 .sync-status--inline {
   min-height: 0;
 }
+/* The log's two live regions stay in the page, but hold no room while they have nothing to say:
+   an empty line between the title and Start tummy time looked like a missing message (Dec 31
+   sheet review). Like the Timer's "Your log" line. */
+.page > .sync-status:empty,
+.page > .log-notice:not(:has(button)):has(> p:empty) {
+  min-height: 0;
+  margin-top: 0;
+}
 .recent-log > p {
   margin: 0;
 }
@@ -1005,7 +1034,9 @@ strong {
 .log-entry {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  /* Centered, not on the baseline: a baby's picture has no baseline of its own, so on the
+     baseline the baby and "By Sam" sat a little higher than the time (Dec 31 sheet review). */
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-2) var(--space-3);
   padding: var(--space-3) 0;
@@ -1019,6 +1050,15 @@ strong {
 }
 .log-entry__time {
   font-weight: 700;
+}
+/* Whose time and who logged it: one line, each part centered on the other. */
+.log-entry__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  color: var(--color-text-muted);
 }
 .log-entry__warning {
   margin: 0;

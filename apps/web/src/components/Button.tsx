@@ -1,6 +1,10 @@
 import type { ButtonHTMLAttributes, MouseEvent, Ref } from "react";
 
-export type ButtonVariant = "primary" | "secondary";
+/**
+ * "danger": a soft red, for an act that removes something (Delete for good). Soft on purpose: the
+ * easy choice beside it (Keep) is the filled one, so the red is never the button that draws the eye.
+ */
+export type ButtonVariant = "primary" | "secondary" | "danger";
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;

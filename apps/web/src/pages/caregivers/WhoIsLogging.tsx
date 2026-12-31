@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
 import type { CaregiverListItem } from "@tummy/shared";
 import { Alert } from "../../components/Alert";
+import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { Link } from "../../components/Link";
 import { Page } from "../../components/Page";
@@ -234,11 +235,27 @@ function EntryBabyName({
 export function EntryDetail() {
   const { id } = useParams();
   const list = useCaregivers();
-  const { state, failed } = useLogSync();
+  const { sync, state, failed } = useLogSync();
   const location = useLocation();
   const navigate = useNavigate();
   const [notice, setNotice] = useState("");
+  const [deleting, setDeleting] = useState(false);
   const entry = state.ready ? state.entries.find((e) => e.id === id) : undefined;
+
+  // Delete lives here, not under every row of the log (Dec 31 sheet review: a button under each
+  // time made the list long). The log then says it was deleted and offers Undo, with focus on it.
+  // The log replaces this screen in the history, so Back does not open a time that is gone.
+  async function remove(target: LocalEntry) {
+    if (sync === null || deleting) return;
+    setDeleting(true);
+    try {
+      const removed = await sync.remove(target.id);
+      if (removed === undefined) return;
+      void navigate("/log", { replace: true, state: { deleted: removed } });
+    } finally {
+      setDeleting(false);
+    }
+  }
   const found = entry !== undefined;
 
   // Back from "Change a time" after saving: say so in the live region, and forget it so a reload
@@ -318,6 +335,9 @@ export function EntryDetail() {
       <Link to="/log" appearance="secondary" block>
         {t.entry.back}
       </Link>
+      <Button variant="danger" block busy={deleting} onClick={() => void remove(entry)}>
+        {t.entry.delete}
+      </Button>
     </Page>
   );
 }

@@ -61,6 +61,30 @@ export function authRateLimits(
   };
 }
 
+/**
+ * The general limit the API runs with: always DEFAULT_RATE_LIMIT, except that under
+ * NODE_ENV=test API_RATE_LIMIT_MAX replaces the number of requests allowed per minute (the window
+ * stays the same). Every browser test reaches the API from 127.0.0.1, two browsers at a time, so
+ * the whole suite shares one address's budget that a real server gives one phone. Set anywhere
+ * else, the API refuses to start, so the setting can never quietly loosen a real server.
+ */
+export function globalRateLimit(
+  env: Pick<Env, "API_RATE_LIMIT_MAX">,
+  nodeEnv: string | undefined,
+): RateLimitOptions {
+  if (env.API_RATE_LIMIT_MAX === undefined) {
+    return DEFAULT_RATE_LIMIT;
+  }
+  if (nodeEnv !== "test") {
+    throw new EnvError(
+      "The API cannot start because API_RATE_LIMIT_MAX is set. It raises the general limit for " +
+        `the browser tests and only runs when NODE_ENV is test (NODE_ENV is "${nodeEnv ?? ""}"). ` +
+        "Remove it from this server's settings.",
+    );
+  }
+  return { ...DEFAULT_RATE_LIMIT, max: env.API_RATE_LIMIT_MAX };
+}
+
 /** Methods that never change anything. Every other method must pass the cross-site check. */
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
@@ -127,6 +151,12 @@ export function registerSecurity(
     max: limit.max,
     timeWindow: limit.timeWindowMs,
     errorResponseBuilder: () => new ApiError(429, "rate_limited"),
+    // A refusal is worth a warning in the log: the route only, never the address it counted.
+    // In the browser tests this is what shows a request refused for the limit (the API runs at
+    // "warn" there), where a silent 429 had looked like a screen that never loaded.
+    onExceeded: (request) => {
+      request.log.warn({ route: request.routeOptions.url }, "rate limit reached");
+    },
   });
 
   // Runs after the rate limit (onRequest) and before the body is read, so a refused request

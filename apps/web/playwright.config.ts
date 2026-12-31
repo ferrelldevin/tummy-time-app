@@ -39,9 +39,9 @@ export default defineConfig({
       // environment (CI makes a fresh one per run; locally it is in .env).
       env: {
         API_PORT: "3101",
-        // Diagnostic run: every request, with its status and time, so the job log shows how many
-        // requests the suite sends a minute and whether the API refused any (429).
-        LOG_LEVEL: "info",
+        // Warnings only, and piped into the job log (stdout below): a request refused for the rate
+        // limit leaves a "rate limit reached" line naming the route, never the address.
+        LOG_LEVEL: "warn",
         NODE_ENV: "test",
         APP_ORIGIN: "http://127.0.0.1:4173",
         AUTH_PROVIDER: "family-code-pin",
@@ -50,6 +50,12 @@ export default defineConfig({
         // refused. The test API gets its own budget; the API refuses this setting unless
         // NODE_ENV is test, so production stays at 20 (apps/api/src/env.ts, authRateLimits).
         AUTH_SIGN_UP_MAX: "200",
+        // The same for the general limit, 300 requests a minute per address. Both browsers reach
+        // the API from 127.0.0.1, so the whole suite shared one phone's budget: a run that logged
+        // every request (Dec 31) sent 299 in its first minute, and the runs that failed refused
+        // requests in that minute's last seconds (a sign-up that never reached "Who is using this
+        // phone?", a Log that never loaded). Refused unless NODE_ENV is test (globalRateLimit).
+        API_RATE_LIMIT_MAX: "3000",
       },
       stdout: "pipe",
       reuseExistingServer: false,

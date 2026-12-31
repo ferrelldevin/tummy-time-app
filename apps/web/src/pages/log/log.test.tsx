@@ -467,26 +467,30 @@ describe("the log", () => {
     ).toBeDefined();
   });
 
-  it("delete moves focus to an Undo that stays, and Undo puts the entry back", async () => {
+  it("Delete is on the time's own screen; the log then offers an Undo that stays, and Undo puts it back", async () => {
     stubApi({ signedIn: true });
     logWritesFail();
     const entry = await addEntry(10, 300);
     renderAt("/log");
-    const del = await screen.findByRole("button", { name: /^Delete .*5 minutes$/ });
-    fireEvent.click(del);
+    // The list holds no Delete: each time opens its own screen (Dec 31 sheet review).
+    const link = await screen.findByRole("link", { name: /5 minutes$/ });
+    expect(screen.queryByRole("button", { name: /^Delete/ })).toBeNull();
+    fireEvent.click(link);
+    fireEvent.click(await screen.findByRole("button", { name: en.caregivers.entry.delete }));
     const undo = await screen.findByRole("button", { name: en.log.undo });
+    expect(screen.getByRole("heading", { level: 1, name: en.log.title })).toBeDefined();
     await waitFor(() => {
       expect(document.activeElement).toBe(undo);
     });
     expect(screen.getByText(/^Deleted .*5 minutes\.$/).getAttribute("role")).toBe("status");
-    expect(screen.queryByRole("button", { name: /^Delete / })).toBeNull();
+    expect(screen.queryByRole("link", { name: /5 minutes$/ })).toBeNull();
     // No time limit: it is still there much later.
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 50));
     });
     expect(screen.getByRole("button", { name: en.log.undo })).toBeDefined();
     fireEvent.click(undo);
-    const back = await screen.findByRole("button", { name: /^Delete .*5 minutes$/ });
+    const back = await screen.findByRole("link", { name: /5 minutes$/ });
     await waitFor(() => {
       expect(document.activeElement).toBe(back);
     });

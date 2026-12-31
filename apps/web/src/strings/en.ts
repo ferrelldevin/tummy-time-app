@@ -629,6 +629,8 @@ export const en = {
       back: "Back to the log",
       // Opens "Change a time" for this entry.
       change: "Change this time",
+      // Deletes this time and goes back to the log, which offers Undo.
+      delete: "Delete this time",
       // Status line after "Change a time" saved.
       saved: "Saved your change.",
     },

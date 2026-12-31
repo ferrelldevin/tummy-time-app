@@ -30,13 +30,15 @@ import { useBabies } from "../../babies/useBabies";
 
 const t = en.log;
 
-const deleteButtonId = (id: string) => `delete-${id}`;
+/** The time's own link in the list: where focus goes back to after Undo. */
+const entryLinkId = (id: string) => `entry-${id}`;
 
 /**
  * The log: every tummy time on this phone, by day, newest first, each day with its number of
- * sessions and its total minutes (the session log the client asked for on 8 Dec 2026). Delete has an Undo that stays
- * until the next delete or undo, or until the person leaves the screen (WCAG 2.2.1: no time
- * limit). Focus goes to Undo after a delete, and back to the entry after Undo.
+ * sessions and its total minutes (the session log the client asked for on 8 Dec 2026). Each time
+ * opens its own screen, which holds Delete; after a delete the log says so and offers Undo, which
+ * stays until the next delete or undo, or until the person leaves the screen (WCAG 2.2.1: no time
+ * limit). Focus goes to Undo after a delete, and back to the time after Undo.
  *
  * The week chart steps back and forth a week at a time. The list below it stays the whole log:
  * it already holds every day, so cutting it to the chart's week would only hide times.
@@ -78,25 +80,29 @@ export function LogPage() {
     void navigate(location.pathname, { replace: true, state: null });
   }, [arrivedSaved, navigate, location.pathname]);
 
+  // Arrived from a time's own screen after Delete: say so, offer Undo (which takes focus), and
+  // forget it so a reload does not offer it again.
+  const arrivedDeleted = (location.state as { deleted?: LocalEntry } | null)?.deleted;
+  useEffect(() => {
+    if (!arrivedDeleted) return;
+    setUndo(arrivedDeleted);
+    setNotice(
+      fill(t.deleted, {
+        entry: entryText(new Date(arrivedDeleted.startedAt), arrivedDeleted.durationSeconds),
+      }),
+    );
+    void navigate(location.pathname, { replace: true, state: null });
+  }, [arrivedDeleted, navigate, location.pathname]);
+
   useEffect(() => {
     if (undo) undoRef.current?.focus();
   }, [undo]);
 
   useEffect(() => {
     if (focusId === null || !entries.some((e) => e.id === focusId)) return;
-    document.getElementById(deleteButtonId(focusId))?.focus();
+    document.getElementById(entryLinkId(focusId))?.focus();
     setFocusId(null);
   }, [focusId, entries]);
-
-  async function remove(entry: LocalEntry) {
-    if (sync === null) return;
-    const removed = await sync.remove(entry.id);
-    if (removed === undefined) return;
-    setUndo(removed);
-    setNotice(
-      fill(t.deleted, { entry: entryText(new Date(removed.startedAt), removed.durationSeconds) }),
-    );
-  }
 
   async function putBack() {
     if (sync === null || undo === null) return;
@@ -158,27 +164,23 @@ export function LogPage() {
             const start = new Date(entry.startedAt);
             return (
               <li key={entry.id} className="log-entry">
+                {/* The time opens its own screen, which holds Change and Delete. */}
                 <p className="log-entry__text">
-                  <Link to={`/log/entries/${entry.id}`}>
+                  <Link to={`/log/entries/${entry.id}`} id={entryLinkId(entry.id)}>
                     <span className="log-entry__time">{timeOfDayText(start)}</span>{" "}
                     <span>{lengthText(entry.durationSeconds)}</span>
                   </Link>
                 </p>
-                {everyone ? <EntryBaby entry={entry} babies={state.babies} /> : null}
-                <p className="log-entry__by">
-                  {fill(en.caregivers.loggedBy, {
-                    name: loggedByName(caregivers, entry.caregiverId),
-                  })}
+                {/* Whose time and who logged it, on one line, centered with the time. */}
+                <p className="log-entry__meta">
+                  {everyone ? <EntryBaby entry={entry} babies={state.babies} /> : null}
+                  <span className="log-entry__by">
+                    {fill(en.caregivers.loggedBy, {
+                      name: loggedByName(caregivers, entry.caregiverId),
+                    })}
+                  </span>
                 </p>
                 {entry.notSaved ? <p className="log-entry__warning">{t.notSaved}</p> : null}
-                <Button
-                  variant="secondary"
-                  id={deleteButtonId(entry.id)}
-                  onClick={() => void remove(entry)}
-                >
-                  {t.delete}{" "}
-                  <span className="visually-hidden">{entryText(start, entry.durationSeconds)}</span>
-                </Button>
               </li>
             );
           })}
@@ -279,15 +281,15 @@ function EntryBaby({ entry, babies }: { entry: LocalEntry; babies: BabyRead[] })
   const baby = babyFor(entry, babies);
   if (!baby) {
     return (
-      <p className="log-entry__baby">
+      <span className="log-entry__baby">
         <Link to={`/log/entries/${entry.id}/edit`}>{en.babies.noBabyTap}</Link>
-      </p>
+      </span>
     );
   }
   return (
-    <p className="log-entry__baby">
+    <span className="log-entry__baby">
       <BabyAvatar baby={baby} size={24} />
       <span>{babyWord(baby)}</span>
-    </p>
+    </span>
   );
 }

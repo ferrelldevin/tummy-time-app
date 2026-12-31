@@ -236,6 +236,9 @@ describe("the log and Home never add babies together", () => {
     const fox = await screen.findByText(t.todayNoneFor.replace("{baby}", "Fox"));
     const bear = screen.getByText("Bear: 1 session, 10 minutes");
     expect(fox.compareDocumentPosition(bear) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Fox is picked and has no time yet: no empty week chart, the same rule as one baby. Its line
+    // already says "none yet".
+    expect(screen.queryByRole("heading", { name: /week/ })).toBeNull();
   });
 });
 
@@ -281,9 +284,18 @@ describe("Your babies", () => {
     expect(await screen.findByRole("button", { name: t.hide })).toBeDefined();
     expect(await axeViolations(container)).toEqual([]);
     fireEvent.click(screen.getByRole("button", { name: t.delete }));
-    expect(
-      await screen.findByRole("dialog", { name: t.deleteTitle.replace("{baby}", "Fox") }),
-    ).toBeDefined();
+    const box = await screen.findByRole("dialog", {
+      name: t.deleteTitle.replace("{baby}", "Fox"),
+    });
+    // Keep is the filled, easy choice and comes first; Delete for good is the soft red one,
+    // beside it in the same row.
+    const [keep, del] = within(box).getAllByRole("button");
+    expect(keep?.textContent).toBe(t.deleteKeep);
+    expect(keep?.className).toContain("btn--primary");
+    expect(del?.textContent).toBe(t.deleteConfirm);
+    expect(del?.className).toContain("btn--danger");
+    expect(keep?.parentElement).toBe(del?.parentElement);
+    expect(box.className).toContain("dialog--sheet");
   });
 });
 

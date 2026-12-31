@@ -91,13 +91,13 @@ test("signed in, offline: the app opens on the phone's copy, a new time is saved
     ).toBeVisible();
     await addTime(a, 20, 8);
     await expect(a.getByText("Saved on this phone", { exact: true })).toBeVisible();
-    await expect(a.getByRole("button", { name: /^Delete .*, 8 minutes$/ })).toBeVisible();
+    await expect(a.getByRole("link", { name: / 8 minutes$/ })).toBeVisible();
 
     await a.context().setOffline(false);
     await expect(a.getByText("Saved", { exact: true })).toBeVisible();
 
     await signIn(b, code, "264813");
-    await expect(b.getByRole("button", { name: /^Delete .*, 8 minutes$/ })).toBeVisible();
+    await expect(b.getByRole("link", { name: / 8 minutes$/ })).toBeVisible();
   } finally {
     await a.context().close();
     await b.context().close();

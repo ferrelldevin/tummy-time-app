@@ -170,7 +170,7 @@ test("by itself: never under a running timer, even at safe moments; at the next 
   expect(await samePage(page).catch(() => false)).toBe(false);
   await expect(page.getByRole("heading", { level: 1, name: "Log" })).toBeVisible();
   // The time added at the start and the one the timer just saved.
-  await expect(page.getByRole("button", { name: /^Delete / })).toHaveCount(2);
+  await expect(page.getByRole("link", { name: / (seconds?|minutes?)$/ })).toHaveCount(2);
 });
 
 test("by itself: coming back to the front with nothing going on switches to it", async ({

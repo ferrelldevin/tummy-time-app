@@ -23,6 +23,16 @@ const envSchema = z.object({
     (value) => (value === "" ? undefined : value),
     z.coerce.number().int().positive().optional(),
   ),
+  /**
+   * Test only: how many requests one address may make per minute on every route (production:
+   * 300, set in src/http/security.ts). In the browser tests two browsers share 127.0.0.1 and the
+   * suite came within one request of 300 in its first minute. globalRateLimit() in
+   * src/http/security.ts refuses it unless NODE_ENV is test. Blank means not set.
+   */
+  API_RATE_LIMIT_MAX: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z.coerce.number().int().positive().optional(),
+  ),
 });
 
 export type Env = z.infer<typeof envSchema>;

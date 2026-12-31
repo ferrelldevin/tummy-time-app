@@ -70,16 +70,17 @@ function DeleteDialog({
       onClose={onClose}
       title={baby ? fill(t.deleteTitle, { baby: babyWord(baby) }) : ""}
       closeLabel={t.deleteKeep}
+      // From the bottom, like the "Who is this for?" sheet, so it never sits over the header.
+      variant="sheet"
+      confirm={{
+        label: t.deleteConfirm,
+        busy,
+        onConfirm: () => {
+          if (baby) onConfirm(baby);
+        },
+      }}
     >
       <p>{baby ? fill(t.deleteBody, { baby: babyWord(baby) }) : ""}</p>
-      <Button
-        busy={busy}
-        onClick={() => {
-          if (baby) onConfirm(baby);
-        }}
-      >
-        {t.deleteConfirm}
-      </Button>
     </Dialog>
   );
 }
