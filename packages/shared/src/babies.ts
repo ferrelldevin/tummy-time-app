@@ -96,6 +96,8 @@ export const babyDeletedResponseSchema = z.strictObject({ deleted: z.literal(tru
  * For the phone: the same answers, read so that a field a newer server adds is ignored rather
  * than refused (an open older app keeps working). Requests stay strict.
  */
+export const babyReadSchema = z.object(babySchema.shape);
 export const babiesResponseReadSchema = z.object({
-  babies: z.array(z.object(babySchema.shape)).max(BABIES_MAX),
+  babies: z.array(babyReadSchema).max(BABIES_MAX),
 });
+export const babyDeletedResponseReadSchema = z.object(babyDeletedResponseSchema.shape);

@@ -2,7 +2,13 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import type { LogSync, SyncState } from "./engine";
 import { onNewLogSync, startLogSync } from "./local-data";
 
-const NOT_READY: SyncState = { ready: false, entries: [], pending: 0, status: "saved" };
+const NOT_READY: SyncState = {
+  ready: false,
+  entries: [],
+  pending: 0,
+  status: "saved",
+  babies: [],
+};
 const noSubscribe = () => () => undefined;
 
 /** The running sync engine and its state, for the log screens. */

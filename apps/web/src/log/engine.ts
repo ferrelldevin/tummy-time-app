@@ -1,6 +1,8 @@
 import {
+  babiesResponseReadSchema,
   logEntryReadSchema,
   logsPageReadSchema,
+  type Baby,
   type LogEntry,
   type PutLogBody,
 } from "@tummy/shared";
@@ -37,6 +39,8 @@ export interface SyncState {
   /** Changes waiting to be sent. */
   pending: number;
   status: SyncStatus;
+  /** The family's babies as last read from the server, hidden ones too (ADR 0026). */
+  babies: Baby[];
 }
 
 export interface LogSync {
@@ -63,6 +67,11 @@ export interface LogSync {
   update(id: string, body: PutLogBody): Promise<LocalEntry | undefined>;
   /** Undo: puts a deleted entry back exactly as it was. */
   restore(entry: LocalEntry): Promise<void>;
+  /**
+   * Stores the family's babies after a baby was added, changed, hidden or deleted here
+   * (src/babies/api.ts), then syncs: a deleted baby's times come back changed from the server.
+   */
+  setBabies(babies: Baby[]): Promise<void>;
   /** Tries once, now, to send everything queued. Answers how many changes are still unsent. */
   sendNow(): Promise<number>;
   /**
@@ -126,7 +135,7 @@ export function createLogSync(deps: SyncDeps): LogSync {
   let store: LogStore | null = null;
   let opening: Promise<LogStore> | null = null;
   let stopped = false;
-  let state: SyncState = { ready: false, entries: [], pending: 0, status: "saved" };
+  let state: SyncState = { ready: false, entries: [], pending: 0, status: "saved", babies: [] };
   const listeners = new Set<() => void>();
   /** stop() can run while a request is out, so this is read again after every wait. */
   const isStopped = () => stopped;
@@ -152,9 +161,13 @@ export function createLogSync(deps: SyncDeps): LogSync {
 
   async function refresh(): Promise<void> {
     if (store === null || stopped) return;
-    const [all, pending] = await Promise.all([store.allEntries(), store.pendingCount()]);
+    const [all, pending, babies] = await Promise.all([
+      store.allEntries(),
+      store.pendingCount(),
+      store.babies(),
+    ]);
     if (isStopped()) return;
-    emit({ ready: true, entries: visible(all), pending, status: statusNow(pending) });
+    emit({ ready: true, entries: visible(all), pending, status: statusNow(pending), babies });
   }
 
   function getStore(): Promise<LogStore> {
@@ -238,6 +251,23 @@ export function createLogSync(deps: SyncDeps): LogSync {
     }
   }
 
+  /**
+   * Reads the family's babies (ADR 0026), before the times, so a time never arrives before its
+   * baby. The list is short, so it is read whole each time: a hide or a delete on another phone
+   * arrives that way. A server from before baby profiles answers 404: then there are none.
+   */
+  async function pullBabies(s: LogStore): Promise<Step> {
+    if (stopped) return "stopped";
+    const result = await call("/api/babies", babiesResponseReadSchema, { signal: signal() });
+    if (isStopped()) return "stopped";
+    if (result.ok) {
+      await s.saveBabies(result.data.babies);
+      return "done";
+    }
+    if (result.error === "not_found") return "done";
+    return failed(result.error);
+  }
+
   async function pullAll(s: LogStore): Promise<Step> {
     for (;;) {
       if (stopped) return "stopped";
@@ -272,6 +302,7 @@ export function createLogSync(deps: SyncDeps): LogSync {
     if (stopped) return;
     let step = await flushOutbox(s);
     // Pull once the outbox is empty, so a pull never overwrites a change still waiting to go.
+    if (step === "done") step = await pullBabies(s);
     if (step === "done") step = await pullAll(s);
     await refresh();
     if (step === "retry") scheduleRetry();
@@ -384,6 +415,7 @@ export function createLogSync(deps: SyncDeps): LogSync {
         rev: null,
         notSaved: false,
         caregiverId: deps.currentCaregiverId?.() ?? null,
+        babyId: body.babyId ?? null,
       };
       await change(entry, { op: "put", body });
       // Research event (Block 10): how long, never when. Nothing unless the study is on.
@@ -404,17 +436,29 @@ export function createLogSync(deps: SyncDeps): LogSync {
       const entry = (await s.allEntries()).find((e) => e.id === id && e.deletedAt === null);
       if (entry === undefined) return undefined;
       // No research event: an edit is the same tummy time, not a new one.
+      const before = entry.babyId ?? null;
+      const babyId = body.babyId === undefined ? before : body.babyId;
       const edited: LocalEntry = {
         ...entry,
         startedAt: body.startedAt,
         durationSeconds: body.durationSeconds,
         notSaved: false,
+        babyId,
       };
-      // rev is set once the server has confirmed the entry. Until then this edit must create it.
-      // (The store also keeps it a plain PUT while the first save is still queued.)
+      const times = { startedAt: body.startedAt, durationSeconds: body.durationSeconds };
+      // rev is set once the server has confirmed the entry. Until then this edit must create it,
+      // so it carries the baby. An edit of a confirmed entry sends the baby only when it changed,
+      // so two people fixing two things both win (ADR 0026). (The store also keeps it a plain PUT
+      // while the first save is still queued, and keeps a queued baby change.)
       await change(
         edited,
-        entry.rev === null ? { op: "put", body } : { op: "put", body, ifExists: true },
+        entry.rev === null
+          ? { op: "put", body: { ...times, ...(babyId !== null && { babyId }) } }
+          : {
+              op: "put",
+              body: { ...times, ...(babyId !== before && { babyId }) },
+              ifExists: true,
+            },
       );
       return edited;
     },
@@ -424,9 +468,23 @@ export function createLogSync(deps: SyncDeps): LogSync {
         { ...entry, deletedAt: null, notSaved: false },
         {
           op: "put",
-          body: { startedAt: entry.startedAt, durationSeconds: entry.durationSeconds },
+          body: {
+            startedAt: entry.startedAt,
+            durationSeconds: entry.durationSeconds,
+            // Undo may have to create the entry again (its first save never reached the
+            // server), so it carries the baby. On the server a missing baby would keep it too.
+            ...(entry.babyId != null && { babyId: entry.babyId }),
+          },
         },
       );
+    },
+
+    async setBabies(babies) {
+      const s = await getStore();
+      if (stopped) return;
+      await s.saveBabies(babies);
+      await refresh();
+      sync();
     },
 
     async sendNow() {
