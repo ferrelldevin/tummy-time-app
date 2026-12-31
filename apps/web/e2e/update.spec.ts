@@ -110,7 +110,9 @@ test("by itself: never under a running timer, even at safe moments; at the next 
 }) => {
   await signUp(page, "518274");
   await waitForServiceWorker(page);
-  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  // Signed up with nothing saved yet: the sync line has read the log and says nothing.
+  await expect(page.locator('.sync-status[data-ready="true"]')).toBeAttached();
+  await expect(page.getByText("Saved", { exact: true })).toHaveCount(0);
   // The timer opens after the first lesson (ADR 0024).
   await openTheTimer(page);
   await page.getByRole("link", { name: "Start tummy time" }).first().click();
@@ -124,7 +126,7 @@ test("by itself: never under a running timer, even at safe moments; at the next 
 
   // Safe moments, all held back by the running timer. The notice is at the top of each screen.
   // When to call is "Worried?" in the header; the Log is reached through the Timer tab and the
-  // timer's "See your log" (two screen changes), as a person now gets there.
+  // timer's "See every day" (two screen changes), as a person now gets there.
   for (const [go, title] of [
     [tapWorried, "When to call"],
     [(p: Page) => tapNav(p, "Home"), "TeleTummy"],
@@ -144,7 +146,7 @@ test("by itself: never under a running timer, even at safe moments; at the next 
   expect(await samePage(page)).toBe(true);
   expect(await buildLabel(page)).toBe(FIRST_BUILD);
 
-  // The timer is still running, on the old version. To the Log (Timer, then "See your log"), and
+  // The timer is still running, on the old version. To the Log (Timer, then "See every day"), and
   // from there back to the timer, as before: more screen changes, none of them a reload.
   await tapToLog(page);
   await expect(page.getByRole("heading", { level: 1, name: "Log" })).toBeVisible();
@@ -155,7 +157,7 @@ test("by itself: never under a running timer, even at safe moments; at the next 
   expect(await samePage(page)).toBe(true);
 
   // Stopped and saved: the next screen change is a safe moment, and it switches.
-  await page.getByRole("link", { name: "See your log" }).click();
+  await page.getByRole("link", { name: "See every day" }).click();
   await expect.poll(() => buildLabel(page)).toBe("e2e-next");
   expect(await samePage(page).catch(() => false)).toBe(false);
   await expect(page.getByRole("heading", { level: 1, name: "Log" })).toBeVisible();

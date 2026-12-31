@@ -119,7 +119,7 @@ for (const theme of ["light", "dark"] as const) {
     };
     // There is no Log tab now: the log lives inside the timer. Signed out, the way to Welcome is
     // the bar's Timer, then the timer's "Sign in to keep a log" (the timer is open by then, see
-    // openTheTimer below). Signed in, the way to the Log is the bar's Timer, then "See your log".
+    // openTheTimer below). Signed in, the way to the Log is the bar's Timer, then "See every day".
     const timerTab = async () => {
       await page
         .getByRole("navigation", { name: "Main" })
@@ -133,7 +133,7 @@ for (const theme of ["light", "dark"] as const) {
     };
     const toLog = async () => {
       await timerTab();
-      await page.getByRole("link", { name: "See your log" }).click();
+      await page.getByRole("link", { name: "See every day" }).click();
     };
     const visit = async (path: string, name: string, heading: string | RegExp) => {
       await tap(path);

@@ -225,6 +225,25 @@ describe("retryDelay", () => {
 });
 
 describe("the outbox", () => {
+  it("says a change went through only after one this visit did: not on open, not while it waits", async () => {
+    const s = setup();
+    s.engine.start();
+    await settle();
+    expect(s.engine.getState().ready).toBe(true);
+    expect(s.engine.getState().sentThisVisit).toBe(false);
+    s.server.state.down = true;
+    await s.engine.add(body(60));
+    await settle();
+    // Saved on this phone, not sent: still nothing to call "Saved".
+    expect(s.engine.getState().pending).toBe(1);
+    expect(s.engine.getState().sentThisVisit).toBe(false);
+    s.server.state.down = false;
+    s.timers.fire();
+    await settle();
+    expect(s.engine.getState().pending).toBe(0);
+    expect(s.engine.getState().sentThisVisit).toBe(true);
+  });
+
   it("saves on the phone first, then sends, in order, one at a time", async () => {
     const s = setup();
     s.engine.start();

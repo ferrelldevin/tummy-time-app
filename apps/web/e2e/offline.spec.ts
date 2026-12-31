@@ -63,7 +63,9 @@ test("signed in, offline: the app opens on the phone's copy, a new time is saved
   try {
     const code = await signUp(a, "264813");
     await waitForServiceWorker(a);
-    await expect(a.getByText("Saved", { exact: true })).toBeVisible();
+    // Signed up with nothing saved yet: the sync line has read the log and says nothing.
+    await expect(a.locator('.sync-status[data-ready="true"]')).toBeAttached();
+    await expect(a.getByText("Saved", { exact: true })).toHaveCount(0);
 
     await a.context().setOffline(true);
     await a.reload();
@@ -132,7 +134,9 @@ test("offline, signing out says it needs a connection and keeps this phone's cop
 }) => {
   await signUp(page, "371946");
   await waitForServiceWorker(page);
-  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  // Signed up with nothing saved yet: the sync line has read the log and says nothing.
+  await expect(page.locator('.sync-status[data-ready="true"]')).toBeAttached();
+  await expect(page.getByText("Saved", { exact: true })).toHaveCount(0);
   await page.getByRole("banner").getByRole("link", { name: "Account" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Your account" })).toBeVisible();
 
@@ -171,7 +175,7 @@ test("the worker's caches hold no API answer, family code, session or log entry"
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByRole("heading", { level: 1, name: "Your account" })).toBeVisible();
-  // To the Log. There is no Log tab now: a person reaches it from the timer's "See your log", but
+  // To the Log. There is no Log tab now: a person reaches it from the timer's "See every day", but
   // on this phone no lesson is done, so the timer is still locked (ADR 0024) and has no such link.
   // So the Log is opened by its address, offline, from the worker's cache.
   await page.goto("/log");

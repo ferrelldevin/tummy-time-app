@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { syncReady } from "../../test/sync-ready";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../App";
@@ -7,7 +8,7 @@ import { timer } from "../../log/timer";
 import { planStore } from "../../plan/store";
 import { TIMER_OPENS_AFTER } from "../../plan/timer-lock";
 import { en } from "../../strings/en";
-import { stubApi } from "../../test/api-stub";
+import { sampleCaregiver, stubApi } from "../../test/api-stub";
 import { axeViolations } from "../../test/axe";
 
 /**
@@ -136,7 +137,7 @@ describe("Start tummy time", () => {
     fireEvent.click(retry);
     // One check at a time.
     expect(retry.getAttribute("aria-disabled")).toBe("true");
-    await screen.findByText(en.log.sync.saved);
+    await syncReady();
     expect(screen.getByRole("button", { name: en.startTummyTime.stop })).toBeDefined();
   });
 
@@ -157,7 +158,7 @@ describe("Start tummy time", () => {
     expect(timerRegion.getAttribute("aria-live")).toBe("off");
     expect(timerRegion.textContent).toContain("0 seconds");
     expect(screen.getByRole("button", { name: en.startTummyTime.start })).toBeDefined();
-    await screen.findByText(en.log.sync.saved);
+    await syncReady();
     expect(await axeViolations(container)).toEqual([]);
   });
 
@@ -166,7 +167,7 @@ describe("Start tummy time", () => {
     const now = vi.spyOn(Date, "now");
     now.mockReturnValue(1_800_000_000_000);
     renderAt("/start-tummy-time");
-    await screen.findByText(en.log.sync.saved);
+    await syncReady();
     fireEvent.click(screen.getByRole("button", { name: en.startTummyTime.start }));
     const status = screen.getByText(en.startTummyTime.started);
     expect(status.getAttribute("role")).toBe("status");
@@ -193,7 +194,7 @@ describe("Start tummy time", () => {
     Object.defineProperty(navigator, "wakeLock", { configurable: true, value: { request } });
     try {
       renderAt("/start-tummy-time");
-      await screen.findByText(en.log.sync.saved);
+      await syncReady();
       expect(request).not.toHaveBeenCalled();
       fireEvent.click(screen.getByRole("button", { name: en.startTummyTime.start }));
       await waitFor(() => {
@@ -218,7 +219,7 @@ describe("Start tummy time", () => {
     Object.defineProperty(navigator, "wakeLock", { configurable: true, value: { request } });
     try {
       renderAt("/start-tummy-time");
-      await screen.findByText(en.log.sync.saved);
+      await syncReady();
       fireEvent.click(screen.getByRole("button", { name: en.startTummyTime.start }));
       await waitFor(() => {
         expect(request).toHaveBeenCalledWith("screen");
@@ -241,7 +242,7 @@ describe("Start tummy time", () => {
   it("does not save a tap that was too short", async () => {
     stubApi({ signedIn: true });
     renderAt("/start-tummy-time");
-    await screen.findByText(en.log.sync.saved);
+    await syncReady();
     fireEvent.click(screen.getByRole("button", { name: en.startTummyTime.start }));
     fireEvent.click(screen.getByRole("button", { name: en.startTummyTime.stop }));
     expect(await screen.findByText(en.startTummyTime.tooShort)).toBeDefined();
@@ -251,7 +252,7 @@ describe("Start tummy time", () => {
   it("if the save fails after the timer stops, it says the time and offers Add a time", async () => {
     stubApi({ signedIn: true });
     renderAt("/start-tummy-time");
-    await screen.findByText(en.log.sync.saved);
+    await syncReady();
     const sync = await startLogSync();
     const add = vi.spyOn(sync, "add").mockRejectedValueOnce(new Error("made-up failure"));
     const now = vi.spyOn(Date, "now");
@@ -280,6 +281,23 @@ describe("the log", () => {
     const { container } = renderAt("/log");
     expect(await screen.findByText(en.log.emptyTitle)).toBeDefined();
     expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("puts Start tummy time first, filled, and the other ways in quieter below it", async () => {
+    stubApi({ signedIn: true, me: { caregiver: { ...sampleCaregiver, basicsDone: false } } });
+    renderAt("/log");
+    await screen.findByText(en.log.emptyTitle);
+    const main = screen.getByRole("main");
+    const start = within(main).getByRole("link", { name: en.log.start });
+    const add = within(main).getByRole("link", { name: en.log.add });
+    const basics = await within(main).findByRole("link", { name: en.caregivers.finishBasics });
+    const actions: HTMLElement[] = [...main.querySelectorAll("a")];
+    expect(actions.indexOf(start)).toBeLessThan(actions.indexOf(add));
+    expect(start.className).toContain("btn--primary");
+    expect(add.className).not.toContain("btn--primary");
+    expect(add.className).not.toContain("btn--block");
+    expect(actions.indexOf(start)).toBeLessThan(actions.indexOf(basics));
+    expect(basics.className).not.toContain("btn--block");
   });
 
   it("groups entries by day, newest first, lengths in words", async () => {
@@ -423,6 +441,75 @@ describe("the log", () => {
     await addEntry(10, 300);
     renderAt("/log");
     expect(await screen.findByText(en.log.notSaved)).toBeDefined();
+  });
+});
+
+describe("the log inside the Timer", () => {
+  beforeEach(() => {
+    planStore.markDone(TIMER_OPENS_AFTER);
+  });
+
+  it("with no times: says so under Your log, offers Add a time, and claims no save", async () => {
+    stubApi({ signedIn: true });
+    const { container } = renderAt("/start-tummy-time");
+    await syncReady();
+    const section = within(
+      (await screen.findByRole("heading", { level: 2, name: en.startTummyTime.yourLog })).closest(
+        "section",
+      ) ?? document.body,
+    );
+    expect(section.getByText(en.startTummyTime.logEmpty)).toBeDefined();
+    expect(section.getByRole("link", { name: en.log.add }).getAttribute("href")).toBe("/log/add");
+    expect(section.queryByRole("link", { name: en.startTummyTime.seeEveryDay })).toBeNull();
+    // Nothing was saved on this screen, so no bare "Saved".
+    expect(screen.queryByText(en.log.sync.saved)).toBeNull();
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("with times: the latest day, its sessions and minutes, its newest three, and See every day", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 2, 15, 12, 0));
+    stubApi({ signedIn: true });
+    await addEntry(2 * 24 * 60, 600);
+    for (const [ago, length] of [
+      [80, 120],
+      [60, 180],
+      [30, 90],
+      [10, 300],
+    ] as const) {
+      await addEntry(ago, length);
+    }
+    const { container } = renderAt("/start-tummy-time");
+    const heading = await screen.findByRole("heading", {
+      level: 2,
+      name: en.startTummyTime.yourLog,
+    });
+    const section = within(heading.closest("section") ?? document.body);
+    expect(section.getByRole("heading", { level: 3, name: en.log.today })).toBeDefined();
+    expect(section.getByText("4 sessions, 11 minutes 30 seconds in all")).toBeDefined();
+    const items = section.getAllByRole("listitem");
+    expect(
+      items.map((li) => li.querySelector(".log-entry__text span:last-child")?.textContent),
+    ).toEqual(["5 minutes", "1 minute 30 seconds", "3 minutes"]);
+    // Older days, delete and the week chart are on the whole log, one tap away.
+    expect(section.queryByRole("button")).toBeNull();
+    expect(
+      section.getByRole("link", { name: en.startTummyTime.seeEveryDay }).getAttribute("href"),
+    ).toBe("/log");
+    expect(await axeViolations(container)).toEqual([]);
+  });
+});
+
+describe("the sync line", () => {
+  it('says "Saved" only once a change it saw waiting has gone through', async () => {
+    stubApi({ signedIn: true });
+    renderAt("/log");
+    await syncReady();
+    expect(screen.queryByText(en.log.sync.saved)).toBeNull();
+    await act(async () => {
+      await addEntry(5, 120);
+    });
+    expect(await screen.findByText(en.log.sync.saved)).toBeDefined();
   });
 });
 

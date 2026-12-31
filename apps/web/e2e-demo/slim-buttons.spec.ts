@@ -60,7 +60,7 @@ interface Measured {
 
 /**
  * Buttons with their own height rule, owned elsewhere: Home's "Start tummy time" tile
- * (.home-tile, 72 px, icon over words) and the timer's Start and Stop (96 px).
+ * (.home-tile, 48 px since the Dec 30 pick, icon beside the words) and the timer's Start and Stop (96 px).
  */
 const OWN = ["home-tile", "timer-panel__button"];
 
@@ -292,10 +292,10 @@ async function toWelcome(page: Page): Promise<void> {
   await open(page, "/welcome", "Welcome");
 }
 
-/** Opens the Log signed in: the bar's Timer, then the timer's "See your log" (no Log tab now). */
+/** Opens the Log signed in: the bar's Timer, then the timer's "See every day" (no Log tab now). */
 async function toLog(page: Page): Promise<void> {
   await tab(page, "Timer", "Start tummy time");
-  await page.getByRole("link", { name: "See your log" }).click();
+  await page.getByRole("link", { name: "See every day" }).click();
   await titled(page, "Log");
 }
 

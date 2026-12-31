@@ -67,18 +67,27 @@ const isSection: Record<HomeSection, (el: HTMLElement, hasPlan: boolean) => void
     const start = within(el).getByRole("link", { name: en.home.startLesson });
     expect(start.getAttribute("href")).toMatch(/^\/lessons\/[a-z0-9-]+$/);
   },
-  // Today's tummy time, with its round play button that starts tummy time. It goes where the
-  // lead's "Start tummy time" goes, so it has the same name.
+  // Today's tummy time. No round play button by its heading (Devin, Dec 30): it only opened the
+  // timer, which the lead's "Start tummy time" just above already does.
   today: (el) => {
     within(el).getByRole("heading", { level: 2, name: en.home.todayTitle });
-    expect(
-      within(el).getByRole("link", { name: en.home.startTummyTime }).getAttribute("href"),
-    ).toBe("/start-tummy-time");
+    expect(el.querySelector('a[href="/start-tummy-time"]')).toBeNull();
+    // Signed out (these tests stub no sign-in), "Sign in or make an account" is a real outlined
+    // button under the sentence, not a link inside it (Dec 30).
+    const signIn = within(el).getByRole("link", { name: en.home.todaySignInLink });
+    expect(signIn.className).toContain("btn--secondary");
+    expect(signIn.closest("p")).toBeNull();
   },
   // The "When to call the care team" card.
+  // Soft red tint with a "!" (Dec 30), not the red phone circle that read as an end-call button.
   call: (el) => {
     const link = within(el).getByRole("link", { name: new RegExp(`^${en.whenToCall.title}`) });
     expect(link.getAttribute("href")).toBe("/when-to-call");
+    const mark = link.querySelector(".call-card__icon");
+    if (!mark) throw new Error("no mark on the When to call card");
+    expect(mark.textContent.trim()).toBe("!");
+    expect(mark.getAttribute("aria-hidden")).toBe("true");
+    expect(mark.querySelector("svg")).toBeNull();
   },
   // "Your lessons": a short list of lesson rows and a link to all of them.
   journey: (el) => {
@@ -155,12 +164,12 @@ function checkHome(drawn: [string, HTMLElement][], hasPlan: boolean) {
   within(lead).getByRole("link", {
     name: new RegExp(`^${en.home.babyCrying.replace("?", "\\?")}`),
   });
-  // One place, one name: every link on Home to the timer is "Start tummy time" (the lead pill and
-  // Today's play button), not a second name for the same place (WCAG 3.2.4).
+  // One place, one name: the one link on Home to the timer is "Start tummy time", the lead pill
+  // (WCAG 3.2.4).
   const toTimer = [
     ...screen.getByRole("main").querySelectorAll<HTMLAnchorElement>('a[href="/start-tummy-time"]'),
   ];
-  expect(toTimer.length).toBe(2);
+  expect(toTimer.length).toBe(1);
   const named = within(screen.getByRole("main")).getAllByRole("link", {
     name: en.home.startTummyTime,
   });

@@ -171,8 +171,8 @@ for (const width of WIDTHS) {
     ).toBeLessThanOrEqual(1);
     expect(Math.abs(row.a.width - row.b.width), "each tile is half the row").toBeLessThanOrEqual(1);
 
-    // Each tile: its icon and words in its middle, and big enough to tap. Start is drawn at least
-    // 56 px tall, as the old Start pill was.
+    // Each tile: its icon and words in its middle, and big enough to tap. Slim since Devin's
+    // Dec 30 pick (walkthrough chapter 72): drawn at least 48 px tall, over the 44 px minimum.
     for (const [selector, name] of [
       [".home-lead > .home-tile:first-child", "Start tummy time"],
       [".home-lead > .home-tile--crying", "The Baby crying tile"],
@@ -190,7 +190,7 @@ for (const width of WIDTHS) {
         tile.press.width,
         `${name}'s tap target is at least 44 px wide`,
       ).toBeGreaterThanOrEqual(44);
-      expect(tile.height, `${name} is drawn at least 56 px tall`).toBeGreaterThanOrEqual(56);
+      expect(tile.height, `${name} is drawn at least 48 px tall`).toBeGreaterThanOrEqual(48);
     }
 
     // The timer screen: its Start, then (while it runs) Stop and the links under the card.

@@ -32,6 +32,12 @@ export interface SyncState {
   /** Changes waiting to be sent. */
   pending: number;
   status: SyncStatus;
+  /**
+   * True once a change waiting on this phone has reached the server since the log was opened
+   * here. Only then does "Saved" tell a parent something true: on an empty log, or with nothing
+   * changed, there was no save to report. Kept in memory only; never stored.
+   */
+  sentThisVisit: boolean;
 }
 
 export interface LogSync {
@@ -121,7 +127,16 @@ export function createLogSync(deps: SyncDeps): LogSync {
   let store: LogStore | null = null;
   let opening: Promise<LogStore> | null = null;
   let stopped = false;
-  let state: SyncState = { ready: false, entries: [], pending: 0, status: "saved" };
+  let state: SyncState = {
+    ready: false,
+    entries: [],
+    pending: 0,
+    status: "saved",
+    sentThisVisit: false,
+  };
+  /** Set when a read saw a change waiting to go; a later read with none waiting means it went. */
+  let sawWaiting = false;
+  let sentThisVisit = false;
   const listeners = new Set<() => void>();
   /** stop() can run while a request is out, so this is read again after every wait. */
   const isStopped = () => stopped;
@@ -149,7 +164,15 @@ export function createLogSync(deps: SyncDeps): LogSync {
     if (store === null || stopped) return;
     const [all, pending] = await Promise.all([store.allEntries(), store.pendingCount()]);
     if (isStopped()) return;
-    emit({ ready: true, entries: visible(all), pending, status: statusNow(pending) });
+    if (pending > 0) sawWaiting = true;
+    else if (sawWaiting) sentThisVisit = true;
+    emit({
+      ready: true,
+      entries: visible(all),
+      pending,
+      status: statusNow(pending),
+      sentThisVisit,
+    });
   }
 
   function getStore(): Promise<LogStore> {

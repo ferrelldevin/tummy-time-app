@@ -113,7 +113,7 @@ test("keyboard only: start and stop the timer, hear it is saved, and see it in t
   ).toBeVisible();
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();
 
-  await tabTo(page, page.getByRole("link", { name: "See your log" }));
+  await tabTo(page, page.getByRole("link", { name: "See every day" }));
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { level: 1, name: "Log" })).toBeFocused();
   await expect(page.getByRole("heading", { level: 2, name: "Today" })).toBeVisible();

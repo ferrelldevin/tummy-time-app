@@ -71,6 +71,7 @@ A study guide for the project, written for a CS student. One chapter per build b
 | Audit follow-ups | [The reset link is checked before the hash, and tests for no-owner families and every cross-site route](62-audit-api-fixes.md) | Written. Branch for review; one route reordered and tests added; API unit tests on a real database, lint, types; not tried on a real server. The per-address sign-in limit is left for a decision |
 | Design | [The logo, redrawn: First lift as one shape](66-logo-redrawn.md) | Written. Logo files, three color tokens and tests; no other style changes; unit tests, lint, types, build, size check; day and night pictures of the header, install card and icons; not tried on a real phone |
 | Design | [The header and the bar: "Worried?" at the top, three tabs below](71-header-and-bar.md) | Written. Draft pull request; unit tests with axe, lint, types; browser tests rewritten and run in GitHub's checks; day and night pictures at 360 wide; not tried on a real phone |
+| Design | [Home to Devin's pick, and the log inside the Timer](72-home-and-log-in-timer.md) | Written. Draft pull request on top of the header and bar; unit tests with axe, lint, types; browser tests updated and run in GitHub's checks; day and night pictures at 360 wide; not tried on a real phone |
 
 ## Open the project on your own computer
 

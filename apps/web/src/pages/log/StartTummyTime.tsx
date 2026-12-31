@@ -11,6 +11,7 @@ import { elapsedSeconds, timer } from "../../log/timer";
 import { useLogSync } from "../../log/useLogSync";
 import { useSession } from "../../session";
 import { en } from "../../strings/en";
+import { RecentLog } from "./RecentLog";
 import { SyncStatusLine } from "./SyncStatusLine";
 
 const t = en.startTummyTime;
@@ -177,10 +178,8 @@ export function StartTummyTime() {
             {t.addInstead}
           </Link>
         ) : null}
-        <Link to="/log" appearance="secondary">
-          {t.seeLog}
-        </Link>
       </div>
+      <RecentLog state={state} />
     </Page>
   );
 }
