@@ -28,7 +28,8 @@ import { ApiError } from "../http/api-rules.js";
  *
  * Another family's baby ID is never read or changed (threat model #8). Hide, show, delete and a
  * change with If-Match answer it exactly like an ID nobody has. A plain PUT answers 404 where a
- * fresh ID would add a baby, as the log PUT does; IDs are random, and nothing else is shown. Every route is a defineAccountRoute(): rows only through `account`.
+ * fresh ID would add a baby, as the log PUT does; IDs are random, and nothing else is shown.
+ * Every route is a defineAccountRoute(): rows only through `account`.
  */
 
 export interface BabyRouteDeps extends GuardDeps {

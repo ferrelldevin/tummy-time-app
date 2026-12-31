@@ -215,6 +215,21 @@ describe("a change sent with If-Match: *", () => {
     expect(await babies(token)).toEqual([]);
   });
 
+  it("a change to an icon another showing baby has answers 409 and changes nothing", async () => {
+    const { token } = await signUp(t);
+    await addBaby(token, "cat");
+    const dog = await addBaby(token, "dog");
+    const res = await t.app.inject({
+      method: "PUT",
+      url: `/api/babies/${dog.id}`,
+      headers: { ...SAME_SITE, ...cookieHeader(token), "if-match": "*" },
+      payload: { icon: "cat", color: "sun" },
+    });
+    expect(res.statusCode).toBe(409);
+    expect(errorCode(res)).toBe("icon_taken");
+    expect((await babies(token)).find((b) => b.id === dog.id)).toEqual(dog);
+  });
+
   it("answers another family's baby exactly like an ID nobody has", async () => {
     const a = await signUp(t);
     const b = await signUp(t);

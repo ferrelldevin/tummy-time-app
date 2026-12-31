@@ -15,7 +15,7 @@ Status: Proposed (Dec 31, 2026). Devin approved the stored items on 30 Dec 2026:
 - A new column, `tummy_logs.baby_id`, may be empty. A key on `(account_id, baby_id)` points at `babies (account_id, id)`, so **the database itself refuses a time that points at another family's baby**. An empty `baby_id` skips the check, so old times still work.
 - **A baby with times cannot be deleted** (the key is `NO ACTION`), and a deleted time still counts: it stays as a marked row so phones that were offline hear of it. So the delete route, under the account lock that time writes take, does one write per time that **marks it deleted and clears `baby_id`** with a new `rev`, so every phone hears of it, and only then deletes the baby row. A silent `ON DELETE SET NULL` was rejected: it would change rows without a new `rev`, and other phones would keep pointing at a baby that is gone. `NO ACTION` is checked at the end of the statement, so deleting a whole family still works.
 - **One icon per showing baby in a family.** A partial unique index on `(account_id, icon) WHERE hidden_at IS NULL` holds this in the database, so color is never the only way to tell two babies apart. A hidden baby frees its icon.
-- `babies` has no `rev` or `updated_at`: a family has 12 babies at most, so phones fetch the whole list on each sync, and a hide or a delete reaches every phone that way. No more stored fields.
+- `babies` has no `rev` or `updated_at`: a family has 12 showing babies and 40 in all at most, so phones fetch the whole list on each sync, and a hide or a delete reaches every phone that way. No more stored fields.
 - **At most 12 showing babies per family** (`BABIES_SHOWING_MAX`, equal to the number of icons). The API counts under the family's row lock, like the 20-helper limit; no real family should meet it.
 - The API also checks on every write that a time's baby belongs to the same family, in `src/db/account-scope.ts` (the next pull request). Another family's baby ID gets the same answer as a deleted one: the time is kept with no baby, so it says nothing about that family and is never lost. The check runs inside the account lock that deleting a baby also takes, so a baby cannot be deleted between the check and the write.
 
@@ -53,7 +53,7 @@ Status: Proposed (Dec 31, 2026). Devin approved the stored items on 30 Dec 2026:
 
 ## Built in four draft pull requests
 1. Data map, this record, the shared lists, and the `babies` table and `tummy_logs.baby_id` column (migration 0004). The data map test compares the live database with the map both ways, so the table ships with the map. The phone also starts reading log answers loosely here.
-2. Server and demo server: routes, the family check, the limit, and phones ignoring unknown fields.
+2. Server and demo server: routes, the family check, the limit.
 3. Phone: sync (babies before times), old entries, joining a family.
 4. Screens, built with the profile button Devin chose on Dec 30 and the swappable icon list. The privacy page's lines about the phone and about hiding or deleting a baby ship here, when they become true. The two server lines (a baby's icon and color; which baby each time was for) ship in part 1, because a test fails the build when a server table has no line on the privacy page.
 
