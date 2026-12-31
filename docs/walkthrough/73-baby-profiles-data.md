@@ -16,6 +16,7 @@ A family with twins or triplets needs each baby's tummy times kept apart. This c
 | The account guard knows the new table | `apps/api/test/account-scope-guard.test.ts` |
 | The data map test expects the new table | `apps/api/test/db/data-map.test.ts` |
 | What the database itself refuses | `apps/api/test/db/babies.test.ts` |
+| The privacy page's two server lines | `apps/web/src/strings/en.ts` (`privacy.saved.log`, `privacy.saved.babies`), `apps/web/src/privacy/privacy-coverage.ts` |
 | Decision record | `docs/adr/0026-baby-profiles.md` |
 
 ## 2. Why this way
@@ -150,6 +151,23 @@ New:
 The SQL pattern in the same file gains `|babies`. `data-map.test.ts` now expects `babies` in its table list. One of its own self-tests used a made-up table called `babies` to prove the check bites; it now uses `baby_names`, a table that must never exist.
 
 A new file, `test/db/babies.test.ts`, proves what the database refuses on its own, with made-up rows: a name in the icon or color column; a second showing baby with the same icon (a hidden one frees it); a time pointing at another family's baby; deleting a baby that still has times, even times already marked deleted. Marking them deleted and clearing `baby_id` lets the baby go. And deleting a family removes its babies and their times.
+
+### 3.7 The privacy page
+
+`PrivacyNotice.test.tsx` reads the data map's server tables and the schema's tables, and fails unless each has a line on the "Your privacy" page (`privacy-coverage.ts`). So the new table brings its line. Old:
+
+```ts
+log: "Each tummy time: when it started, how long it lasted, and who logged it.",
+```
+
+New:
+
+```ts
+log: "Each tummy time: when it started, how long it lasted, which baby it was for, and who logged it.",
+babies: "An icon and a color for each baby, so you can tell their times apart.",
+```
+
+and `babies: ["babies"]` in `SERVER_TABLES`. The words are the plan's, as approved. The lines about the phone and about hiding or deleting a baby wait for the screens.
 
 ## 4. Build it yourself, and run it
 

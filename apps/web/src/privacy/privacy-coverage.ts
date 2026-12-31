@@ -19,6 +19,7 @@ export const SERVER_TABLES: Readonly<Record<string, readonly Saved[] | null>> = 
   login_identities: ["provider"],
   password_resets: ["reset"],
   caregivers: ["people"],
+  babies: ["babies"],
   study_participants: null,
   study_events: null,
 };
@@ -38,8 +39,8 @@ export const PHONE_ROWS: readonly (readonly [where: string, covers: readonly Pho
   ["Cache storage", null], // the app's own files, no family data
   ["sessionStorage `tummy-demo-update`", null], // demo build only: build file names and a screen
   ["localStorage `tummy-plan`", ["answers", "progress"]],
-  // The optional display names for the caregiver and the baby. Not built yet. When it is built,
-  // `never.names` ("Your baby's name") stops being true on this phone and must change.
+  // The optional display name for the caregiver. Not built yet. A baby never gets a name
+  // (ADR 0026), so `never.names` ("Your baby's name") stays true.
   ["localStorage `tummy-plan`", null],
   ["IndexedDB `tummy-study`", null], // research only, switched off
   ["localStorage `tummy-demo-server`", null], // demo build only
