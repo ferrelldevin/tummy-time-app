@@ -159,3 +159,15 @@ export {
 } from "./caregivers.js";
 
 export { isSafetyBasics } from "./safety-basics.js";
+export {
+  BABIES_SHOWING_MAX,
+  BABY_COLORS,
+  BABY_ICONS,
+  BABY_WORD_PATTERN,
+  babyColorSchema,
+  babyIconSchema,
+  isBabyColor,
+  isBabyIcon,
+  type BabyColor,
+  type BabyIcon,
+} from "./babies.js";

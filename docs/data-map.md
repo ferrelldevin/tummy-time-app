@@ -59,6 +59,7 @@ One row per tummy time.
 | updated_at | When it last changed | Sync, support | No |
 | deleted_at | Set when deleted | Lets a delete reach the other phone | No |
 | caregiver_id | Who logged it. **Set by the server from the session when the entry is first saved, never from what the phone sends;** an edit or undo never changes it. Empty for entries saved before this change | Show who did each tummy time; the owner's view | Low: points at a first name inside the family |
+| baby_id | Which baby this tummy time was for, picked on the phone (ADR 0026). The server checks that the baby belongs to the same family. Empty for entries saved before baby profiles, until the family says whose they are, and emptied if that baby is deleted | Keep each baby's times and totals apart | Low: points at an icon and a color inside the family |
 
 ### audit_events
 A security record of account events.
@@ -143,7 +144,7 @@ Switched off with the table above. Each event's fields go into these columns; th
 | phone_time | When it happened, by the phone's clock | Order events recorded offline | Low: a time, tied to no name |
 | server_time | When it arrived | Check the phone's clock | No |
 
-Not in any study table: names, free-text notes, exact dates of birth or due dates, device IDs, network addresses. A separate contact list for future contact, if the IRB allows one, is never joined to these tables.
+Not in any study table: names, free-text notes, exact dates of birth or due dates, device IDs, network addresses. Baby profiles are never joined to the study tables, and no event carries a baby ID. A separate contact list for future contact, if the IRB allows one, is never joined to these tables.
 
 ### caregivers
 One row per person who uses the family: the owner, and each helper who used the family code. A family can have at most 20 helper caregivers; the owner's own row does not count toward that limit.
@@ -157,6 +158,20 @@ One row per person who uses the family: the owner, and each helper who used the 
 | login_id | The owner sign-in this row belongs to. Empty for helpers | Ask the owner once, not on every phone | No |
 | basics_done_at | When this person finished the short start (the basics, how to log). Empty until then | Show the owner who has had the basics; stop reminding the person | Low: a time |
 | created_at | When the row was made | Support | No |
+
+### babies
+One row per baby in a family (ADR 0026). An icon and a color tell babies apart. No name, no birth date, no age. A family can show at most 12 babies, and an icon is used once among the babies it shows.
+
+| Field | What it is | Why we need it | Personal? |
+|---|---|---|---|
+| id | Random ID made on the phone | Links tummy times to this baby; lets a phone resend safely | No |
+| account_id | Which family | Ownership; every query filters by it | No |
+| icon | One of 12 fixed picture words, kept in one list (`BABY_ICONS` in `packages/shared/src/babies.ts`). Today the "Solid animals" set: bear, bunny, cat, dog, elephant, fish, fox, frog, penguin, snail, squirrel, whale. The list follows the icon set Devin picks | Tell babies apart with no name | No |
+| color | One of six fixed color words (`BABY_COLORS`): sage, sun, teal, lilac, clay, sky | Same | No |
+| hidden_at | When the family chose "Stop showing this baby". Empty while the baby is showing. We never ask why | Put a baby away and keep the times | Low: a time, tied to no name or reason |
+| created_at | When the row was made | The order on screen | No |
+
+**Approved by Devin on 30 Dec 2026:** the icon, the color and which baby each time belongs to (3:34 PM), and the time a baby was hidden, the week the setup answers were given and the setup answers once per baby with the baby picked last (3:39 PM, the two phone-only items are below). No photos, names, birth dates, "twin" or "triplet", or anything that ties a baby to the study.
 
 ## Who is using the family code (ADR 0015)
 
@@ -180,7 +195,7 @@ At most 20 helpers per family (a limit that stops a script from filling the tabl
 |---|---|---|---|
 | Cookie | Session token (HttpOnly, so page scripts cannot read it) | Stay signed in | Sign-out, expiry |
 | Cookie `__Host-tummy_oidc` | Only during a "sign in with" round trip: the provider, a random state value, a nonce and the PKCE verifier, signed by the server (HttpOnly) (ADR 0014) | Check that the answer from Google or Microsoft belongs to the sign-in this phone started | When the round trip ends, or after 10 minutes |
-| IndexedDB | This account's tummy logs (the same fields as the server, including the caregiver ID that says who logged each one, plus a "could not be saved" mark; caregivers' names are never stored here, only held in memory while the app is open), the outbox of unsent changes (which entry, save or delete, whether a save is an edit that may only change an entry still on the server (ADR 0016), and its order in line), the last `rev` seen | Work offline, sync | Sign-out here or everywhere, account deletion, the server saying this phone is no longer signed in, and before a new sign-in or sign-up |
+| IndexedDB | This account's tummy logs (the same fields as the server, including the caregiver ID that says who logged each one and the baby ID that says whose time it was, plus a "could not be saved" mark; caregivers' names are never stored here, only held in memory while the app is open), the outbox of unsent changes (which entry, save or delete, whether a save is an edit that may only change an entry still on the server (ADR 0016), and its order in line), the last `rev` seen; the family's babies (ID, icon, color, order, and hidden or not) (ADR 0026) | Work offline, sync | Sign-out here or everywhere, account deletion, the server saying this phone is no longer signed in, and before a new sign-in or sign-up |
 | Cache storage | The app's own built files only: page, scripts (lessons and When to call are compiled into them), styles, manifest, icons. Never an answer from the API; a build check and a browser test enforce that | Open without signal | Replaced as a whole when the app updates. Kept on sign-out, because it holds no account data |
 | sessionStorage `tummy-demo-update` | Approved by Devin (PR 99). Demo build only: the names of the demo's built files for each version this tab ran or reloaded toward, with when (dropped after 10 minutes, at most 8); and, only across a reload the demo's own version check makes, the address of the screen the person was on (for example `/lessons`), read back once by the next start. No person, no account, no answers | Never reload in a loop, or back to an older version, when the host's copies disagree; reopen the same screen after the update reload instead of Home | Closing the tab or the home screen app; each version after 10 minutes; the screen as soon as it is read back (ignored if older than 1 minute). Never in the real build |
 
@@ -197,7 +212,7 @@ At most 20 helpers per family (a limit that stops a script from filling the tabl
 
 | Where | What | Why | Cleared when |
 |---|---|---|---|
-| localStorage `tummy-plan` | "Getting started" answers as ranges only: baby's age range (for example "2 to 4 months"), how many weeks of pregnancy at birth as a range (for example "28 to 33 weeks", or "not sure"), up to three topic flags (spit-up, tubes or wires, head turns), "how is it going" (one of four choices); the IDs of lessons marked done; and, for each lesson with a "Try it" activity, what happened to it: "done" or "saved for later", the "How did it go?" answer if one was given (one of four fixed choices: really well, okay, a little hard, we had to stop), and whether the later check-in was closed without an answer | Pick and order the lessons, show the corrected-age range, remind the caregiver once about an activity they saved for later |  "Start over on this phone" on About, signing out (here or everywhere), deleting the account, or clearing the browser. Kept when a session ends on its own, because nobody chose that |
+| localStorage `tummy-plan` | For each baby (ADR 0026, approved by Devin on 30 Dec 2026): a random ID, the icon and color, and the "Getting started" answers as ranges only, with the week they were given, so the age range can move on; also which baby was picked last. Lessons done and lesson activities stay once per phone, not per baby. The answers are: baby's age range (for example "2 to 4 months"), how many weeks of pregnancy at birth as a range (for example "28 to 33 weeks", or "not sure"), up to three topic flags (spit-up, tubes or wires, head turns), "how is it going" (one of four choices); the IDs of lessons marked done; and, for each lesson with a "Try it" activity, what happened to it: "done" or "saved for later", the "How did it go?" answer if one was given (one of four fixed choices: really well, okay, a little hard, we had to stop), and whether the later check-in was closed without an answer | Pick and order the lessons, show the corrected-age range, remind the caregiver once about an activity they saved for later |  "Start over on this phone" on About, signing out (here or everywhere), deleting the account, or clearing the browser. Kept when a session ends on its own, because nobody chose that |
 | localStorage `tummy-plan` | An optional display name for the caregiver and one for the baby, as typed (up to 40 characters each). Not built yet | Lets the app greet the family by name | The same as the rest of `tummy-plan`. Never sent to the server, never in an event, never in a log; a test fails the build if a name appears in any request |
 | IndexedDB `tummy-study` | Only while the study is on and this caregiver has consented: research events waiting to be sent (the fields in `study_events` above, minus `server_time`) | Keep events recorded offline until they can be sent | Each event once the server has answered for it; the whole store on sign-out, account deletion, or when the server says the study is off. Never created while the study is off: browser tests walk the guided and scrolling lessons, Getting started and saving a tummy time, and a unit test the check-in, and find no outbox and no request to `/api/study` |
 | localStorage `tummy-demo-server` | Demo build only (`docs/demo.md`): the pretend server's accounts, PINs in plain text, sessions and logs, all made up. With owner sign-in (ADR 0014), also an owner email as typed (the sign-up screens ask for a made-up one). Passwords are never saved; they stay in the page's memory | Lets the demo run with no server | "Reset the demo" on About, or clearing the browser. Never in the real build |
@@ -228,6 +243,7 @@ Request method, path, status, duration, a random request ID. Never: PIN, family 
 | Audit events | 180 days, removed by the daily cleanup once it is scheduled on the server |
 | Owner sign-in and linked providers (ADR 0014) | Deleted with the family |
 | Caregivers: first name or nickname, who they are to the baby, basics done (ADR 0015) | Deleted with the family. One caregiver cannot be removed or renamed on their own yet |
+| Babies: icon and color (ADR 0026) | Until the family deletes that baby, or the family. Deleting a baby also deletes that baby's tummy times. Hiding a baby keeps both |
 | Password reset links (ADR 0014) | Removed by the daily cleanup once they have run out (30 minutes) or been used |
 | Backups | In a private folder on the server's disk. 30 days, then the backup script deletes them (to confirm with whoever runs the server). Unencrypted until that is decided |
 

@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  BABY_WORD_PATTERN,
   CAREGIVER_NAME_MAX,
   bornEarlyBands,
   childrenCountChoices,
@@ -138,6 +139,9 @@ export const tummyLogs = pgTable(
     caregiverId: uuid("caregiver_id").references((): AnyPgColumn => caregivers.id, {
       onDelete: "set null",
     }),
+    // Which baby it was for (ADR 0026), picked on the phone. The API checks the baby is in the same
+    // family on every write. Emptied if that baby is deleted, so a time is never lost over a baby.
+    babyId: uuid("baby_id").references((): AnyPgColumn => babies.id, { onDelete: "set null" }),
   },
   (t) => [
     // "Everything for this account after rev N": the one query sync runs on every pull.
@@ -287,6 +291,37 @@ export const caregivers = pgTable(
  * One row per caregiver who consented, inside a family account. The caregiver picks who they
  * are (relationship) at consent (Block 15). Fixed choices and ranges only.
  */
+/**
+ * One row per baby in a family (ADR 0026): an icon and a color, no name, no birth date, no age.
+ * The allowed words live in one list, packages/shared/src/babies.ts; the database checks only
+ * their shape, so the icon set can be swapped in that one place.
+ */
+export const babies = pgTable(
+  "babies",
+  {
+    // Made on the phone (a random UUID), like a tummy time, so a resend is harmless.
+    id: uuid("id").primaryKey(),
+    accountId: uuid("account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    icon: text("icon").notNull(),
+    color: text("color").notNull(),
+    // Set when the family chose "Stop showing this baby". The app never asks why.
+    hiddenAt: timestamptz("hidden_at"),
+    createdAt: timestamptz("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("babies_account_id_idx").on(t.accountId),
+    // An icon is used once among a family's showing babies, so color is never the only way to
+    // tell two babies apart. A hidden baby frees its icon.
+    uniqueIndex("babies_account_id_icon_showing_key")
+      .on(t.accountId, t.icon)
+      .where(sql`${t.hiddenAt} IS NULL`),
+    check("babies_icon_shape", sql`${t.icon} ~ ${sql.raw(`'${BABY_WORD_PATTERN.source}'`)}`),
+    check("babies_color_shape", sql`${t.color} ~ ${sql.raw(`'${BABY_WORD_PATTERN.source}'`)}`),
+  ],
+);
+
 export const studyParticipants = pgTable(
   "study_participants",
   {
