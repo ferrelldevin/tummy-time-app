@@ -124,6 +124,7 @@ describe("answers the phone reads (ADR 0026)", () => {
 
   it("still checks the fields it knows", () => {
     expect(logEntryReadSchema.safeParse({ ...entry, durationSeconds: 0 }).success).toBe(false);
+    expect(logEntryReadSchema.safeParse({ ...entry, rev: undefined }).success).toBe(false);
   });
 
   it("keeps requests strict: a PUT with an unknown field is refused", () => {

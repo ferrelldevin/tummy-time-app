@@ -16,6 +16,7 @@ A family with twins or triplets needs each baby's tummy times kept apart. This c
 | The account guard knows the new table | `apps/api/test/account-scope-guard.test.ts` |
 | The data map test expects the new table | `apps/api/test/db/data-map.test.ts` |
 | What the database itself refuses | `apps/api/test/db/babies.test.ts` |
+| The phone reads log answers with a field it does not know | `packages/shared/src/logs.ts` (`logEntryReadSchema`, `logsPageReadSchema`), `apps/web/src/log/engine.ts`, `packages/shared/test/logs.test.ts` |
 | The privacy page's two server lines | `apps/web/src/strings/en.ts` (`privacy.saved.log`, `privacy.saved.babies`), `apps/web/src/privacy/privacy-coverage.ts` |
 | Decision record | `docs/adr/0026-baby-profiles.md` |
 
@@ -168,6 +169,26 @@ babies: "An icon and a color for each baby, so you can tell their times apart.",
 ```
 
 and `babies: ["babies"]` in `SERVER_TABLES`. The words are the plan's, as approved. The lines about the phone and about hiding or deleting a baby wait for the screens.
+
+### 3.8 The phone reads answers loosely, one step early
+
+The phone read every log answer with a strict schema, which refuses any field it does not know. Part 2 makes the server send `babyId` on every time. An app that was already open would then refuse every page of the log and stop syncing, and so would this build's demo if part 2 were ever rolled back. So the phone learns to ignore new fields here, one step before the server sends one. In `logs.ts`, new:
+
+```ts
+export const logEntryReadSchema = z.object(logEntrySchema.shape);
+export const logsPageReadSchema = z.object({
+  ...logsPageSchema.shape,
+  entries: z.array(logEntryReadSchema).max(LOG_PAGE_SIZE),
+});
+```
+
+`z.object` drops a field it does not know; `z.strictObject` refuses it. In `engine.ts`, old:
+
+```ts
+import { logEntrySchema, logsPageSchema, type LogEntry, type PutLogBody } from "@tummy/shared";
+```
+
+New: the two read schemas, used in the same three places. The API still answers with the strict schemas, and every request body stays strict.
 
 ## 4. Build it yourself, and run it
 
