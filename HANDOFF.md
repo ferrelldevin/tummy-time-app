@@ -16,7 +16,7 @@ A few words used below: **the studio design** is the look Devin picked in a desi
 
 ## Merge order for one yes (written Dec 31; nothing merged or published)
 
-Eleven draft PRs now sit in one line, each on top of the one before, so one yes from Devin can be carried out in one merge and undone in one step. Top of the line: PR 152 (`claude/lesson-1a-story-cards`), which holds all eleven. Checked together on PR 152's branch: web unit tests (1,658), types and lint; CI runs the rest on each PR.
+Eleven draft PRs now sit in one line (159 and 161 start from `main` and join through later merges; every other PR sits on the one before it), so one yes from Devin can be carried out in one merge and undone in one step. Top of the line: PR 152 (`claude/lesson-1a-story-cards`), which holds all eleven. Checked together on PR 152's branch: web unit tests (1,658), types and lint; CI runs the rest on each PR.
 
 | Order | PR | What changes on screen |
 |---|---|---|
@@ -39,11 +39,11 @@ Eleven draft PRs now sit in one line, each on top of the one before, so one yes 
 3. PRs 158, 159 and 161 (base `main`) show as merged by themselves. Close 160, 162 to 166 and 155 with a comment: "Merged into main through PR 152."
 4. Nothing publishes: the public demo changes only when "Publish the demo" is run, on its own yes.
 
-**To undo in one step:** the **Revert** button on PR 152, then merge the revert PR it opens (or, on a computer: `git revert -m 1 <the merge commit>` and push). `main` is then back to step 1's commit, with the history kept.
+**To undo in one step:** the **Revert** button on PR 152, then merge the revert PR it opens (or, on a computer: `git revert -m 1 <the merge commit>` and push). `main` is then back to step 1's commit, with the history kept. The PRs' commits stay in `main`'s history, so merging the same branches again later brings nothing: to land them again, revert the revert.
 
 **Before merging, worth knowing:**
 
-- 161 to 163 add a database table and a migration (`apps/api/drizzle/0004_babies.sql`). It runs only when someone runs `pnpm db:migrate` against a database; the public demo is a static build with no server, and this repo deploys no API yet. A revert before any server runs it leaves nothing behind.
+- 161 to 163 add a database table and a migration (`apps/api/drizzle/0004_babies.sql`). It runs only through `pnpm db:migrate`, `pnpm db:reset`, `infra/deploy.sh` or the API tests' own setup, each against a database; the public demo is a static build with no server, and this repo deploys no API yet. A revert before any server runs it leaves nothing behind.
 - Still open on the review board and not settled by merging: the lessons list layout, the lesson screen style, the locked Timer, the sign-in design and the baby icon set (164 uses the "Solid animals" set until Devin picks).
 - Not tried on a real phone. The WebKit walk (`.github/workflows/webkit-walk.yml`) is Safari's engine at iPhone sizes, not an iPhone.
 
