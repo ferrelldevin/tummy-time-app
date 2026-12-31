@@ -280,7 +280,9 @@ export function AddBaby() {
       const answers = planStore.get().babyAnswers;
       const like = others.find((b) => answers[b.id] !== undefined);
       if (like) {
+        // Replace: Back from the questions must not open a fresh Add a baby form.
         void navigate("/getting-started", {
+          replace: true,
           state: startForState(
             { id: added.id, word: babyWord(added) },
             { id: like.id, word: babyWord(like) },
@@ -289,7 +291,7 @@ export function AddBaby() {
         return;
       }
     }
-    void navigate("/start-tummy-time", { state: { babyMessage: message } });
+    void navigate("/start-tummy-time", { replace: true, state: { babyMessage: message } });
   }
 
   return (

@@ -23,6 +23,9 @@ const YourLessons = lazy(() =>
 );
 const TodayCard = lazy(() => import("./log/LogRoutes").then((m) => ({ default: m.TodayCard })));
 const AnswersCard = lazy(() => import("./log/LogRoutes").then((m) => ({ default: m.AnswersCard })));
+const GettingStartedLink = lazy(() =>
+  import("./log/LogRoutes").then((m) => ({ default: m.GettingStartedLink })),
+);
 
 /**
  * Home. By Devin's decision (studio-picks.json "departures") it opens with the next lesson
@@ -49,6 +52,12 @@ export function Home() {
   // The timer opens after the first lesson (ADR 0024). Until then Home offers that lesson in the
   // timer's place. "Baby crying?" and "When to call" never wait for a lesson.
   const timerOpen = useTimerOpen();
+  const setUpLink = (
+    <Link to="/getting-started" appearance="primary">
+      {en.home.setUpButton}
+      <Icon name="arrowRight" />
+    </Link>
+  );
 
   // Each studio section is built once here; HOME_ORDER (the studio's saved order) says where it
   // goes. The keys mean what they mean in the studio (studio-picks.json, "homeSections").
@@ -77,10 +86,17 @@ export function Home() {
             <div className="stack">
               <h2 id="setup-title">{en.home.setUpTitle}</h2>
               <p>{en.home.setUpBody}</p>
-              <Link to="/getting-started" appearance="primary">
-                {en.home.setUpButton}
-                <Icon name="arrowRight" />
-              </Link>
+              {status === "signedIn" ? (
+                // With two or more babies, it names the picked baby (ADR 0026).
+                <Suspense fallback={setUpLink}>
+                  <GettingStartedLink appearance="primary">
+                    {en.home.setUpButton}
+                    <Icon name="arrowRight" />
+                  </GettingStartedLink>
+                </Suspense>
+              ) : (
+                setUpLink
+              )}
             </div>
           </section>
         )}

@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import type { Lesson } from "@tummy/shared";
 import { Illustration } from "../components/Illustration";
 import { LessonRow } from "../components/LessonRow";
@@ -12,6 +13,10 @@ import { planForAll } from "../plan/pathways";
 import { allAnswers, usePlan } from "../plan/store";
 import { en } from "../strings/en";
 
+const GettingStartedLink = lazy(() =>
+  import("./log/LogRoutes").then((m) => ({ default: m.GettingStartedLink })),
+);
+
 /**
  * The lessons. With answers from "Getting started", the caregiver's plan comes first, with
  * progress, then every other lesson. Every draft shows the Draft tag, and with any draft the Draft
@@ -24,6 +29,11 @@ export function Lessons({ lessons }: { lessons: readonly Lesson[] }) {
   const { done } = planState;
   const answers = allAnswers(planState);
   const hasPlan = answers.length > 0;
+  const setUpLink = (
+    <Link to="/getting-started" appearance="primary">
+      {en.lessons.setUpButton}
+    </Link>
+  );
   if (lessons.length === 0) {
     return (
       <Page title={en.lessons.title}>
@@ -65,9 +75,17 @@ export function Lessons({ lessons }: { lessons: readonly Lesson[] }) {
           <Illustration scene="path" className="setup-card__art" />
           <div className="stack">
             <p>{en.lessons.setUp}</p>
-            <Link to="/getting-started" appearance="primary">
-              {en.lessons.setUpButton}
-            </Link>
+            {planState.pickedBabyId !== null ? (
+              // A family with babies (sign-out clears the pick): with two or more, it names the
+              // picked baby (ADR 0026).
+              <Suspense fallback={setUpLink}>
+                <GettingStartedLink appearance="primary">
+                  {en.lessons.setUpButton}
+                </GettingStartedLink>
+              </Suspense>
+            ) : (
+              setUpLink
+            )}
           </div>
         </section>
       )}

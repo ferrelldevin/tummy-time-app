@@ -6,7 +6,14 @@ import { Choice } from "../../components/Choice";
 import { Page } from "../../components/Page";
 import { ageChoices, bornChoices } from "../../plan/corrected-age";
 import type { AgeChoice, BornChoice } from "../../plan/corrected-age";
-import { goingChoices, planStore, topicChoices, usePlan, weekOf } from "../../plan/store";
+import {
+  allAnswers,
+  goingChoices,
+  planStore,
+  topicChoices,
+  usePlan,
+  weekOf,
+} from "../../plan/store";
 import { readStartFor } from "../../plan/start-for";
 import type { Going, Topic } from "../../plan/store";
 import { en } from "../../strings/en";
@@ -15,6 +22,15 @@ import { recordEvent } from "../../study/recorder";
 import { useFocusAfterSubmit } from "../account/forms";
 
 const t = en.start;
+
+/** The pathway tags of the one plan for every baby on this phone, sorted (ADR 0026). */
+function planTags(): string[] {
+  const tags = new Set<string>();
+  for (const answers of allAnswers(planStore.get())) {
+    for (const tag of tagsFor(answers)) tags.add(tag);
+  }
+  return [...tags].sort();
+}
 
 function fill(template: string, values: Record<string, string | number>): string {
   return template.replace(/\{(\w+)\}/g, (_, k: string) => String(values[k] ?? ""));
@@ -36,15 +52,27 @@ export function GettingStarted() {
   const location = useLocation();
   const plan = usePlan();
   const startFor = readStartFor(location.state);
-  const target =
-    startFor?.baby ??
-    (plan.pickedBabyId !== null &&
-    (plan.babyAnswers[plan.pickedBabyId] !== undefined || plan.profile === null)
-      ? plan.pickedBabyId
-      : null);
+  // Whose answers these are, fixed when the screen opens: a sync during the questions can change
+  // the picked baby, and the answers must still go to the baby the screen was opened for.
+  const [fixed] = useState(() => {
+    const target =
+      startFor?.baby ??
+      (plan.pickedBabyId !== null &&
+      (plan.babyAnswers[plan.pickedBabyId] !== undefined || plan.profile === null)
+        ? plan.pickedBabyId
+        : null);
+    const savedNow = target ? plan.babyAnswers[target] : undefined;
+    const likeNow = startFor?.like ? plan.babyAnswers[startFor.like.id] : undefined;
+    // Only answers with their week: copying answers with no week would let the two ages drift.
+    const offerSame = Boolean(startFor?.like && likeNow?.week && !savedNow && !(target === null));
+    return { target, likeId: startFor?.like?.id ?? null, offerSame };
+  });
+  const { target, offerSame } = fixed;
   const saved = target ? plan.babyAnswers[target]?.profile : plan.profile;
-  const like = startFor?.like ? plan.babyAnswers[startFor.like.id] : undefined;
-  const offerSame = Boolean(startFor?.like && like && !saved);
+  // The week the saved answers were given: kept when the age and how early stay the same, so
+  // changing only the topics does not make the baby younger again.
+  const savedWeek = target ? (plan.babyAnswers[target]?.week ?? null) : plan.profileWeek;
+  const like = fixed.likeId ? plan.babyAnswers[fixed.likeId] : undefined;
   // Step 0 is "Same age and just as early?"; after a yes, questions 3 and 4 are numbered 1 and 2.
   const [step, setStep] = useState(offerSame ? 0 : 1);
   const [copied, setCopied] = useState(false);
@@ -88,6 +116,9 @@ export function GettingStarted() {
       setCopied(true);
       setStep(3);
     } else {
+      // "No" after a "Yes" and Back: the other baby's answers are not this baby's.
+      setAge(saved?.age ?? null);
+      setBorn(saved?.born ?? null);
       setCopied(false);
       setStep(1);
     }
@@ -107,20 +138,21 @@ export function GettingStarted() {
       return;
     }
     if (age && born && topics && going) {
+      const now = new Date();
+      const sameAge = saved?.age === age && saved.born === born;
+      const week =
+        copied && like?.week ? like.week : sameAge && savedWeek ? savedWeek : weekOf(now);
+      const before = planTags();
       if (target) {
-        planStore.saveBabyAnswers(
-          target,
-          { age, born, topics, going },
-          copied && like ? (like.week ?? weekOf(new Date())) : undefined,
-        );
+        planStore.saveBabyAnswers(target, { age, born, topics, going }, week);
       } else {
-        planStore.saveProfile({ age, born, topics, going });
+        planStore.saveProfile({ age, born, topics, going }, now, week);
       }
-      // Research event (Block 10): the pathway tags only. Nothing unless the study is on.
-      recordEvent({
-        type: "pathway_chosen",
-        pathways: [...tagsFor({ age, born, topics, going })].sort(),
-      });
+      // Research event (Block 10): the pathway tags only, for the one plan that covers every
+      // baby, and only when that plan changed, so the events never count the babies. Nothing
+      // unless the study is on.
+      const after = planTags();
+      if (after.join() !== before.join()) recordEvent({ type: "pathway_chosen", pathways: after });
       void navigate("/your-plan");
     }
   }
@@ -141,6 +173,7 @@ export function GettingStarted() {
           baby={startFor.word}
           other={startFor.like.word}
           onAnswer={same}
+          onBack={back}
           titleRef={sameTitle}
         />
       ) : (
@@ -306,24 +339,35 @@ export function GettingStarted() {
   }
 }
 
-/** "Is Bear the same age as Fox, and born just as early?" Two buttons, the question as legend. */
+/**
+ * "Is Bear the same age as Fox, and born just as early?" A heading, its hint, two buttons, and Back,
+ * as on the questions.
+ */
 function SameAge({
   baby,
   other,
   onAnswer,
+  onBack,
   titleRef,
 }: {
   baby: string;
   other: string;
   onAnswer: (yes: boolean) => void;
+  onBack: () => void;
   titleRef: RefObject<HTMLHeadingElement | null>;
 }) {
   return (
-    <section className="stack question" aria-labelledby="same-age-title">
+    <section
+      className="stack question"
+      aria-labelledby="same-age-title"
+      aria-describedby="same-age-hint"
+    >
       <h2 id="same-age-title" className="question__title" ref={titleRef} tabIndex={-1}>
         {fill(t.sameAge.question, { baby, other })}
       </h2>
-      <p className="question__hint">{t.sameAge.hint}</p>
+      <p id="same-age-hint" className="question__hint">
+        {t.sameAge.hint}
+      </p>
       <div className="button-row">
         <Button
           variant="secondary"
@@ -341,6 +385,10 @@ function SameAge({
           {t.sameAge.yes}
         </Button>
       </div>
+      <Button variant="secondary" onClick={onBack}>
+        <Icon name="arrowLeft" />
+        {t.back}
+      </Button>
     </section>
   );
 }

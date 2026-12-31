@@ -263,6 +263,9 @@ export const en = {
     // Two or more babies: one line each, in the order they were added. {baby} is the icon word.
     correctedTitleMany: "Corrected ages",
     answerFor: "Answer 4 questions for {baby}",
+    // After each baby's age line; the full words are what a screen reader says.
+    changeShort: "Change",
+    changeFor: "Change {baby}'s answers",
     correctedWhat: "Corrected age is your baby's age minus how many weeks early they were born.",
     // {range} is a length such as "2 to 4 months" or "3 to 8 weeks".
     correctedRange: "About {range}",
@@ -394,12 +397,19 @@ export const en = {
     answersGive: "Use for this baby",
     answersNotNow: "Not now",
     answersGiven: "The answers are now {baby}'s.",
+    // When every baby showing already has answers: the older ones are offered for removal.
+    answersAllHave:
+      "Every baby here already has answers. These older ones are not used for any baby.",
+    answersForget: "Remove these answers",
+    answersForgotten: "The older answers are removed.",
+    answersNotNowDone: "OK. Home will ask again next time.",
     // Home, when a baby's answers do not say which week they were given. {age} is an age choice
     // such as "2 to 4 months".
     stillRightTitle: "Is {baby} still {age}?",
     stillRightBody: "From now on, the age moves on by itself as the weeks go by.",
     stillRightYes: "Yes, still right",
     stillRightChange: "Change the answers",
+    stillRightKept: "Thanks. {baby}'s age will move on from this week.",
     // The words for each icon, shown under it or read with it, so color is never the only clue.
     // Keyed by the icon words in BABY_ICONS (packages/shared/src/babies.ts); a test checks each has one.
     iconWords: {

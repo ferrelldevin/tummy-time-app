@@ -1,38 +1,34 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { BabyPicker } from "../../babies/BabyPicker";
 import { babyWord } from "../../babies/BabyAvatar";
+import { silentOwner } from "../../babies/useAnswersHousekeeping";
 import { useBabies } from "../../babies/useBabies";
 import { Button } from "../../components/Button";
 import { Link } from "../../components/Link";
 import { fill } from "../../log/format";
 import { startForState } from "../../plan/start-for";
-import { planStore, usePlan } from "../../plan/store";
+import { answersAskIsPutOff, planStore, putOffAnswersAsk, usePlan } from "../../plan/store";
 import { en } from "../../strings/en";
 
 const t = en.babies;
-
-/** "Not now" holds for this visit only: it is never stored. */
-let notNow = false;
-
-/** Tests only: forget "Not now". */
-export function resetAnswersCard(): void {
-  notNow = false;
-}
 
 /**
  * Home, signed in, once the family's babies are known (ADR 0026). At most one of two asks:
  *
  * 1. "Whose are your Getting started answers?" This phone has answers that belong to no baby, and
  *    the family has babies the phone cannot match them to by itself: a phone that answered before
- *    it joined the family, or answers from before baby profiles. Pick a baby, or say they are for
- *    a new baby, which opens Add a baby. Without this, two parents of twins could end up with
- *    four babies' worth of answers for two babies.
+ *    it joined the family, or answers from before baby profiles. Pick a baby that has no answers
+ *    yet (never one that has: its own answers stay), or say they are for a new baby, which opens
+ *    Add a baby. When every baby showing already has answers, the older ones can be removed.
+ *    "Not now" holds for this visit (plan/store.ts).
  * 2. "Is Fox still 2 to 4 months?" The picked baby's answers do not say which week they were
  *    given (they came from before the week was kept). Yes counts them from this week, so the age
  *    moves on from now; "Change the answers" asks the questions again.
  *
  * Neither names anything about the baby but its icon word. Nothing is asked about a hidden baby.
+ * After an answer the card goes: focus moves to the screen's heading, and the status line, always
+ * drawn, says what happened.
  */
 export function AnswersCard() {
   const babies = useBabies();
@@ -41,91 +37,128 @@ export function AnswersCard() {
   const [choice, setChoice] = useState<string | null>(null);
   const [done, setDone] = useState("");
   const [, rerender] = useState(0);
-  // Said once the card has gone: the card going and the age line changing show it on screen.
+
+  useEffect(() => {
+    if (done === "") return;
+    document.querySelector<HTMLElement>(".page-heading")?.focus();
+  }, [done]);
+
+  function answered(message: string) {
+    // A new message each time, so the effect runs even when the words repeat.
+    setDone((before) => (before === message ? `${message}\u00a0` : message));
+  }
+
   const status = (
     <p role="status" className="visually-hidden">
       {done}
     </p>
   );
-  if (!babies.known) return status;
+  let card = null;
 
-  // A family with one baby and no answers for it yet needs no ask: they become that baby's
-  // (babies/useAnswersHousekeeping.ts).
-  const theOneBaby = babies.all.length === 1 && Object.keys(plan.babyAnswers).length === 0;
-  const whose = !notNow && plan.profile !== null && babies.showing.length > 0 && !theOneBaby;
-  if (whose) {
-    const picked = choice ?? babies.showing[0]?.id ?? null;
-    return (
-      <section className="soft-card soft-card--lilac stack" aria-labelledby="answers-whose">
-        <h2 id="answers-whose">{t.answersWhoseTitle}</h2>
-        <p>{t.answersWhoseBody}</p>
-        <BabyPicker
-          legend={t.answersWhoseLegend}
-          babies={babies.showing}
-          value={picked}
-          onChange={setChoice}
-        />
-        <div className="button-row">
-          <Button
-            onClick={() => {
-              const baby = babies.showing.find((b) => b.id === picked);
-              if (!baby) return;
-              planStore.giveAnswersTo(baby.id);
-              planStore.pickBaby(baby.id);
-              setDone(fill(t.answersGiven, { baby: babyWord(baby) }));
-            }}
-          >
-            {t.answersGive}
-          </Button>
-          <Link to="/babies/new" state={{ answersForNew: true }} appearance="secondary">
-            {t.answersNewBaby}
-          </Link>
-        </div>
-        <Button
-          variant="secondary"
-          onClick={() => {
-            notNow = true;
-            rerender((n) => n + 1);
-          }}
-        >
-          {t.answersNotNow}
-        </Button>
-      </section>
-    );
-  }
-
-  const baby = babies.picked;
-  const answers = baby ? plan.babyAnswers[baby.id] : undefined;
-  if (baby && answers?.week === null) {
-    const word = babyWord(baby);
-    const age = en.start.age.choices[answers.profile.age];
-    const ageWords = age.charAt(0).toLowerCase() + age.slice(1);
-    return (
-      <section className="soft-card soft-card--sun stack" aria-labelledby="answers-still">
-        {status}
-        <h2 id="answers-still">{fill(t.stillRightTitle, { baby: word, age: ageWords })}</h2>
-        <p>{t.stillRightBody}</p>
-        <div className="button-row">
-          <Button
-            onClick={() => {
-              planStore.confirmAnswers(baby.id);
-            }}
-          >
-            {t.stillRightYes}
-          </Button>
+  if (babies.known) {
+    const whose =
+      !answersAskIsPutOff() &&
+      plan.profile !== null &&
+      babies.showing.length > 0 &&
+      !silentOwner(babies.all, plan);
+    const baby = babies.picked;
+    const answers = baby ? plan.babyAnswers[baby.id] : undefined;
+    if (whose) {
+      // Only babies with no answers yet: giving these answers never replaces a baby's own.
+      const open = babies.showing.filter((b) => plan.babyAnswers[b.id] === undefined);
+      const picked = open.find((b) => b.id === choice)?.id ?? open[0]?.id ?? null;
+      card = (
+        <section className="soft-card soft-card--lilac stack" aria-labelledby="answers-whose">
+          <h2 id="answers-whose">{t.answersWhoseTitle}</h2>
+          {open.length > 0 ? (
+            <>
+              <p>{t.answersWhoseBody}</p>
+              <BabyPicker
+                legend={t.answersWhoseLegend}
+                babies={open}
+                value={picked}
+                onChange={setChoice}
+              />
+            </>
+          ) : (
+            <p>{t.answersAllHave}</p>
+          )}
+          <div className="button-row">
+            {open.length > 0 ? (
+              <Button
+                onClick={() => {
+                  const chosen = open.find((b) => b.id === picked);
+                  if (!chosen) return;
+                  planStore.giveAnswersTo(chosen.id);
+                  planStore.pickBaby(chosen.id);
+                  answered(fill(t.answersGiven, { baby: babyWord(chosen) }));
+                }}
+              >
+                {t.answersGive}
+              </Button>
+            ) : (
+              <Button
+                variant="danger"
+                onClick={() => {
+                  planStore.forgetOwnAnswers();
+                  answered(t.answersForgotten);
+                }}
+              >
+                {t.answersForget}
+              </Button>
+            )}
+            <Link to="/babies/new" state={{ answersForNew: true }} appearance="secondary">
+              {t.answersNewBaby}
+            </Link>
+          </div>
           <Button
             variant="secondary"
             onClick={() => {
-              void navigate("/getting-started", {
-                state: startForState({ id: baby.id, word }),
-              });
+              putOffAnswersAsk();
+              rerender((n) => n + 1);
+              answered(t.answersNotNowDone);
             }}
           >
-            {t.stillRightChange}
+            {t.answersNotNow}
           </Button>
-        </div>
-      </section>
-    );
+        </section>
+      );
+    } else if (baby && answers?.week === null) {
+      const word = babyWord(baby);
+      const age = en.start.age.choices[answers.profile.age];
+      const ageWords = age.charAt(0).toLowerCase() + age.slice(1);
+      card = (
+        <section className="soft-card soft-card--sun stack" aria-labelledby="answers-still">
+          <h2 id="answers-still">{fill(t.stillRightTitle, { baby: word, age: ageWords })}</h2>
+          <p>{t.stillRightBody}</p>
+          <div className="button-row">
+            <Button
+              onClick={() => {
+                planStore.confirmAnswers(baby.id);
+                answered(fill(t.stillRightKept, { baby: word }));
+              }}
+            >
+              {t.stillRightYes}
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                void navigate("/getting-started", {
+                  state: startForState({ id: baby.id, word }),
+                });
+              }}
+            >
+              {t.stillRightChange}
+            </Button>
+          </div>
+        </section>
+      );
+    }
   }
-  return status;
+  return (
+    <>
+      {status}
+      {card}
+    </>
+  );
 }

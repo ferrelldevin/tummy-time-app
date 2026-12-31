@@ -97,6 +97,33 @@ New (`plan/pathways.ts`): `planForAll(profiles, lessons)` joins every baby's tag
 
 `useAnswersHousekeeping(known, all)` runs with the header's baby button, once the babies are known. It drops a deleted baby's answers, gives the phone's own answers to the family's only baby, and keeps `pickedBabyId` on the baby the screens show, so Home's age line, which reads only the plan, agrees with them.
 
+## 3.6 What the independent review found, and the fixes
+
+A reviewer who did not write the code read the change. Each fix is at the cause, with a test.
+
+| Finding | Cause | Fix |
+|---|---|---|
+| Changing one answer made the baby younger again | Every save stamped this week | Keep the saved week when the age and how early are unchanged |
+| A server with no babies would wipe every baby's answers | Pruning ran on an empty list | `keepAnswersFor([])` does nothing; a baby deleted on this phone goes by `forgetAnswers` |
+| Answers could land on another baby | The target was worked out on every render | Fixed once, when the screen opens (`useState(() => …)`) |
+| "Use for this baby" could replace a baby's answers | The picker offered every baby | Only babies with no answers; else "Remove these answers" |
+| The study event counted babies | One event per baby's save | One event for the whole plan, only when it changes |
+| Focus dropped to the page body | The card and its button went together | Focus moves to the screen's heading; the status line is always drawn |
+
+Old (`GettingStarted.tsx`, the save):
+
+```ts
+planStore.saveBabyAnswers(target, { age, born, topics, going }, copied && like ? like.week : undefined);
+```
+
+New:
+
+```ts
+const sameAge = saved?.age === age && saved.born === born;
+const week = copied && like?.week ? like.week : sameAge && savedWeek ? savedWeek : weekOf(now);
+planStore.saveBabyAnswers(target, { age, born, topics, going }, week);
+```
+
 ## 4. Build it yourself
 
 1. Decide where data lives before the screens: here, the phone only.

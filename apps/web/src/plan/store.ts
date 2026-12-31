@@ -100,6 +100,18 @@ export function markCheckInShown(): void {
 export function resetVisit(): void {
   savedThisVisit.clear();
   checkInShown = false;
+  answersAskPutOff = false;
+}
+/**
+ * "Not now" on Home's "Whose are your Getting started answers?": holds for this visit only, in
+ * memory, and sign-out ("Start over") clears it too.
+ */
+let answersAskPutOff = false;
+export function answersAskIsPutOff(): boolean {
+  return answersAskPutOff;
+}
+export function putOffAnswersAsk(): void {
+  answersAskPutOff = true;
 }
 /** The app was hidden or shown. Coming back after a long time away starts a new visit. */
 export function onVisibility(hidden: boolean, now: number = Date.now()): void {
@@ -261,15 +273,32 @@ const getState = (): PlanState => state;
 export const planStore = {
   get: getState,
   subscribe,
-  /** This phone's own answers (no baby yet), given this week. */
-  saveProfile(profile: Profile, now: Date = new Date()) {
-    write({ ...state, profile, profileWeek: weekOf(now) });
+  /**
+   * This phone's own answers (no baby yet). `week` defaults to this week; a change that keeps the
+   * age and how early passes the week they were first given, so the age does not jump back.
+   */
+  saveProfile(profile: Profile, now: Date = new Date(), week: string | null = weekOf(now)) {
+    write({ ...state, profile, profileWeek: week });
+  },
+  /** "Remove these old answers": this phone's own answers, when no baby is left to give them to. */
+  forgetOwnAnswers() {
+    if (state.profile !== null) write({ ...state, profile: null, profileWeek: null });
+  },
+  /** A baby deleted on this phone: its answers go at once. */
+  forgetAnswers(babyId: string) {
+    if (!(babyId in state.babyAnswers)) return;
+    write({
+      ...state,
+      babyAnswers: Object.fromEntries(
+        Object.entries(state.babyAnswers).filter(([id]) => id !== babyId),
+      ),
+    });
   },
   /**
    * A baby's answers. `week` defaults to this week; "Same age and just as early?" passes the other
    * baby's week, so the two ages move on together.
    */
-  saveBabyAnswers(babyId: string, profile: Profile, week: string = weekOf(new Date())) {
+  saveBabyAnswers(babyId: string, profile: Profile, week: string | null = weekOf(new Date())) {
     const id = readBabyId(babyId);
     if (id === null) return;
     write({ ...state, babyAnswers: { ...state.babyAnswers, [id]: { profile, week } } });
@@ -297,8 +326,13 @@ export const planStore = {
       babyAnswers: { ...state.babyAnswers, [babyId]: { ...current, week: weekOf(now) } },
     });
   },
-  /** A baby deleted (here or on another phone): its answers go too. Hidden babies keep theirs. */
+  /**
+   * A baby deleted on another phone: its answers go too. Hidden babies keep theirs. An empty list
+   * changes nothing: a server from before baby profiles also answers with none (a rollback), and
+   * that must never wipe every baby's answers. A baby deleted on this phone goes by forgetAnswers.
+   */
   keepAnswersFor(babyIds: readonly string[]) {
+    if (babyIds.length === 0) return;
     const keep = new Set(babyIds);
     const gone = Object.keys(state.babyAnswers).filter((id) => !keep.has(id));
     if (gone.length === 0) return;
@@ -333,6 +367,7 @@ export const planStore = {
   },
   /** "Start over": forgets the answers and progress on this phone. */
   clear() {
+    answersAskPutOff = false;
     try {
       localStorage.removeItem(KEY);
     } catch {

@@ -65,7 +65,14 @@ export function YourPlan({ lessons }: { lessons: readonly Lesson[] }) {
           {done.length === 0 ? en.plan.startFirst : en.plan.continue}
         </Link>
       ) : null}
-      <Link to="/getting-started">{en.plan.change}</Link>
+      {/* With two or more babies it names the picked baby; each baby's line also has its own. */}
+      {Object.keys(planState.babyAnswers).length > 0 ? (
+        <Suspense fallback={<Link to="/getting-started">{en.plan.change}</Link>}>
+          <GettingStartedLink>{en.plan.change}</GettingStartedLink>
+        </Suspense>
+      ) : (
+        <Link to="/getting-started">{en.plan.change}</Link>
+      )}
       {/* The full draft sentence, one tap away for sighted people, as on Lessons: each card's tag
           shows only the word. */}
       {hasDraftLessons(plan) ? (
@@ -78,6 +85,9 @@ export function YourPlan({ lessons }: { lessons: readonly Lesson[] }) {
 }
 
 const PlanAges = lazy(() => import("../log/LogRoutes").then((m) => ({ default: m.PlanAges })));
+const GettingStartedLink = lazy(() =>
+  import("../log/LogRoutes").then((m) => ({ default: m.GettingStartedLink })),
+);
 
 /** One baby's corrected age, or this phone's own: the range moves on by the weeks since. */
 export function AgeCard({ answers }: { answers: BabyAnswers }) {
