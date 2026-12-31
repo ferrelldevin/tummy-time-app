@@ -231,6 +231,19 @@ describe("the header row", () => {
     expect(worried?.body).toContain("min-height: var(--target-min)");
   });
 
+  it("under 360 px keeps the row whole: the app name leaves sight but stays the link's name", () => {
+    const narrow = all.filter((r) =>
+      r.within.some((w) => w.startsWith("@media (max-width: 22.4375rem)")),
+    );
+    const name = narrow.find((r) => r.prelude === ".brand__name")?.body ?? "";
+    // Hidden from sight only: display none or visibility hidden would take the name from the link.
+    expect(name).toContain("clip-path: inset(50%)");
+    expect(name).not.toMatch(/display:\s*none|visibility:\s*hidden/);
+    expect(narrow.find((r) => r.prelude === ".app-header__worried")?.body).toContain(
+      "padding: 0 var(--space-3)",
+    );
+  });
+
   it("makes the round button a full-size round target", () => {
     const round = all.find((r) => r.prelude === ".app-header__account");
     expect(round?.body).toContain("width: var(--target-min)");

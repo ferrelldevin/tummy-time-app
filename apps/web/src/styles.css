@@ -169,6 +169,23 @@ strong {
     background: var(--color-teal-soft);
   }
 }
+/* Under 360 px wide (a 320 px phone) the logo, its name, "Worried?" and the round button do not
+   fit on one row. The name goes from sight (the link keeps it as its name, as the Draft badge's
+   word did) and "Worried?" takes a little less side room, so the row stays one row and every
+   target stays full size. */
+@media (max-width: 22.4375rem) {
+  .brand__name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .app-header__worried {
+    padding: 0 var(--space-3);
+  }
+}
 /* The right end of the header row: "Worried?", then the round button. */
 .app-header__end {
   position: relative;
@@ -2478,12 +2495,12 @@ strong {
   }
   /* The Timer tab's lock stays, beside the word, without the timer drawing: the icons go to save
      height, but the lock is what says the timer is not open yet. */
-  .bar-item__icon--locked {
+  .bar-item__icon.bar-item__icon--locked {
     display: grid;
     width: auto;
     height: auto;
   }
-  .bar-item__icon--locked > .icon {
+  .bar-item__icon.bar-item__icon--locked > .icon {
     display: none;
   }
   .bar-item__lock {
@@ -2521,12 +2538,12 @@ strong {
   }
   /* The Timer tab's lock stays, beside the word, without the timer drawing: the icons go to save
      height, but the lock is what says the timer is not open yet. */
-  .bar-item__icon--locked {
+  .bar-item__icon.bar-item__icon--locked {
     display: grid;
     width: auto;
     height: auto;
   }
-  .bar-item__icon--locked > .icon {
+  .bar-item__icon.bar-item__icon--locked > .icon {
     display: none;
   }
   .bar-item__lock {

@@ -198,9 +198,10 @@ describe("the bar's CSS", () => {
         .join(";");
     // The other icons go...
     expect(body(".bar-item__icon")).toMatch(/display:\s*none/);
-    // ...but the locked tab's icon box, which is more specific, comes back with only the lock.
-    expect(body(".bar-item__icon--locked")).toMatch(/display:\s*grid/);
-    expect(body(".bar-item__icon--locked > .icon")).toMatch(/display:\s*none/);
+    // ...but the locked tab's icon box, which is more specific (two classes), comes back with only
+    // the lock, wherever its rule stands in the block.
+    expect(body(".bar-item__icon.bar-item__icon--locked")).toMatch(/display:\s*grid/);
+    expect(body(".bar-item__icon.bar-item__icon--locked > .icon")).toMatch(/display:\s*none/);
     expect(body(".bar-item__lock")).toMatch(/position:\s*static/);
     // Nothing in the block hides the lock again by another selector.
     for (const r of inside) {

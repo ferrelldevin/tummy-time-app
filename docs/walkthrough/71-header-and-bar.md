@@ -6,15 +6,16 @@ At the review Devin picked a new frame for every screen. The header row becomes 
 
 ## 1. What was built
 
-| Place | Old | New | File |
-|---|---|---|---|
-| Header, right side | "Draft" badge, then a "Sign in" or "Account" text link | "Worried?" (soft red, goes to When to call), then a round button with a person icon | `apps/web/src/components/AppShell.tsx` |
-| Bottom bar | Home, Lessons, Timer, Log, and a red "When to call" chip | Home, Timer, Lessons, all the same width | `apps/web/src/components/BottomBar.tsx` |
-| Timer tab before lesson 1a | No sign | A small lock badge; screen readers hear "Timer, opens after the first lesson" | `BottomBar.tsx`, `apps/web/src/plan/timer-lock.ts` |
-| Log screen | Its own tab | Still at `/log`; the Timer tab shows as current there | `BottomBar.tsx` |
-| "Draft" badge | In the header on every screen | At the foot of Home, Lessons and each draft lesson screen, opening upward; same popover | `Home.tsx`, `Lessons.tsx`, `LessonView.tsx`, `GuidedLesson.tsx` |
-| Words | `nav.log` | `nav.timerLocked`, `header.worried`, `header.worriedHint` | `apps/web/src/strings/en.ts` |
-| Icon | None for the account | Phosphor `user`, regular and fill | `apps/web/src/components/Icon.tsx` |
+| Place                      | Old                                                      | New                                                                                                | File                                                                            |
+| -------------------------- | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Header, right side         | "Draft" badge, then a "Sign in" or "Account" text link   | "Worried?" (soft red, goes to When to call), then a round button with a person icon                | `apps/web/src/components/AppShell.tsx`                                          |
+| Bottom bar                 | Home, Lessons, Timer, Log, and a red "When to call" chip | Home, Timer, Lessons, all the same width                                                           | `apps/web/src/components/BottomBar.tsx`                                         |
+| Timer tab before lesson 1a | No sign                                                  | A small lock badge; screen readers hear "Timer, opens after the first lesson"                      | `BottomBar.tsx`, `apps/web/src/plan/timer-lock.ts`                              |
+| Log screen                 | Its own tab                                              | Still at `/log`; the Timer tab shows as current there                                              | `BottomBar.tsx`                                                                 |
+| "Draft" badge              | In the header on every screen                            | At the foot of Home, Lessons, Your plan and each draft lesson screen, opening upward; same popover | `Home.tsx`, `Lessons.tsx`, `YourPlan.tsx`, `LessonView.tsx`, `GuidedLesson.tsx` |
+| Logo name under 360 px     | Shown                                                    | Hidden from sight, kept as the link's name, so the row fits at 320                                 | `styles.css`                                                                    |
+| Words                      | `nav.log`                                                | `nav.timerLocked`, `header.worried`, `header.worriedHint`                                          | `apps/web/src/strings/en.ts`                                                    |
+| Icon                       | None for the account                                     | Phosphor `user`, regular and fill                                                                  | `apps/web/src/components/Icon.tsx`                                              |
 
 ## 2. Why this way
 
@@ -31,6 +32,7 @@ At the review Devin picked a new frame for every screen. The header row becomes 
 ### 3.1 Words (`apps/web/src/strings/en.ts`)
 
 Old:
+
 ```ts
 nav: {
   label: "Main",
@@ -43,6 +45,7 @@ nav: {
 ```
 
 New:
+
 ```ts
 nav: {
   label: "Main",
@@ -61,18 +64,24 @@ header: {
 ### 3.2 The header row (`apps/web/src/components/AppShell.tsx`)
 
 Old:
+
 ```tsx
 <div className="app-header__end">
   <DraftBadgeSlot />
   {status === "signedIn" ? (
-    <Link to="/account" className="app-header__link">{en.account.headerAccount}</Link>
+    <Link to="/account" className="app-header__link">
+      {en.account.headerAccount}
+    </Link>
   ) : (
-    <Link to="/sign-in" className="app-header__link">{en.account.headerSignIn}</Link>
+    <Link to="/sign-in" className="app-header__link">
+      {en.account.headerSignIn}
+    </Link>
   )}
 </div>
 ```
 
 New:
+
 ```tsx
 <div className="app-header__end">
   <RouterLink to="/when-to-call" className="app-header__worried">
@@ -92,6 +101,7 @@ New:
 ### 3.3 The bar (`apps/web/src/components/BottomBar.tsx`)
 
 Old: five entries in `NavLink`s, which mark a tab current only on its own path. "When to call" was drawn as a red chip.
+
 ```tsx
 const items = [
   { to: "/", label: en.nav.home, end: true, icon: "home" },
@@ -103,6 +113,7 @@ const items = [
 ```
 
 New: three entries. Each says which paths it owns, so Timer stays marked on every `/log` screen. A plain `RouterLink` with `aria-current` replaces `NavLink`, because `NavLink` can only match its own path.
+
 ```tsx
 const under = (base: string) => (path: string) => path === base || path.startsWith(`${base}/`);
 
@@ -119,6 +130,7 @@ const tabs = [
 ```
 
 Inside each tab, while the timer waits for lesson 1a (`useTimerOpen()` from `plan/timer-lock.ts`). The description span has `hidden`, so a screen reader stepping through the page does not read it twice; `aria-describedby` still reads hidden text:
+
 ```tsx
 <RouterLink
   to={tab.to}
@@ -135,8 +147,14 @@ Inside each tab, while the timer waits for lesson 1a (`useTimerOpen()` from `pla
     ) : null}
   </span>
   <span className="bar-item__label">{tab.label}</span>
-</RouterLink>
-{locked ? <span id="timer-tab-lock" hidden>{en.nav.timerLocked}</span> : null}
+</RouterLink>;
+{
+  locked ? (
+    <span id="timer-tab-lock" hidden>
+      {en.nav.timerLocked}
+    </span>
+  ) : null;
+}
 ```
 
 ### 3.4 Styles (`apps/web/src/styles.css`)
@@ -144,6 +162,7 @@ Inside each tab, while the timer waits for lesson 1a (`useTimerOpen()` from `pla
 Old: `.app-header__link` (the text link) and every `.bar-item--call` rule (the red chip, its short-screen and large-text versions).
 
 New, the header row:
+
 ```css
 .app-header__worried {
   display: inline-flex;
@@ -183,7 +202,26 @@ New, the header row:
 }
 ```
 
+Under 360 px wide (a 320 px phone), the logo, its name, "Worried?" and the round button do not fit on one row. The name leaves sight but stays the link's name, and "Worried?" takes a little less side room:
+
+```css
+@media (max-width: 22.4375rem) {
+  .brand__name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .app-header__worried {
+    padding: 0 var(--space-3);
+  }
+}
+```
+
 New, the bar:
+
 ```css
 .bottom-bar li {
   flex: 1 1 0; /* three equal tabs */
@@ -206,14 +244,15 @@ New, the bar:
 }
 ```
 
-Inside the large-text (`@container bottom-bar`) and short-screen (`@media (max-height: 30rem)`) blocks, where the other icons hide, the lock stays beside the word. React adds the two `--locked` classes, so no `:has()` is needed (older browsers lack it):
+Inside the large-text (`@container bottom-bar`) and short-screen (`@media (max-height: 30rem)`) blocks, where the other icons hide, the lock stays beside the word. React adds the two `--locked` classes, so no `:has()` is needed (older browsers lack it). Two classes make the rule more specific than the one that hides the icons, so it wins wherever it stands:
+
 ```css
-.bar-item__icon--locked {
+.bar-item__icon.bar-item__icon--locked {
   display: grid;
   width: auto;
   height: auto;
 }
-.bar-item__icon--locked > .icon {
+.bar-item__icon.bar-item__icon--locked > .icon {
   display: none;
 }
 .bar-item__lock {
@@ -226,6 +265,7 @@ Inside the large-text (`@container bottom-bar`) and short-screen (`@media (max-h
 ```
 
 In Windows contrast themes the lock's ring (a box-shadow) is dropped, so it gets an edge:
+
 ```css
 @media (forced-colors: active) {
   .bar-item__lock {
@@ -239,28 +279,45 @@ In Windows contrast themes the lock's ring (a box-shadow) is dropped, so it gets
 Old: no badge in any screen's body; it was in the header of every screen.
 
 New, at the foot of Home:
+
 ```tsx
 <div className="home-draft">
   <DraftBadgeSlot />
 </div>
 ```
 
-And at the foot of Lessons and of each draft lesson screen, because those screens show the Draft tag, which shows only the word "Draft" on screen. The badge opens the full sentence, "Draft. Not yet reviewed by a clinician.", for sighted people (CLAUDE.md: medical wording carries its placeholder label):
+And at the foot of Lessons, Your plan and each draft lesson screen, because those screens show the Draft tag, which shows only the word "Draft" on screen. The badge opens the full sentence, "Draft. Not yet reviewed by a clinician.", for sighted people (CLAUDE.md: medical wording carries its placeholder label). On a lesson screen (`LessonView.tsx`, `GuidedLesson.tsx`):
+
 ```tsx
-{lesson.status === "placeholder" ? (
-  <div className="page-draft">
-    <DraftBadge draft />
-  </div>
-) : null}
+{
+  lesson.status === "placeholder" ? (
+    <div className="page-draft">
+      <DraftBadge draft />
+    </div>
+  ) : null;
+}
+```
+
+On Lessons and Your plan, which list many lessons, the test is whether any of them is a draft:
+
+```tsx
+{
+  hasDraftLessons(lessons) ? (
+    <div className="page-draft">
+      <DraftBadge draft />
+    </div>
+  ) : null;
+}
 ```
 
 `.home-draft` and `.page-draft` hide themselves when empty and open the popover upward, so it never sits under the bar.
 
 ### 3.6 The header links mark their screen (`AppShell.tsx`)
 
-Old: on When to call, Account or Sign in, nothing on screen said "you are here" (no tab owns those screens).
+Old: on When to call, Account or Sign in, nothing told a screen reader "you are here" (no tab owns those screens). This adds no look: sighted people see the screen's own heading.
 
 New:
+
 ```tsx
 const here = (path: string) =>
   pathname === path || pathname.startsWith(`${path}/`) ? "page" : undefined;
@@ -272,12 +329,13 @@ aria-current={here(status === "signedIn" ? "/account" : "/sign-in")}
 
 ### 3.7 Tests
 
-- Unit tests: three tabs in order; `/log` makes Timer current; no tab is current on When to call; the lock shows before lesson 1a and goes after; the lock and "Worried?" meet contrast; the badge is on Home only; the header row's corner matches the studio rule.
+- Unit tests: three tabs in order; `/log` makes Timer current; no tab is current on When to call; the lock shows before lesson 1a and goes after; the lock and "Worried?" meet contrast; the badge is never in the header, and sits at the foot of Home, Lessons, Your plan and each draft lesson screen, where one tap opens the full sentence; the header row's corner matches the studio rule; under 360 px the app name leaves sight but stays the logo link's name.
 - Browser tests (`apps/web/e2e`, `apps/web/e2e-demo`): every tap on the old "When to call" tab now taps "Worried?"; the log is reached through Timer, then "See your log"; the bar is checked for one row, equal widths and 44 px targets at every tested size, with the lock inside the Timer tab, also on a phone turned sideways and at 200% text.
 
 ## 4. Build it yourself, and run it
 
 Runs in: a terminal, in the repo folder
+
 ```bash
 pnpm build:shared
 pnpm --filter @tummy/web test
