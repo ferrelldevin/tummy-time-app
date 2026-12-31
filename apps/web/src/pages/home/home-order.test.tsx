@@ -109,12 +109,13 @@ async function drawnSections(hasPlan: boolean): Promise<[string, HTMLElement][]>
 
 /**
  * What each child of Home's page is. Only the lead and the studio wrappers are sections of Home;
- * the rest are the h1, the corrected-age chip and the footer block, which may come and go.
+ * the rest are the h1, the corrected-age chip and the footer block (the Draft badge's row and the
+ * server line), which may come and go.
  */
 function childKind(el: Element): string {
   if (el.matches("h1.page-heading")) return "h1";
   if (el.matches("p.chip")) return "chip";
-  if (el.matches("ul.footer-links, p.fine-print, .server-slot")) return "footer";
+  if (el.matches("ul.footer-links, p.fine-print, .server-slot, .home-draft")) return "footer";
   if (el.matches("[data-home-lead]")) return "lead";
   if (el instanceof HTMLElement && el.dataset.studio) return `studio:${el.dataset.studio}`;
   // Anything else is a section Home was not meant to have: named so the failure says what it is.

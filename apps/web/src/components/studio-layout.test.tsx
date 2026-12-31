@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../App";
 import { Icon } from "./Icon";
 import { en } from "../strings/en";
+import { worriedLink } from "../test/worried-link";
 import { stubApi } from "../test/api-stub";
 import { axeViolations } from "../test/axe";
 
@@ -38,13 +39,13 @@ describe("the design studio's layout picks", () => {
     expect(drawn(<Icon name="book" filled />)).not.toBe(drawn(<Icon name="book" />));
   });
 
-  it("'When to call' stays one tap away in the tab bar, and Home also shows it as a card", async () => {
+  it("'When to call' stays one tap away through Worried? in the header, and Home also shows it as a card", async () => {
     stubApi();
     renderAt("/");
     await screen.findByRole("heading", { level: 1 });
-    const links = screen.getAllByRole("link", { name: new RegExp(`^${en.whenToCall.title}`) });
-    expect(links.length).toBeGreaterThanOrEqual(2);
-    for (const link of links) expect(link.getAttribute("href")).toBe("/when-to-call");
+    expect(worriedLink().getAttribute("href")).toBe("/when-to-call");
+    const card = screen.getByRole("link", { name: new RegExp(`^${en.whenToCall.title}`) });
+    expect(card.getAttribute("href")).toBe("/when-to-call");
   });
 
   it("Home passes axe with the new layout", async () => {

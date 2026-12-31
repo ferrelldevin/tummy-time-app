@@ -224,8 +224,8 @@ test("the log screens: axe, 320 px with no sideways scroll, 44 px targets, When 
     await noSidewaysScroll(page);
     await targetsAtLeast44(page, path);
     await page
-      .getByRole("navigation", { name: "Main" })
-      .getByRole("link", { name: "When to call" })
+      .getByRole("banner")
+      .getByRole("link", { name: /^Worried\?/ })
       .click();
     await expect(page.getByRole("heading", { level: 1, name: "When to call" })).toBeVisible();
   }

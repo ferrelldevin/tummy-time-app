@@ -3,6 +3,7 @@ import { Link as RouterLink } from "react-router";
 import { Icon } from "../components/Icon";
 import { Illustration } from "../components/Illustration";
 import { Link } from "../components/Link";
+import { DraftBadgeSlot } from "../components/DraftBadgeSlot";
 import { Page } from "../components/Page";
 import { correctedAgeText } from "../plan/format";
 import { usePlan } from "../plan/store";
@@ -165,8 +166,14 @@ export function Home() {
         ))}
       </Suspense>
 
-      {/* No footer: About and Add to home screen are in the header's Draft badge (and About links
-          to Add to home screen). The demo has no server, so it has no server line either. */}
+      {/* The Draft badge, at the foot of Home since the header row became the logo, "Worried?" and
+          the round button (Dec 30). At the foot, not the top, so the next lesson card stays the
+          first thing on Home and the first stop for the keyboard. The same badge and popover: the
+          test-site and draft words, About this app and Add to home screen. It draws nothing on the
+          real site with signed-off lessons. The demo has no server, so it has no server line. */}
+      <div className="home-draft">
+        <DraftBadgeSlot />
+      </div>
       {__DEMO__ ? null : (
         // Says nothing while all is well, so nothing is read out each time Home opens. The line
         // appears in a polite live region that is always here, so it is heard when it appears.

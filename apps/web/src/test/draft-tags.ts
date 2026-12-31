@@ -1,4 +1,6 @@
+import { fireEvent, within } from "@testing-library/react";
 import { expect } from "vitest";
+import { en } from "../strings/en";
 
 /**
  * Every lesson Draft tag in `root` (at least one) gives screen readers the whole placeholder label,
@@ -11,4 +13,21 @@ export function expectDraftTagsSayNotReviewed(root: ParentNode) {
   for (const tag of tags) {
     expect(tag.textContent.toLowerCase()).toContain("not yet reviewed by a clinician");
   }
+}
+
+/**
+ * The Draft badge at the foot of a screen that shows Draft tags: one tap opens the full
+ * placeholder sentence for sighted people, who see only the word on each tag. The badge left the
+ * header (Dec 30), so each screen with tags carries its own, as Home does.
+ */
+export function expectDraftBadgeAtFoot(root: HTMLElement) {
+  const foot = root.querySelector<HTMLElement>(".page-draft");
+  expect(foot, "the screen has the Draft badge at its foot").not.toBeNull();
+  if (!foot) return;
+  const badge = within(foot).getByRole("button", { name: en.draftBadge.label });
+  fireEvent.click(badge);
+  expect(within(foot).getByRole("dialog", { name: en.draftBadge.label }).textContent).toContain(
+    en.draftLabel,
+  );
+  fireEvent.click(badge);
 }

@@ -1,13 +1,16 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
 import { App } from "./App";
+import { Icon } from "./components/Icon";
 import { planStore } from "./plan/store";
 import { TIMER_OPENS_AFTER } from "./plan/timer-lock";
 import { stubApi } from "./test/api-stub";
 import { axeViolations } from "./test/axe";
 import { expectDraftTagsSayNotReviewed } from "./test/draft-tags";
 import { en } from "./strings/en";
+import { worriedLink } from "./test/worried-link";
 
 function renderAt(path: string) {
   return render(
@@ -130,33 +133,52 @@ describe("When to call is one tap away from every screen", () => {
     "/when-to-call",
     "/no-such-page",
   ];
-  it.each(paths)("%s has the When to call link in the bottom bar", async (path) => {
+  it.each(paths)("%s has the Worried? link to When to call in the header", async (path) => {
     renderAt(path);
-    const nav = screen.getByRole("navigation", { name: en.nav.label });
-    const link = Array.from(nav.querySelectorAll("a")).find(
-      (a) => a.textContent === en.nav.whenToCall,
-    );
-    expect(link?.getAttribute("href")).toBe("/when-to-call");
+    const link = worriedLink();
+    expect(link.getAttribute("href")).toBe("/when-to-call");
+    expect(link.textContent).toBe(`${en.header.worried} ${en.header.worriedHint}`);
+    // It marks its own screen, as the bar's tabs do theirs (no tab is current there).
+    expect(link.getAttribute("aria-current")).toBe(path === "/when-to-call" ? "page" : null);
     await screen.findByRole("heading", { level: 1 });
   });
 
-  it("the bottom bar lists Home, Lessons, Timer, Log and When to call, the timer in the middle", () => {
+  it("the round button marks the account screen as the one you are on, and no other", async () => {
+    const button = () => {
+      const link = screen.getByRole("banner").querySelector(".app-header__account");
+      if (!link) throw new Error("no round button");
+      return link;
+    };
+    // Signed in here (the stub in beforeEach), so the button is Account.
+    renderAt("/account");
+    await screen.findByRole("heading", { level: 1 });
+    await waitFor(() => {
+      expect(button().getAttribute("href")).toBe("/account");
+    });
+    expect(button().getAttribute("aria-current")).toBe("page");
+    // Signed in, the person is drawn filled; signed out (session.test.tsx), in outline.
+    const drawn = (filled: boolean) =>
+      /d="([^"]+)"/.exec(renderToStaticMarkup(<Icon name="user" filled={filled} />))?.[1];
+    expect(button().querySelector("path")?.getAttribute("d")).toBe(drawn(true));
+    expect(drawn(true)).not.toBe(drawn(false));
+    cleanup();
+    renderAt("/");
+    await screen.findByRole("heading", { level: 1 });
+    await waitFor(() => {
+      expect(button().getAttribute("href")).toBe("/account");
+    });
+    expect(button().getAttribute("aria-current")).toBeNull();
+  });
+
+  it("the bottom bar lists Home, Timer and Lessons, the timer in the middle", () => {
     renderAt("/");
     const nav = screen.getByRole("navigation", { name: en.nav.label });
     const links = Array.from(nav.querySelectorAll("a"));
-    expect(links.map((a) => a.textContent)).toEqual([
-      en.nav.home,
-      en.nav.lessons,
-      en.nav.timer,
-      en.nav.log,
-      en.nav.whenToCall,
-    ]);
+    expect(links.map((a) => a.textContent)).toEqual([en.nav.home, en.nav.timer, en.nav.lessons]);
     expect(links.map((a) => a.getAttribute("href"))).toEqual([
       "/",
-      "/lessons",
       "/start-tummy-time",
-      "/log",
-      "/when-to-call",
+      "/lessons",
     ]);
   });
 });
@@ -202,7 +224,7 @@ describe("content screens", () => {
     });
     expect(document.activeElement).toBe(heading);
     // No draft box on the lesson screen either, only the small Draft tag (opened from a link,
-    // the screen still says it is a draft; the header's Draft badge says it for the whole app).
+    // the screen still says it is a draft; the Draft badge at the foot opens the full sentence).
     const main = screen.getByRole("main");
     expect(main.querySelector(".tag--draft")?.textContent).toBe(en.draftLabel);
     expect(main.querySelector(".tag--draft")?.className).toBe("tag tag--draft");
@@ -210,12 +232,15 @@ describe("content screens", () => {
     expect(screen.queryByText(en.draftLabel, { exact: false })).toBeNull();
   });
 
-  it("Home has the Draft badge in its header, no notice in the page and no footer", async () => {
+  it("Home has the Draft badge at its foot (not the header), no notice in the page and no footer", async () => {
     renderAt("/");
     await screen.findByRole("heading", { level: 1, name: en.home.title });
     // Every lesson file is still a placeholder, so the badge is there, on the real site too.
     const button = await screen.findByRole("button", { name: en.draftBadge.label });
-    expect(screen.getByRole("banner").contains(button)).toBe(true);
+    // The header row is the logo, "Worried?" and the round button (Dec 30); the badge moved to
+    // the foot of Home, after the sections, so the next lesson card stays the first thing.
+    expect(screen.getByRole("banner").contains(button)).toBe(false);
+    expect(button.closest(".home-draft")).not.toBeNull();
     const main = screen.getByRole("main");
     // No draft notice in the page. Home's lesson rows (Your lessons, PR 90) carry each draft
     // lesson's own Draft tag, whose text for screen readers is the whole label; outside those tags
@@ -224,7 +249,7 @@ describe("content screens", () => {
       expectDraftTagsSayNotReviewed(main);
     });
     const withoutTags = main.cloneNode(true) as HTMLElement;
-    for (const tag of withoutTags.querySelectorAll(".tag--draft")) tag.remove();
+    for (const tag of withoutTags.querySelectorAll(".tag--draft, .home-draft")) tag.remove();
     expect(withoutTags.textContent).not.toContain(en.draftLabel);
     expect(screen.queryByText(en.testSiteBanner)).toBeNull();
     // The footer's links moved to the badge's popover.
@@ -278,7 +303,7 @@ describe("navigation", () => {
   it("sets the page title and moves focus to the h1 after going to another screen", async () => {
     renderAt("/");
     expect(document.title).toBe(en.appName);
-    fireEvent.click(screen.getByRole("link", { name: en.nav.whenToCall }));
+    fireEvent.click(worriedLink());
     const heading = await screen.findByRole("heading", { level: 1, name: en.whenToCall.title });
     expect(document.title).toBe(`${en.whenToCall.title} | ${en.appName}`);
     expect(document.activeElement).toBe(heading);

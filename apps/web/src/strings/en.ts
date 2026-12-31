@@ -15,13 +15,22 @@ export const en = {
     label: "Main",
     home: "Home",
     lessons: "Lessons",
-    // The middle tab opens the tummy time timer, as in the design studio's bar.
+    // The middle tab opens the tummy time timer. The log lives inside the Timer (Dec 30 call).
     timer: "Timer",
-    log: "Log",
+    // Read after "Timer" while the timer waits for the first lesson (the tab shows a small lock).
+    timerLocked: "opens after the first lesson",
+    // The When to call screen's short name, on links to it (the lesson end, Home's card).
     whenToCall: "When to call",
   },
+  header: {
+    // Top right of every screen, one tap to When to call (Dec 30 call: soft red words, no phone).
+    // PENDING the client and a clinician, like the When to call wording itself. The hint is read
+    // by screen readers after the word, so the link's name starts with what is seen (WCAG 2.5.3).
+    worried: "Worried?",
+    worriedHint: "When to call",
+  },
   skipLink: "Skip to main content",
-  // In the Draft badge's popover in the header (components/DraftBadge.tsx), on a test site only
+  // In the Draft badge's popover (components/DraftBadge.tsx), on a test site only
   // (build setting SITE_BANNER=test, docs/runbook.md). The words are fixed by the build plan
   // (Block 8, step 2). Never shown on the real site.
   testSiteBanner: "Test site. Sample data.",
@@ -30,8 +39,9 @@ export const en = {
   // Lesson screens show their small Draft tag instead, which says these same words to screen
   // readers (lessons.draftTag + lessons.draftTagRest, components/DraftTag.tsx).
   draftLabel: "Draft. Not yet reviewed by a clinician.",
-  // The small badge in the header, beside Sign in, while anything is still a draft or on a test
-  // site (components/DraftBadge.tsx). It opens a popover with the lines above and two links.
+  // The small badge at the foot of Home, Lessons and each lesson screen, while anything is still a
+  // draft or on a test site (components/DraftBadge.tsx). It opens a popover with the lines above
+  // and two links.
   draftBadge: {
     // The word on the badge while any lesson is a draft.
     word: "Draft",

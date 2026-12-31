@@ -37,10 +37,18 @@ test.beforeEach(() => {
 
 /**
  * The demo keeps screens in memory, so a typed address opens Home: tap the way a person does.
- * Home has no footer any more, so the steps page is reached from the header's Draft badge.
+ * Home has no footer any more, so the steps page is reached from the Draft badge, which is on
+ * Home only, at its foot in the main area (no longer in the header).
  */
 async function openGuide(page: Page) {
-  await page.getByRole("banner").getByRole("button", { name: "About this draft" }).click();
+  await expect(
+    page.getByRole("banner").getByRole("button", { name: "About this draft" }),
+  ).toHaveCount(0);
+  await page
+    .getByRole("main")
+    .locator(".home-draft")
+    .getByRole("button", { name: "About this draft" })
+    .click();
   const popover = page.getByRole("dialog", { name: "About this draft" });
   await expect(popover).toBeVisible();
   await popover.locator('a[href="/add-to-home-screen"]').click();

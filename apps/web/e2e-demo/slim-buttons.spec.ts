@@ -255,8 +255,12 @@ async function titled(page: Page, heading: string | RegExp): Promise<void> {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
 }
 
-/** Opens a tab of the bottom bar. */
-async function tab(page: Page, name: string, heading: string | RegExp): Promise<void> {
+/** Opens a tab of the bottom bar: Home, Timer or Lessons. */
+async function tab(
+  page: Page,
+  name: "Home" | "Timer" | "Lessons",
+  heading: string | RegExp,
+): Promise<void> {
   await page
     .getByRole("navigation", { name: "Main" })
     .getByRole("link", { name, exact: true })
@@ -268,6 +272,31 @@ async function tab(page: Page, name: string, heading: string | RegExp): Promise<
 async function open(page: Page, path: string, heading: string | RegExp): Promise<void> {
   await page.locator(`.app-main a[href="${path}"]`).first().click();
   await titled(page, heading);
+}
+
+/** Opens When to call from the header's "Worried?", on every screen (it has no tab now). */
+async function worried(page: Page): Promise<void> {
+  await page
+    .getByRole("banner")
+    .getByRole("link", { name: /^Worried\?/ })
+    .click();
+  await titled(page, "When to call");
+}
+
+/**
+ * Opens Welcome signed out. There is no Log tab now: the way in is the open timer's "Sign in to
+ * keep a log" (the walks below open the timer first).
+ */
+async function toWelcome(page: Page): Promise<void> {
+  await tab(page, "Timer", "Start tummy time");
+  await open(page, "/welcome", "Welcome");
+}
+
+/** Opens the Log signed in: the bar's Timer, then the timer's "See your log" (no Log tab now). */
+async function toLog(page: Page): Promise<void> {
+  await tab(page, "Timer", "Start tummy time");
+  await page.getByRole("link", { name: "See your log" }).click();
+  await titled(page, "Log");
 }
 
 /** Taps the first link to a screen anywhere, the header and the bottom bar included. */
@@ -390,14 +419,14 @@ for (const theme of THEMES) {
         await check(page, "A lesson", where, tally);
         await tab(page, "Timer", "Start tummy time");
         await check(page, "Timer", where, tally);
-        await tab(page, "Log", "Welcome");
+        await toWelcome(page);
         await check(page, "Welcome", where, tally);
         await open(page, "/sign-in", "Sign in");
         await check(page, "Sign in", where, tally);
-        await tab(page, "Log", "Welcome");
+        await toWelcome(page);
         await open(page, "/sign-in/family-code", "Sign in with a family code");
         await check(page, "Sign in with a family code", where, tally);
-        await tab(page, "When to call", "When to call");
+        await worried(page);
         await check(page, "When to call", where, tally);
         printTable("Signed out", tally);
         // The walk really met both sizes, so the checks above were not run on nothing.
@@ -412,14 +441,15 @@ for (const theme of THEMES) {
         test.setTimeout(180_000);
         const tally: Tally = { kinds: new Set(), count: 0, rows: [] };
         // The sample family and its made-up week (docs/demo.md), as the screen tour signs in.
-        await tab(page, "Log", "Welcome");
+        await toWelcome(page);
         await open(page, "/sign-in/family-code", "Sign in with a family code");
         await page
           .getByRole("textbox", { name: "Family code", exact: true })
           .fill("DEMQ 2345 TEST");
         await page.getByLabel("PIN", { exact: true }).fill("246810");
         await page.getByRole("button", { name: "Sign in", exact: true }).click();
-        await visit(page, "/log", "Who is using this phone?");
+        // Signing in moves to the Log by itself, which first asks who is using the phone.
+        await titled(page, "Who is using this phone?");
         await check(page, "Who is using", where, tally);
         await page.getByRole("radio", { name: "I'm new here" }).check();
         await check(page, "Who is using, new", where, tally);
@@ -441,7 +471,7 @@ for (const theme of THEMES) {
         await page.locator(".log-entry a").first().click();
         await titled(page, "Tummy time");
         await check(page, "A logged time", where, tally);
-        await visit(page, "/log", "Log");
+        await toLog(page);
         await visit(page, "/log/add", "Add a time");
         await check(page, "Add a time", where, tally);
         await visit(page, "/", "TeleTummy");

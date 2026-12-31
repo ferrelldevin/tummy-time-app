@@ -83,7 +83,7 @@ export function YourLessonsRoute() {
 }
 
 /**
- * The header's Draft badge (components/DraftBadge.tsx). Lives here because it needs to know
+ * Home's Draft badge (components/DraftBadge.tsx). Lives here because it needs to know
  * whether any lesson is still a draft.
  */
 export function DraftBadgeRoute() {
