@@ -15,7 +15,7 @@ Parts 1 to 3 gave the server and the phone babies and a baby on each tummy time.
 | The baby chips ("This time is for", "Show times for") | `apps/web/src/babies/BabyPicker.tsx` |
 | The picked baby, kept on this phone | `apps/web/src/plan/store.ts` (`pickedBabyId`), `babies/useBabies.ts` |
 | Add a baby, Change this baby, "Whose are the earlier times?" | `apps/web/src/pages/babies/BabyLook.tsx` |
-| Your babies (change, stop showing, show again, delete) | `apps/web/src/pages/babies/YourBabies.tsx` |
+| Your babies (one row per baby; Stop showing and Delete at the foot of Change this baby; Show again for hidden babies) | `apps/web/src/pages/babies/YourBabies.tsx` |
 | The timer, Add a time, Change a time, the log, Home, a time's own page | `pages/log/*`, `pages/caregivers/WhoIsLogging.tsx` |
 | Privacy page lines (the picked baby; removing a baby) | `apps/web/src/strings/en.ts` |
 | Tests | `apps/web/src/babies/babies-screens.test.tsx` and updated header tests |
@@ -34,7 +34,7 @@ Parts 1 to 3 gave the server and the phone babies and a baby on each tummy time.
 
 **The header stays light.** The baby button needs the log's copy of the babies, and the log code loads on its own. So the button is loaded after the first screen, and until it arrives the header shows the filled person that leads to the account.
 
-**Only the manager can hide or delete.** The server already holds this (part 2). The screen hides those buttons from a helper and says why, so nobody taps a button that will be refused.
+**Only the manager can hide or delete.** The server already holds this (part 2). The screen hides those buttons from a helper and says why, so nobody taps a button that will be refused. Stop showing and Delete sit at the foot of Change this baby, not on the list: the first pictures showed three buttons per baby wrapping onto two lines, so the list is now one quiet row per baby.
 
 ## 3. The steps, in order
 

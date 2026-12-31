@@ -451,6 +451,8 @@ export const en = {
     hideHint: "Keeps this baby's times. You can show this baby again.",
     showAgain: "Show again",
     hiddenTitle: "Not showing",
+    // At the foot of Change this baby, for the family's manager.
+    manageMore: "Stop showing or delete",
     delete: "Delete",
     // {baby} is an icon word.
     deleteTitle: "Delete {baby} and all their times?",

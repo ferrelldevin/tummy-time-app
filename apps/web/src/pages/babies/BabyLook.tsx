@@ -15,6 +15,7 @@ import type { LogSync } from "../../log/engine";
 import { useLogSync } from "../../log/useLogSync";
 import { planStore } from "../../plan/store";
 import { en } from "../../strings/en";
+import { ManageBaby } from "./YourBabies";
 import { useSubmitOnce } from "../../useSubmitOnce";
 
 const t = en.babies;
@@ -358,6 +359,7 @@ export function ChangeBaby() {
       <Link to="/babies" appearance="secondary" block>
         {t.cancel}
       </Link>
+      <ManageBaby baby={baby} sync={sync} />
     </Page>
   );
 }

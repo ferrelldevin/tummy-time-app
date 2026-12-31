@@ -3317,6 +3317,14 @@ button.app-header__account {
   flex-wrap: wrap;
   gap: var(--space-2);
 }
+.baby-rows > li + li {
+  border-top: 1px solid var(--color-hairline);
+}
+.baby-manage {
+  margin-top: var(--space-6);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-hairline);
+}
 .baby-notice:empty {
   display: none;
 }

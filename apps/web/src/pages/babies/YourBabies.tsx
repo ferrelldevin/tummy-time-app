@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useLocation, useNavigate } from "react-router";
+import { Link as RouterLink, useLocation, useNavigate } from "react-router";
 import type { BabyRead } from "@tummy/shared";
 import { Alert } from "../../components/Alert";
 import { Button } from "../../components/Button";
@@ -11,6 +11,7 @@ import type { ApiFailure } from "../../api";
 import { deleteBaby, reloadBabies, setBabyHidden } from "../../babies/api";
 import { BabyAvatar, babyWord } from "../../babies/BabyAvatar";
 import { showingBabies, suggestedLook } from "../../babies/rules";
+import type { LogSync } from "../../log/engine";
 import { fill } from "../../log/format";
 import { useLogSync } from "../../log/useLogSync";
 import { useSession } from "../../session";
@@ -28,10 +29,116 @@ function problemFor(error: ApiFailure): string {
 }
 
 /**
- * "Your babies": each baby in the order they were added, with Change; and for the family's
- * manager (anyone but a helper, as the server holds), Stop showing and Delete. Hidden babies are
- * listed under "Not showing", with Show again. Deleting asks first and says it cannot be undone.
- * Never a rank, a count of times or a comparison between babies (ADR 0026).
+ * Stop showing, Show again and Delete for one baby: the family's manager only (anyone but a
+ * helper, as the server holds). Delete asks first and says it cannot be undone. Answers the words
+ * to say when it worked, through `onDone`, with the list read again.
+ */
+function useBabyActions(sync: LogSync | null, onDone: (message: string) => void) {
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  async function run(work: () => Promise<{ ok: boolean; error?: ApiFailure }>, done: string) {
+    if (sync === null || busy) return;
+    setProblem(null);
+    setBusy(true);
+    const result = await work();
+    setBusy(false);
+    if (!result.ok) {
+      setProblem(problemFor(result.error ?? "unexpected"));
+      return;
+    }
+    const list = await reloadBabies(sync);
+    onDone(list === null ? `${done} ${t.listLater}` : done);
+  }
+  return { busy, problem, run };
+}
+
+/** "Delete {baby} and all their times?": asks first, says it cannot be undone. */
+function DeleteDialog({
+  baby,
+  busy,
+  onClose,
+  onConfirm,
+}: {
+  baby: BabyRead | null;
+  busy: boolean;
+  onClose: () => void;
+  onConfirm: (baby: BabyRead) => void;
+}) {
+  return (
+    <Dialog
+      open={baby !== null}
+      onClose={onClose}
+      title={baby ? fill(t.deleteTitle, { baby: babyWord(baby) }) : ""}
+      closeLabel={t.deleteKeep}
+    >
+      <p>{baby ? fill(t.deleteBody, { baby: babyWord(baby) }) : ""}</p>
+      <Button
+        busy={busy}
+        onClick={() => {
+          if (baby) onConfirm(baby);
+        }}
+      >
+        {t.deleteConfirm}
+      </Button>
+    </Dialog>
+  );
+}
+
+/**
+ * At the foot of Change this baby, for the manager: Stop showing (keeps the times) and Delete.
+ * Kept off the list itself, so the list stays one quiet row per baby.
+ */
+export function ManageBaby({ baby, sync }: { baby: BabyRead; sync: LogSync | null }) {
+  const { role } = useSession();
+  const navigate = useNavigate();
+  const [toDelete, setToDelete] = useState<BabyRead | null>(null);
+  const leave = (message: string) => {
+    void navigate("/babies", { state: { message } });
+  };
+  const { busy, problem, run } = useBabyActions(sync, leave);
+  if (role === null || role === "helper") {
+    return role === "helper" ? <p className="hint">{t.managerOnly}</p> : null;
+  }
+  const word = babyWord(baby);
+  return (
+    <section className="stack baby-manage" aria-labelledby="baby-manage-title">
+      <h2 id="baby-manage-title">{t.manageMore}</h2>
+      {problem ? <Alert kind="error">{problem}</Alert> : null}
+      <Button
+        variant="secondary"
+        block
+        busy={busy && toDelete === null}
+        onClick={() => void run(() => setBabyHidden(baby.id, true), fill(t.hidden, { baby: word }))}
+      >
+        {t.hide}
+      </Button>
+      <p className="hint">{t.hideHint}</p>
+      <Button
+        variant="secondary"
+        block
+        onClick={() => {
+          setToDelete(baby);
+        }}
+      >
+        {t.delete}
+      </Button>
+      <DeleteDialog
+        baby={toDelete}
+        busy={busy}
+        onClose={() => {
+          setToDelete(null);
+        }}
+        onConfirm={(b) => void run(() => deleteBaby(b.id), t.deleted)}
+      />
+    </section>
+  );
+}
+
+/**
+ * "Your babies": one row per baby in the order they were added, each opening Change this baby
+ * (which holds Stop showing and Delete for the manager). Hidden babies are listed under "Not
+ * showing", with Show again and Delete for the manager. Never a rank, a count of times or a
+ * comparison between babies (ADR 0026).
  */
 export function YourBabies() {
   const { sync, state, failed } = useLogSync();
@@ -39,12 +146,12 @@ export function YourBabies() {
   const location = useLocation();
   const navigate = useNavigate();
   const [message, setMessage] = useState("");
-  const [problem, setProblem] = useState<string | null>(null);
-  const [busyId, setBusyId] = useState<string | null>(null);
   const [toDelete, setToDelete] = useState<BabyRead | null>(null);
   const manager = role !== null && role !== "helper";
-  // While the session loads, no role yet: say nothing about who may hide or delete.
-  const helper = role === "helper";
+  const { busy, problem, run } = useBabyActions(sync, (done) => {
+    setToDelete(null);
+    setMessage(done);
+  });
 
   const arrived = (location.state as { message?: string } | null)?.message;
   useEffect(() => {
@@ -53,7 +160,7 @@ export function YourBabies() {
     void navigate(location.pathname, { replace: true, state: null });
   }, [arrived, navigate, location.pathname]);
 
-  if (failed)
+  if (failed) {
     return (
       <ErrorState
         onRetry={() => {
@@ -61,83 +168,11 @@ export function YourBabies() {
         }}
       />
     );
+  }
   if (!state.ready || sync === null) return <LoadingState />;
 
   const showing = showingBabies(state.babies);
   const hidden = state.babies.filter((b) => b.hidden);
-
-  async function run(
-    baby: BabyRead,
-    work: () => Promise<{ ok: boolean; error?: ApiFailure }>,
-    done: string,
-  ) {
-    if (sync === null || busyId !== null) return;
-    setProblem(null);
-    setMessage("");
-    setBusyId(baby.id);
-    const result = await work();
-    if (result.ok) {
-      const list = await reloadBabies(sync);
-      setMessage(list === null ? `${done} ${t.listLater}` : done);
-    } else {
-      setProblem(problemFor(result.error ?? "unexpected"));
-    }
-    setBusyId(null);
-  }
-
-  const row = (baby: BabyRead, isHidden: boolean) => {
-    const word = babyWord(baby);
-    return (
-      <li key={baby.id} className="baby-row">
-        <BabyAvatar baby={baby} size={44} />
-        <span className="baby-row__word">{word}</span>
-        <div className="baby-row__actions">
-          {isHidden ? null : (
-            <Link to={`/babies/${baby.id}/change`} appearance="secondary">
-              {t.change}
-              <span className="visually-hidden">{` ${word}`}</span>
-            </Link>
-          )}
-          {manager ? (
-            isHidden ? (
-              <Button
-                variant="secondary"
-                busy={busyId === baby.id}
-                onClick={() =>
-                  void run(baby, () => setBabyHidden(baby.id, false), fill(t.shown, { baby: word }))
-                }
-              >
-                {t.showAgain}
-                <span className="visually-hidden">{` ${word}`}</span>
-              </Button>
-            ) : (
-              <Button
-                variant="secondary"
-                busy={busyId === baby.id}
-                onClick={() =>
-                  void run(baby, () => setBabyHidden(baby.id, true), fill(t.hidden, { baby: word }))
-                }
-              >
-                {t.hide}
-                <span className="visually-hidden">{` ${word}`}</span>
-              </Button>
-            )
-          ) : null}
-          {manager ? (
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setToDelete(baby);
-              }}
-            >
-              {t.delete}
-              <span className="visually-hidden">{` ${word}`}</span>
-            </Button>
-          ) : null}
-        </div>
-      </li>
-    );
-  };
 
   return (
     <Page title={t.manageTitle}>
@@ -147,10 +182,18 @@ export function YourBabies() {
       </p>
       {problem ? <Alert kind="error">{problem}</Alert> : null}
       <ul className="baby-rows" role="list">
-        {showing.map((b) => row(b, false))}
+        {showing.map((baby) => (
+          <li key={baby.id}>
+            <RouterLink to={`/babies/${baby.id}/change`} className="sheet-row baby-row-link">
+              <BabyAvatar baby={baby} size={44} />
+              <span className="sheet-row__words">
+                <span className="sheet-row__title">{babyWord(baby)}</span>
+              </span>
+              <span className="sheet-row__mark">{t.change}</span>
+            </RouterLink>
+          </li>
+        ))}
       </ul>
-      {manager && showing.length > 0 ? <p className="hint">{t.hideHint}</p> : null}
-      {helper && showing.length > 0 ? <p className="hint">{t.managerOnly}</p> : null}
       {!state.babiesKnown ? <Alert kind="info">{t.needsConnection}</Alert> : null}
       {state.babiesKnown && suggestedLook(state.babies) ? (
         <Link to="/babies/new" appearance="primary" block>
@@ -161,32 +204,52 @@ export function YourBabies() {
         <section aria-labelledby="hidden-babies">
           <h2 id="hidden-babies">{t.hiddenTitle}</h2>
           <ul className="baby-rows" role="list">
-            {hidden.map((b) => row(b, true))}
+            {hidden.map((baby) => {
+              const word = babyWord(baby);
+              return (
+                <li key={baby.id} className="baby-row">
+                  <BabyAvatar baby={baby} size={44} />
+                  <span className="baby-row__word">{word}</span>
+                  {manager ? (
+                    <div className="baby-row__actions">
+                      <Button
+                        variant="secondary"
+                        busy={busy && toDelete === null}
+                        onClick={() =>
+                          void run(
+                            () => setBabyHidden(baby.id, false),
+                            fill(t.shown, { baby: word }),
+                          )
+                        }
+                      >
+                        {t.showAgain}
+                        <span className="visually-hidden">{` ${word}`}</span>
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        onClick={() => {
+                          setToDelete(baby);
+                        }}
+                      >
+                        {t.delete}
+                        <span className="visually-hidden">{` ${word}`}</span>
+                      </Button>
+                    </div>
+                  ) : null}
+                </li>
+              );
+            })}
           </ul>
         </section>
       ) : null}
-      <Dialog
-        open={toDelete !== null}
+      <DeleteDialog
+        baby={toDelete}
+        busy={busy}
         onClose={() => {
           setToDelete(null);
         }}
-        title={toDelete ? fill(t.deleteTitle, { baby: babyWord(toDelete) }) : ""}
-        closeLabel={t.deleteKeep}
-      >
-        <p>{toDelete ? fill(t.deleteBody, { baby: babyWord(toDelete) }) : ""}</p>
-        <Button
-          busy={toDelete !== null && busyId === toDelete.id}
-          onClick={() => {
-            const baby = toDelete;
-            if (!baby) return;
-            void run(baby, () => deleteBaby(baby.id), t.deleted).then(() => {
-              setToDelete(null);
-            });
-          }}
-        >
-          {t.deleteConfirm}
-        </Button>
-      </Dialog>
+        onConfirm={(b) => void run(() => deleteBaby(b.id), t.deleted)}
+      />
     </Page>
   );
 }

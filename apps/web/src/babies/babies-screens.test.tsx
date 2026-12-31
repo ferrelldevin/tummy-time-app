@@ -265,18 +265,22 @@ describe("Your babies", () => {
   it("a helper can change a baby's icon but not stop showing or delete one", async () => {
     family([baby(FOX, "fox", "clay")], "helper");
     const { container } = renderAt("/babies");
-    expect(await screen.findByRole("link", { name: /Change\s*Fox/ })).toBeDefined();
-    expect(screen.queryByRole("button", { name: /Stop showing/ })).toBeNull();
-    expect(screen.queryByRole("button", { name: /Delete/ })).toBeNull();
-    expect(screen.getByText(t.managerOnly)).toBeDefined();
+    const row = await screen.findByRole("link", { name: /Fox\s*Change/ });
+    expect(row.getAttribute("href")).toBe(`/babies/${FOX}/change`);
     expect(await axeViolations(container)).toEqual([]);
+    cleanup();
+    renderAt(`/babies/${FOX}/change`);
+    expect(await screen.findByText(t.managerOnly)).toBeDefined();
+    expect(screen.queryByRole("button", { name: t.hide })).toBeNull();
+    expect(screen.queryByRole("button", { name: t.delete })).toBeNull();
   });
 
-  it("the manager sees Stop showing and Delete, and Delete asks first", async () => {
+  it("the manager finds Stop showing and Delete on Change this baby, and Delete asks first", async () => {
     family([baby(FOX, "fox", "clay")], "owner");
-    renderAt("/babies");
-    expect(await screen.findByRole("button", { name: /Stop showing\s*Fox/ })).toBeDefined();
-    fireEvent.click(screen.getByRole("button", { name: /Delete\s*Fox/ }));
+    const { container } = renderAt(`/babies/${FOX}/change`);
+    expect(await screen.findByRole("button", { name: t.hide })).toBeDefined();
+    expect(await axeViolations(container)).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: t.delete }));
     expect(
       await screen.findByRole("dialog", { name: t.deleteTitle.replace("{baby}", "Fox") }),
     ).toBeDefined();
